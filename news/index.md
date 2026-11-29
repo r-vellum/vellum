@@ -26,6 +26,34 @@
 
 ### Bug fixes
 
+- A leaf grob with a named viewport of its own
+  (`points_grob(..., vp = vl_viewport(name = "p"))`) can be drawn.
+  Compiling it failed because its panel was opened without the
+  `pannable` argument; it is now opened as for a pushed viewport,
+  `pannable` included (VL-24).
+
+- A text grob with its own viewport no longer leaves that viewport
+  pushed for the grobs drawn after it. Several paths in the text
+  compilers returned early and skipped the cleanup, among them every
+  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) label, a
+  text path with fewer than two points and a text grob with no
+  positions; the next sibling was drawn inside the leftover viewport and
+  moved. An empty text grob without a viewport also passed its `id`,
+  `role` and `name` on to the next grob in the SVG. The cleanup now
+  always runs, on errors too (VL-25).
+
+- [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+  attributes the elements of a leaf grob with a named viewport of its
+  own to that viewport’s panel, as the SVG already did with its
+  `data-vellum-panel` group. They were attributed to the enclosing panel
+  (VL-27).
+
+- [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+  ignores viewports inside a
+  [`vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.md)
+  tile. A tile viewport named like a real panel gave that panel the
+  tile’s geometry and scales (VL-26).
+
 - [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
   keeps every panel when several viewports share a name. It kept one row
   per name, so a second viewport of the same name merged its elements
