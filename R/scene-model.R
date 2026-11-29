@@ -122,7 +122,9 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   # Each named viewport is a panel *instance*: the k-th viewport (in paint
   # order) carrying a given name is instance k of it, which is also the k-th
   # `<g data-vellum-panel="name">` of the SVG (VL-23). The count follows the
-  # compile's push order, so a mask's viewports count too.
+  # compile's push order. A mask's viewports are left out: a mask emits no
+  # panel group (the SVG draws it as an image), and its pushes are dropped
+  # from the captured ones too (`in_mask`).
   seen <- new.env(parent = emptyenv())
   bump <- function(vp) {
     nm <- .panel_name(vp)
@@ -133,32 +135,9 @@ scene_model <- function(scene, meta = c("records", "columns")) {
     seen[[nm]] <- k
     list(name = nm, instance = k)
   }
-  count_mask <- function(vp) {
-    if (is.null(vp) || is.null(vp@mask)) {
-      return(invisible())
-    }
-    for (g in .normalize_mask(vp@mask)$grobs) {
-      count_only(g)
-    }
-  }
-  count_only <- function(node) {
-    if (!S7::S7_inherits(node, grob) && !S7::S7_inherits(node, gtree)) {
-      return(invisible())
-    }
-    vp <- if ("vp" %in% S7::prop_names(node)) node@vp else NULL
-    bump(vp)
-    if (S7::S7_inherits(node, gtree)) {
-      count_mask(vp)
-      for (ch in node@children) {
-        count_only(ch)
-      }
-    }
-    invisible()
-  }
   walk <- function(node, panel) {
     if (S7::S7_inherits(node, gtree)) {
       p <- bump(node@vp) %||% panel
-      count_mask(node@vp)
       for (ch in node@children) {
         walk(ch, p)
       }
@@ -593,7 +572,13 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   # The captured pushes of named viewports, numbered per name in push order.
   inames <- vapply(
     items,
-    function(t) .panel_name(t$vp) %||% NA_character_,
+    function(t) {
+      if (isTRUE(t$in_mask)) {
+        NA_character_
+      } else {
+        .panel_name(t$vp) %||% NA_character_
+      }
+    },
     character(1)
   )
   named <- which(!is.na(inames))

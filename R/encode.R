@@ -229,7 +229,8 @@
     reg$items[[length(reg$items) + 1L]] <- list(
       id = vid,
       name = vp@name,
-      vp = vp
+      vp = vp,
+      in_mask = isTRUE((reg$in_mask %||% 0L) > 0L)
     )
   }
   if (!is.null(clip_grob)) {

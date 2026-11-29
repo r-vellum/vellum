@@ -864,8 +864,17 @@ S7::method(compile, gtree) <- function(node, scene) {
     if (!is.null(mask)) {
       m <- .normalize_mask(mask)
       idx <- scene$mask_begin(m$code) # route mask grobs into the mask
+      # Debug capture: viewports pushed while drawing a mask are flagged, since
+      # a mask emits no `data-vellum-panel` group (`scene_model()`, VL-23).
+      reg <- .debug_state$reg
+      if (!is.null(reg)) {
+        reg$in_mask <- (reg$in_mask %||% 0L) + 1L
+      }
       for (g in m$grobs) {
         compile(g, scene)
+      }
+      if (!is.null(reg)) {
+        reg$in_mask <- reg$in_mask - 1L
       }
       scene$mask_end()
     }

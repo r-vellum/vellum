@@ -391,3 +391,29 @@ test_that("scene_model() counts a declared panel's repeats (VL-23)", {
   expect_equal(p$xscale_hi, c(1, 5))
   expect_true(all(is.na(p$x0)))
 })
+
+test_that("a mask's named viewports are not panel instances (VL-23)", {
+  mk <- vellum:::gtree(
+    children = list(rect_grob(gp = vl_gpar(fill = "black"))),
+    vp = vl_viewport(name = "p", x = 0.75, width = 0.5)
+  )
+  s <- vl_scene(4, 2, dpi = 100) |>
+    push(vl_viewport(name = "p", x = 0.25, width = 0.5)) |>
+    draw(points_grob(0.5, 0.5, key = "a")) |>
+    pop() |>
+    push(vl_viewport(mask = mk)) |>
+    push(vl_viewport(name = "p", x = 0.75, width = 0.5)) |>
+    draw(points_grob(0.5, 0.5, key = "b")) |>
+    pop() |>
+    pop()
+  m <- scene_model(s)
+  expect_identical(m$elements$panel_instance, c(1L, 2L))
+  expect_identical(m$panels$instance, c(1L, 2L))
+  expect_equal(m$panels$px0, c(0, 200))
+  # two panel groups in the SVG: the mask draws none
+  svg <- scene_svg(s)
+  expect_identical(
+    lengths(regmatches(svg, gregexpr('data-vellum-panel="p"', svg))),
+    2L
+  )
+})
