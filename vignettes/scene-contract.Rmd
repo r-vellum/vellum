@@ -157,6 +157,7 @@ The columns are the contract:
 | `id` | character | the grob `id` (`NA` if unset) |
 | `name` | character | the grob `name` (`NA` if unset) |
 | `panel` | character | the innermost enclosing named viewport (`NA` if none) |
+| `panel_instance` | integer | which viewport of that name holds the element: `k` for the `k`-th in paint order (`NA` if none) |
 | `x0, y0, x1, y1` | numeric | device-pixel bounding box |
 | `x, y` | numeric | element centre, `(x0+x1)/2, (y0+y1)/2` |
 | `w, h` | numeric | element size, `x1-x0, y1-y0` |
@@ -199,6 +200,12 @@ One row per **named panel** that encloses at least one row of `elements` (a
 named viewport becomes an addressable panel; one with no elements in the table
 has no row). An element's `panel` is its innermost enclosing named viewport.
 
+A name can be used by several viewports. Each one is a panel of its own, with its
+own row: `instance` numbers the viewports of one name in paint order (`1` for a
+unique name), so `name` and `instance` together identify a panel, and an element's
+`panel` and `panel_instance` say which one holds it. Instance `k` is also the
+`k`-th `<g data-vellum-panel="name">` of that name in the SVG, in document order.
+
 ```{r}
 #| label: panels
 str(m$panels)
@@ -209,6 +216,7 @@ Columns:
 | column | type | meaning |
 |---|---|---|
 | `name` | character | the panel's viewport name |
+| `instance` | integer | which viewport of that name: `k` for the `k`-th in paint order |
 | `x0, y0, x1, y1` | numeric | bounding box of the panel's *elements* (device px) |
 | `px0, py0, px1, py1` | numeric | the panel viewport's **resolved device-px rectangle** — the true data region, from the layout solve, not just where marks landed (`NA` if the viewport was not captured) |
 | `xscale_lo, xscale_hi` | numeric | the panel viewport's native x coordinate range (its `xscale`) |
