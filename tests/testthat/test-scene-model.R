@@ -417,3 +417,54 @@ test_that("a mask's named viewports are not panel instances (VL-23)", {
     2L
   )
 })
+
+test_that("a leaf's own named viewport holds its elements (VL-27)", {
+  s <- vl_scene(4, 2, dpi = 100) |>
+    push(vl_viewport(name = "outer")) |>
+    draw(points_grob(0.5, 0.5, key = "a")) |>
+    draw(points_grob(
+      0.5,
+      0.5,
+      key = "b",
+      vp = vl_viewport(name = "leaf", x = 0.75, width = 0.5, xscale = c(0, 10))
+    )) |>
+    draw(points_grob(0.5, 0.5, key = "c")) |>
+    pop()
+  m <- scene_model(s)
+  e <- m$elements
+  expect_identical(e$panel, c("outer", "leaf", "outer"))
+  p <- m$panels
+  expect_identical(p$name, c("outer", "leaf"))
+  expect_equal(p$px0, c(0, 200))
+  expect_equal(p$xscale_hi[p$name == "leaf"], 10)
+  # agrees with the SVG: each element's nearest panel group
+  doc <- xml2::read_xml(scene_svg(s))
+  near <- vapply(
+    c("a", "b", "c"),
+    function(k) {
+      n <- xml2::xml_find_first(doc, sprintf('//*[@data-key="%s"]', k))
+      a <- xml2::xml_find_all(n, "ancestor::*[@data-vellum-panel]")
+      xml2::xml_attr(a[length(a)], "data-vellum-panel")
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
+  expect_identical(near, e$panel)
+})
+
+test_that("viewports inside a pattern tile are not panels (VL-26)", {
+  tile <- vellum:::gtree(
+    children = list(rect_grob(gp = vl_gpar(fill = "red"))),
+    vp = vl_viewport(name = "p", width = 0.5)
+  )
+  s <- vl_scene(4, 2, dpi = 100) |>
+    draw(rect_grob(x = 0.25, width = 0.4, gp = vl_gpar(fill = vl_pattern(tile)))) |>
+    push(vl_viewport(name = "p", x = 0.75, width = 0.5, xscale = c(0, 10))) |>
+    draw(points_grob(0.5, 0.5, key = "b")) |>
+    pop()
+  p <- scene_model(s)$panels
+  expect_identical(p$name, "p")
+  expect_identical(p$instance, 1L)
+  expect_equal(c(p$px0, p$px1), c(200, 400))
+  expect_equal(c(p$xscale_lo, p$xscale_hi), c(0, 10))
+})
