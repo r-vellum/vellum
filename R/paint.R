@@ -387,6 +387,13 @@ print.vellum_pattern <- function(x, ...) {
   tw <- max(1L, as.integer(round(.paint_len_px(p$width, su, ref, dpi))))
   th <- max(1L, as.integer(round(.paint_len_px(p$height, su, ref, dpi))))
   tile <- Scene$new(tw / dpi, th / dpi, dpi, c(0L, 0L, 0L, 0L))
+  # The tile is its own throwaway scene: suspend any viewport capture
+  # (`scene_model()`, a debug render) while compiling it, so a tile viewport is
+  # not recorded as one of the page's viewports. A tile viewport named like a
+  # real panel used to give that panel the tile's geometry (VL-26).
+  old_reg <- .debug_state$reg
+  .set_debug_reg(NULL)
+  on.exit(.set_debug_reg(old_reg), add = TRUE)
   nodes <- if (inherits(p$grob, "S7_object")) list(p$grob) else as.list(p$grob)
   for (nd in nodes) {
     compile(nd, tile)

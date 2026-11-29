@@ -143,8 +143,11 @@ scene_model <- function(scene, meta = c("records", "columns")) {
       }
       return(invisible())
     }
+    # A leaf's own named viewport is a panel of its own: the compile wraps the
+    # leaf's primitives in that panel's `data-vellum-panel` group, so its
+    # elements belong to it rather than to the enclosing panel (VL-27).
     if ("vp" %in% S7::prop_names(node)) {
-      bump(node@vp)
+      panel <- bump(node@vp) %||% panel
     }
     mark <- .sm_mark_of(node)
     if (is.na(mark)) {

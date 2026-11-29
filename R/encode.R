@@ -73,24 +73,29 @@
 # Optionally push a grob's own viewport, run `expr`, then pop. Also attaches the
 # grob's semantic metadata (id/role/name) to the primitives `expr` emits, so the
 # SVG backend can tag them; cleared afterwards so it never leaks to a later node.
+# A named viewport also opens a panel (`data-vellum-panel`), pannable as for a
+# gtree's viewport (VL-24).
+#
+# The cleanup (end panel, pop viewport, reset metadata) runs from `on.exit()`, in
+# that order, so it also happens when `expr` leaves early: a `return()` in a
+# compile method's body returns from that method and unwinds through here, and
+# so does an error. Running it inline after `force(expr)` skipped it on every
+# early return, leaving the grob's viewport pushed for its later siblings
+# (VL-25).
 .with_vp <- function(node, scene, expr) {
   .set_meta(scene, node)
-  has_vp <- !is.null(node@vp)
-  panel <- if (has_vp) .panel_name(node@vp) else NULL
-  if (has_vp) {
-    .push_vp(scene, node@vp)
-  }
-  if (!is.null(panel)) {
-    scene$begin_panel(panel)
+  on.exit(scene$set_meta("", "", ""), add = TRUE, after = FALSE)
+  vp <- node@vp
+  if (!is.null(vp)) {
+    .push_vp(scene, vp)
+    on.exit(scene$pop_viewport(1L), add = TRUE, after = FALSE)
+    panel <- .panel_name(vp)
+    if (!is.null(panel)) {
+      scene$begin_panel(panel, isTRUE(vp@pannable))
+      on.exit(scene$end_panel(), add = TRUE, after = FALSE)
+    }
   }
   force(expr)
-  if (!is.null(panel)) {
-    scene$end_panel()
-  }
-  if (has_vp) {
-    scene$pop_viewport(1L)
-  }
-  scene$set_meta("", "", "")
   invisible()
 }
 
