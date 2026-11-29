@@ -323,3 +323,97 @@ test_that("scene_model() lists a meta-carrying panel that holds no element", {
     pop()
   expect_identical(nrow(scene_model(s2)$panels), 0L)
 })
+
+test_that("scene_model() keeps every panel of a repeated name (VL-23)", {
+  s <- vl_scene(4, 2, dpi = 100) |>
+    push(vl_viewport(
+      x = 0.25,
+      width = 0.5,
+      name = "p",
+      xscale = c(0, 1),
+      meta = list(a = 1)
+    )) |>
+    draw(points_grob(0.5, 0.5, key = "a")) |>
+    pop() |>
+    push(vl_viewport(name = "q")) |>
+    draw(points_grob(0.5, 0.9, key = "q")) |>
+    pop() |>
+    push(vl_viewport(
+      x = 0.75,
+      width = 0.5,
+      name = "p",
+      xscale = c(0, 2),
+      meta = list(a = 2)
+    )) |>
+    draw(points_grob(c(0.2, 0.8), 0.5, key = c("b", "c"))) |>
+    pop()
+  m <- scene_model(s)
+  expect_identical(m$elements$panel, c("p", "q", "p", "p"))
+  expect_identical(m$elements$panel_instance, c(1L, 1L, 2L, 2L))
+  p <- m$panels
+  expect_identical(p$name, c("p", "q", "p"))
+  expect_identical(p$instance, c(1L, 1L, 2L))
+  # each viewport keeps its own rectangle, scales and meta
+  expect_equal(p$px0[p$name == "p"], c(0, 200))
+  expect_equal(p$px1[p$name == "p"], c(200, 400))
+  expect_equal(p$xscale_hi[p$name == "p"], c(1, 2))
+  expect_equal(p$meta[[3]]$a, 2)
+  # element extents are per viewport, not merged across the name
+  expect_lt(p$x1[1], 200)
+  expect_gt(p$x0[3], 200)
+  # instance k is the k-th <g data-vellum-panel="p"> of the SVG
+  svg <- scene_svg(s)
+  expect_identical(
+    lengths(regmatches(svg, gregexpr('data-vellum-panel="p"', svg))),
+    2L
+  )
+})
+
+test_that("scene_model() counts a declared panel's repeats (VL-23)", {
+  vp <- function(x, hi) {
+    vl_viewport(
+      x = x,
+      width = 0.5,
+      name = "panel-1-1",
+      xscale = c(0, hi),
+      meta = list(scales = list(cartesian = TRUE))
+    )
+  }
+  s <- vl_scene(4, 2) |>
+    push(vp(0.25, 1)) |>
+    draw(lines_grob(c(0.1, 0.9), c(0.1, 0.9))) |>
+    pop() |>
+    push(vp(0.75, 5)) |>
+    draw(lines_grob(c(0.1, 0.9), c(0.1, 0.9))) |>
+    pop()
+  p <- scene_model(s)$panels
+  expect_identical(p$instance, c(1L, 2L))
+  expect_equal(p$xscale_hi, c(1, 5))
+  expect_true(all(is.na(p$x0)))
+})
+
+test_that("a mask's named viewports are not panel instances (VL-23)", {
+  mk <- vellum:::gtree(
+    children = list(rect_grob(gp = vl_gpar(fill = "black"))),
+    vp = vl_viewport(name = "p", x = 0.75, width = 0.5)
+  )
+  s <- vl_scene(4, 2, dpi = 100) |>
+    push(vl_viewport(name = "p", x = 0.25, width = 0.5)) |>
+    draw(points_grob(0.5, 0.5, key = "a")) |>
+    pop() |>
+    push(vl_viewport(mask = mk)) |>
+    push(vl_viewport(name = "p", x = 0.75, width = 0.5)) |>
+    draw(points_grob(0.5, 0.5, key = "b")) |>
+    pop() |>
+    pop()
+  m <- scene_model(s)
+  expect_identical(m$elements$panel_instance, c(1L, 2L))
+  expect_identical(m$panels$instance, c(1L, 2L))
+  expect_equal(m$panels$px0, c(0, 200))
+  # two panel groups in the SVG: the mask draws none
+  svg <- scene_svg(s)
+  expect_identical(
+    lengths(regmatches(svg, gregexpr('data-vellum-panel="p"', svg))),
+    2L
+  )
+})

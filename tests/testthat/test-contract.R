@@ -26,6 +26,7 @@ test_that("scene_model() returns the documented element and panel columns", {
       "id",
       "name",
       "panel",
+      "panel_instance",
       "x0",
       "y0",
       "x1",
@@ -41,6 +42,7 @@ test_that("scene_model() returns the documented element and panel columns", {
     names(m$panels),
     c(
       "name",
+      "instance",
       "x0",
       "y0",
       "x1",

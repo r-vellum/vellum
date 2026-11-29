@@ -95,15 +95,21 @@
 #'   a list-column (`NULL` where absent) otherwise. The columnar form skips the
 #'   per-element records, so a host reading many elements should ask for it.
 #' @return A list with two data frames:
-#'   * `elements` — one row per element: `key`, `mark`, `id`, `name`, `panel`, the
-#'     device-px bbox `x0,y0,x1,y1`, its centre/size `x,y,w,h`, and a `meta`
-#'     column (see the `meta` argument).
+#'   * `elements` — one row per element: `key`, `mark`, `id`, `name`, `panel`,
+#'     `panel_instance`, the device-px bbox `x0,y0,x1,y1`, its centre/size
+#'     `x,y,w,h`, and a `meta` column (see the `meta` argument).
 #'   * `panels` — one row per named panel that encloses at least one element,
 #'     plus any named viewport carrying `meta` (a declared data panel, whose
 #'     element bbox is `NA` when it holds no element):
-#'     `name`, its elements' bounding box `x0,y0,x1,y1`, the panel viewport's
-#'     device-px rectangle `px0,py0,px1,py1`, its native ranges
+#'     `name`, `instance`, its elements' bounding box `x0,y0,x1,y1`, the panel
+#'     viewport's device-px rectangle `px0,py0,px1,py1`, its native ranges
 #'     `xscale_lo,xscale_hi,yscale_lo,yscale_hi`, and a `meta` list-column.
+#'
+#'   Several viewports may share a name. Each is its own panel: `instance` is
+#'   `k` for the `k`-th viewport of that name in paint order (`1` for a unique
+#'   name), which is also the `k`-th `data-vellum-panel` group of that name in
+#'   [scene_svg()]. An element's `panel_instance` says which one holds it, so
+#'   `name` and `instance` together identify a panel.
 #' @seealso [scene_svg()]
 #' @export
 scene_model <- function(scene, meta = c("records", "columns")) {
@@ -113,13 +119,32 @@ scene_model <- function(scene, meta = c("records", "columns")) {
 
   # Collect per-grob chunks (avoid growing vectors element-by-element).
   chunks <- list()
+  # Each named viewport is a panel *instance*: the k-th viewport (in paint
+  # order) carrying a given name is instance k of it, which is also the k-th
+  # `<g data-vellum-panel="name">` of the SVG (VL-23). The count follows the
+  # compile's push order. A mask's viewports are left out: a mask emits no
+  # panel group (the SVG draws it as an image), and its pushes are dropped
+  # from the captured ones too (`in_mask`).
+  seen <- new.env(parent = emptyenv())
+  bump <- function(vp) {
+    nm <- .panel_name(vp)
+    if (is.null(nm)) {
+      return(NULL)
+    }
+    k <- (seen[[nm]] %||% 0L) + 1L
+    seen[[nm]] <- k
+    list(name = nm, instance = k)
+  }
   walk <- function(node, panel) {
     if (S7::S7_inherits(node, gtree)) {
-      p <- .panel_name(node@vp) %||% panel
+      p <- bump(node@vp) %||% panel
       for (ch in node@children) {
         walk(ch, p)
       }
       return(invisible())
+    }
+    if ("vp" %in% S7::prop_names(node)) {
+      bump(node@vp)
     }
     mark <- .sm_mark_of(node)
     if (is.na(mark)) {
@@ -173,14 +198,16 @@ scene_model <- function(scene, meta = c("records", "columns")) {
       key = keys,
       id = rep(id, n),
       name = rep(as.character(nm), n),
-      panel = rep(panel %||% NA_character_, n),
+      panel = rep(panel$name %||% NA_character_, n),
+      panel_instance = rep(panel$instance %||% NA_integer_, n),
       n = n,
       meta = meta
     )
     invisible()
   }
+  top <- bump(root@vp)
   for (ch in root@children) {
-    walk(ch, .panel_name(root@vp))
+    walk(ch, top)
   }
 
   # One compile that also captures the viewport id<->name map (via `.push_vp`), so
@@ -196,6 +223,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
       id = character(),
       name = character(),
       panel = character(),
+      panel_instance = integer(),
       x0 = numeric(),
       y0 = numeric(),
       x1 = numeric(),
@@ -209,6 +237,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
     empty$meta <- if (meta_form == "columns") .meta_df(list(), 0L) else list()
     panels <- .sm_panels(
       character(),
+      integer(),
       numeric(),
       numeric(),
       numeric(),
@@ -225,6 +254,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   id <- pull("id")
   name <- pull("name")
   panel <- pull("panel")
+  panel_instance <- pull("panel_instance")
   meta <- if (meta_form == "columns") {
     .sm_meta_columns(chunks)
   } else {
@@ -259,6 +289,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
     id = id,
     name = name,
     panel = panel,
+    panel_instance = panel_instance,
     x0 = gx0,
     y0 = gy0,
     x1 = gx1,
@@ -275,6 +306,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
     elements = elements,
     panels = .sm_panels(
       panel,
+      panel_instance,
       gx0,
       gy0,
       gx1,
@@ -487,6 +519,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
 .sm_empty_panels <- function() {
   d <- data.frame(
     name = character(),
+    instance = integer(),
     x0 = numeric(),
     y0 = numeric(),
     x1 = numeric(),
@@ -523,27 +556,52 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   c(px0 = min(dx), py0 = min(dy), px1 = max(dx), py1 = max(dy))
 }
 
-# One row per named panel. Besides the element-extent bbox (`x0..y1`, kept for
-# back-compat) each row now carries the panel viewport's resolved device-px
+# One row per named panel instance. Besides the element-extent bbox (`x0..y1`,
+# kept for back-compat) each row carries the panel viewport's resolved device-px
 # rectangle (`px0..py1`, the true data region, not just where marks landed), its
 # native coordinate ranges (`xscale_*`/`yscale_*`), and its free-form `meta` — the
 # geometry a host needs to map device px <-> native for that panel. Values are `NA`
 # / `NULL` for a panel whose viewport was not captured (e.g. a foreign scene).
-.sm_panels <- function(panel, x0, y0, x1, y1, items, geom) {
-  pn <- unique(panel[!is.na(panel)])
+#
+# A name used by several viewports gives one row per viewport (VL-23): `instance`
+# k is the k-th viewport of that name in paint order, matched to the k-th
+# captured push of that name (the compile pushes in the same order the walk
+# counts). Rows used to be keyed by name alone, so a repeated name merged its
+# elements into one row and took the first viewport's geometry.
+.sm_panels <- function(panel, instance, x0, y0, x1, y1, items, geom) {
+  # The captured pushes of named viewports, numbered per name in push order.
+  inames <- vapply(
+    items,
+    function(t) {
+      if (isTRUE(t$in_mask)) {
+        NA_character_
+      } else {
+        .panel_name(t$vp) %||% NA_character_
+      }
+    },
+    character(1)
+  )
+  named <- which(!is.na(inames))
+  items <- items[named]
+  inames <- inames[named]
+  iinst <- as.integer(stats::ave(seq_along(inames), inames, FUN = seq_along))
+  ikey <- paste(inames, iinst, sep = "\r")
+
+  has <- !is.na(panel)
+  ekey <- paste(panel, instance, sep = "\r")
+  first <- !duplicated(ekey) & has
+  pn <- panel[first]
+  pi <- as.integer(instance[first])
+  pk <- ekey[first]
   # A named viewport carrying `meta` is a declared data panel even when no
   # element sits in it (a line-only panel with no background or gridlines: lines
   # are not elements). Append those, so a host still gets the panel's geometry
   # and scales; their element-extent bbox is NA.
-  declared <- unique(unlist(lapply(items, function(t) {
-    nm <- t$name
-    if (
-      !is.null(t$vp@meta) && length(nm) == 1L && !is.na(nm) && nzchar(nm)
-    ) {
-      as.character(nm)
-    }
-  })))
-  pn <- c(pn, setdiff(declared, pn))
+  decl <- which(vapply(items, function(t) !is.null(t$vp@meta), logical(1)))
+  decl <- decl[!ikey[decl] %in% pk & !duplicated(ikey[decl])]
+  pn <- c(pn, inames[decl])
+  pi <- c(pi, iinst[decl])
+  pk <- c(pk, ikey[decl])
   n <- length(pn)
   if (!n) {
     return(.sm_empty_panels())
@@ -552,9 +610,8 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   px0 <- py0 <- px1 <- py1 <- rep(NA_real_, n)
   xsl <- xsh <- ysl <- ysh <- rep(NA_real_, n)
   meta <- vector("list", n)
-  rows <- split(seq_along(panel), factor(panel, levels = pn))
+  rows <- split(seq_along(panel), factor(ekey, levels = pk))
   for (j in seq_len(n)) {
-    p <- pn[j]
     i <- rows[[j]]
     if (length(i)) {
       ex0[j] <- min(x0[i])
@@ -564,8 +621,9 @@ scene_model <- function(scene, meta = c("records", "columns")) {
     } else {
       ex0[j] <- ey0[j] <- ex1[j] <- ey1[j] <- NA_real_
     }
-    it <- Find(function(t) identical(as.character(t$name), p), items)
-    if (!is.null(it)) {
+    m <- match(pk[j], ikey)
+    if (!is.na(m)) {
+      it <- items[[m]]
       r <- .sm_vp_rect(geom, it$id)
       if (!is.null(r)) {
         px0[j] <- r[["px0"]]
@@ -590,6 +648,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   }
   out <- data.frame(
     name = pn,
+    instance = pi,
     x0 = ex0,
     y0 = ey0,
     x1 = ex1,

@@ -20,16 +20,22 @@ per-element records, so a host reading many elements should ask for it.}
 \value{
 A list with two data frames:
 \itemize{
-\item \code{elements} — one row per element: \code{key}, \code{mark}, \code{id}, \code{name}, \code{panel}, the
-device-px bbox \verb{x0,y0,x1,y1}, its centre/size \verb{x,y,w,h}, and a \code{meta}
-column (see the \code{meta} argument).
+\item \code{elements} — one row per element: \code{key}, \code{mark}, \code{id}, \code{name}, \code{panel},
+\code{panel_instance}, the device-px bbox \verb{x0,y0,x1,y1}, its centre/size
+\verb{x,y,w,h}, and a \code{meta} column (see the \code{meta} argument).
 \item \code{panels} — one row per named panel that encloses at least one element,
 plus any named viewport carrying \code{meta} (a declared data panel, whose
 element bbox is \code{NA} when it holds no element):
-\code{name}, its elements' bounding box \verb{x0,y0,x1,y1}, the panel viewport's
-device-px rectangle \verb{px0,py0,px1,py1}, its native ranges
+\code{name}, \code{instance}, its elements' bounding box \verb{x0,y0,x1,y1}, the panel
+viewport's device-px rectangle \verb{px0,py0,px1,py1}, its native ranges
 \verb{xscale_lo,xscale_hi,yscale_lo,yscale_hi}, and a \code{meta} list-column.
 }
+
+Several viewports may share a name. Each is its own panel: \code{instance} is
+\code{k} for the \code{k}-th viewport of that name in paint order (\code{1} for a unique
+name), which is also the \code{k}-th \code{data-vellum-panel} group of that name in
+\code{\link[=scene_svg]{scene_svg()}}. An element's \code{panel_instance} says which one holds it, so
+\code{name} and \code{instance} together identify a panel.
 }
 \description{
 \code{scene_model()} walks a rendered scene and returns one row per drawn element of
