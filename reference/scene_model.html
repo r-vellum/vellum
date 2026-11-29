@@ -116,16 +116,21 @@ per-element records, so a host reading many elements should ask for it.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with two data frames:</p><ul><li><p><code>elements</code> — one row per element: <code>key</code>, <code>mark</code>, <code>id</code>, <code>name</code>, <code>panel</code>, the
-device-px bbox <code>x0,y0,x1,y1</code>, its centre/size <code>x,y,w,h</code>, and a <code>meta</code>
-column (see the <code>meta</code> argument).</p></li>
+    <p>A list with two data frames:</p><ul><li><p><code>elements</code> — one row per element: <code>key</code>, <code>mark</code>, <code>id</code>, <code>name</code>, <code>panel</code>,
+<code>panel_instance</code>, the device-px bbox <code>x0,y0,x1,y1</code>, its centre/size
+<code>x,y,w,h</code>, and a <code>meta</code> column (see the <code>meta</code> argument).</p></li>
 <li><p><code>panels</code> — one row per named panel that encloses at least one element,
 plus any named viewport carrying <code>meta</code> (a declared data panel, whose
 element bbox is <code>NA</code> when it holds no element):
-<code>name</code>, its elements' bounding box <code>x0,y0,x1,y1</code>, the panel viewport's
-device-px rectangle <code>px0,py0,px1,py1</code>, its native ranges
+<code>name</code>, <code>instance</code>, its elements' bounding box <code>x0,y0,x1,y1</code>, the panel
+viewport's device-px rectangle <code>px0,py0,px1,py1</code>, its native ranges
 <code>xscale_lo,xscale_hi,yscale_lo,yscale_hi</code>, and a <code>meta</code> list-column.</p></li>
-</ul></div>
+</ul><p>Several viewports may share a name. Each is its own panel: <code>instance</code> is
+<code>k</code> for the <code>k</code>-th viewport of that name in paint order (<code>1</code> for a unique
+name), which is also the <code>k</code>-th <code>data-vellum-panel</code> group of that name in
+<code><a href="scene_svg.html">scene_svg()</a></code>. An element's <code>panel_instance</code> says which one holds it, so
+<code>name</code> and <code>instance</code> together identify a panel.</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Elements are returned in paint order. Batched marks (points, circles, rects,

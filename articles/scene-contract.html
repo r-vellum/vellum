@@ -245,21 +245,22 @@ list of <strong>two data frames</strong>.</p>
 paint order</strong>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">elements</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 'data.frame':    3 obs. of  14 variables:</span></span>
-<span><span class="co">#&gt;  $ key  : chr  "a" "b" "c"</span></span>
-<span><span class="co">#&gt;  $ mark : chr  "point" "point" "point"</span></span>
-<span><span class="co">#&gt;  $ id   : chr  NA NA NA</span></span>
-<span><span class="co">#&gt;  $ name : chr  NA NA NA</span></span>
-<span><span class="co">#&gt;  $ panel: chr  NA NA NA</span></span>
-<span><span class="co">#&gt;  $ x0   : num  97.3 217.3 337.3</span></span>
-<span><span class="co">#&gt;  $ y0   : num  150.1 63.7 150.1</span></span>
-<span><span class="co">#&gt;  $ x1   : num  143 263 383</span></span>
-<span><span class="co">#&gt;  $ y1   : num  195 109 195</span></span>
-<span><span class="co">#&gt;  $ x    : num  120 240 360</span></span>
-<span><span class="co">#&gt;  $ y    : num  172.8 86.4 172.8</span></span>
-<span><span class="co">#&gt;  $ w    : num  45.4 45.4 45.4</span></span>
-<span><span class="co">#&gt;  $ h    : num  45.4 45.4 45.4</span></span>
-<span><span class="co">#&gt;  $ meta :List of 3</span></span>
+<span><span class="co">#&gt; 'data.frame':    3 obs. of  15 variables:</span></span>
+<span><span class="co">#&gt;  $ key           : chr  "a" "b" "c"</span></span>
+<span><span class="co">#&gt;  $ mark          : chr  "point" "point" "point"</span></span>
+<span><span class="co">#&gt;  $ id            : chr  NA NA NA</span></span>
+<span><span class="co">#&gt;  $ name          : chr  NA NA NA</span></span>
+<span><span class="co">#&gt;  $ panel         : chr  NA NA NA</span></span>
+<span><span class="co">#&gt;  $ panel_instance: int  NA NA NA</span></span>
+<span><span class="co">#&gt;  $ x0            : num  97.3 217.3 337.3</span></span>
+<span><span class="co">#&gt;  $ y0            : num  150.1 63.7 150.1</span></span>
+<span><span class="co">#&gt;  $ x1            : num  143 263 383</span></span>
+<span><span class="co">#&gt;  $ y1            : num  195 109 195</span></span>
+<span><span class="co">#&gt;  $ x             : num  120 240 360</span></span>
+<span><span class="co">#&gt;  $ y             : num  172.8 86.4 172.8</span></span>
+<span><span class="co">#&gt;  $ w             : num  45.4 45.4 45.4</span></span>
+<span><span class="co">#&gt;  $ h             : num  45.4 45.4 45.4</span></span>
+<span><span class="co">#&gt;  $ meta          :List of 3</span></span>
 <span><span class="co">#&gt;   ..$ :List of 1</span></span>
 <span><span class="co">#&gt;   .. ..$ tooltip: chr "first"</span></span>
 <span><span class="co">#&gt;   ..$ :List of 1</span></span>
@@ -307,23 +308,29 @@ one)</td>
 none)</td>
 </tr>
 <tr class="even">
+<td><code>panel_instance</code></td>
+<td>integer</td>
+<td>which viewport of that name holds the element: <code>k</code> for
+the <code>k</code>-th in paint order (<code>NA</code> if none)</td>
+</tr>
+<tr class="odd">
 <td><code>x0, y0, x1, y1</code></td>
 <td>numeric</td>
 <td>device-pixel bounding box</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>x, y</code></td>
 <td>numeric</td>
 <td>element centre, <code>(x0+x1)/2, (y0+y1)/2</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>w, h</code></td>
 <td>numeric</td>
 <td>element size, <code>x1-x0, y1-y0</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>meta</code></td>
 <td>list</td>
 <td>the free-form per-element record (list-column; see below for the
@@ -384,10 +391,19 @@ element.) Key one with the constructor’s <code>key</code> argument
 row of <code>elements</code> (a named viewport becomes an addressable
 panel; one with no elements in the table has no row). An element’s
 <code>panel</code> is its innermost enclosing named viewport.</p>
+<p>A name can be used by several viewports. Each one is a panel of its
+own, with its own row: <code>instance</code> numbers the viewports of
+one name in paint order (<code>1</code> for a unique name), so
+<code>name</code> and <code>instance</code> together identify a panel,
+and an element’s <code>panel</code> and <code>panel_instance</code> say
+which one holds it. Instance <code>k</code> is also the
+<code>k</code>-th <code>&lt;g data-vellum-panel="name"&gt;</code> of
+that name in the SVG, in document order.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">panels</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 'data.frame':    0 obs. of  14 variables:</span></span>
+<span><span class="co">#&gt; 'data.frame':    0 obs. of  15 variables:</span></span>
 <span><span class="co">#&gt;  $ name     : chr </span></span>
+<span><span class="co">#&gt;  $ instance : int </span></span>
 <span><span class="co">#&gt;  $ x0       : num </span></span>
 <span><span class="co">#&gt;  $ y0       : num </span></span>
 <span><span class="co">#&gt;  $ x1       : num </span></span>
@@ -420,29 +436,35 @@ panel; one with no elements in the table has no row). An element’s
 <td>the panel’s viewport name</td>
 </tr>
 <tr class="even">
+<td><code>instance</code></td>
+<td>integer</td>
+<td>which viewport of that name: <code>k</code> for the
+<code>k</code>-th in paint order</td>
+</tr>
+<tr class="odd">
 <td><code>x0, y0, x1, y1</code></td>
 <td>numeric</td>
 <td>bounding box of the panel’s <em>elements</em> (device px)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>px0, py0, px1, py1</code></td>
 <td>numeric</td>
 <td>the panel viewport’s <strong>resolved device-px rectangle</strong> —
 the true data region, from the layout solve, not just where marks landed
 (<code>NA</code> if the viewport was not captured)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>xscale_lo, xscale_hi</code></td>
 <td>numeric</td>
 <td>the panel viewport’s native x coordinate range (its
 <code>xscale</code>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>yscale_lo, yscale_hi</code></td>
 <td>numeric</td>
 <td>native y coordinate range (its <code>yscale</code>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>meta</code></td>
 <td>list</td>
 <td>the panel viewport’s free-form <code>meta</code> (list-column;

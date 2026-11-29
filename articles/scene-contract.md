@@ -156,21 +156,22 @@ One row per drawn element of the *keyable* marks, **in paint order**:
 ``` r
 
 str(m$elements)
-#> 'data.frame':    3 obs. of  14 variables:
-#>  $ key  : chr  "a" "b" "c"
-#>  $ mark : chr  "point" "point" "point"
-#>  $ id   : chr  NA NA NA
-#>  $ name : chr  NA NA NA
-#>  $ panel: chr  NA NA NA
-#>  $ x0   : num  97.3 217.3 337.3
-#>  $ y0   : num  150.1 63.7 150.1
-#>  $ x1   : num  143 263 383
-#>  $ y1   : num  195 109 195
-#>  $ x    : num  120 240 360
-#>  $ y    : num  172.8 86.4 172.8
-#>  $ w    : num  45.4 45.4 45.4
-#>  $ h    : num  45.4 45.4 45.4
-#>  $ meta :List of 3
+#> 'data.frame':    3 obs. of  15 variables:
+#>  $ key           : chr  "a" "b" "c"
+#>  $ mark          : chr  "point" "point" "point"
+#>  $ id            : chr  NA NA NA
+#>  $ name          : chr  NA NA NA
+#>  $ panel         : chr  NA NA NA
+#>  $ panel_instance: int  NA NA NA
+#>  $ x0            : num  97.3 217.3 337.3
+#>  $ y0            : num  150.1 63.7 150.1
+#>  $ x1            : num  143 263 383
+#>  $ y1            : num  195 109 195
+#>  $ x             : num  120 240 360
+#>  $ y             : num  172.8 86.4 172.8
+#>  $ w             : num  45.4 45.4 45.4
+#>  $ h             : num  45.4 45.4 45.4
+#>  $ meta          :List of 3
 #>   ..$ :List of 1
 #>   .. ..$ tooltip: chr "first"
 #>   ..$ :List of 1
@@ -188,6 +189,7 @@ The columns are the contract:
 | `id` | character | the grob `id` (`NA` if unset) |
 | `name` | character | the grob `name` (`NA` if unset) |
 | `panel` | character | the innermost enclosing named viewport (`NA` if none) |
+| `panel_instance` | integer | which viewport of that name holds the element: `k` for the `k`-th in paint order (`NA` if none) |
 | `x0, y0, x1, y1` | numeric | device-pixel bounding box |
 | `x, y` | numeric | element centre, `(x0+x1)/2, (y0+y1)/2` |
 | `w, h` | numeric | element size, `x1-x0, y1-y0` |
@@ -239,11 +241,20 @@ One row per **named panel** that encloses at least one row of `elements`
 the table has no row). An element’s `panel` is its innermost enclosing
 named viewport.
 
+A name can be used by several viewports. Each one is a panel of its own,
+with its own row: `instance` numbers the viewports of one name in paint
+order (`1` for a unique name), so `name` and `instance` together
+identify a panel, and an element’s `panel` and `panel_instance` say
+which one holds it. Instance `k` is also the `k`-th
+`<g data-vellum-panel="name">` of that name in the SVG, in document
+order.
+
 ``` r
 
 str(m$panels)
-#> 'data.frame':    0 obs. of  14 variables:
+#> 'data.frame':    0 obs. of  15 variables:
 #>  $ name     : chr 
+#>  $ instance : int 
 #>  $ x0       : num 
 #>  $ y0       : num 
 #>  $ x1       : num 
@@ -264,6 +275,7 @@ Columns:
 | column | type | meaning |
 |----|----|----|
 | `name` | character | the panel’s viewport name |
+| `instance` | integer | which viewport of that name: `k` for the `k`-th in paint order |
 | `x0, y0, x1, y1` | numeric | bounding box of the panel’s *elements* (device px) |
 | `px0, py0, px1, py1` | numeric | the panel viewport’s **resolved device-px rectangle** — the true data region, from the layout solve, not just where marks landed (`NA` if the viewport was not captured) |
 | `xscale_lo, xscale_hi` | numeric | the panel viewport’s native x coordinate range (its `xscale`) |

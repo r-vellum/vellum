@@ -26,6 +26,16 @@
 
 ### Bug fixes
 
+- [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+  keeps every panel when several viewports share a name. It kept one row
+  per name, so a second viewport of the same name merged its elements
+  into the first one’s row and lost its own geometry, scales and `meta`.
+  Each viewport now has its own row: the new `instance` column of
+  `panels` numbers the viewports of one name in paint order (it is also
+  the order of their `data-vellum-panel` groups in the SVG), and the new
+  `panel_instance` column of `elements` says which one holds an element
+  (VL-23).
+
 - PowerPoint text boxes sit on their bottom edge whatever the label’s
   `vjust`, with the box still vellum’s line boxes. LibreOffice assumes a
   fixed line, 1.0 em above the baseline and 0.2 em below, whatever the
