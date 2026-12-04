@@ -86,7 +86,11 @@ test_that("text is a native, editable run sized to vellum's measurement", {
   expect_identical(xml2::xml_attr(xfrm, "rot"), "19800000")
   # the box is vellum's measured width
   ext <- xml2::xml_find_first(xfrm, "a:ext", ns)
-  w_in <- vl_strwidth("Hello & <world>", fontsize = 18, fontface = "bold.italic")
+  w_in <- vl_strwidth(
+    "Hello & <world>",
+    fontsize = 18,
+    fontface = "bold.italic"
+  )
   expect_equal(
     as.numeric(xml2::xml_attr(ext, "cx")) / 914400,
     w_in,
@@ -198,7 +202,10 @@ test_that("gradients become gradFill, patterns a tiled picture fill", {
     draw(rect_grob(
       x = 0.5,
       width = 0.2,
-      gp = vl_gpar(col = NA, fill = radial_gradient(c("white", "navy"), fx = 0.4))
+      gp = vl_gpar(
+        col = NA,
+        fill = radial_gradient(c("white", "navy"), fx = 0.4)
+      )
     )) |>
     draw(rect_grob(
       x = 0.8,
@@ -213,7 +220,10 @@ test_that("gradients become gradFill, patterns a tiled picture fill", {
   doc <- xml2::read_xml(fr$xml)
   ns <- xml2::xml_ns(doc)
   expect_length(xml2::xml_find_all(doc, ".//a:gradFill/a:lin", ns), 1)
-  expect_length(xml2::xml_find_all(doc, ".//a:gradFill/a:path[@path='circle']", ns), 1)
+  expect_length(
+    xml2::xml_find_all(doc, ".//a:gradFill/a:path[@path='circle']", ns),
+    1
+  )
   tile <- xml2::xml_find_first(doc, ".//a:blipFill/a:tile", ns)
   expect_identical(xml2::xml_attr(tile, "sx"), "100000")
   expect_length(fr$files, 1)
@@ -223,8 +233,16 @@ test_that("masks and blend modes become pictures of their region", {
   skip_if_not_installed("xml2")
   dots <- function(sc) {
     sc |>
-      draw(circle_grob(x = 0.4, r = 0.3, gp = vl_gpar(fill = "cyan", col = NA))) |>
-      draw(circle_grob(x = 0.6, r = 0.3, gp = vl_gpar(fill = "magenta", col = NA)))
+      draw(circle_grob(
+        x = 0.4,
+        r = 0.3,
+        gp = vl_gpar(fill = "cyan", col = NA)
+      )) |>
+      draw(circle_grob(
+        x = 0.6,
+        r = 0.3,
+        gp = vl_gpar(fill = "magenta", col = NA)
+      ))
   }
   sc <- vl_scene(2, 1, dpi = 96) |>
     push(vl_viewport(blend = "multiply")) |>
@@ -235,7 +253,10 @@ test_that("masks and blend modes become pictures of their region", {
   doc <- xml2::read_xml(fr$xml)
   ns <- xml2::xml_ns(doc)
   expect_length(xml2::xml_find_all(doc, ".//p:pic", ns), 1)
-  expect_length(xml2::xml_find_all(doc, ".//a:prstGeom[@prst='ellipse']", ns), 0)
+  expect_length(
+    xml2::xml_find_all(doc, ".//a:prstGeom[@prst='ellipse']", ns),
+    0
+  )
   # opacity over overlapping shapes: a picture; over disjoint ones: folded in
   over <- vl_scene(2, 1, dpi = 96) |>
     push(vl_viewport(alpha = 0.5)) |>
@@ -245,7 +266,11 @@ test_that("masks and blend modes become pictures of their region", {
   apart <- vl_scene(2, 1, dpi = 96, bg = NA) |>
     push(vl_viewport(alpha = 0.5)) |>
     draw(circle_grob(x = 0.2, r = 0.2, gp = vl_gpar(fill = "red", col = NA))) |>
-    draw(circle_grob(x = 0.8, r = 0.2, gp = vl_gpar(fill = "blue", col = NA))) |>
+    draw(circle_grob(
+      x = 0.8,
+      r = 0.2,
+      gp = vl_gpar(fill = "blue", col = NA)
+    )) |>
     pop()
   fa <- .dml_fragment(apart)
   expect_length(fa$warnings, 0)
@@ -263,12 +288,18 @@ test_that("masks and blend modes become pictures of their region", {
   expect_match(.dml_fragment(nested)$warnings, "group opacity", all = FALSE)
   outlined <- vl_scene(2, 1, dpi = 96) |>
     push(vl_viewport(alpha = 0.5)) |>
-    draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = "black", lwd = 4))) |>
+    draw(circle_grob(
+      r = 0.3,
+      gp = vl_gpar(fill = "red", col = "black", lwd = 4)
+    )) |>
     pop()
   expect_match(.dml_fragment(outlined)$warnings, "group opacity", all = FALSE)
   halo <- vl_scene(4, 2, dpi = 96) |>
     push(vl_viewport(alpha = 0.5)) |>
-    draw(text_grob("HALO", gp = vl_gpar(fontsize = 60, halo_col = "red", halo_width = 6))) |>
+    draw(text_grob(
+      "HALO",
+      gp = vl_gpar(fontsize = 60, halo_col = "red", halo_width = 6)
+    )) |>
     pop()
   expect_match(.dml_fragment(halo)$warnings, "group opacity", all = FALSE)
   # a nested opacity over disjoint shapes folds both opacities in
@@ -276,7 +307,11 @@ test_that("masks and blend modes become pictures of their region", {
     push(vl_viewport(alpha = 0.5)) |>
     push(vl_viewport(alpha = 0.5)) |>
     draw(circle_grob(x = 0.2, r = 0.2, gp = vl_gpar(fill = "red", col = NA))) |>
-    draw(circle_grob(x = 0.8, r = 0.2, gp = vl_gpar(fill = "blue", col = NA))) |>
+    draw(circle_grob(
+      x = 0.8,
+      r = 0.2,
+      gp = vl_gpar(fill = "blue", col = NA)
+    )) |>
     pop() |>
     pop()
   ft <- .dml_fragment(twice)
@@ -304,7 +339,10 @@ test_that("control characters cannot break the XML", {
   fr <- .dml_fragment(sc)
   doc <- xml2::read_xml(fr$xml)
   ns <- xml2::xml_ns(doc)
-  expect_identical(xml2::xml_text(xml2::xml_find_first(doc, ".//a:t", ns)), "xyz")
+  expect_identical(
+    xml2::xml_text(xml2::xml_find_first(doc, ".//a:t", ns)),
+    "xyz"
+  )
   cnv <- xml2::xml_find_first(doc, "p:nvGrpSpPr/p:cNvPr", ns)
   expect_identical(xml2::xml_attr(cnv, "name"), "title")
   # a halo label's group name too
@@ -433,7 +471,10 @@ test_that("a label with one text line among blank ones keeps the line pitch (VR-
         ""
       ),
       text = xml2::xml_text(ps),
-      cy = as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, ".//a:ext", ns), "cy"))
+      cy = as.numeric(xml2::xml_attr(
+        xml2::xml_find_first(sp, ".//a:ext", ns),
+        "cy"
+      ))
     )
   }
   # every paragraph gets 1.2 x the default 12 pt, as "a\nb" does
@@ -480,7 +521,10 @@ test_that("text boxes sit on their bottom edge, whatever the vjust (VR-54)", {
       as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, path, ns), a))
     }
     list(
-      anchor = xml2::xml_attr(xml2::xml_find_first(sp, ".//a:bodyPr", ns), "anchor"),
+      anchor = xml2::xml_attr(
+        xml2::xml_find_first(sp, ".//a:bodyPr", ns),
+        "anchor"
+      ),
       algn = xml2::xml_attr(xml2::xml_find_all(sp, ".//a:pPr", ns), "algn"),
       y = num(".//a:off", "y"),
       cy = num(".//a:ext", "cy")
@@ -625,7 +669,11 @@ test_that("clipped geometry is cut to the clip region in advance", {
   sc <- vl_scene(2, 2, dpi = 96, bg = NA) |>
     push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
     draw(lines_grob(x = c(-1, 2), y = c(0.5, 0.5))) |>
-    draw(rect_grob(x = 0.9, width = 0.6, gp = vl_gpar(fill = "red", col = NA))) |>
+    draw(rect_grob(
+      x = 0.9,
+      width = 0.6,
+      gp = vl_gpar(fill = "red", col = NA)
+    )) |>
     draw(circle_grob(x = 5, r = 0.1, gp = vl_gpar(fill = "blue")))
   fr <- .dml_fragment(sc)
   expect_length(fr$warnings, 0)
@@ -659,7 +707,12 @@ test_that("render() writes a standalone, deterministic .pptx", {
   skip_if_not_installed("xml2")
   sc <- S7::set_props(dml_scene(), title = "Deck") |>
     draw(text_grob("hello", y = 0.9)) |>
-    draw(raster_grob(matrix(c("red", "blue"), 1), x = 0.9, width = 0.1, height = 0.2))
+    draw(raster_grob(
+      matrix(c("red", "blue"), 1),
+      x = 0.9,
+      width = 0.1,
+      height = 0.2
+    ))
   f1 <- withr::local_tempfile(fileext = ".pptx")
   f2 <- withr::local_tempfile(fileext = ".pptx")
   render(sc, f1)
@@ -684,12 +737,21 @@ test_that("render() writes a standalone, deterministic .pptx", {
   expect_identical(xml2::xml_attr(sz, "cx"), "1828800")
   expect_identical(xml2::xml_attr(sz, "cy"), "914400")
   core <- readLines(file.path(dir, "docProps/core.xml"), warn = FALSE)
-  expect_false(any(grepl("dcterms:(created|modified)|lastModifiedBy|creator", core)))
+  expect_false(any(grepl(
+    "dcterms:(created|modified)|lastModifiedBy|creator",
+    core
+  )))
   expect_true(any(grepl("<dc:title>Deck</dc:title>", core, fixed = TRUE)))
   slide <- xml2::read_xml(file.path(dir, "ppt/slides/slide1.xml"))
-  ids <- xml2::xml_attr(xml2::xml_find_all(slide, "//p:cNvPr", xml2::xml_ns(slide)), "id")
+  ids <- xml2::xml_attr(
+    xml2::xml_find_all(slide, "//p:cNvPr", xml2::xml_ns(slide)),
+    "id"
+  )
   expect_false(anyDuplicated(ids) > 0)
-  embed <- xml2::xml_attr(xml2::xml_find_first(slide, "//a:blip", xml2::xml_ns(slide)), "embed")
+  embed <- xml2::xml_attr(
+    xml2::xml_find_first(slide, "//a:blip", xml2::xml_ns(slide)),
+    "embed"
+  )
   rels <- xml2::read_xml(file.path(dir, "ppt/slides/_rels/slide1.xml.rels"))
   rel <- xml2::xml_find_first(rels, sprintf("//*[@Id='%s']", embed))
   expect_identical(xml2::xml_attr(rel, "Target"), "../media/image1.png")
@@ -728,7 +790,10 @@ test_that("a control character in the title leaves the package readable", {
   d <- withr::local_tempdir()
   utils::unzip(f, files = "docProps/core.xml", exdir = d)
   core <- xml2::read_xml(file.path(d, "docProps", "core.xml"))
-  expect_identical(xml2::xml_text(xml2::xml_find_first(core, ".//dc:title")), "ab")
+  expect_identical(
+    xml2::xml_text(xml2::xml_find_first(core, ".//dc:title")),
+    "ab"
+  )
 })
 
 # Schema validation needs xmllint and the ECMA-376 transitional schemas, which
@@ -741,7 +806,9 @@ test_that("the package's parts validate against the PresentationML schema", {
   stripes <- linear_gradient(c("red", "blue"), x1 = 0, y1 = 0, x2 = 1, y2 = 1)
   sc <- vl_scene(4, 3, dpi = 96, bg = "white") |>
     push(vl_viewport(name = "panel", clip = TRUE, width = 0.8, height = 0.8)) |>
-    draw(rect_grob(gp = vl_gpar(fill = stripes, col = "black", lty = "dashed"))) |>
+    draw(rect_grob(
+      gp = vl_gpar(fill = stripes, col = "black", lty = "dashed")
+    )) |>
     draw(circle_grob(r = 0.7, gp = vl_gpar(fill = "orange", alpha = 0.5))) |>
     draw(text_grob("a\001b\nc", rot = 30, gp = vl_gpar(fontsize = 20))) |>
     draw(points_grob(
@@ -760,7 +827,12 @@ test_that("the package's parts validate against the PresentationML schema", {
   suppressWarnings(pptx_pages(list(sc, sc), f))
   d <- withr::local_tempdir()
   utils::unzip(f, exdir = d)
-  parts <- list.files(file.path(d, "ppt"), "\\.xml$", recursive = TRUE, full.names = TRUE)
+  parts <- list.files(
+    file.path(d, "ppt"),
+    "\\.xml$",
+    recursive = TRUE,
+    full.names = TRUE
+  )
   out <- suppressWarnings(system2(
     "xmllint",
     c("--noout", "--schema", shQuote(xsd), shQuote(parts)),

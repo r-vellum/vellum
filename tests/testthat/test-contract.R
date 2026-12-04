@@ -352,8 +352,16 @@ test_that("the hoisted clip lands on the panel group even when the first element
     pop()
   for (layer in c("all", "keyed")) {
     svg <- scene_svg(sc, layer = layer)
-    expect_match(svg, 'data-vellum-panel="panel-1-1"[^>]*clip-path=', info = layer)
-    expect_no_match(svg, 'data-vellum-pan="panel-1-1"[^>]*clip-path=', info = layer)
+    expect_match(
+      svg,
+      'data-vellum-panel="panel-1-1"[^>]*clip-path=',
+      info = layer
+    )
+    expect_no_match(
+      svg,
+      'data-vellum-pan="panel-1-1"[^>]*clip-path=',
+      info = layer
+    )
     expect_equal(lengths(regmatches(svg, gregexpr("clip-path=", svg))), 1L)
   }
 })

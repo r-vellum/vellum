@@ -80,7 +80,14 @@ test_that("per-frame defs ids are unique across the document", {
   # clipped content vanishes for all but one frame of the cycle.
   sc <- schedule(per = 4)
   f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(clipped_keyframes(), sc$seg, sc$frac, f, format = "svg", fps = 12)
+  vl_render_animation(
+    clipped_keyframes(),
+    sc$seg,
+    sc$frac,
+    f,
+    format = "svg",
+    fps = 12
+  )
   x <- xml2::read_xml(f)
   ids <- xml2::xml_attr(xml2::xml_find_all(x, "//*[@id]"), "id")
   expect_gt(length(ids), 0)
@@ -91,7 +98,14 @@ test_that("every frame's clip references resolve to one shared, visible def (VR-
   skip_if_not_installed("xml2")
   sc <- schedule(per = 4)
   f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(clipped_keyframes(), sc$seg, sc$frac, f, format = "svg", fps = 12)
+  vl_render_animation(
+    clipped_keyframes(),
+    sc$seg,
+    sc$frac,
+    f,
+    format = "svg",
+    fps = 12
+  )
   x <- xml2::read_xml(f)
   # The definitions live in one document-level <defs>, outside the frames'
   # visibility:hidden groups (a hidden <clipPath> clips everything away), and

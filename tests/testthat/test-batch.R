@@ -148,7 +148,11 @@ test_that("point markers render distinct shapes; default circle keeps the fast p
   if (clip) {
     s <- push(s, vl_viewport(width = 0.6, height = 0.6, clip = TRUE))
   }
-  parts <- if (split) split(seq_len(n), rep(1:3, each = n / 3)) else list(seq_len(n))
+  parts <- if (split) {
+    split(seq_len(n), rep(1:3, each = n / 3))
+  } else {
+    list(seq_len(n))
+  }
   for (ix in parts) {
     s <- draw(s, points_grob(x[ix], y[ix], size = vl_unit(1.2, "mm"), gp = gp))
   }
@@ -179,8 +183,14 @@ test_that("the stroked-point sprite matches the per-element render", {
   )
   for (nm in names(gps)) {
     for (scale in c(1, 2)) {
-      exact <- .premul(scene_png(.stroked_cloud(TRUE, gps[[nm]]), scale = scale))
-      fast <- .premul(scene_png(.stroked_cloud(FALSE, gps[[nm]]), scale = scale))
+      exact <- .premul(scene_png(
+        .stroked_cloud(TRUE, gps[[nm]]),
+        scale = scale
+      ))
+      fast <- .premul(scene_png(
+        .stroked_cloud(FALSE, gps[[nm]]),
+        scale = scale
+      ))
       expect_identical(dim(fast), dim(exact))
       d <- abs(fast - exact)
       expect_lt(mean(d), 1.5 / 255, label = paste(nm, scale))
@@ -212,8 +222,14 @@ test_that("the fill-only point sprite matches the per-element render", {
   )
   for (nm in names(gps)) {
     for (scale in c(1, 2)) {
-      exact <- .premul(scene_png(.stroked_cloud(TRUE, gps[[nm]]), scale = scale))
-      fast <- .premul(scene_png(.stroked_cloud(FALSE, gps[[nm]]), scale = scale))
+      exact <- .premul(scene_png(
+        .stroked_cloud(TRUE, gps[[nm]]),
+        scale = scale
+      ))
+      fast <- .premul(scene_png(
+        .stroked_cloud(FALSE, gps[[nm]]),
+        scale = scale
+      ))
       expect_identical(dim(fast), dim(exact))
       d <- abs(fast - exact)
       # whole-pixel snapping gave a mean of 0.3-0.8/255 and a max of 64-192/255

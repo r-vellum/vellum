@@ -144,8 +144,11 @@ test_that("a space before a styled run keeps its width", {
   # the glyph after the space starts one space further on
   g1 <- .md_compose(md("mass *M*"), "", "plain", 12, "black")
   g2 <- .md_compose(md("mass*M*"), "", "plain", 12, "black")
-  expect_equal(utils::tail(g1$gx, 1) - utils::tail(g2$gx, 1), space,
-               tolerance = 1e-6)
+  expect_equal(
+    utils::tail(g1$gx, 1) - utils::tail(g2$gx, 1),
+    space,
+    tolerance = 1e-6
+  )
   # a trailing space at the end of a label still adds nothing, as for plain text
   expect_equal(
     .label_extent_pt(md("**mass** "), "", "plain", 12)[1],
@@ -160,13 +163,23 @@ test_that("PDF draws a superscript run at its own glyph size", {
     r <- readBin(path, "raw", file.size(path))
     ends <- grepRaw("endstream", r, fixed = TRUE, all = TRUE)
     starts <- setdiff(grepRaw("stream", r, fixed = TRUE, all = TRUE), ends + 3L)
-    txt <- vapply(starts, function(s) {
-      b <- s + 6L
-      if (r[b] == as.raw(13L)) b <- b + 1L
-      if (r[b] == as.raw(10L)) b <- b + 1L
-      e <- ends[ends > b][1] - 1L
-      tryCatch(rawToChar(memDecompress(r[b:e], "gzip")), error = function(e) "")
-    }, character(1))
+    txt <- vapply(
+      starts,
+      function(s) {
+        b <- s + 6L
+        if (r[b] == as.raw(13L)) {
+          b <- b + 1L
+        }
+        if (r[b] == as.raw(10L)) {
+          b <- b + 1L
+        }
+        e <- ends[ends > b][1] - 1L
+        tryCatch(rawToChar(memDecompress(r[b:e], "gzip")), error = function(e) {
+          ""
+        })
+      },
+      character(1)
+    )
     # Font programs decompress too; keep the text content streams only.
     txt <- txt[validUTF8(txt) & grepl(" Tf", txt, useBytes = TRUE)]
     m <- regmatches(txt, gregexpr("[0-9.]+ Tf", txt))
@@ -180,5 +193,9 @@ test_that("PDF draws a superscript run at its own glyph size", {
   expect_length(sizes, 2L)
   # the superscript is drawn smaller than the base run, as on the raster
   g <- .md_compose(md("mass^0.75^"), "", "plain", 20, "black")
-  expect_equal(sizes[1] / sizes[2], min(g$gsize) / max(g$gsize), tolerance = 1e-3)
+  expect_equal(
+    sizes[1] / sizes[2],
+    min(g$gsize) / max(g$gsize),
+    tolerance = 1e-3
+  )
 })

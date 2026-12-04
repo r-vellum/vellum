@@ -1377,7 +1377,14 @@ md <- function(text) {
       if (run$dy != 0 && sh$n > 0L) {
         if (is.null(ref_yoff)) {
           bf <- .rs_face(fontface)
-          ref <- .shape_cached("x", family, bf$italic, bf$weight, fontsize, features)[[1]]
+          ref <- .shape_cached(
+            "x",
+            family,
+            bf$italic,
+            bf$weight,
+            fontsize,
+            features
+          )[[1]]
           ref_yoff <- if (ref$n > 0L) ref$yoff[1] else 0
         }
         rise <- rise + sh$yoff[1] - ref_yoff

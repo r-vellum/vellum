@@ -85,7 +85,13 @@ test_that("an out-of-range layout cell errors at compile, before an animation re
     vl_render_animation(list(kf(5), kf(1)), 1L, 0.5, dir, "frames"),
     "out of range"
   )
-  expect_no_error(vl_render_animation(list(kf(2), kf(1)), 1L, 0.5, dir, "frames"))
+  expect_no_error(vl_render_animation(
+    list(kf(2), kf(1)),
+    1L,
+    0.5,
+    dir,
+    "frames"
+  ))
 })
 
 test_that("keyframes of different pixel sizes are refused", {
@@ -129,7 +135,10 @@ test_that("a raster render over the pixel cap errors; vector output still works"
   # 1.6 GB, and a failed allocation aborts the session.
   s <- vl_scene(200, 200, dpi = 100, bg = "white") |> draw(rect_grob())
   expect_error(scene_raster(s), "raster too large")
-  expect_error(render(s, withr::local_tempfile(fileext = ".png")), "raster too large")
+  expect_error(
+    render(s, withr::local_tempfile(fileext = ".png")),
+    "raster too large"
+  )
   expect_no_error(render(s, withr::local_tempfile(fileext = ".svg")))
 })
 
@@ -174,7 +183,9 @@ test_that("datashade() refuses a grid too large to allocate", {
   }
   xor32(crc, 4294967295)
 }
-.png_u32 <- function(v) as.raw(c(v %/% 2^24, (v %/% 2^16) %% 256, (v %/% 256) %% 256, v %% 256))
+.png_u32 <- function(v) {
+  as.raw(c(v %/% 2^24, (v %/% 2^16) %% 256, (v %/% 256) %% 256, v %% 256))
+}
 .png_chunk <- function(type, data = raw(0)) {
   td <- c(charToRaw(type), data)
   c(.png_u32(length(data)), td, .png_u32(.png_crc32(td)))

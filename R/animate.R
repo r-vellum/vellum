@@ -497,7 +497,9 @@ vl_render_frame <- function(
       "Unsupported output format {.val {ext}}; use .png, .svg, or .pdf."
     )
   }
-  backend <- function(s) .scene_to_backend(.apply_scale(as_vellum_scene(s), scale))
+  backend <- function(s) {
+    .scene_to_backend(.apply_scale(as_vellum_scene(s), scale))
+  }
   s <- tween_frame(
     backend(keyframes[[seg]]),
     backend(keyframes[[seg + 1L]]),

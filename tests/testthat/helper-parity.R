@@ -17,10 +17,10 @@ parity_png <- function(scene) {
 
 # Composite straight RGBA (height x width x 4, 0-1) over white -> 0-255 RGB.
 parity_over_white <- function(a) {
-  alpha <- a[, , 4L]
-  rgb <- a[, , 1:3, drop = FALSE]
+  alpha <- a[,, 4L]
+  rgb <- a[,, 1:3, drop = FALSE]
   for (k in 1:3) {
-    rgb[, , k] <- rgb[, , k] * alpha + (1 - alpha)
+    rgb[,, k] <- rgb[,, k] * alpha + (1 - alpha)
   }
   round(rgb * 255)
 }
@@ -65,7 +65,7 @@ parity_pdf <- function(scene, dpi) {
   if (dim(a)[3] == 4L) {
     return(parity_over_white(a))
   }
-  round(a[, , 1:3] * 255)
+  round(a[,, 1:3] * 255)
 }
 
 # Ink = clearly not the white page.

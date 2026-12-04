@@ -151,27 +151,38 @@ test_that("drawing honours lineheight for plain, wrapped and md() labels (VL-30)
     10
   )
   wrapped <- function(gp) {
-    text_grob("one two three four", width = vl_unit(8, "mm"), key = "k", gp = gp)
+    text_grob(
+      "one two three four",
+      width = vl_unit(8, "mm"),
+      key = "k",
+      gp = gp
+    )
   }
-  n_lines <- length(.compose_wrapped(
-    "one two three four",
-    8 / 25.4 * 72,
-    "left",
-    "",
-    FALSE,
-    "normal",
-    10
-  )$lines)
+  n_lines <- length(
+    .compose_wrapped(
+      "one two three four",
+      8 / 25.4 * 72,
+      "left",
+      "",
+      FALSE,
+      "normal",
+      10
+    )$lines
+  )
   expect_gt(n_lines, 1L)
   expect_equal(hpx(wrapped(gp2)) - hpx(wrapped(gp1)), 10 * (n_lines - 1))
-  expect_equal(mm(wrapped(gp2)) - mm(wrapped(gp1)), 10 * (n_lines - 1) / 72 * 25.4)
+  expect_equal(
+    mm(wrapped(gp2)) - mm(wrapped(gp1)),
+    10 * (n_lines - 1) / 72 * 25.4
+  )
   expect_equal(
     hpx(text_grob(md("*a*\nb"), key = "k", gp = gp2)) -
       hpx(text_grob(md("*a*\nb"), key = "k", gp = gp1)),
     10
   )
   expect_equal(
-    mm(text_grob(md("*a*\nb"), gp = gp2)) - mm(text_grob(md("*a*\nb"), gp = gp1)),
+    mm(text_grob(md("*a*\nb"), gp = gp2)) -
+      mm(text_grob(md("*a*\nb"), gp = gp1)),
     10 / 72 * 25.4
   )
 })
@@ -187,7 +198,10 @@ test_that("vl_gpar() validates lineheight (VL-30)", {
 
 test_that("lineheight = 0 draws the lines on top of each other, as grid does (VL-30)", {
   one <- mm(text_grob("a", gp = vl_gpar(fontsize = 9)))
-  expect_equal(mm(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0))), one)
+  expect_equal(
+    mm(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0))),
+    one
+  )
   s <- vl_scene(3, 3) |>
     draw(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0)))
   expect_no_error(scene_svg(s))

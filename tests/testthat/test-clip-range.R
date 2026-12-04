@@ -31,10 +31,15 @@ red_counter <- c(
 
 # Parse the child's "png svg pdf pptx" lines into a list of named vectors.
 red_counts <- function(res) {
-  lines <- grep("^[0-9NA]+ [0-9NA]+ [0-9NA]+ (TRUE|FALSE)$", trimws(res$output), value = TRUE)
+  lines <- grep(
+    "^[0-9NA]+ [0-9NA]+ [0-9NA]+ (TRUE|FALSE)$",
+    trimws(res$output),
+    value = TRUE
+  )
   lapply(strsplit(lines, " "), function(v) {
     list(
-      px = suppressWarnings(as.integer(v[1:3])) |> stats::setNames(c("png", "svg", "pdf")),
+      px = suppressWarnings(as.integer(v[1:3])) |>
+        stats::setNames(c("png", "svg", "pdf")),
       pptx = as.logical(v[4])
     )
   })
@@ -74,11 +79,17 @@ test_that("a clip that cannot be represented clips everything away, on every bac
   # rather than passing on a missing count). librsvg, whose
   # fixed-point coordinates cannot hold 1e20, renders nothing under the
   # control's clip, so it is not checked there.
-  skip_if(anyNA(vapply(counts, function(k) k$px[["svg"]], 0L)), "no SVG rasteriser (rsvg)")
+  skip_if(
+    anyNA(vapply(counts, function(k) k$px[["svg"]], 0L)),
+    "no SVG rasteriser (rsvg)"
+  )
   for (k in 1:3) {
     expect_identical(counts[[k]]$px[["svg"]], 0L, info = paste("case", k))
   }
-  skip_if(anyNA(vapply(counts, function(k) k$px[["pdf"]], 0L)), "no PDF rasteriser (pdftools)")
+  skip_if(
+    anyNA(vapply(counts, function(k) k$px[["pdf"]], 0L)),
+    "no PDF rasteriser (pdftools)"
+  )
   for (k in 1:3) {
     expect_identical(counts[[k]]$px[["pdf"]], 0L, info = paste("case", k))
   }
@@ -284,10 +295,12 @@ test_that("a dashed stroke cut to the page keeps its dash phase (VR-43)", {
 test_that("hit testing sees through a clip reaching far past the page (VR-43)", {
   for (a in c(1e10, 1e20)) {
     s <- vl_scene(2, 2, dpi = 72) |>
-      push(vl_viewport(clip = polygon_grob(
-        vl_unit(c(-a, 72, 72, -a), "pt"),
-        vl_unit(c(-a, -a, a, a), "pt")
-      ))) |>
+      push(vl_viewport(
+        clip = polygon_grob(
+          vl_unit(c(-a, 72, 72, -a), "pt"),
+          vl_unit(c(-a, -a, a, a), "pt")
+        )
+      )) |>
       draw(rect_grob(gp = vl_gpar(fill = "red"), name = "r"))
     expect_identical(hit_test(s, 0.25, 0.5), "r", info = a)
     expect_null(hit_test(s, 0.75, 0.5))

@@ -238,14 +238,30 @@ test_that("panels narrows the mark layer to keyed marks in those panels", {
     )) |>
     # An annotation over the points, between two keyed batches.
     draw(text_grob("between", x = 0.5, y = 0.8)) |>
-    draw(points_grob(0.5, 0.2, size = 8, key = "d", gp = vl_gpar(fill = "red"))) |>
-    draw(lines_grob(c(0, 1), c(0.5, 0.5), gp = vl_gpar(col = "blue", lwd = 4))) |>
+    draw(points_grob(
+      0.5,
+      0.2,
+      size = 8,
+      key = "d",
+      gp = vl_gpar(fill = "red")
+    )) |>
+    draw(lines_grob(
+      c(0, 1),
+      c(0.5, 0.5),
+      gp = vl_gpar(col = "blue", lwd = 4)
+    )) |>
     pop() |>
     # A second facet painted after p1's marks: its background stays below.
     push(vl_viewport(x = 0.75, width = 0.5, name = "p2")) |>
     draw(rect_grob(gp = vl_gpar(fill = "grey80", col = NA))) |>
     draw(text_grob("facet2bg", x = 0.5, y = 0.9)) |>
-    draw(points_grob(0.5, 0.5, size = 8, key = "e", gp = vl_gpar(fill = "red"))) |>
+    draw(points_grob(
+      0.5,
+      0.5,
+      size = 8,
+      key = "e",
+      gp = vl_gpar(fill = "red")
+    )) |>
     draw(text_grob("facet2top", x = 0.5, y = 0.1)) |>
     pop() |>
     draw(text_grob("caption", x = 0.5, y = 0.02))
@@ -394,10 +410,15 @@ test_that("keyed_flagged draws only the flagged marks, run by run", {
   expect_lt(max(abs(.over(r2, r1) - all)), 1 / 255)
   expect_equal(all[1, 1, 4], 0)
   # nothing past the last run
-  expect_true(all(.png_arr(scene_png(s, layer = "keyed_flagged", run = 3))[,, 4] == 0))
+  expect_true(all(
+    .png_arr(scene_png(s, layer = "keyed_flagged", run = 3))[,, 4] == 0
+  ))
   # no flagged marks: an empty layer
   expect_true(all(
-    .png_arr(scene_png(.flag_scene(c("a", "c")), layer = "keyed_flagged"))[,, 4] == 0
+    .png_arr(scene_png(.flag_scene(c("a", "c")), layer = "keyed_flagged"))[,,
+      4
+    ] ==
+      0
   ))
 })
 
@@ -423,14 +444,38 @@ test_that("compositing the runs between the exact marks keeps the paint order", 
   k <- function(x) if (x %in% keys) x else NULL
   bl <- function(m) if (blend) m else NULL
   vl_scene(4, 3, dpi = 72, bg = "white") |>
-    draw(circle_grob(0.3, 0.5, r = 0.2, gp = vl_gpar(fill = "steelblue", col = NA), key = k("a"))) |>
+    draw(circle_grob(
+      0.3,
+      0.5,
+      r = 0.2,
+      gp = vl_gpar(fill = "steelblue", col = NA),
+      key = k("a")
+    )) |>
     push(vl_viewport(blend = bl("multiply"))) |>
-    draw(circle_grob(0.42, 0.5, r = 0.2, gp = vl_gpar(fill = "gold", col = NA), key = k("b"))) |>
+    draw(circle_grob(
+      0.42,
+      0.5,
+      r = 0.2,
+      gp = vl_gpar(fill = "gold", col = NA),
+      key = k("b")
+    )) |>
     pop() |>
     push(vl_viewport(blend = bl("screen"))) |>
-    draw(circle_grob(0.54, 0.5, r = 0.2, gp = vl_gpar(fill = "#cc3366", col = NA), key = k("d"))) |>
+    draw(circle_grob(
+      0.54,
+      0.5,
+      r = 0.2,
+      gp = vl_gpar(fill = "#cc3366", col = NA),
+      key = k("d")
+    )) |>
     pop() |>
-    draw(circle_grob(0.66, 0.5, r = 0.2, gp = vl_gpar(fill = "tomato", col = NA), key = k("c")))
+    draw(circle_grob(
+      0.66,
+      0.5,
+      r = 0.2,
+      gp = vl_gpar(fill = "tomato", col = NA),
+      key = k("c")
+    ))
 }
 
 # W3C separable blending of straight-alpha `top` onto `bot` ([y, x, 4]).
@@ -459,7 +504,10 @@ test_that("runs split at blend roots and report their blend mode (VW-32)", {
   expect_equal(run[keys == "d"], 2)
   expect_identical(dl$run_blend, c("multiply", "screen"))
   # runs without a blend root composite normally
-  expect_identical(scene_display_list(.flag_scene(), version = 2L)$run_blend, c("normal", "normal"))
+  expect_identical(
+    scene_display_list(.flag_scene(), version = 2L)$run_blend,
+    c("normal", "normal")
+  )
   # a blend inside an opacity group blends within that group's raster: the
   # run (the whole group) composites normally
   inner <- vl_scene(2, 2, dpi = 72) |>
@@ -482,8 +530,20 @@ test_that("a blend run's raster is its marks unblended; blending it reproduces t
   r1 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 1))
   r2 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 2))
   # blended against the transparent page, each root is just its marks
-  expect_lt(max(abs(r1 - .png_arr(scene_png(.blend_scene("b", blend = FALSE), layer = "keyed")))), 1 / 255)
-  expect_lt(max(abs(r2 - .png_arr(scene_png(.blend_scene("d", blend = FALSE), layer = "keyed")))), 1 / 255)
+  expect_lt(
+    max(abs(
+      r1 -
+        .png_arr(scene_png(.blend_scene("b", blend = FALSE), layer = "keyed"))
+    )),
+    1 / 255
+  )
+  expect_lt(
+    max(abs(
+      r2 -
+        .png_arr(scene_png(.blend_scene("d", blend = FALSE), layer = "keyed"))
+    )),
+    1 / 255
+  )
   # a client drawing a, blending run 1 (multiply) and run 2 (screen), then c
   a <- .png_arr(scene_png(.blend_scene("a"), layer = "keyed"))
   c <- .png_arr(scene_png(.blend_scene("c"), layer = "keyed"))
@@ -503,7 +563,9 @@ local_plain_groups <- function(env = parent.frame()) {
   orig <- compile
   testthat::local_mocked_bindings(
     compile = function(node, scene) {
-      blend <- isTRUE(tryCatch(!is.null(node@vp@blend), error = function(e) FALSE))
+      blend <- isTRUE(tryCatch(!is.null(node@vp@blend), error = function(e) {
+        FALSE
+      }))
       if (!blend) {
         return(orig(node, scene))
       }
@@ -524,7 +586,10 @@ test_that("a plain group isolates nothing: a blend inside it blends with the pag
   s <- .blend_scene()
   # the groups are there: the SVG wraps each blend group in one more <g>
   expect_gt(
-    lengths(regmatches(scene_svg(s), gregexpr("<g", scene_svg(s), fixed = TRUE))),
+    lengths(regmatches(
+      scene_svg(s),
+      gregexpr("<g", scene_svg(s), fixed = TRUE)
+    )),
     lengths(regmatches(direct_svg, gregexpr("<g", direct_svg, fixed = TRUE)))
   )
   # the raster backend no longer isolates them, as SVG and PDF never did
@@ -547,16 +612,31 @@ test_that("a nested blend inside plain groups renders as without them (VR-21)", 
     vl_scene(3, 2, dpi = 72, bg = "white") |>
       draw(rect_grob(gp = vl_gpar(fill = "grey50", col = NA))) |>
       push(vl_viewport(blend = "screen")) |>
-      draw(circle_grob(0.5, 0.5, r = 0.25, gp = vl_gpar(fill = "darkred", col = NA), key = "s")) |>
+      draw(circle_grob(
+        0.5,
+        0.5,
+        r = 0.25,
+        gp = vl_gpar(fill = "darkred", col = NA),
+        key = "s"
+      )) |>
       push(vl_viewport(blend = "multiply")) |>
-      draw(circle_grob(0.6, 0.5, r = 0.2, gp = vl_gpar(fill = "yellow", col = NA), key = "m")) |>
+      draw(circle_grob(
+        0.6,
+        0.5,
+        r = 0.2,
+        gp = vl_gpar(fill = "yellow", col = NA),
+        key = "m"
+      )) |>
       pop() |>
       pop()
   }
   direct <- .png_arr(scene_png(nested()))
   local_plain_groups()
   expect_lt(max(abs(.png_arr(scene_png(nested())) - direct)), 1 / 255)
-  expect_identical(scene_display_list(nested(), version = 2L)$run_blend, "screen")
+  expect_identical(
+    scene_display_list(nested(), version = 2L)$run_blend,
+    "screen"
+  )
 })
 
 test_that("keyed_flagged follows panels and works in the SVG backend", {
@@ -579,8 +659,17 @@ test_that("keyed_flagged follows panels and works in the SVG backend", {
 test_that("run is validated", {
   s <- .flag_scene()
   expect_error(scene_png(s, layer = "keyed_flagged", run = 0), "positive whole")
-  expect_error(scene_svg(s, layer = "keyed_flagged", run = 1.5), "positive whole")
-  expect_error(scene_png(s, layer = "keyed_flagged", run = c(1, 2)), "positive whole")
+  expect_error(
+    scene_svg(s, layer = "keyed_flagged", run = 1.5),
+    "positive whole"
+  )
+  expect_error(
+    scene_png(s, layer = "keyed_flagged", run = c(1, 2)),
+    "positive whole"
+  )
   # ignored by the other layers
-  expect_identical(scene_png(s, layer = "keyed", run = 2), scene_png(s, layer = "keyed"))
+  expect_identical(
+    scene_png(s, layer = "keyed", run = 2),
+    scene_png(s, layer = "keyed")
+  )
 })

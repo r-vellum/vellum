@@ -169,12 +169,14 @@ test_that("features = c(liga = 0) actually switches the fi ligature off", {
   )
   skip_if_not(any(has_lig), "no probe font with an fi ligature")
   fam <- fams[has_lig][[1]]
-  n_off <- nrow(textshaping::shape_text(
-    "fi",
-    family = fam,
-    size = 40,
-    features = .as_font_feature(c(liga = 0))
-  )$shape)
+  n_off <- nrow(
+    textshaping::shape_text(
+      "fi",
+      family = fam,
+      size = 40,
+      features = .as_font_feature(c(liga = 0))
+    )$shape
+  )
   expect_identical(n_off, 2L)
   mk <- function(f) {
     vl_scene(2, 2) |>
