@@ -17,7 +17,10 @@ is_unit(x)
 \item{data}{Optional list supplying context for derived units:
 \code{label}, \code{fontfamily}, \code{fontface}, \code{fontweight}, \code{fontsize}, \code{lineheight}. \code{label} is
 recycled to the length of \code{values} (it must have length 1 or that length),
-so each string unit measures its own label.}
+so each string unit measures its own label. Or a grob (or
+\code{list(grob = )}): \code{"grobwidth"} / \code{"grobheight"} measure it, and
+\code{"char"} / \code{"line"} take the font size, \code{cex} and \code{lineheight} of its own
+\code{gp} (the first element of a vector one).}
 
 \item{x}{An object.}
 }
