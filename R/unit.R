@@ -32,10 +32,10 @@
 #' @param data Optional list supplying context for derived units:
 #'   `label`, `fontfamily`, `fontface`, `fontweight`, `fontsize`, `lineheight`. `label` is
 #'   recycled to the length of `values` (it must have length 1 or that length),
-#'   so each string unit measures its own label. Or a grob: `"grobwidth"` /
-#'   `"grobheight"` measure it, and `"char"` / `"line"` take the font size,
-#'   `cex` and `lineheight` of its `gp`, as grid resolves them while drawing
-#'   the grob.
+#'   so each string unit measures its own label. Or a grob (or
+#'   `list(grob = )`): `"grobwidth"` / `"grobheight"` measure it, and
+#'   `"char"` / `"line"` take the font size, `cex` and `lineheight` of its own
+#'   `gp` (the first element of a vector one).
 #' @return A `unit` vector.
 #' @examples
 #' vl_unit(1:3, "native")
@@ -276,20 +276,28 @@ as_unit <- function(x, default = "npc") {
 .resolve_to_mm <- function(values, units, data) {
   is_grob <- !is.null(data) && S7::S7_inherits(data, grob)
   # `cex` multiplies `fontsize` (grid semantics), so `char`/`line`/`strwidth`/
-  # `strheight` all scale with it -- see `.gp_fontsize()`. A grob's own gp
-  # font size and cex size its `char` and `line` units, as grid resolves them
-  # in the grob's gp context (VL-35).
-  fontsize <- if (is_grob) {
-    .gp_fontsize(data@gp)
-  } else {
-    (data$fontsize %||% 12)[1] * (data$cex %||% 1)[1]
+  # `strheight` all scale with it -- see `.gp_fontsize()`. A grob (`data`
+  # itself, or `data$grob`) sizes its `char` and `line` units by its own gp
+  # font size, cex and lineheight, as the grob draws its text (VL-34, VL-35);
+  # font fields given in a `data` list win. A vector gp uses its first
+  # element, as grid does.
+  g <- if (is_grob) {
+    data
+  } else if (is.list(data) && S7::S7_inherits(data$grob, grob)) {
+    data$grob
   }
-  # A grob's own gp lineheight spaces its `line` units, as it spaces the lines
-  # the grob draws (VL-34).
-  lineheight <- if (is_grob) {
-    .gp_lineheight(data@gp)
+  fields <- if (is_grob) NULL else data
+  fontsize <- if (
+    is.null(g) || !is.null(fields$fontsize) || !is.null(fields$cex)
+  ) {
+    (fields$fontsize %||% 12)[1] * (fields$cex %||% 1)[1]
   } else {
-    (data$lineheight %||% .LINEHEIGHT)[1]
+    .gp_fontsize(g@gp)[1]
+  }
+  lineheight <- if (is.null(g) || !is.null(fields$lineheight)) {
+    (fields$lineheight %||% .LINEHEIGHT)[1]
+  } else {
+    .gp_lineheight(g@gp)[1]
   }
   family <- if (is_grob) "" else (data$fontfamily %||% "")[1]
   face <- if (is_grob) {

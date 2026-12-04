@@ -328,6 +328,19 @@ test_that("char and line units take a grob's fontsize and cex (VL-35)", {
       "mm"
     ),
     vl_convert(vl_unit(1, "line", data = g), "mm")
+  ) # `data = list(grob = g)` resolves as `data = g`
+  for (u in c("char", "line")) {
+    expect_equal(
+      vl_convert(vl_unit(1, u, data = list(grob = g)), "mm"),
+      vl_convert(vl_unit(1, u, data = g), "mm")
+    )
+  }
+  # a vector gp uses its first element, as grid does
+  gv <- text_grob(c("a", "b"), gp = vl_gpar(fontsize = c(10, 20)))
+  expect_equal(vl_convert(vl_unit(1, "char", data = gv), "mm"), 10 * pt_mm)
+  expect_equal(
+    vl_convert(vl_unit(1, "line", data = gv), "mm"),
+    10 * 1.2 * pt_mm
   )
 })
 
