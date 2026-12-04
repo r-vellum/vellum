@@ -28,7 +28,10 @@ is_unit(x)
   Optional list supplying context for derived units: `label`,
   `fontfamily`, `fontface`, `fontweight`, `fontsize`, `lineheight`.
   `label` is recycled to the length of `values` (it must have length 1
-  or that length), so each string unit measures its own label.
+  or that length), so each string unit measures its own label. Or a grob
+  (or `list(grob = )`): `"grobwidth"` / `"grobheight"` measure it, and
+  `"char"` / `"line"` take the font size, `cex` and `lineheight` of its
+  own `gp` (the first element of a vector one).
 
 - x:
 
