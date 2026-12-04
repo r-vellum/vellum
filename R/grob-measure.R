@@ -33,6 +33,8 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
     fam <- g@gp@fontfamily %||% ""
     face <- .gp_face(g@gp)
     feat <- .gp_features(g@gp)
+    # Lines stack at the gp's lineheight, as `compile()` draws them (VL-30).
+    lh <- .gp_lineheight(g@gp)
     if (.is_rich_label(g@label)) {
       # Rich label: measure the composed multi-run extent (points -> mm) so axis
       # gutters/tracks reserve the right space (shares `.label_compose()` with
@@ -41,7 +43,7 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
       labs <- if (is.list(g@label)) g@label else list(g@label)
       ext <- vapply(
         labs,
-        function(l) .label_extent_pt(l, fam, face, fs, feat),
+        function(l) .label_extent_pt(l, fam, face, fs, feat, lh),
         numeric(2)
       )
       w <- max(ext[1, ]) / 72 * 25.4
@@ -75,6 +77,7 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
           size = fs,
           min_size = g@fit,
           features = feat,
+          lineheight = lh,
           USE.NAMES = FALSE
         ))
       }
@@ -87,7 +90,8 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
         italic = rf$italic,
         weight = rf$weight,
         size = size,
-        features = feat
+        features = feat,
+        lineheight = lh
       )
       w <- max(vapply(ext, function(e) e$w, double(1))) / 72 * 25.4
       h <- max(vapply(ext, function(e) e$h, double(1))) / 72 * 25.4
@@ -96,8 +100,30 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
       if (length(labs) == 0L) {
         return(c(0, 0))
       }
-      w <- max(vl_strwidth(labs, fam, face, fs, unit = "mm", features = feat))
-      h <- max(vl_strheight(labs, fam, face, fs, unit = "mm", features = feat))
+      # A single-line label takes its shaped metrics. A multi-line one is the
+      # block `.draw_text_batch()` composes: lines stacked `lh` font sizes apart.
+      # textshaping's own multi-line height spaces lines differently and
+      # ignored `lineheight`, so a track sized by it was too short (VL-30).
+      multi <- grepl("\n", labs, fixed = TRUE)
+      single <- labs[!multi]
+      w <- vl_strwidth(single, fam, face, fs, unit = "mm", features = feat)
+      h <- vl_strheight(single, fam, face, fs, unit = "mm", features = feat)
+      if (any(multi)) {
+        rf <- .rs_face(face)
+        ext <- .compose_plain_batch(
+          labs[multi],
+          fam,
+          rf$italic,
+          rf$weight,
+          fs,
+          feat,
+          lh
+        )
+        w <- c(w, vapply(ext, `[[`, double(1), "w") / 72 * 25.4)
+        h <- c(h, vapply(ext, `[[`, double(1), "h") / 72 * 25.4)
+      }
+      w <- max(w)
+      h <- max(h)
     }
     # Rotation grows the axis-aligned bounding box; report the rotated extent so a
     # grobwidth/grobheight-sized region holds slanted/vertical text.
@@ -110,6 +136,12 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
     }
     return(c(w, h))
   }
+  # The measuring scene is a throwaway: suspend any viewport capture
+  # (`scene_model()`, a debug render) while compiling into it, so its viewports
+  # are not recorded as the page's, as for a pattern tile (VL-26, VL-32).
+  old_reg <- .debug_state$reg
+  .set_debug_reg(NULL)
+  on.exit(.set_debug_reg(old_reg), add = TRUE)
   sc <- Scene$new(
     .MEASURE_REF_IN,
     .MEASURE_REF_IN,

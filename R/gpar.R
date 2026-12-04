@@ -73,7 +73,10 @@
 #'   multiple of `lwd` (so it scales with the line width exactly as the dash
 #'   nibbles do). Use it to line up dashes across adjacent strokes, or animate it
 #'   for marching ants. `NULL` (default) means 0. Ignored for a solid line.
-#' @param lineheight Line-height multiple.
+#' @param lineheight Line-height multiple: the distance between the baselines
+#'   of a multi-line label's lines, as a multiple of the font size, as in grid.
+#'   `NULL` (default) means 1.2. A text grob's [grobheight()] measures its lines
+#'   at the same spacing they are drawn at.
 #' @return A `gpar` object.
 #' @examples
 #' vl_gpar(col = "steelblue", lwd = 2, lty = "dashed", lineend = "round")
@@ -143,6 +146,14 @@ vl_gpar <- S7::new_class(
     .check_range(
       fontsize,
       "fontsize",
+      min = 0,
+      inclusive = c(FALSE, TRUE),
+      allow_null = TRUE
+    )
+    .check_scalar(lineheight, "lineheight", "numeric", allow_null = TRUE)
+    .check_range(
+      lineheight,
+      "lineheight",
       min = 0,
       inclusive = c(FALSE, TRUE),
       allow_null = TRUE
@@ -319,6 +330,13 @@ vl_gpar <- S7::new_class(
 # measurement all route through it so they cannot disagree.
 .gp_fontsize <- function(gp) {
   (gp@fontsize %||% 12) * (gp@cex %||% 1)
+}
+
+# The baseline-to-baseline spacing of a multi-line label, as a multiple of the
+# font size: `gp@lineheight`, or vellum's (and grid's) 1.2 when unset. Text
+# drawing and grob measurement both read it here, so they cannot disagree.
+.gp_lineheight <- function(gp) {
+  gp@lineheight %||% .LINEHEIGHT
 }
 
 # The text halo as `list(col, width_pt)`, or NULL when there is none. A halo needs

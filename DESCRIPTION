@@ -46,6 +46,7 @@ Imports:
     cli,
     grDevices,
     grid,
+    rlang,
     S7,
     systemfonts (>= 1.1.0),
     textshaping,

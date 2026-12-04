@@ -20,6 +20,28 @@
 
 ## Bug fixes
 
+* A caption, title or other label over 10,000 bytes (a few thousand words,
+  or about 3,600 CJK characters) compiles. It failed with "variable names
+  are limited to 10000 bytes" because the shaped string was used as a cache
+  key; long keys are now hashed (VL-29).
+
+* `vl_gpar(lineheight = )` now sets the spacing of a multi-line label's
+  lines, as a multiple of the font size, for plain, wrapped and `md()`
+  labels; unset, it is 1.2 as before. `grobheight()` of multi-line text
+  measures the lines at that spacing, so a track sized by it fits what is
+  drawn. It used to ignore `lineheight` and, even without it, measured a
+  multi-line plain label a little shorter than it draws (by a fifth of the
+  font size per extra line), so layouts reserved too little space. A
+  `lineheight` that is not a single positive number is now an error
+  (VL-30).
+
+* A grob's own viewport keeps its group effects:
+  `rect_grob(vp = vl_viewport(alpha = 0.5, mask = ...))` draws half
+  transparent and masked, exactly as the same viewport pushed around the
+  grob. The mask, group opacity, blend, blur and shadow of a leaf grob's
+  viewport were silently dropped. `cache` still needs a pushed viewport and
+  is documented as such (VL-31).
+
 * A leaf grob with a named viewport of its own
   (`points_grob(..., vp = vl_viewport(name = "p"))`) can be drawn. Compiling
   it failed because its panel was opened without the `pannable` argument; it

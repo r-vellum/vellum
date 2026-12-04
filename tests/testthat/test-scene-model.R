@@ -468,3 +468,32 @@ test_that("viewports inside a pattern tile are not panels (VL-26)", {
   expect_equal(c(p$px0, p$px1), c(200, 400))
   expect_equal(c(p$xscale_lo, p$xscale_hi), c(0, 10))
 })
+
+test_that("a pattern tile that fails still restores the capture (VL-26, VL-32)", {
+  reg <- new.env(parent = emptyenv())
+  reg$items <- list()
+  old <- vellum:::.debug_state$reg
+  vellum:::.set_debug_reg(reg)
+  withr::defer(vellum:::.set_debug_reg(old))
+  bad_tile <- text_grob("x", gp = vl_gpar(cex = Inf))
+  sc <- vellum:::Scene$new(2, 2, 72, c(0L, 0L, 0L, 0L))
+  expect_error(vellum:::.encode_pattern(vl_pattern(bad_tile), sc), "finite")
+  expect_identical(vellum:::.debug_state$reg, reg)
+  expect_length(reg$items, 0L)
+})
+
+test_that("measuring a grob records none of its viewports (VL-32)", {
+  reg <- new.env(parent = emptyenv())
+  reg$items <- list()
+  old <- vellum:::.debug_state$reg
+  vellum:::.set_debug_reg(reg)
+  withr::defer(vellum:::.set_debug_reg(old))
+  g <- rect_grob(height = vl_unit(5, "mm"), vp = vl_viewport(name = "p"))
+  expect_equal(vl_convert(grobheight(g), "mm"), 5, tolerance = 0.5)
+  expect_length(reg$items, 0L)
+  expect_identical(vellum:::.debug_state$reg, reg)
+  # and a measured grob drawn into a scene does not invent a panel
+  s <- vl_scene(4, 2) |>
+    draw(rect_grob(height = grobheight(g), key = "a"))
+  expect_identical(nrow(scene_model(s)$panels), 0L)
+})
