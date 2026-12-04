@@ -22,9 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          # Trimmed to a single Linux job to conserve Actions minutes. The full
-          # matrix (macOS/Windows + R devel/release/oldrel-1) lived here — macOS
-          # bills at 10x, so it was the dominant cost. Restore before release.
+          # A single Linux job keeps CI fast. The full matrix (macOS/Windows +
+          # R devel/release/oldrel-1) lived here; restore it before release.
           - {os: ubuntu-latest,  r: 'release'}
 
     env:
@@ -38,6 +37,12 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           components: rustfmt
+          # v1 defaults RUSTFLAGS to "-D warnings", which cargo reads in the
+          # package build: a new stable-rustc warning would fail R CMD check.
+          # The crate is held to -D warnings by its own step below instead.
+          # Its rust-cache is a no-op here (R CMD INSTALL builds in a temp dir).
+          rustflags: ""
+          cache: false
 
       # The crate is kept rustfmt-clean, so a PR carries no formatting churn.
       - name: Check Rust formatting
@@ -56,6 +61,16 @@ jobs:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
+
+      # vellum's own crate stays warning-free (dependency lints are capped by
+      # cargo, so only this crate is held to it). Kept apart from the package
+      # build so a new rustc warning fails here, visibly, not inside R CMD
+      # check. After setup-r: extendr's build script needs R.
+      - name: Check Rust warnings
+        if: runner.os == 'Linux'
+        run: cargo check --manifest-path src/rust/Cargo.toml --locked
+        env:
+          RUSTFLAGS: "-D warnings"
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:

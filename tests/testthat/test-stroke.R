@@ -275,7 +275,12 @@ test_that("a densely sampled thin line has no beads at its vertices", {
     seq(-3, 3, length.out = 80),
     function(x, y) exp(-(x^2 + y^2) / 2)
   )
-  cn <- vl_contour(g, levels = c(0.2, 0.5, 0.8), xlim = c(-3, 3), ylim = c(-3, 3))
+  cn <- vl_contour(
+    g,
+    levels = c(0.2, 0.5, 0.8),
+    xlim = c(-3, 3),
+    ylim = c(-3, 3)
+  )
   mk <- function(col) {
     vl_scene(3, 3, dpi = 72, bg = "white") |>
       push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>

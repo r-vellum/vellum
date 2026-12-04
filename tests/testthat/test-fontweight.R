@@ -103,7 +103,10 @@ test_that("a weight resolves to that face file of a multi-weight family", {
   outline <- function(gp) scene_svg(text_scene(gp), text = "outline")
   o_light <- outline(vl_gpar(fontfamily = fam, fontweight = 300))
   expect_false(identical(o_light, outline(vl_gpar(fontfamily = fam))))
-  expect_identical(o_light, outline(vl_gpar(fontfamily = fam, fontweight = "light")))
+  expect_identical(
+    o_light,
+    outline(vl_gpar(fontfamily = fam, fontweight = "light"))
+  )
   expect_identical(
     outline(vl_gpar(fontfamily = fam, fontweight = 700)),
     outline(vl_gpar(fontfamily = fam, fontface = "bold"))
@@ -120,7 +123,10 @@ test_that("a weight resolves to that face file of a multi-weight family", {
     vl_strwidth("Hamburg", family = fam, fontface = "bold")
   )
   # grobwidth of a weighted text grob uses the weight too
-  g_light <- text_grob("Hamburg", gp = vl_gpar(fontfamily = fam, fontweight = 300))
+  g_light <- text_grob(
+    "Hamburg",
+    gp = vl_gpar(fontfamily = fam, fontweight = 300)
+  )
   g_reg <- text_grob("Hamburg", gp = vl_gpar(fontfamily = fam))
   expect_lt(
     vellum:::.grob_extent(g_light)[1],
@@ -168,7 +174,10 @@ test_that("adding a heavier face of a family re-snaps a cached weight", {
   skip_if_not_installed("systemfonts", "1.2.0")
   dir <- system.file("fonts", "Aller", package = "hexSticker")
   skip_if(!nzchar(dir), "hexSticker's Aller fonts not installed")
-  skip_if("Aller" %in% systemfonts::system_fonts()$family, "Aller already listed")
+  skip_if(
+    "Aller" %in% systemfonts::system_fonts()$family,
+    "Aller already listed"
+  )
   systemfonts::add_fonts(file.path(dir, "Aller_Rg.ttf"))
   expect_identical(vellum:::.snap_weight("Aller", FALSE, 700L), 400L)
   systemfonts::add_fonts(file.path(dir, "Aller_Bd.ttf"))
@@ -181,16 +190,31 @@ test_that("adding a heavier face of a family re-snaps a cached weight", {
 
 test_that("a weight snaps to a normal-width face first (VL-20)", {
   wl <- c(
-    "thin", "ultralight", "light", "normal", "medium", "semibold", "bold",
-    "ultrabold", "heavy"
+    "thin",
+    "ultralight",
+    "light",
+    "normal",
+    "medium",
+    "semibold",
+    "bold",
+    "ultrabold",
+    "heavy"
   )
   wd <- c(
-    "ultracondensed", "extracondensed", "condensed", "semicondensed",
-    "normal", "semiexpanded", "expanded", "extraexpanded", "ultraexpanded"
+    "ultracondensed",
+    "extracondensed",
+    "condensed",
+    "semicondensed",
+    "normal",
+    "semiexpanded",
+    "expanded",
+    "extraexpanded",
+    "ultraexpanded"
   )
   faces <- function(weight, width, italic = FALSE, style = NULL) {
     # a style name that says the width, as real faces' names do
-    style <- style %||% ifelse(is.na(width) | width == "normal", "Regular", "Condensed")
+    style <- style %||%
+      ifelse(is.na(width) | width == "normal", "Regular", "Condensed")
     data.frame(
       weight = factor(weight, levels = wl, ordered = TRUE),
       width = factor(width, levels = wd, ordered = TRUE),
@@ -200,11 +224,26 @@ test_that("a weight snaps to a normal-width face first (VL-20)", {
   }
   # Helvetica Neue's upright faces on macOS: the only 900 is condensed
   hn <- faces(
-    c("thin", "ultralight", "light", "normal", "medium", "bold", "bold", "heavy"),
+    c(
+      "thin",
+      "ultralight",
+      "light",
+      "normal",
+      "medium",
+      "bold",
+      "bold",
+      "heavy"
+    ),
     c(rep("normal", 6), "semicondensed", "semicondensed"),
     style = c(
-      "UltraLight", "Thin", "Light", "Regular", "Medium", "Bold",
-      "Condensed Bold", "Condensed Black"
+      "UltraLight",
+      "Thin",
+      "Light",
+      "Regular",
+      "Medium",
+      "Bold",
+      "Condensed Bold",
+      "Condensed Black"
     )
   )
   expect_identical(.pick_weight(hn, FALSE, 900L), 700L)
@@ -223,7 +262,10 @@ test_that("a weight snaps to a normal-width face first (VL-20)", {
   )
   expect_identical(.pick_weight(mixed, TRUE, 400L), 900L)
   expect_identical(.pick_weight(mixed, FALSE, 550L), 700L)
-  expect_identical(.pick_weight(faces(character(), character()), FALSE, 500L), 500L)
+  expect_identical(
+    .pick_weight(faces(character(), character()), FALSE, 500L),
+    500L
+  )
   # a width tag the style name does not back is ignored: Sukhumvit Set's
   # Thin is tagged semicondensed, and must stay reachable
   sk <- faces(

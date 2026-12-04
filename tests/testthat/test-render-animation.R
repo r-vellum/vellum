@@ -194,14 +194,21 @@ test_that("a GIF quantised in parallel keeps its frames in order (VL-17)", {
   )
   im <- magick::image_read(out)
   expect_equal(length(im), n)
-  cx <- vapply(seq_len(n), function(i) {
-    a <- as.integer(magick::image_data(im[i], "rgb"))
-    ink <- a[,, 1] < 200 | a[,, 3] < 200
-    per_col <- colSums(ink)
-    weighted.mean(seq_along(per_col), per_col)
-  }, numeric(1))
+  cx <- vapply(
+    seq_len(n),
+    function(i) {
+      a <- as.integer(magick::image_data(im[i], "rgb"))
+      ink <- a[,, 1] < 200 | a[,, 3] < 200
+      per_col <- colSums(ink)
+      weighted.mean(seq_along(per_col), per_col)
+    },
+    numeric(1)
+  )
   expect_true(all(diff(cx) >= -0.5))
-  expect_gt(cx[n] - cx[1], 0.4 * ncol(as.integer(magick::image_data(im[1], "rgb"))[,, 1]))
+  expect_gt(
+    cx[n] - cx[1],
+    0.4 * ncol(as.integer(magick::image_data(im[1], "rgb"))[,, 1])
+  )
 })
 
 test_that("vl_render_animation's default gif_speed is 10 (VL-17)", {
@@ -599,7 +606,10 @@ test_that("per-frame text replaces a keyed label's string on every frame (VP-82)
     text_frame = c(1L, 2L, 3L, 0L, 5L)
   )
   doc <- xml2::read_xml(out)
-  frames <- xml2::xml_find_all(doc, "/*[local-name()='svg']/*[local-name()='g']")
+  frames <- xml2::xml_find_all(
+    doc,
+    "/*[local-name()='svg']/*[local-name()='g']"
+  )
   expect_length(frames, 5L)
   title_of <- function(g) {
     tx <- xml2::xml_text(xml2::xml_find_all(g, ".//*[local-name()='text']"))
@@ -609,9 +619,14 @@ test_that("per-frame text replaces a keyed label's string on every frame (VP-82)
   # Frame 4 names no variant, so it keeps the nearer keyframe's string.
   expect_identical(got, c(labels[1:3], "t = 1", labels[5]))
   # The static label is in every frame, untouched.
-  expect_true(all(vapply(frames, function(g) {
-    "static" %in% xml2::xml_text(xml2::xml_find_all(g, ".//*[local-name()='text']"))
-  }, logical(1))))
+  expect_true(all(vapply(
+    frames,
+    function(g) {
+      "static" %in%
+        xml2::xml_text(xml2::xml_find_all(g, ".//*[local-name()='text']"))
+    },
+    logical(1)
+  )))
 })
 
 test_that("per-frame text is validated (VP-82)", {
@@ -619,7 +634,14 @@ test_that("per-frame text is validated (VP-82)", {
   v <- list(vl_scene(3, 2) |> draw(text_grob("x", key = "k")))
   dir <- withr::local_tempdir()
   go <- function(...) {
-    vl_render_animation(list(s$a, s$b), rep(1L, 3), c(0, 0.5, 1), dir, format = "frames", ...)
+    vl_render_animation(
+      list(s$a, s$b),
+      rep(1L, 3),
+      c(0, 0.5, 1),
+      dir,
+      format = "frames",
+      ...
+    )
   }
   expect_error(go(text_variants = v), "both")
   expect_error(go(text_variants = v, text_frame = 1:2), "one entry per frame")
@@ -633,9 +655,19 @@ test_that("animated SVG frame windows leave no gap between frames", {
   # sliver where no frame is visible (found by VW-55's scrubber).
   s <- anim_scenes()
   out <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(list(s$a, s$b), rep(1L, 3), c(0, 0.5, 1), out, format = "svg")
+  vl_render_animation(
+    list(s$a, s$b),
+    rep(1L, 3),
+    c(0, 0.5, 1),
+    out,
+    format = "svg"
+  )
   css <- paste(readLines(out, warn = FALSE), collapse = "")
-  pct <- as.numeric(sub(".*visible\\}([0-9.]+)%\\{visibility:hidden.*", "\\1", css))
+  pct <- as.numeric(sub(
+    ".*visible\\}([0-9.]+)%\\{visibility:hidden.*",
+    "\\1",
+    css
+  ))
   expect_gte(pct * 3, 100)
   expect_lt(pct * 3, 100 + 1e-5)
 })

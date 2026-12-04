@@ -134,15 +134,27 @@ test_that("single-shape grobs (path/lines/polygon) carry a data-key when keyed",
     scene_svg(vl_scene(1, 1, dpi = 100) |> draw(g))
   }
   expect_match(
-    mk(path_grob(c(0.2, 0.8, 0.8), c(0.2, 0.2, 0.8), gp = vl_gpar(fill = "red"))),
+    mk(path_grob(
+      c(0.2, 0.8, 0.8),
+      c(0.2, 0.2, 0.8),
+      gp = vl_gpar(fill = "red")
+    )),
     'data-key="feat1"'
   )
   expect_match(
-    mk(polygon_grob(c(0.2, 0.8, 0.8), c(0.2, 0.2, 0.8), gp = vl_gpar(fill = "red"))),
+    mk(polygon_grob(
+      c(0.2, 0.8, 0.8),
+      c(0.2, 0.2, 0.8),
+      gp = vl_gpar(fill = "red")
+    )),
     'data-key="feat1"'
   )
   expect_match(
-    mk(lines_grob(c(0.2, 0.8), c(0.2, 0.8), gp = vl_gpar(col = "black", lwd = 2))),
+    mk(lines_grob(
+      c(0.2, 0.8),
+      c(0.2, 0.8),
+      gp = vl_gpar(col = "black", lwd = 2)
+    )),
     'data-key="feat1"'
   )
   # unkeyed single-shape grobs emit no data-key (unchanged output)
@@ -255,7 +267,9 @@ test_that("a dashed or gradient-stroked point keeps the fill + stroke twin (VW-1
       scene_svg()
   }
   twin <- function(svg) {
-    els <- regmatches(svg, gregexpr("<(circle|path)[^>]*data-key[^>]*>", svg))[[1]]
+    els <- regmatches(svg, gregexpr("<(circle|path)[^>]*data-key[^>]*>", svg))[[
+      1
+    ]]
     keys <- sub('.*data-key="([^"]*)".*', "\\1", els)
     expect_identical(keys, rep(c("a", "b"), each = 2L))
     expect_true(all(grepl('fill="none"', els[c(2L, 4L)], fixed = TRUE)))
@@ -303,7 +317,9 @@ test_that("an unkeyed point batch is drawn as circles too", {
 
 test_that("translucent paint still writes its opacity", {
   s <- vl_scene(1, 1, dpi = 100) |>
-    draw(rect_grob(gp = vl_gpar(fill = "#FF000080", col = "#0000FF80", lwd = 2)))
+    draw(rect_grob(
+      gp = vl_gpar(fill = "#FF000080", col = "#0000FF80", lwd = 2)
+    ))
   svg <- scene_svg(s)
   expect_match(svg, 'fill-opacity="0.5', fixed = TRUE)
   expect_match(svg, 'stroke-opacity="0.5', fixed = TRUE)
@@ -381,7 +397,9 @@ test_that("a compositing group inside a named panel wraps its own content in SVG
     vps <- list(
       blend = vl_viewport(blend = "screen"),
       alpha = vl_viewport(alpha = 0.5),
-      mask = vl_viewport(mask = as_mask(rect_grob(width = 0.5, gp = vl_gpar(fill = "black"))))
+      mask = vl_viewport(
+        mask = as_mask(rect_grob(width = 0.5, gp = vl_gpar(fill = "black")))
+      )
     )
     pattern <- c(
       blend = '<g style="mix-blend-mode:screen"><g data-vellum-id="lay1">(<g clip-path="[^"]*">)?<path data-key="m"',
@@ -393,12 +411,22 @@ test_that("a compositing group inside a named panel wraps its own content in SVG
         push(vl_viewport(name = "panel-1", pannable = pan, clip = TRUE)) |>
         draw(rect_grob(gp = vl_gpar(fill = "grey"))) |>
         push(vps[[nm]]) |>
-        draw(circle_grob(0.5, 0.5, r = 0.2, gp = vl_gpar(fill = "orange"), key = "m", id = "lay1")) |>
+        draw(circle_grob(
+          0.5,
+          0.5,
+          r = 0.2,
+          gp = vl_gpar(fill = "orange"),
+          key = "m",
+          id = "lay1"
+        )) |>
         pop() |>
         pop()
       svg <- gsub("\n", "", scene_svg(s))
       expect_match(svg, pattern[[nm]], info = paste(nm, "pannable =", pan))
-      expect_false(grepl("<g (style|opacity|mask)=\"[^\"]*\"></g>", svg), info = paste(nm, "pannable =", pan))
+      expect_false(
+        grepl("<g (style|opacity|mask)=\"[^\"]*\"></g>", svg),
+        info = paste(nm, "pannable =", pan)
+      )
     }
   }
   # the group's own clip-path and the panel's hoisted clip still nest
@@ -409,5 +437,8 @@ test_that("a compositing group inside a named panel wraps its own content in SVG
     pop() |>
     pop()
   svg <- gsub("\n", "", scene_svg(s))
-  expect_match(svg, '<g data-vellum-panel="panel-1"[^>]*><g data-vellum-pan="panel-1"><g style="mix-blend-mode:multiply">')
+  expect_match(
+    svg,
+    '<g data-vellum-panel="panel-1"[^>]*><g data-vellum-pan="panel-1"><g style="mix-blend-mode:multiply">'
+  )
 })

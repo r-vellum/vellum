@@ -360,7 +360,10 @@ test_that("version 2 lists gradients, path clips and opacity groups exactly (VW-
   expect_equal(g$stop_pos[stops], c(0, 1))
   # an npc gradient spans the viewport (here the page) in device px, through
   # its transform
-  ex <- g$a[gi] * c(g$x1[gi], g$x2[gi]) + g$c[gi] * c(g$y1[gi], g$y2[gi]) + g$e[gi]
+  ex <- g$a[gi] *
+    c(g$x1[gi], g$x2[gi]) +
+    g$c[gi] * c(g$y1[gi], g$y2[gi]) +
+    g$e[gi]
   expect_equal(ex, c(0, v2$width), tolerance = 0.5)
   # group table: the "grp" point is in a 0.5 group
   expect_equal(v2$groups$alpha, 0.5)
@@ -413,11 +416,20 @@ test_that("version 2 lists a path clip as device-px clip paths (VW-23)", {
   expect_equal(bitwAnd(d2$flags[d2$key == "bl"], 4L), 4L)
   # ...and says it blends (32), which no separate raster reproduces (VW-30)
   expect_equal(bitwAnd(d2$flags[d2$key == "bl"], 32L), 32L)
-  expect_equal(bitwAnd(d2$flags[d2$key != "bl"], 32L), rep(0L, sum(d2$key != "bl")))
+  expect_equal(
+    bitwAnd(d2$flags[d2$key != "bl"], 32L),
+    rep(0L, sum(d2$key != "bl"))
+  )
   # a repeating gradient stays flagged
   s3 <- vl_scene(2, 2, dpi = 72) |>
-    draw(rect_grob(gp = vl_gpar(fill = linear_gradient(c("red", "blue"), extend = "repeat")), key = "rep"))
-  expect_equal(bitwAnd(.dl_decode(scene_display_list(s3, version = 2))$flags, 1L), 1L)
+    draw(rect_grob(
+      gp = vl_gpar(fill = linear_gradient(c("red", "blue"), extend = "repeat")),
+      key = "rep"
+    ))
+  expect_equal(
+    bitwAnd(.dl_decode(scene_display_list(s3, version = 2))$flags, 1L),
+    1L
+  )
 })
 
 test_that("records can index a key table the caller already has (VR-22)", {
@@ -476,9 +488,16 @@ test_that("compact coordinates quantise the geometry within each column (VR-18)"
   near <- function(dl, ref) {
     d <- .dl_decode(dl)
     # Everything but the geometry is unchanged.
-    expect_identical(d[setdiff(names(d), c(geo, "runs"))], ref[setdiff(names(ref), c(geo, "runs"))])
+    expect_identical(
+      d[setdiff(names(d), c(geo, "runs"))],
+      ref[setdiff(names(ref), c(geo, "runs"))]
+    )
     cols <- c(dl$point[c("cx", "cy", "r")], dl$rect, list(xy = dl$path$xy))
-    worst <- max(vapply(cols, function(c) if (is.null(c$step)) 0 else c$step / 2, 0))
+    worst <- max(vapply(
+      cols,
+      function(c) if (is.null(c$step)) 0 else c$step / 2,
+      0
+    ))
     err <- abs(coords(d) - coords(ref))
     expect_true(all(err[!is.na(err)] <= worst + 1e-4))
     invisible(d)
@@ -506,7 +525,10 @@ test_that("compact coordinates quantise the geometry within each column (VR-18)"
   expect_identical(scene_display_list(s, precision = 2)$point$cx$type, "u8")
   expect_identical(scene_display_list(s, precision = 1e-9)$point$cx$type, "f32")
   # The default and "f32" are the plain list.
-  expect_identical(scene_display_list(s, precision = "f32"), scene_display_list(s))
+  expect_identical(
+    scene_display_list(s, precision = "f32"),
+    scene_display_list(s)
+  )
   # It combines with a caller's key table.
   given <- unique(ref$key)
   dk <- scene_display_list(s, version = 2L, keys = given, precision = "u16")
@@ -543,7 +565,12 @@ test_that("compact coordinates keep a 200-point cloud within half a step", {
   expect_identical(d5$cy$type, "u16")
   # A column that collapses stays f32: one size, one radius.
   s1 <- vl_scene(7, 5, dpi = 96) |>
-    draw(points_grob(x = runif(n), y = runif(n), size = 2, key = as.character(seq_len(n))))
+    draw(points_grob(
+      x = runif(n),
+      y = runif(n),
+      size = 2,
+      key = as.character(seq_len(n))
+    ))
   r <- scene_display_list(s1, precision = "u16")$point$r
   expect_identical(r$type, "f32")
   expect_false(is.null(r$const))
@@ -559,7 +586,12 @@ test_that("a hatched fill is listed as exact geometry, not flagged (VL-19)", {
   base <- function() vl_scene(3, 2, dpi = 72, bg = "white")
   shapes <- list(
     rect = rect_grob(width = 0.5, height = 0.5, key = "k", gp = gp),
-    polygon = polygon_grob(c(0.2, 0.8, 0.5), c(0.2, 0.2, 0.8), key = "k", gp = gp),
+    polygon = polygon_grob(
+      c(0.2, 0.8, 0.5),
+      c(0.2, 0.2, 0.8),
+      key = "k",
+      gp = gp
+    ),
     circle = circle_grob(r = 0.3, key = "k", gp = gp)
   )
   for (nm in names(shapes)) {
@@ -603,14 +635,23 @@ test_that("a hatched fill is listed as exact geometry, not flagged (VL-19)", {
   }
   # a solid marker stays exact
   sc <- base() |>
-    draw(points_grob(0.5, 0.5, shape = "square", key = "k", gp = vl_gpar(fill = "red")))
+    draw(points_grob(
+      0.5,
+      0.5,
+      shape = "square",
+      key = "k",
+      gp = vl_gpar(fill = "red")
+    ))
   expect_identical(.dl_decode(scene_display_list(sc))$flags, 0)
   # rotated and clipped to a rotated viewport: exact in version 2
   sc <- base() |>
     push(vl_viewport(width = 0.5, height = 0.5, angle = 30, clip = TRUE)) |>
     draw(rect_grob(width = 1.5, height = 0.5, key = "k", gp = gp)) |>
     pop()
-  expect_identical(.dl_decode(scene_display_list(sc, version = 2))$flags, c(0, 0))
+  expect_identical(
+    .dl_decode(scene_display_list(sc, version = 2))$flags,
+    c(0, 0)
+  )
   expect_identical(scene_display_list(sc, version = 2)$runs, 0L)
   # a non-rectangular clip flags it in version 1, as it would any record
   expect_identical(.dl_decode(scene_display_list(sc))$flags, c(2, 2))

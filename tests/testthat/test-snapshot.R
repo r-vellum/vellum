@@ -16,13 +16,20 @@ snap <- function(scene, name) {
 }
 
 announce_snaps <- function(names) {
-  for (name in names) announce_snapshot_file(name = name)
+  for (name in names) {
+    announce_snapshot_file(name = name)
+  }
 }
 
 test_that("shape rendering is byte-stable", {
   announce_snaps(c(
-    "markers.png", "gradients.png", "gradients-oklab.png", "pattern.png",
-    "mask.png", "clip-polygon.png", "curves-arrows.png"
+    "markers.png",
+    "gradients.png",
+    "gradients-oklab.png",
+    "pattern.png",
+    "mask.png",
+    "clip-polygon.png",
+    "curves-arrows.png"
   ))
   skip_on_cran()
 

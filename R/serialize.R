@@ -540,7 +540,9 @@ scene_diff <- function(a, b, max_depth = 40L) {
 }
 
 .diff_is_leaf <- function(x) {
-  is.list(x) && !is.null(x[["_t"]]) && x[["_t"]] %in% c("unit", "dbl", "chr", "int", "lgl")
+  is.list(x) &&
+    !is.null(x[["_t"]]) &&
+    x[["_t"]] %in% c("unit", "dbl", "chr", "int", "lgl")
 }
 
 # Render a leaf spec node as the value a caller wrote, not as its encoding.

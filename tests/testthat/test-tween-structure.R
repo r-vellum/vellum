@@ -26,7 +26,12 @@ still <- function(s) tween_frames(list(s, s), 0)[[1L]]
 test_that("an unkeyed node with no counterpart switches at the midpoint", {
   skip_if_not_installed("png")
   circ <- function(x) {
-    circle_grob(x = x, y = 0.5, r = 0.2, gp = vl_gpar(fill = "steelblue", col = NA))
+    circle_grob(
+      x = x,
+      y = 0.5,
+      r = 0.2,
+      gp = vl_gpar(fill = "steelblue", col = NA)
+    )
   }
   sq <- rect_grob(
     x = 0.2,
@@ -53,7 +58,11 @@ test_that("an unkeyed node with no counterpart switches at the midpoint", {
 
 test_that("keyframes on different viewport trees cut at the midpoint", {
   skip_if_not_installed("png")
-  dot <- circle_grob(x = 0.3, r = 0.2, gp = vl_gpar(fill = "steelblue", col = NA))
+  dot <- circle_grob(
+    x = 0.3,
+    r = 0.2,
+    gp = vl_gpar(fill = "steelblue", col = NA)
+  )
   a <- panel_scene(dot)
   b <- vl_scene(2, 1.5, dpi = 60, bg = "white") |>
     push(vl_viewport(width = 0.5, xscale = c(0, 1), name = "left")) |>
@@ -143,7 +152,9 @@ test_that("a keyed group appearing fades in instead of cutting", {
   b <- keyed_scene(list(red, grp("blue", "b1", 0.8)))
   fr <- tween_frames(list(a, b), c(0, 0.5, 1))
   img <- fr[[2]]
-  at <- function(img, x) img[round(0.5 * dim(img)[1]), round(x * dim(img)[2]), 1:3]
+  at <- function(img, x) {
+    img[round(0.5 * dim(img)[1]), round(x * dim(img)[2]), 1:3]
+  }
   # Half faded at the midpoint: neither absent nor fully blue.
   expect_gt(at(img, 0.8)[1], 0.2)
   expect_lt(at(img, 0.8)[1], 0.9)
@@ -151,7 +162,10 @@ test_that("a keyed group appearing fades in instead of cutting", {
   expect_equal(at(img, 0.2), at(still(a), 0.2))
   expect_equal(fr[[3]], still(b))
   p <- vl_tween_pairing(list(a, b))
-  expect_identical(c(p$paired, p$snapped, p$exited, p$entered), c(1L, 0L, 0L, 1L))
+  expect_identical(
+    c(p$paired, p$snapped, p$exited, p$entered),
+    c(1L, 0L, 0L, 1L)
+  )
 })
 
 test_that("keyed rects and labels slide to their new places", {
@@ -166,10 +180,18 @@ test_that("keyed rects and labels slide to their new places", {
           y = k / 4,
           width = 0.5,
           height = 0.15,
-          gp = vl_gpar(fill = c(A = "red", B = "blue", C = "darkgreen")[[order[k]]], col = NA),
+          gp = vl_gpar(
+            fill = c(A = "red", B = "blue", C = "darkgreen")[[order[k]]],
+            col = NA
+          ),
           key = order[k]
         )) |>
-        draw(text_grob(order[k], x = 0.7, y = k / 4, key = paste0("t", order[k])))
+        draw(text_grob(
+          order[k],
+          x = 0.7,
+          y = k / 4,
+          key = paste0("t", order[k])
+        ))
     }
     pop(s)
   }
@@ -178,7 +200,9 @@ test_that("keyed rects and labels slide to their new places", {
   p <- vl_tween_pairing(list(a, b))
   expect_identical(c(p$snapped, p$exited, p$entered), c(0L, 0L, 0L))
   mid <- tween_frames(list(a, b), 0.5)[[1]]
-  row <- function(y) mid[round((1 - y) * dim(mid)[1]), round(0.3 * dim(mid)[2]), 1:3]
+  row <- function(y) {
+    mid[round((1 - y) * dim(mid)[1]), round(0.3 * dim(mid)[2]), 1:3]
+  }
   # C slides from the top (y = .75) to the bottom (.25): at the midpoint it is
   # level with the middle row, and it is still green, not a red/green blend.
   expect_equal(row(0.5), c(0, 100 / 255, 0), tolerance = 0.02)
@@ -186,7 +210,11 @@ test_that("keyed rects and labels slide to their new places", {
 
 test_that("a line whose vertex count changes morphs and ends on the later shape (VR-37)", {
   skip_if_not_installed("png")
-  a <- panel_scene(lines_grob(x = c(0.1, 0.5, 0.9), y = c(0.2, 0.4, 0.2), key = "L"))
+  a <- panel_scene(lines_grob(
+    x = c(0.1, 0.5, 0.9),
+    y = c(0.2, 0.4, 0.2),
+    key = "L"
+  ))
   b <- panel_scene(lines_grob(
     x = c(0.1, 0.3, 0.5, 0.7, 0.9),
     y = c(0.2, 0.8, 0.2, 0.8, 0.2),
@@ -217,7 +245,11 @@ test_that("polygons and paths with different vertex counts morph (VR-37)", {
     path_grob(x = c(0.1, 0.3, 0.2), y = c(0.1, 0.1, 0.3), key = "Q")
   )
   b <- panel_scene(
-    polygon_grob(x = c(0.6, 0.9, 0.9, 0.6), y = c(0.6, 0.6, 0.9, 0.9), key = "P"),
+    polygon_grob(
+      x = c(0.6, 0.9, 0.9, 0.6),
+      y = c(0.6, 0.6, 0.9, 0.9),
+      key = "P"
+    ),
     path_grob(x = c(0.6, 0.9, 0.9, 0.6), y = c(0.1, 0.1, 0.3, 0.3), key = "Q")
   )
   expect_identical(vl_tween_pairing(list(a, b))$snapped, 0L)
@@ -468,7 +500,13 @@ test_that("keyed hexagons, sectors and segments match by key, not order (VR-33)"
     panel_scene(
       hexagon_grob(x = xs, y = 0.8, size = vl_unit(1, "mm"), key = k[o]),
       sector_grob(x = xs, y = 0.5, r1 = 0.05, key = paste0("s", k[o])),
-      segments_grob(x0 = xs, y0 = 0.2, x1 = xs + 0.05, y1 = 0.25, key = paste0("g", k[o]))
+      segments_grob(
+        x0 = xs,
+        y0 = 0.2,
+        x1 = xs + 0.05,
+        y1 = 0.25,
+        key = paste0("g", k[o])
+      )
     )
   }
   a <- build(1:3)
@@ -493,7 +531,13 @@ test_that("keyed hexagons, sectors and segments match by key, not order (VR-33)"
   b2 <- panel_scene(
     hexagon_grob(x = xs[1:2], y = 0.8, size = vl_unit(1, "mm"), key = k[1:2]),
     sector_grob(x = xs, y = 0.5, r1 = 0.05, key = paste0("s", k)),
-    segments_grob(x0 = xs, y0 = 0.2, x1 = xs + 0.05, y1 = 0.25, key = paste0("g", k))
+    segments_grob(
+      x0 = xs,
+      y0 = 0.2,
+      x1 = xs + 0.05,
+      y1 = 0.25,
+      key = paste0("g", k)
+    )
   )
   p2 <- vl_tween_pairing(list(a, b2))
   expect_identical(c(p2$snapped, p2$exited), c(0L, 1L))
@@ -501,7 +545,14 @@ test_that("keyed hexagons, sectors and segments match by key, not order (VR-33)"
 
 test_that("overlapping marks swap paint order at the midpoint, not the keyframe (VR-35)", {
   sq <- function(key, fill, x) {
-    rect_grob(x = x, y = 0.5, width = 0.4, height = 0.6, key = key, gp = vl_gpar(fill = fill, col = NA))
+    rect_grob(
+      x = x,
+      y = 0.5,
+      width = 0.4,
+      height = 0.6,
+      key = key,
+      gp = vl_gpar(fill = fill, col = NA)
+    )
   }
   # Red over blue in `a`, blue over red in `b`; the squares overlap throughout.
   a <- panel_scene(sq("blue", "blue", 0.45), sq("red", "red", 0.55))
@@ -515,8 +566,20 @@ test_that("overlapping marks swap paint order at the midpoint, not the keyframe 
   expect_identical(order_at(0.5), c("red", "blue"))
   expect_identical(order_at(0.75), c("red", "blue"))
   # Within one batch too.
-  a1 <- panel_scene(rect_grob(x = c(0.45, 0.55), y = 0.5, width = 0.4, height = 0.6, key = c("p", "q")))
-  b1 <- panel_scene(rect_grob(x = c(0.55, 0.45), y = 0.5, width = 0.4, height = 0.6, key = c("q", "p")))
+  a1 <- panel_scene(rect_grob(
+    x = c(0.45, 0.55),
+    y = 0.5,
+    width = 0.4,
+    height = 0.6,
+    key = c("p", "q")
+  ))
+  b1 <- panel_scene(rect_grob(
+    x = c(0.55, 0.45),
+    y = 0.5,
+    width = 0.4,
+    height = 0.6,
+    key = c("q", "p")
+  ))
   ord1 <- function(f) {
     et <- as.data.frame(vellum:::.tween_frame(a1, b1, f)$element_table())
     et$key[et$key != ""]
@@ -529,14 +592,24 @@ test_that("vl_render_frame() draws the animation's frame on its own (VP-96)", {
   skip_if_not_installed("png")
   dot <- function(x, r, lab) {
     panel_scene(
-      circle_grob(x = x, y = 0.5, r = r, gp = vl_gpar(fill = "steelblue", col = NA)),
+      circle_grob(
+        x = x,
+        y = 0.5,
+        r = r,
+        gp = vl_gpar(fill = "steelblue", col = NA)
+      ),
       text_grob(lab, x = 0.5, y = 0.9, key = "t")
     )
   }
   a <- dot(0.2, 0.1, "A")
   b <- dot(0.8, 0.3, "B")
   v <- vl_scene(2, 1.5, dpi = 60) |> draw(text_grob("mid", key = "t"))
-  fr <- tween_frames(list(a, b), c(0.3, 0.6), text_variants = list(v), text_frame = c(0L, 1L))
+  fr <- tween_frames(
+    list(a, b),
+    c(0.3, 0.6),
+    text_variants = list(v),
+    text_frame = c(0L, 1L)
+  )
   one <- function(frac, ...) {
     f <- withr::local_tempfile(fileext = ".png", .local_envir = parent.frame())
     vl_render_frame(list(a, b), 1, frac, f, ...)

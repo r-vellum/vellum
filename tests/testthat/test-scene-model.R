@@ -458,7 +458,11 @@ test_that("viewports inside a pattern tile are not panels (VL-26)", {
     vp = vl_viewport(name = "p", width = 0.5)
   )
   s <- vl_scene(4, 2, dpi = 100) |>
-    draw(rect_grob(x = 0.25, width = 0.4, gp = vl_gpar(fill = vl_pattern(tile)))) |>
+    draw(rect_grob(
+      x = 0.25,
+      width = 0.4,
+      gp = vl_gpar(fill = vl_pattern(tile))
+    )) |>
     push(vl_viewport(name = "p", x = 0.75, width = 0.5, xscale = c(0, 10))) |>
     draw(points_grob(0.5, 0.5, key = "b")) |>
     pop()

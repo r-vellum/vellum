@@ -30,7 +30,11 @@ test_that("a render that the backend can fully honour emits no degradation warni
 test_that("a degenerate PDF pattern warning names the role it was painting", {
   # A zero-size tile cannot become a PDF tiling pattern. As a stroke the warning
   # said "fill" and "left unfilled".
-  tile <- vl_pattern(rect_grob(gp = vl_gpar(fill = "red", col = NA)), width = 0, height = 0.2)
+  tile <- vl_pattern(
+    rect_grob(gp = vl_gpar(fill = "red", col = NA)),
+    width = 0,
+    height = 0.2
+  )
   stroke <- vl_scene(1, 1) |>
     draw(segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = tile, lwd = 10)))
   fill <- vl_scene(1, 1) |>
