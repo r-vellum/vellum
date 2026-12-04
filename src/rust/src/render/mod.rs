@@ -283,8 +283,17 @@ pub struct TextRun<'a> {
     pub family: &'a str,
     pub face: &'a str,
     pub size: f64,
+    /// Baseline-to-baseline pitch of a multi-line label, as a multiple of
+    /// `size`: its gp's `lineheight` (`LINEHEIGHT` when unset). Only a
+    /// backend that has to restate the pitch without glyphs to measure it
+    /// from reads it (PowerPoint, VL-34).
+    pub lineheight: f64,
     pub dpi: f64,
 }
+
+/// vellum's (and grid's) default line pitch as a multiple of the font size;
+/// R's `.LINEHEIGHT`.
+pub const LINEHEIGHT: f64 = 1.2;
 
 /// One styled run of a rich label, as the label's markup gave it: its text,
 /// face string (`"bold"`, `"italic@300"`), size and baseline shift (points,

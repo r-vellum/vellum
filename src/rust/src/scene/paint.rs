@@ -663,6 +663,7 @@ pub(super) fn draw_text_on_path<B: RenderBackend>(
                 family: run.family,
                 face: run.face,
                 size: run.size,
+                lineheight: run.lineheight,
                 dpi: run.dpi,
             };
             b.draw_text(&one, t, clip);

@@ -211,6 +211,70 @@ test_that("lineheight = 0 draws the lines on top of each other, as grid does (VL
   expect_no_error(scene_svg(as_vellum(g, 3, 3, 72)))
 })
 
+# --- vl_strheight() and the line unit (VL-33, VL-34) -------------------------
+
+test_that("vl_strheight() measures multi-line labels as drawn (VL-33)", {
+  sh <- function(lab, ...) {
+    vl_strheight(lab, fontsize = 9, unit = "mm", ...)
+  }
+  # the same block grobheight() reports, at the default and a set lineheight
+  for (lab in c("a\nb", "Ag\nb\ncy", "a\n\nb")) {
+    expect_equal(sh(lab), mm(text_grob(lab, gp = vl_gpar(fontsize = 9))))
+    expect_equal(
+      sh(lab, lineheight = 2),
+      mm(text_grob(lab, gp = vl_gpar(fontsize = 9, lineheight = 2)))
+    )
+  }
+  # one more line pitch per step of lineheight per extra line
+  expect_equal(
+    sh("a\nb", lineheight = 2) - sh("a\nb", lineheight = 1),
+    9 / 72 * 25.4
+  )
+  # cex scales the pitch with the font, as fontsize does
+  expect_equal(
+    vl_strheight("a\nb", fontsize = 9, cex = 2, unit = "mm"),
+    vl_strheight("a\nb", fontsize = 18, unit = "mm")
+  )
+  # single lines keep textshaping's metrics, whatever the lineheight
+  one <- textshaping::shape_text("ab", size = 9, res = 72)$metrics$height
+  expect_equal(sh("ab", lineheight = 3), one / 72 * 25.4)
+  # vectorised, multi-line and single labels mixed, in order
+  expect_equal(
+    sh(c("ab", "a\nb", "c"), lineheight = 2),
+    c(sh("ab"), sh("a\nb", lineheight = 2), sh("c"))
+  )
+  # md() labels take the lineheight too
+  expect_equal(
+    sh(md("*a*\nb"), lineheight = 2) - sh(md("*a*\nb"), lineheight = 1),
+    9 / 72 * 25.4
+  )
+  # widths are untouched
+  expect_equal(
+    vl_strwidth("a\nbbb", fontsize = 9),
+    textshaping::shape_text("a\nbbb", size = 9, res = 72)$metrics$width / 72
+  )
+  expect_error(sh("a\nb", lineheight = -1), "non-negative finite")
+  expect_error(sh("a\nb", lineheight = c(1, 2)), "non-negative finite")
+})
+
+test_that("the line and strheight units honour lineheight (VL-34, VL-33)", {
+  pt_mm <- 25.4 / 72
+  g <- text_grob("x", gp = vl_gpar(lineheight = 2))
+  expect_equal(vl_convert(vl_unit(1, "line", data = g), "mm"), 12 * 2 * pt_mm)
+  # unset is 1.2, as before
+  g0 <- text_grob("x")
+  expect_equal(
+    vl_convert(vl_unit(1, "line", data = g0), "mm"),
+    12 * 1.2 * pt_mm
+  )
+  # a strheight unit measures a multi-line label at the data's lineheight
+  u <- vl_unit(1, "strheight", data = list(label = "a\nb", lineheight = 2))
+  expect_equal(
+    vl_convert(u, "mm"),
+    vl_strheight("a\nb", unit = "mm", lineheight = 2)
+  )
+})
+
 # --- long labels (VL-29) -----------------------------------------------------
 
 test_that("a label over 10,000 bytes compiles (VL-29)", {

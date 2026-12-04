@@ -147,6 +147,9 @@ pub(super) enum Node {
         family: String,
         face: String,
         size: f64,
+        /// Line pitch as a multiple of `size` (the gp's `lineheight`); see
+        /// `TextRun::lineheight`.
+        lineheight: f64,
         /// Optional baseline path. `None` (every ordinary label) places the glyph
         /// run at `(x, y)` exactly as before. `Some` walks the polyline by arc
         /// length and places each glyph at its pen position along it, rotated to

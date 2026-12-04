@@ -44,9 +44,13 @@ profile_render <- function(scene, reps = 3) {
   build <- compile <- raster <- numeric(reps)
   for (i in seq_len(reps)) {
     vl_clear_render_cache()
-    build[i] <- system.time(root <- .materialize(scene))[["elapsed"]]
+    build[i] <- system.time({
+      root <- .materialize(scene)
+    })[["elapsed"]]
     vl_clear_render_cache()
-    compile[i] <- system.time(s <- .scene_to_backend(scene))[["elapsed"]]
+    compile[i] <- system.time({
+      s <- .scene_to_backend(scene)
+    })[["elapsed"]]
     raster[i] <- system.time(s$render_png(f))[["elapsed"]]
   }
 

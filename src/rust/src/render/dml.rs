@@ -39,10 +39,6 @@ pub(crate) const DML_NS: &str =
 /// polygons (fill normalisation, clipping).
 const FLATTEN_TOL: f64 = 0.05;
 
-/// Baseline-to-baseline line pitch as a multiple of the font size; R's
-/// `.LINEHEIGHT`, which stacks a plain label's lines.
-const LINE_HEIGHT: f64 = 1.2;
-
 pub(super) type Pt = (f64, f64);
 
 /// One segment of a path baked into device px.
@@ -2526,13 +2522,13 @@ impl DmlBackend {
             spc_pts(pitch_pt)
         } else if n_paras > 1 {
             // A rich label's line break carries its pitch; a plain label's is
-            // its size times vellum's line height.
+            // its size times its gp's lineheight (VL-34).
             let pitch_pt = run
                 .spans
                 .iter()
                 .find(|sp| sp.brk && sp.size > 0.0)
                 .filter(|_| paras.is_some())
-                .map_or(run.size * LINE_HEIGHT, |sp| sp.size)
+                .map_or(run.size * run.lineheight, |sp| sp.size)
                 * s;
             spc_pts(pitch_pt)
         } else {
@@ -4322,6 +4318,7 @@ mod tests {
             family: "sans",
             face: "plain",
             size: 10.0,
+            lineheight: crate::render::LINEHEIGHT,
             dpi: 96.0,
         };
         let paras = rich_paras(&run).expect("native runs");

@@ -1446,6 +1446,7 @@ mod tests {
             family: "",
             face: "",
             size: l.size,
+            lineheight: crate::render::LINEHEIGHT,
             dpi: 72.0,
         };
         pdf(|b| b.draw_text(&run, Transform::identity(), &no_clip())).0

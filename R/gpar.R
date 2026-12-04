@@ -152,17 +152,7 @@ vl_gpar <- S7::new_class(
       allow_null = TRUE
     )
     # 0 is allowed, as in grid: the lines are drawn on top of each other.
-    if (
-      !is.null(lineheight) &&
-        (!is.numeric(lineheight) ||
-          length(lineheight) != 1L ||
-          !is.finite(lineheight) ||
-          lineheight < 0)
-    ) {
-      cli::cli_abort(
-        "{.arg lineheight} must be a single non-negative finite number or {.code NULL}."
-      )
-    }
+    .check_lineheight(lineheight)
     fontface <- .check_fontface(fontface, "fontface")
     fontweight <- .check_fontweight(fontweight, "fontweight")
     S7::new_object(
