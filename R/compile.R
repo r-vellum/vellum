@@ -892,7 +892,13 @@ S7::method(compile, gtree) <- function(node, scene) {
   reg <- .debug_state$reg
   if (!is.null(reg)) {
     reg$in_mask <- (reg$in_mask %||% 0L) + 1L
-    on.exit(reg$in_mask <- reg$in_mask - 1L, add = TRUE, after = FALSE)
+    on.exit(
+      {
+        reg$in_mask <- reg$in_mask - 1L
+      },
+      add = TRUE,
+      after = FALSE
+    )
   }
   for (g in m$grobs) {
     compile(g, scene)

@@ -1,0 +1,28 @@
+# The package's R code is kept air-clean, so a PR carries no formatting churn
+# (the R counterpart of the `cargo fmt --check` step in R-CMD-check.yaml).
+# air is pinned: a new air release can change its output, so bump `version`
+# in a PR that also reformats the tree. Locally: `air format .` (VS Code
+# formats on save).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+name: format-check.yaml
+
+permissions: read-all
+
+jobs:
+  format-check:
+    name: format-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install air
+        uses: posit-dev/setup-air@v1
+        with:
+          version: "0.9.0"
+
+      - name: Check formatting
+        run: air format . --check

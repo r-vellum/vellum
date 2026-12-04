@@ -1,0 +1,25 @@
+# R/ is kept jarl-clean (baseline: 0 findings with jarl's default rules), so
+# any finding fails the job. jarl is pinned: a new release can add rules, so
+# bump `version` in a PR that also fixes whatever it finds. Locally:
+# `jarl check R` (`--fix` applies the safe fixes).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+name: lint.yaml
+
+permissions: read-all
+
+jobs:
+  lint:
+    name: jarl
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run jarl on R/
+        uses: etiennebacher/setup-jarl@v0.1.1
+        with:
+          version: "0.5.0"
+          src: "./R"

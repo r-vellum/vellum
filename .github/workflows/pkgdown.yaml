@@ -28,6 +28,13 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          # v1 defaults RUSTFLAGS to "-D warnings", which cargo reads in the
+          # package build: a new stable-rustc warning would fail the site
+          # build. Its rust-cache is a no-op here (R CMD INSTALL builds in a
+          # temp dir).
+          rustflags: ""
+          cache: false
 
       - uses: r-lib/actions/setup-pandoc@v2
 
