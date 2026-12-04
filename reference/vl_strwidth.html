@@ -109,7 +109,8 @@ not need an open scene). Vectorised over <code>label</code>. (Named <code>vl_*</
 <span>  cex <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  unit <span class="op">=</span> <span class="st">"in"</span>,</span>
 <span>  features <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  fontweight <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  fontweight <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  lineheight <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -155,6 +156,14 @@ use the same features as drawing, or reserved space will not match.</p></dd>
 <dt id="arg-fontweight">fontweight<a class="anchor" aria-label="anchor" href="#arg-fontweight"></a></dt>
 <dd><p>Font weight, <code>100</code> to <code>900</code> or a CSS weight name, as in
 <code><a href="vl_gpar.html">vl_gpar()</a></code>. <code>NULL</code> (default) uses the weight <code>fontface</code> implies.</p></dd>
+
+
+<dt id="arg-lineheight">lineheight<a class="anchor" aria-label="anchor" href="#arg-lineheight"></a></dt>
+<dd><p>Distance between the baselines of a multi-line label, as
+a multiple of the font size, as <code><a href="vl_gpar.html">vl_gpar()</a></code>'s <code>lineheight</code>. <code>NULL</code>
+(default) uses 1.2, the spacing text is drawn at when its gp sets none.
+A multi-line label measures as the stacked block it draws as, the same
+height <code><a href="grobwidth.html">grobheight()</a></code> reports for it.</p></dd>
 
 </dl></div>
     <div class="section level2">

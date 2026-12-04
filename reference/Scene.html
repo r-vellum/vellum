@@ -236,7 +236,8 @@ the line box against the baseline.</p>
 <p>Add a whole batch of pre-shaped text labels in one call (one shaping pass
 on the R side, one FFI here). Glyphs are flat across all labels, split by
 <code>nper</code> (glyph count per label); positions/sizes/rot/labels are per-label;
-font + just + colour are shared.</p>
+font + just + colour are shared. <code>lineheight</code> is the labels' line pitch
+as a multiple of <code>size</code> (their gp's <code>lineheight</code>).</p>
 </div>
 
 <div class="section">
@@ -257,7 +258,7 @@ styled runs (an <code><a href="md.html">md()</a></code> label's spans), for back
 rich text (PowerPoint): a run count per label, then per run its text, its
 face string and three numbers – size and baseline shift (points) and glyph
 count (<code>-1</code> marks a line break, whose size is the line pitch). Empty
-vectors mean no runs.</p>
+vectors mean no runs. <code>lineheight</code> is as for <code>texts</code>.</p>
 </div>
 
 <div class="section">

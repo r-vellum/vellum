@@ -28,7 +28,8 @@ vl_strheight(
   cex = 1,
   unit = "in",
   features = NULL,
-  fontweight = NULL
+  fontweight = NULL,
+  lineheight = NULL
 )
 ```
 
@@ -77,6 +78,17 @@ vl_strheight(
   Font weight, `100` to `900` or a CSS weight name, as in
   [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md).
   `NULL` (default) uses the weight `fontface` implies.
+
+- lineheight:
+
+  Distance between the baselines of a multi-line label, as a multiple of
+  the font size, as
+  [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md)'s
+  `lineheight`. `NULL` (default) uses 1.2, the spacing text is drawn at
+  when its gp sets none. A multi-line label measures as the stacked
+  block it draws as, the same height
+  [`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  reports for it.
 
 ## Value
 

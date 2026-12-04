@@ -2,6 +2,21 @@
 
 ## vellum (development version)
 
+### Breaking changes
+
+- [`vl_strheight()`](https://r-vellum.github.io/vellum/reference/vl_strwidth.md)
+  measures a multi-line string as the block it draws as: its lines
+  stacked `lineheight` font sizes apart, the height
+  [`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  gives for the same text. It used textshaping’s own line spacing, a
+  fifth of the font size per extra line less than vellum draws, so a
+  multi-line label measured shorter than drawn. Single lines, widths and
+  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) labels at
+  the default spacing are unchanged. A new `lineheight` argument sets
+  the spacing, as `vl_gpar(lineheight)` does for drawing (default 1.2),
+  and a `"strheight"` unit passes the `lineheight` in its `data` on to
+  it (VL-33).
+
 ### New features
 
 - PowerPoint output writes a layer of points as a few shapes instead of
@@ -25,6 +40,14 @@
   label with a halo, and `text = "outline"` keep outlines (VR-40).
 
 ### Bug fixes
+
+- Lines spaced by `lineheight` keep that spacing in two more places
+  (VL-34). In PowerPoint output, a plain multi-line label with only one
+  line of text among blank ones (`"\nTitle"`) takes its line pitch from
+  its gp’s `lineheight`; it was always 1.2 times the font size. A
+  `"line"` unit measured against a grob
+  (`vl_unit(1, "line", data = grob)`) uses the grob’s gp `lineheight`,
+  where it always used 1.2.
 
 - A caption, title or other label over 10,000 bytes (a few thousand
   words, or about 3,600 CJK characters) compiles. It failed with
