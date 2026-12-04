@@ -273,9 +273,19 @@ test_that("vl_strheight() and vl_strwidth() recycle a vector fontsize or cex (VL
       c(one(f, labs[1], 10), one(f, labs[2], 20), one(f, labs[3], 10))
     )
   }
-  # a multi-line label at twice the size is twice as tall
+  # a multi-line label at twice the size is about twice as tall: the line
+  # pitch scales exactly, a line's own shaped height only to within the
+  # font's per-size rounding (FreeType on Linux)
   h <- vl_strheight(c("a\nb", "a\nb"), fontsize = c(9, 18), unit = "pt")
-  expect_equal(h[2], 2 * h[1], tolerance = 1e-6)
+  expect_equal(h[2], 2 * h[1], tolerance = 1e-3)
+  # the pitch part is exact: one more lineheight step adds one font size
+  h2 <- vl_strheight(
+    c("a\nb", "a\nb"),
+    fontsize = c(9, 18),
+    lineheight = 2.2,
+    unit = "pt"
+  )
+  expect_equal(h2 - h, c(9, 18))
 })
 
 test_that("the line and strheight units honour lineheight (VL-34, VL-33)", {
