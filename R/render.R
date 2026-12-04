@@ -78,8 +78,14 @@ render <- function(
 #'
 #' `panels` narrows the mark layer to keyed marks whose innermost named panel
 #' (the `panel` column of `scene_model()$elements`) is listed, so keyed marks
-#' elsewhere (e.g. a vellumplot legend's interactive swatches, in panel
-#' `"legend"`) stay with the furniture. The two layers remain exact complements.
+#' elsewhere stay with the furniture. The two layers remain exact complements.
+#' vellumwidget uses this to keep a vellumplot legend's interactive swatches in
+#' the furniture: it leaves out every panel whose name has a `legend` segment
+#' (`legend` separated by `-` or at either end), which covers `"legend"`, a
+#' guide placed off the theme position (`"legend-bottom"`), a per-panel legend
+#' (`"legend-panel-1-2"`) and the scoped names a composed plot gives them
+#' (`"cell-2-legend"`). vellum itself treats no panel name specially: list the
+#' panels you want in the mark layer.
 #'
 #' Compositing the `"keyed"` layer over the `"unkeyed"` one reproduces the full
 #' render, except where an unkeyed node is painted *above* a keyed mark (it ends

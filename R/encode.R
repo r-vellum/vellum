@@ -82,10 +82,23 @@
 # so does an error. Running it inline after `force(expr)` skipped it on every
 # early return, leaving the grob's viewport pushed for its later siblings
 # (VL-25).
+#
+# A viewport's group effects (mask, group alpha, blend, blur, shadow) are drawn
+# by `compile(gtree)`, which opens the isolated layer they need. A leaf whose own
+# viewport carries one is compiled as a one-child gtree holding the leaf without
+# its viewport, so the effects apply exactly as they would to the same viewport
+# pushed around the leaf; `expr` is then never run (VL-31). Without effects the
+# leaf takes the plain push/pop path below, so its output is unchanged.
 .with_vp <- function(node, scene, expr) {
+  vp <- node@vp
+  if (!is.null(vp) && .vp_group_fx(vp)) {
+    leaf <- node
+    leaf@vp <- NULL
+    compile(gtree(vp = vp, children = list(leaf)), scene)
+    return(invisible())
+  }
   .set_meta(scene, node)
   on.exit(scene$set_meta("", "", ""), add = TRUE, after = FALSE)
-  vp <- node@vp
   if (!is.null(vp)) {
     .push_vp(scene, vp)
     on.exit(scene$pop_viewport(1L), add = TRUE, after = FALSE)
@@ -97,6 +110,17 @@
   }
   force(expr)
   invisible()
+}
+
+# Whether a viewport carries a group effect that needs an isolated layer: a mask,
+# a group opacity below 1, a non-normal blend, a blur or a drop shadow (the
+# conditions under which `compile(gtree)` opens a group).
+.vp_group_fx <- function(vp) {
+  !is.null(vp@mask) ||
+    (!is.null(vp@alpha) && vp@alpha < 1) ||
+    (!is.null(vp@blend) && .blend_codes[[vp@blend]] != 0L) ||
+    (vp@blur %||% 0) > 0 ||
+    !is.null(vp@shadow)
 }
 
 # Push a grob's id/role/name as the metadata for its upcoming primitives.

@@ -377,7 +377,15 @@ S7::method(.text_labels, vellum_tex_label) <- function(label) label@text
 .label_compose <- S7::new_generic(
   "label_compose",
   "label",
-  function(label, family, fontface, fontsize, base_col, features = NULL) {
+  function(
+    label,
+    family,
+    fontface,
+    fontsize,
+    base_col,
+    features = NULL,
+    lineheight = .LINEHEIGHT
+  ) {
     S7::S7_dispatch()
   }
 )
@@ -387,9 +395,18 @@ S7::method(.label_compose, vellum_md_label) <- function(
   fontface,
   fontsize,
   base_col,
-  features = NULL
+  features = NULL,
+  lineheight = .LINEHEIGHT
 ) {
-  g <- .md_compose(label, family, fontface, fontsize, base_col, features)
+  g <- .md_compose(
+    label,
+    family,
+    fontface,
+    fontsize,
+    base_col,
+    features,
+    lineheight
+  )
   # A label with inline math brings its own rules, per-glyph text and
   # baseline; a plain md label has none of them.
   g$rx <- g$rx %||% numeric(0)

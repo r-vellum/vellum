@@ -102,3 +102,120 @@ test_that("a label that is also a line of another label resolves consistently", 
   b <- .compose_plain_batch(c("hi\nthere", "hi"), fam, it, wt, sz)
   expect_equal(b[[2]], .shape_cached("hi", fam, it, wt, sz)[[1]])
 })
+
+# --- lineheight (VL-30) -------------------------------------------------------
+
+mm <- function(g) vl_convert(grobheight(g), "mm")
+
+test_that("grobheight() of multi-line text honours lineheight (VL-30)", {
+  h <- function(lh, lab = "a\nb") {
+    mm(text_grob(lab, gp = vl_gpar(fontsize = 9, lineheight = lh)))
+  }
+  # Two lines, stacked `lh` font sizes apart: one more line pitch per step.
+  expect_equal(h(2) - h(1), 9 / 72 * 25.4)
+  expect_equal(h(3, "a\nb\nc") - h(1, "a\nb\nc"), 2 * 2 * 9 / 72 * 25.4)
+  # unset is vellum's (and grid's) 1.2
+  expect_equal(mm(text_grob("a\nb", gp = vl_gpar(fontsize = 9))), h(1.2))
+  # a single line has no line pitch to scale
+  expect_equal(h(2, "ab"), h(1, "ab"))
+  # the widest label of a vector, multi-line or not, sets the extent
+  g <- text_grob(c("a", "a\nb\nc"), gp = vl_gpar(fontsize = 9, lineheight = 2))
+  expect_equal(mm(g), h(2, "a\nb\nc"))
+})
+
+test_that("multi-line text is measured at the height it is drawn (VL-30)", {
+  for (lh in c(NA, 0.8, 2)) {
+    gp <- if (is.na(lh)) {
+      vl_gpar(fontsize = 9)
+    } else {
+      vl_gpar(fontsize = 9, lineheight = lh)
+    }
+    g <- text_grob("Ag\nb\ncy", key = "t", gp = gp)
+    s <- vl_scene(4, 4, dpi = 72) |> draw(g)
+    el <- scene_model(s)$elements
+    drawn_mm <- (el$y1 - el$y0) / 72 * 25.4
+    expect_equal(mm(g), drawn_mm, tolerance = 1e-6)
+  }
+})
+
+test_that("drawing honours lineheight for plain, wrapped and md() labels (VL-30)", {
+  hpx <- function(g) {
+    el <- scene_model(vl_scene(4, 4, dpi = 72) |> draw(g))$elements
+    el$y1 - el$y0
+  }
+  gp1 <- vl_gpar(fontsize = 10, lineheight = 1)
+  gp2 <- vl_gpar(fontsize = 10, lineheight = 2)
+  expect_equal(
+    hpx(text_grob("a\nb", key = "k", gp = gp2)) -
+      hpx(text_grob("a\nb", key = "k", gp = gp1)),
+    10
+  )
+  wrapped <- function(gp) {
+    text_grob("one two three four", width = vl_unit(8, "mm"), key = "k", gp = gp)
+  }
+  n_lines <- length(.compose_wrapped(
+    "one two three four",
+    8 / 25.4 * 72,
+    "left",
+    "",
+    FALSE,
+    "normal",
+    10
+  )$lines)
+  expect_gt(n_lines, 1L)
+  expect_equal(hpx(wrapped(gp2)) - hpx(wrapped(gp1)), 10 * (n_lines - 1))
+  expect_equal(mm(wrapped(gp2)) - mm(wrapped(gp1)), 10 * (n_lines - 1) / 72 * 25.4)
+  expect_equal(
+    hpx(text_grob(md("*a*\nb"), key = "k", gp = gp2)) -
+      hpx(text_grob(md("*a*\nb"), key = "k", gp = gp1)),
+    10
+  )
+  expect_equal(
+    mm(text_grob(md("*a*\nb"), gp = gp2)) - mm(text_grob(md("*a*\nb"), gp = gp1)),
+    10 / 72 * 25.4
+  )
+})
+
+test_that("vl_gpar() validates lineheight (VL-30)", {
+  expect_error(vl_gpar(lineheight = -1), "non-negative finite")
+  expect_error(vl_gpar(lineheight = Inf), "non-negative finite")
+  expect_error(vl_gpar(lineheight = NA_real_), "non-negative finite")
+  expect_error(vl_gpar(lineheight = c(1, 2)), "non-negative finite")
+  expect_error(vl_gpar(lineheight = "big"), "non-negative finite")
+  expect_identical(vl_gpar(lineheight = 1.5)@lineheight, 1.5)
+})
+
+test_that("lineheight = 0 draws the lines on top of each other, as grid does (VL-30)", {
+  one <- mm(text_grob("a", gp = vl_gpar(fontsize = 9)))
+  expect_equal(mm(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0))), one)
+  s <- vl_scene(3, 3) |>
+    draw(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0)))
+  expect_no_error(scene_svg(s))
+  # a grid grob with lineheight = 0 converts, as it did before lineheight
+  # was validated
+  g <- grid::textGrob(c("a\nb", "c\nd"), gp = grid::gpar(lineheight = 0))
+  expect_no_error(scene_svg(as_vellum(g, 3, 3, 72)))
+})
+
+# --- long labels (VL-29) -----------------------------------------------------
+
+test_that("a label over 10,000 bytes compiles (VL-29)", {
+  long <- strrep("word ", 2100) # 10,500 bytes
+  cjk <- strrep("漢", 3600) # 10,800 bytes in UTF-8
+  for (lab in c(long, cjk)) {
+    s <- vl_scene(4, 2) |> draw(text_grob(lab, gp = vl_gpar(fontsize = 1)))
+    expect_no_error(scene_svg(s))
+    # the wrapped path shapes through the same cache
+    g <- text_grob(lab, width = vl_unit(80, "mm"), gp = vl_gpar(fontsize = 4))
+    expect_gt(mm(g), 0)
+  }
+  # a hashed key is still a cache hit, and serves the same entry
+  a <- .shape_cached(long, "", FALSE, "normal", 12)
+  n <- .shape_cache$.n
+  b <- .shape_cached(long, "", FALSE, "normal", 12)
+  expect_identical(.shape_cache$.n, n)
+  expect_identical(a, b)
+  # and a different long string does not collide with it
+  other <- .shape_cached(paste0(long, "x"), "", FALSE, "normal", 12)
+  expect_false(identical(other[[1]]$n, a[[1]]$n))
+})

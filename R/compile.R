@@ -735,7 +735,8 @@ S7::method(compile, grob_text) <- function(node, scene) {
         node@gp@alpha,
         .gp_halo(node@gp),
         .gp_features(node@gp),
-        keys = .keys_or_null(node, n)
+        keys = .keys_or_null(node, n),
+        lineheight = .gp_lineheight(node@gp)
       )
       return(invisible())
     }
@@ -766,7 +767,8 @@ S7::method(compile, grob_text) <- function(node, scene) {
       .gp_halo(node@gp),
       .gp_features(node@gp),
       .text_wrap(node),
-      keys = .keys_or_null(node, n)
+      keys = .keys_or_null(node, n),
+      lineheight = .gp_lineheight(node@gp)
     )
   })
 }
@@ -813,13 +815,19 @@ S7::method(compile, grob_textpath) <- function(node, scene) {
 }
 
 S7::method(compile, gtree) <- function(node, scene) {
+  # The cleanup (end the sub-raster, end the panel, pop the viewport) runs from
+  # `on.exit()` in reverse order of setup, so the scene's viewport stack stays
+  # balanced when a child errors, as `.with_vp()` does for a leaf (VL-25,
+  # VL-32). Today every scene is discarded on error, so this is hardening.
   .push_vp(scene, node@vp)
+  on.exit(scene$pop_viewport(1L), add = TRUE, after = FALSE)
   # A named viewport becomes an addressable `<g data-vellum-panel>` in the SVG
   # (a host targets it for pan/zoom); costs nothing on other backends or when
   # unnamed. Bracket the whole subtree, outside any mask/opacity group.
   panel <- .panel_name(node@vp)
   if (!is.null(panel)) {
     scene$begin_panel(panel, isTRUE(node@vp@pannable))
+    on.exit(scene$end_panel(), add = TRUE, after = FALSE)
   }
   mask <- if (!is.null(node@vp)) node@vp@mask else NULL
   alpha <- if (!is.null(node@vp)) node@vp@alpha else NULL
@@ -840,6 +848,7 @@ S7::method(compile, gtree) <- function(node, scene) {
     !.blend_reaches_out(node@children)
   if (cached) {
     scene$subraster_start(node@nid)
+    on.exit(scene$subraster_end(), add = TRUE, after = FALSE)
   }
   # A group (isolated layer) is needed for a mask, a sub-1 group opacity, and/or a
   # non-normal blend mode.
@@ -860,42 +869,35 @@ S7::method(compile, gtree) <- function(node, scene) {
       blend_code != 0L ||
       has_fx
   ) {
-    idx <- -1L
-    if (!is.null(mask)) {
-      m <- .normalize_mask(mask)
-      idx <- scene$mask_begin(m$code) # route mask grobs into the mask
-      # Debug capture: viewports pushed while drawing a mask are flagged, since
-      # a mask emits no `data-vellum-panel` group (`scene_model()`, VL-23).
-      reg <- .debug_state$reg
-      if (!is.null(reg)) {
-        reg$in_mask <- (reg$in_mask %||% 0L) + 1L
-      }
-      for (g in m$grobs) {
-        compile(g, scene)
-      }
-      if (!is.null(reg)) {
-        reg$in_mask <- reg$in_mask - 1L
-      }
-      scene$mask_end()
-    }
+    idx <- if (is.null(mask)) -1L else .compile_mask(mask, scene)
     # mask + opacity + blend installed up front; content drawn into an isolated layer
     scene$group_start(idx, alpha %||% 1, blend_code, blur_px, shadow_v)
-    for (child in node@children) {
-      compile(child, scene)
-    }
-    scene$group_end()
-  } else {
-    for (child in node@children) {
-      compile(child, scene)
-    }
+    on.exit(scene$group_end(), add = TRUE, after = FALSE)
   }
-  if (cached) {
-    scene$subraster_end()
+  for (child in node@children) {
+    compile(child, scene)
   }
-  if (!is.null(panel)) {
-    scene$end_panel()
+  invisible()
+}
+
+# Draw a viewport's mask into the scene's mask layer and return its index for
+# `group_start()`. The mask layer is closed, and the debug capture's in-mask
+# count restored, from `on.exit()`, so both also happen on error (VL-32).
+.compile_mask <- function(mask, scene) {
+  m <- .normalize_mask(mask)
+  idx <- scene$mask_begin(m$code) # route mask grobs into the mask
+  on.exit(scene$mask_end(), add = TRUE, after = FALSE)
+  # Debug capture: viewports pushed while drawing a mask are flagged, since a
+  # mask emits no `data-vellum-panel` group (`scene_model()`, VL-23).
+  reg <- .debug_state$reg
+  if (!is.null(reg)) {
+    reg$in_mask <- (reg$in_mask %||% 0L) + 1L
+    on.exit(reg$in_mask <- reg$in_mask - 1L, add = TRUE, after = FALSE)
   }
-  scene$pop_viewport(1L)
+  for (g in m$grobs) {
+    compile(g, scene)
+  }
+  idx
 }
 
 # Whether a non-normal blend among `children` composites against the backdrop
@@ -905,10 +907,17 @@ S7::method(compile, gtree) <- function(node, scene) {
 # against that layer and is not looked into. A cached viewport's sub-raster is
 # such a layer too, so it must not cache a subtree with a blend that reaches out
 # (it would blend against transparency in PNG while SVG and PDF blend against
-# the page, VR-24).
+# the page, VR-24). A leaf's own blend viewport counts too, since it composites
+# as a one-child group (VL-31).
 .blend_reaches_out <- function(children) {
   for (ch in children) {
     if (!S7::S7_inherits(ch, gtree)) {
+      lvp <- if (S7::S7_inherits(ch, grob)) ch@vp else NULL
+      if (
+        !is.null(lvp) && !is.null(lvp@blend) && .blend_codes[[lvp@blend]] != 0L
+      ) {
+        return(TRUE)
+      }
       next
     }
     vp <- ch@vp

@@ -217,6 +217,9 @@ vl_strheight <- function(
 .shape_cache <- new.env(parent = emptyenv())
 .shape_cache$.n <- 0L
 .SHAPE_CACHE_CAP <- 50000L
+# Keys longer than this many bytes are hashed (see `.shape_cached()`), well
+# under R's 10,000-byte limit on a symbol.
+.SHAPE_KEY_MAX <- 1000L
 
 # Shape `uniq` strings, returning a list aligned with `uniq`. Each element is
 # `list(w, h, n[, index, xoff, yoff, fsize, fpath, findex])` (the glyph fields are
@@ -236,6 +239,19 @@ vl_strheight <- function(
     uniq,
     sep = ""
   )
+  # An environment key is a symbol, and R limits those to 10,000 bytes, so a
+  # long label (a caption of a few thousand words, or ~3,600 CJK characters)
+  # failed to compile (VL-29). Keys past a threshold are hashed. A hashed key
+  # starts with the separator, which a plain key never does (it starts with the
+  # family name, or with the italic flag when the family is ""), so the two
+  # never collide. Ordinary keys are unchanged.
+  long <- nchar(keys, type = "bytes") > .SHAPE_KEY_MAX
+  if (any(long)) {
+    keys[long] <- paste0(
+      "\037",
+      vapply(keys[long], rlang::hash, character(1), USE.NAMES = FALSE)
+    )
+  }
   if (.shape_cache$.n > .SHAPE_CACHE_CAP) {
     # memory backstop: drop everything
     rm(
@@ -342,9 +358,15 @@ vl_strheight <- function(
 # was before alignment existed. `box_w`, when given, is the block width to align
 # against (the wrap width), so a short line in a fixed-width box still aligns to
 # the box edge rather than to the longest line.
-.stack_lines <- function(sh, size, align = "left", box_w = NULL) {
+.stack_lines <- function(
+  sh,
+  size,
+  align = "left",
+  box_w = NULL,
+  lineheight = .LINEHEIGHT
+) {
   nl <- length(sh)
-  lead <- size * .LINEHEIGHT
+  lead <- size * lineheight
   idx <- integer(0)
   xo <- numeric(0)
   yo <- numeric(0)
@@ -511,7 +533,8 @@ vl_strheight <- function(
   italic,
   weight,
   size,
-  features = NULL
+  features = NULL,
+  lineheight = .LINEHEIGHT
 ) {
   lines <- .wrap_label(label, width, family, italic, weight, size, features)
   sh <- .shape_cached(lines, family, italic, weight, size, features)
@@ -538,7 +561,16 @@ vl_strheight <- function(
   }
   # `lines` rides along so the caller can send the backend the label it actually
   # drew (see `.draw_text_batch`).
-  c(.stack_lines(sh, size, align = align, box_w = width), list(lines = lines))
+  c(
+    .stack_lines(
+      sh,
+      size,
+      align = align,
+      box_w = width,
+      lineheight = lineheight
+    ),
+    list(lines = lines)
+  )
 }
 
 # Largest font size in [`min`, `size`] at which `label` wrapped to `width` still
@@ -554,7 +586,8 @@ vl_strheight <- function(
   weight,
   size,
   min_size,
-  features = NULL
+  features = NULL,
+  lineheight = .LINEHEIGHT
 ) {
   fits <- function(s) {
     e <- .compose_wrapped(
@@ -565,7 +598,8 @@ vl_strheight <- function(
       italic,
       weight,
       s,
-      features
+      features,
+      lineheight
     )
     e$w <= width + 1e-6 && (is.null(height) || e$h <= height + 1e-6)
   }
@@ -594,14 +628,16 @@ vl_strheight <- function(
   italic,
   weight,
   size,
-  features = NULL
+  features = NULL,
+  lineheight = .LINEHEIGHT
 ) {
   if (!grepl("\n", label, fixed = TRUE)) {
     return(.shape_cached(label, family, italic, weight, size, features)[[1]])
   }
   .stack_lines(
     .shape_cached(.label_lines(label), family, italic, weight, size, features),
-    size
+    size,
+    lineheight = lineheight
   )
 }
 
@@ -623,7 +659,8 @@ vl_strheight <- function(
   italic,
   weight,
   size,
-  features = NULL
+  features = NULL,
+  lineheight = .LINEHEIGHT
 ) {
   multi <- grepl("\n", labels, fixed = TRUE)
   # Common case: nothing to split, so each label is its own only line and the
@@ -641,7 +678,9 @@ vl_strheight <- function(
   at <- lapply(parts, match, table = need)
   out <- vector("list", length(labels))
   out[!multi] <- sh[unlist(at[!multi], use.names = FALSE)]
-  out[multi] <- lapply(at[multi], function(i) .stack_lines(sh[i], size))
+  out[multi] <- lapply(at[multi], function(i) {
+    .stack_lines(sh[i], size, lineheight = lineheight)
+  })
   out
 }
 
@@ -666,7 +705,8 @@ vl_strheight <- function(
   halo = NULL,
   features = NULL,
   wrap = NULL,
-  keys = NULL
+  keys = NULL,
+  lineheight = .LINEHEIGHT
 ) {
   labels <- as.character(labels)
   n <- length(labels)
@@ -684,7 +724,8 @@ vl_strheight <- function(
       face$italic,
       face$weight,
       fontsize,
-      features
+      features,
+      lineheight
     )
   } else {
     # Auto-fit picks ONE size for the whole grob -- the smallest any label needs.
@@ -704,6 +745,7 @@ vl_strheight <- function(
         size = fontsize,
         min_size = wrap$fit,
         features = features,
+        lineheight = lineheight,
         USE.NAMES = FALSE
       ))
     }
@@ -716,7 +758,8 @@ vl_strheight <- function(
       italic = face$italic,
       weight = face$weight,
       size = fontsize,
-      features = features
+      features = features,
+      lineheight = lineheight
     )
     # The label travelling to the backend is the *wrapped* one, with the chosen
     # breaks as newlines. It is metadata -- PDF `ToUnicode`, SVG native `<text>`
@@ -1249,7 +1292,8 @@ md <- function(text) {
   fontface,
   fontsize,
   base_col,
-  features = NULL
+  features = NULL,
+  lineheight = .LINEHEIGHT
 ) {
   # A label with inline math takes the math-aware composer; every other label
   # keeps this path exactly, so its glyphs (and scenes) are unchanged.
@@ -1260,7 +1304,8 @@ md <- function(text) {
       fontface,
       fontsize,
       base_col,
-      features
+      features,
+      lineheight
     ))
   }
   # Split the flat run list into lines at the `brk` markers (single-line labels
@@ -1277,7 +1322,7 @@ md <- function(text) {
   }
   lines[[length(lines) + 1L]] <- cur
   nl <- length(lines)
-  lead <- fontsize * .LINEHEIGHT
+  lead <- fontsize * lineheight
 
   gid <- integer(0)
   gx <- numeric(0)
@@ -1408,7 +1453,8 @@ md <- function(text) {
   fontface,
   fontsize,
   base_col,
-  features = NULL
+  features = NULL,
+  lineheight = .LINEHEIGHT
 ) {
   lines <- list()
   cur <- list()
@@ -1422,7 +1468,7 @@ md <- function(text) {
   }
   lines[[length(lines) + 1L]] <- cur
   nl <- length(lines)
-  lead <- fontsize * .LINEHEIGHT
+  lead <- fontsize * lineheight
   f <- .math_font()
 
   # Pass 1: lay out each line at baseline offset 0.
@@ -1606,7 +1652,8 @@ md <- function(text) {
   alpha,
   halo = NULL,
   features = NULL,
-  keys = NULL
+  keys = NULL,
+  lineheight = .LINEHEIGHT
 ) {
   base_col <- if (is.null(col) || is.na(col)) "black" else col
   scale <- scene$dpi() / 72
@@ -1641,7 +1688,8 @@ md <- function(text) {
       fontface,
       fontsize,
       base_col,
-      features
+      features,
+      lineheight
     )
   })
   names(comp) <- uk
@@ -1759,9 +1807,18 @@ md <- function(text) {
   family,
   fontface,
   fontsize,
-  features = NULL
+  features = NULL,
+  lineheight = .LINEHEIGHT
 ) {
-  g <- .label_compose(label, family, fontface, fontsize, "black", features)
+  g <- .label_compose(
+    label,
+    family,
+    fontface,
+    fontsize,
+    "black",
+    features,
+    lineheight
+  )
   c(g$w, g$h)
 }
 

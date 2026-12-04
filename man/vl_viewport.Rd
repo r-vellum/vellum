@@ -116,8 +116,9 @@ partial redraw cheap — highlight/hover (\code{\link[=edit_node]{edit_node()}} 
 re-render) or animation (one subtree changes, others static) re-rasterise
 only what changed. Raster/\code{\link[=display]{display()}} only; SVG/PDF ignore it and render the
 subtree as vector (no fidelity loss). Ignored when the viewport also sets a
-non-normal \code{blend} (a blend needs the live backdrop). See
-\code{\link[=vl_clear_render_cache]{vl_clear_render_cache()}}.}
+non-normal \code{blend} (a blend needs the live backdrop). Ignored on a grob's
+own viewport (\verb{vp =} on a single grob): a repaint boundary caches a pushed
+viewport's subtree. See \code{\link[=vl_clear_render_cache]{vl_clear_render_cache()}}.}
 
 \item{default_units}{Unit a bare numeric \code{x}, \code{y}, \code{width} or \code{height} is
 read in, as grid's \code{default.units}. Defaults to \code{"npc"} (fractions of the
@@ -148,6 +149,11 @@ systems (its \code{xscale}/\code{yscale} for \code{"native"} units), optionally 
 clipped, and carrying inheritable graphical parameters. Push one onto a scene
 with \code{\link[=push]{push()}}. A viewport may define a row/column \code{\link[=grid_layout]{grid_layout()}}; child
 viewports are then placed into cells via \code{row}/\code{col}.
+}
+\details{
+The group effects (\code{mask}, \code{alpha}, \code{blend}, \code{blur}, \code{shadow}) apply the
+same way whether the viewport is pushed with \code{\link[=push]{push()}} or given as a single
+grob's own \code{vp}.
 }
 \examples{
 vl_viewport(xscale = c(0, 10), yscale = c(0, 100))

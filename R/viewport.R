@@ -6,6 +6,10 @@
 #' with [push()]. A viewport may define a row/column [grid_layout()]; child
 #' viewports are then placed into cells via `row`/`col`.
 #'
+#' The group effects (`mask`, `alpha`, `blend`, `blur`, `shadow`) apply the
+#' same way whether the viewport is pushed with [push()] or given as a single
+#' grob's own `vp`.
+#'
 #' @param x,y Centre of the viewport ([vl_unit()] or numeric, in the parent).
 #' @param width,height Size ([vl_unit()] or numeric, in the parent).
 #' @param xscale,yscale Length-2 native coordinate ranges of finite numbers
@@ -66,8 +70,9 @@
 #'   re-render) or animation (one subtree changes, others static) re-rasterise
 #'   only what changed. Raster/[display()] only; SVG/PDF ignore it and render the
 #'   subtree as vector (no fidelity loss). Ignored when the viewport also sets a
-#'   non-normal `blend` (a blend needs the live backdrop). See
-#'   [vl_clear_render_cache()].
+#'   non-normal `blend` (a blend needs the live backdrop). Ignored on a grob's
+#'   own viewport (`vp =` on a single grob): a repaint boundary caches a pushed
+#'   viewport's subtree. See [vl_clear_render_cache()].
 #' @param default_units Unit a bare numeric `x`, `y`, `width` or `height` is
 #'   read in, as grid's `default.units`. Defaults to `"npc"` (fractions of the
 #'   parent), as in every grob constructor. `width` resolves against the

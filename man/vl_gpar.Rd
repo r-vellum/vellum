@@ -69,7 +69,11 @@ equivalent to doubling \code{fontsize}: it scales drawn text, \code{char}/\code{
 units, and \code{\link[=grobwidth]{grobwidth()}}/\code{\link[=grobheight]{grobheight()}} measurement alike. \code{NULL} (the
 default) means 1.}
 
-\item{lineheight}{Line-height multiple.}
+\item{lineheight}{Line-height multiple: the distance between the baselines
+of a multi-line label's lines, as a multiple of the font size, as in grid.
+\code{NULL} (default) means 1.2; 0 draws the lines on top of each other, as
+grid does. A text grob's \code{\link[=grobheight]{grobheight()}} measures its lines
+at the same spacing they are drawn at.}
 
 \item{halo_col}{Halo colour for text (a "shadowtext" outline drawn \emph{under}
 the glyphs, so a label stays legible over dense marks or map imagery).

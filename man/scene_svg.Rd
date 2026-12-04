@@ -55,8 +55,14 @@ keyed when any element carries a key.
 
 \code{panels} narrows the mark layer to keyed marks whose innermost named panel
 (the \code{panel} column of \code{scene_model()$elements}) is listed, so keyed marks
-elsewhere (e.g. a vellumplot legend's interactive swatches, in panel
-\code{"legend"}) stay with the furniture. The two layers remain exact complements.
+elsewhere stay with the furniture. The two layers remain exact complements.
+vellumwidget uses this to keep a vellumplot legend's interactive swatches in
+the furniture: it leaves out every panel whose name has a \code{legend} segment
+(\code{legend} separated by \code{-} or at either end), which covers \code{"legend"}, a
+guide placed off the theme position (\code{"legend-bottom"}), a per-panel legend
+(\code{"legend-panel-1-2"}) and the scoped names a composed plot gives them
+(\code{"cell-2-legend"}). vellum itself treats no panel name specially: list the
+panels you want in the mark layer.
 
 Compositing the \code{"keyed"} layer over the \code{"unkeyed"} one reproduces the full
 render, except where an unkeyed node is painted \emph{above} a keyed mark (it ends
