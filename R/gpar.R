@@ -75,7 +75,8 @@
 #'   for marching ants. `NULL` (default) means 0. Ignored for a solid line.
 #' @param lineheight Line-height multiple: the distance between the baselines
 #'   of a multi-line label's lines, as a multiple of the font size, as in grid.
-#'   `NULL` (default) means 1.2. A text grob's [grobheight()] measures its lines
+#'   `NULL` (default) means 1.2; 0 draws the lines on top of each other, as
+#'   grid does. A text grob's [grobheight()] measures its lines
 #'   at the same spacing they are drawn at.
 #' @return A `gpar` object.
 #' @examples
@@ -150,14 +151,18 @@ vl_gpar <- S7::new_class(
       inclusive = c(FALSE, TRUE),
       allow_null = TRUE
     )
-    .check_scalar(lineheight, "lineheight", "numeric", allow_null = TRUE)
-    .check_range(
-      lineheight,
-      "lineheight",
-      min = 0,
-      inclusive = c(FALSE, TRUE),
-      allow_null = TRUE
-    )
+    # 0 is allowed, as in grid: the lines are drawn on top of each other.
+    if (
+      !is.null(lineheight) &&
+        (!is.numeric(lineheight) ||
+          length(lineheight) != 1L ||
+          !is.finite(lineheight) ||
+          lineheight < 0)
+    ) {
+      cli::cli_abort(
+        "{.arg lineheight} must be a single non-negative finite number or {.code NULL}."
+      )
+    }
     fontface <- .check_fontface(fontface, "fontface")
     fontweight <- .check_fontweight(fontweight, "fontweight")
     S7::new_object(

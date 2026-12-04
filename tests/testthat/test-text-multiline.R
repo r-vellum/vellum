@@ -177,11 +177,24 @@ test_that("drawing honours lineheight for plain, wrapped and md() labels (VL-30)
 })
 
 test_that("vl_gpar() validates lineheight (VL-30)", {
-  expect_error(vl_gpar(lineheight = -1), "lineheight")
-  expect_error(vl_gpar(lineheight = 0), "lineheight")
-  expect_error(vl_gpar(lineheight = c(1, 2)), "lineheight")
-  expect_error(vl_gpar(lineheight = "big"), "lineheight")
+  expect_error(vl_gpar(lineheight = -1), "non-negative finite")
+  expect_error(vl_gpar(lineheight = Inf), "non-negative finite")
+  expect_error(vl_gpar(lineheight = NA_real_), "non-negative finite")
+  expect_error(vl_gpar(lineheight = c(1, 2)), "non-negative finite")
+  expect_error(vl_gpar(lineheight = "big"), "non-negative finite")
   expect_identical(vl_gpar(lineheight = 1.5)@lineheight, 1.5)
+})
+
+test_that("lineheight = 0 draws the lines on top of each other, as grid does (VL-30)", {
+  one <- mm(text_grob("a", gp = vl_gpar(fontsize = 9)))
+  expect_equal(mm(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0))), one)
+  s <- vl_scene(3, 3) |>
+    draw(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0)))
+  expect_no_error(scene_svg(s))
+  # a grid grob with lineheight = 0 converts, as it did before lineheight
+  # was validated
+  g <- grid::textGrob(c("a\nb", "c\nd"), gp = grid::gpar(lineheight = 0))
+  expect_no_error(scene_svg(as_vellum(g, 3, 3, 72)))
 })
 
 # --- long labels (VL-29) -----------------------------------------------------

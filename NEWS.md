@@ -25,15 +25,23 @@
   are limited to 10000 bytes" because the shaped string was used as a cache
   key; long keys are now hashed (VL-29).
 
-* `vl_gpar(lineheight = )` now sets the spacing of a multi-line label's
-  lines, as a multiple of the font size, for plain, wrapped and `md()`
-  labels; unset, it is 1.2 as before. `grobheight()` of multi-line text
+* Multi-line labels now draw and measure at their gp's `lineheight`: the
+  distance between baselines, as a multiple of the font size, for plain,
+  wrapped and `md()` labels. Unset, it is 1.2 as before; 0 draws the lines
+  on top of each other, as grid does. `grobheight()` of multi-line text
   measures the lines at that spacing, so a track sized by it fits what is
   drawn. It used to ignore `lineheight` and, even without it, measured a
   multi-line plain label a little shorter than it draws (by a fifth of the
   font size per extra line), so layouts reserved too little space. A
-  `lineheight` that is not a single positive number is now an error
-  (VL-30).
+  `lineheight` that is not a single non-negative finite number is now an
+  error (VL-30).
+
+  Two visible consequences: `as_vellum()` output of ggplot2 and grid
+  multi-line text changes, since their `lineheight` is now honoured
+  (ggplot2's default is 0.9, where vellum drew a fixed 1.2); and vellumplot's
+  multi-line labels measured with `grobheight()` (axis titles, facet strips,
+  text marks) reserve their true height, so panels can shift by a few
+  pixels.
 
 * A grob's own viewport keeps its group effects:
   `rect_grob(vp = vl_viewport(alpha = 0.5, mask = ...))` draws half
