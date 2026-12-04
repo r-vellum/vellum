@@ -159,16 +159,22 @@ vl_strheight <- function(
   # width, keep textshaping's metrics.
   multi <- which == "height" & grepl("\n", label, fixed = TRUE)
   if (any(multi)) {
-    ext <- .compose_plain_batch(
-      label[multi],
-      family,
-      face$italic,
-      face$weight,
-      fontsize * cex,
-      features,
-      lineheight
-    )
-    pt[multi] <- vapply(ext, `[[`, double(1), "h")
+    # `fontsize` and `cex` recycle over the labels, as textshaping takes them;
+    # the lines are composed once per distinct size.
+    size <- rep_len(fontsize * cex, length(label))
+    for (sz in unique(size[multi])) {
+      at <- multi & size == sz
+      ext <- .compose_plain_batch(
+        label[at],
+        family,
+        face$italic,
+        face$weight,
+        sz,
+        features,
+        lineheight
+      )
+      pt[at] <- vapply(ext, `[[`, double(1), "h")
+    }
   }
   .pt_to_unit(pt, unit)
 }

@@ -333,6 +333,7 @@ as_unit <- function(x, default = "npc") {
             )
           }
           lab <- data$label[(i - 1L) %% length(data$label) + 1L]
+          .check_lineheight(lineheight, "data$lineheight", call = NULL)
           v *
             vl_strheight(
               lab,
