@@ -389,14 +389,13 @@ vl_lint <- function(
   # Everything that costs a render or a second backend call is behind a closure
   # and memoised: most rules never need pixels, and rasterising the scene to
   # look at it is the expensive part of linting.
-  raster <- NULL
+  memo <- new.env(parent = emptyenv())
   pixels <- function() {
-    if (is.null(raster)) {
-      raster <<- s$rgba()
+    if (is.null(memo$raster)) {
+      memo$raster <- s$rgba()
     }
-    raster
+    memo$raster
   }
-  elements <- NULL
   clampx <- function(x) pmax(1L, pmin(d[1], as.integer(round(x))))
   clampy <- function(y) pmax(1L, pmin(d[2], as.integer(round(y))))
   ctx <- list(
@@ -431,13 +430,13 @@ vl_lint <- function(
     # Per-element geometry. A batched mark is ONE node whose box is the union
     # over every element, so this is the only honest view of a scatter.
     elements = function() {
-      if (is.null(elements)) {
-        elements <<- as.data.frame(
+      if (is.null(memo$elements)) {
+        memo$elements <- as.data.frame(
           s$element_table(),
           stringsAsFactors = FALSE
         )
       }
-      elements
+      memo$elements
     }
   )
   ids <- if (is.null(rules)) ls(.lint_rules) else rules

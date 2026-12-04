@@ -118,7 +118,8 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   root <- .materialize(scene)
 
   # Collect per-grob chunks (avoid growing vectors element-by-element).
-  chunks <- list()
+  acc <- new.env(parent = emptyenv())
+  acc$chunks <- list()
   # Each named viewport is a panel *instance*: the k-th viewport (in paint
   # order) carrying a given name is instance k of it, which is also the k-th
   # `<g data-vellum-panel="name">` of the SVG (VL-23). The count follows the
@@ -196,7 +197,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
     id <- .meta_str(node@id)
     id <- if (nzchar(id)) id else NA_character_
     nm <- .node_name(node) %||% NA_character_
-    chunks[[length(chunks) + 1L]] <<- list(
+    acc$chunks[[length(acc$chunks) + 1L]] <- list(
       mark = rep(mark, n),
       key = keys,
       id = rep(id, n),
@@ -218,6 +219,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   # `meta`. Element geometry (device px) is taken from the same backend, in paint order.
   cap <- .sm_compile_capture(scene)
   et <- cap$backend$element_table()
+  chunks <- acc$chunks
 
   if (!length(chunks)) {
     empty <- data.frame(

@@ -1169,6 +1169,7 @@ impl Scene {
             family: family.to_string(),
             face: face.to_string(),
             size,
+            lineheight: crate::render::LINEHEIGHT,
             tpath: None,
             key: opt_key(key),
             gp,
@@ -1243,6 +1244,7 @@ impl Scene {
             family: family.to_string(),
             face: face.to_string(),
             size,
+            lineheight: crate::render::LINEHEIGHT,
             key: None,
             tpath: Some(TextPath {
                 px: px.to_vec(),
@@ -1258,7 +1260,8 @@ impl Scene {
     /// Add a whole batch of pre-shaped text labels in one call (one shaping pass
     /// on the R side, one FFI here). Glyphs are flat across all labels, split by
     /// `nper` (glyph count per label); positions/sizes/rot/labels are per-label;
-    /// font + just + colour are shared.
+    /// font + just + colour are shared. `lineheight` is the labels' line pitch
+    /// as a multiple of `size` (their gp's `lineheight`).
     #[allow(clippy::too_many_arguments)]
     fn texts(
         &mut self,
@@ -1289,6 +1292,7 @@ impl Scene {
         halo_col: Robj,
         halo_width: f64,
         keys: Vec<String>,
+        lineheight: f64,
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &rnull(), &alpha, &rnull());
         let halo = halo_of(&halo_col, halo_width);
@@ -1351,6 +1355,7 @@ impl Scene {
                 family: family.to_string(),
                 face: face.to_string(),
                 size,
+                lineheight,
                 tpath: None,
                 key: key_at(&keys, i).map(str::to_string),
                 gp: gp.clone(),
@@ -1376,7 +1381,7 @@ impl Scene {
     /// rich text (PowerPoint): a run count per label, then per run its text, its
     /// face string and three numbers -- size and baseline shift (points) and glyph
     /// count (`-1` marks a line break, whose size is the line pitch). Empty
-    /// vectors mean no runs.
+    /// vectors mean no runs. `lineheight` is as for `texts`.
     #[allow(clippy::too_many_arguments)]
     fn texts_rich(
         &mut self,
@@ -1416,6 +1421,7 @@ impl Scene {
         span_text: Vec<String>,
         span_face: Vec<String>,
         span_num: &[f64],
+        lineheight: f64,
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &rnull(), &alpha, &rnull());
         let halo = halo_of(&halo_col, halo_width);
@@ -1526,6 +1532,7 @@ impl Scene {
                 family: family.to_string(),
                 face: face.to_string(),
                 size,
+                lineheight,
                 tpath: None,
                 key: key_at(&keys, i).map(str::to_string),
                 gp: gp.clone(),

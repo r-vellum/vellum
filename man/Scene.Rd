@@ -139,7 +139,8 @@ the line box against the baseline.
 Add a whole batch of pre-shaped text labels in one call (one shaping pass
 on the R side, one FFI here). Glyphs are flat across all labels, split by
 \code{nper} (glyph count per label); positions/sizes/rot/labels are per-label;
-font + just + colour are shared.
+font + just + colour are shared. \code{lineheight} is the labels' line pitch
+as a multiple of \code{size} (their gp's \code{lineheight}).
 }
 
 \subsection{Method \code{texts_rich}}{
@@ -161,7 +162,7 @@ styled runs (an \code{md()} label's spans), for backends that write native
 rich text (PowerPoint): a run count per label, then per run its text, its
 face string and three numbers -- size and baseline shift (points) and glyph
 count (\code{-1} marks a line break, whose size is the line pitch). Empty
-vectors mean no runs.
+vectors mean no runs. \code{lineheight} is as for \code{texts}.
 }
 
 \subsection{Method \code{mask_begin}}{

@@ -771,6 +771,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 family,
                 face,
                 size,
+                lineheight,
                 tpath,
                 key,
                 ..
@@ -803,6 +804,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 family: family.clone(),
                 face: face.clone(),
                 size: *size,
+                lineheight: *lineheight,
                 tpath: tpath.clone(),
                 key: key.clone(),
                 gp: lerp_gpar(agp, bgp, fr),
@@ -2042,6 +2044,7 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) {
             family,
             face,
             size,
+            lineheight,
             ..
         } = n
         else {
@@ -2064,6 +2067,7 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) {
             family: vfamily,
             face: vface,
             size: vsize,
+            lineheight: vlineheight,
             ..
         }) = variant.get(k.as_str())
         else {
@@ -2085,6 +2089,7 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) {
         *family = vfamily.clone();
         *face = vface.clone();
         *size = *vsize;
+        *lineheight = *vlineheight;
     }
 }
 
@@ -3101,6 +3106,7 @@ mod tests {
             family: "sans".to_string(),
             face: "plain".to_string(),
             size: 12.0,
+            lineheight: crate::render::LINEHEIGHT,
             tpath: None,
             key: key.map(|k| k.to_string()),
             gp: gp(1.0, 1.0),

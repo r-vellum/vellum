@@ -279,7 +279,13 @@ as_unit <- function(x, default = "npc") {
   } else {
     (data$fontsize %||% 12)[1] * (data$cex %||% 1)[1]
   }
-  lineheight <- if (is_grob) 1.2 else (data$lineheight %||% 1.2)[1]
+  # A grob's own gp lineheight spaces its `line` units, as it spaces the lines
+  # the grob draws (VL-34).
+  lineheight <- if (is_grob) {
+    .gp_lineheight(data@gp)
+  } else {
+    (data$lineheight %||% .LINEHEIGHT)[1]
+  }
   family <- if (is_grob) "" else (data$fontfamily %||% "")[1]
   face <- if (is_grob) {
     "plain"
@@ -327,7 +333,16 @@ as_unit <- function(x, default = "npc") {
             )
           }
           lab <- data$label[(i - 1L) %% length(data$label) + 1L]
-          v * vl_strheight(lab, family, face, fontsize, unit = "mm")
+          .check_lineheight(lineheight, "data$lineheight", call = NULL)
+          v *
+            vl_strheight(
+              lab,
+              family,
+              face,
+              fontsize,
+              unit = "mm",
+              lineheight = lineheight
+            )
         },
         grobwidth = v * ext[1],
         grobheight = v * ext[2]

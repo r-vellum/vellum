@@ -452,6 +452,24 @@ test_that("a leading superscript or subscript keeps the md() line pitch", {
   expect_identical(pitch(md("**A**\n\n*b*")), "1440")
 })
 
+test_that("the fallback line pitch takes the label's lineheight (VL-34)", {
+  skip_if_not_installed("xml2")
+  spc <- function(lab, gp = vl_gpar()) {
+    sc <- vl_scene(4, 2, dpi = 96) |> draw(text_grob(lab, gp = gp))
+    doc <- xml2::read_xml(.dml_fragment(sc)$xml)
+    ns <- xml2::xml_ns(doc)
+    unique(xml2::xml_attr(xml2::xml_find_all(doc, ".//a:spcPts", ns), "val"))
+  }
+  # one glyph line among blank ones: no baselines to measure, so the pitch
+  # is the size times the gp's lineheight (2 x 12 pt)
+  expect_identical(spc("\nabc", vl_gpar(lineheight = 2)), "2400")
+  expect_identical(spc("\n\nabc", vl_gpar(lineheight = 0.5)), "600")
+  # and agrees with the pitch measured from two glyph lines
+  expect_identical(spc("ab\nabc", vl_gpar(lineheight = 2)), "2400")
+  # unset is 1.2, as before
+  expect_identical(spc("\nabc"), "1440")
+})
+
 test_that("a label with one text line among blank ones keeps the line pitch (VR-51)", {
   skip_if_not_installed("xml2")
   box <- function(lab, family = "") {

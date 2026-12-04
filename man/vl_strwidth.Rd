@@ -24,7 +24,8 @@ vl_strheight(
   cex = 1,
   unit = "in",
   features = NULL,
-  fontweight = NULL
+  fontweight = NULL,
+  lineheight = NULL
 )
 }
 \arguments{
@@ -51,6 +52,12 @@ use the same features as drawing, or reserved space will not match.}
 
 \item{fontweight}{Font weight, \code{100} to \code{900} or a CSS weight name, as in
 \code{\link[=vl_gpar]{vl_gpar()}}. \code{NULL} (default) uses the weight \code{fontface} implies.}
+
+\item{lineheight}{Distance between the baselines of a multi-line label, as
+a multiple of the font size, as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{lineheight}. \code{NULL}
+(default) uses 1.2, the spacing text is drawn at when its gp sets none.
+A multi-line label measures as the stacked block it draws as, the same
+height \code{\link[=grobheight]{grobheight()}} reports for it.}
 }
 \value{
 A numeric vector (one per \code{label}) of widths/heights in \code{unit}.

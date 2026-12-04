@@ -22,6 +22,11 @@
 #' @param unit Output unit: one of `"in"`, `"pt"`, `"mm"`, `"cm"`.
 #' @param fontweight Font weight, `100` to `900` or a CSS weight name, as in
 #'   [vl_gpar()]. `NULL` (default) uses the weight `fontface` implies.
+#' @param lineheight Distance between the baselines of a multi-line label, as
+#'   a multiple of the font size, as [vl_gpar()]'s `lineheight`. `NULL`
+#'   (default) uses 1.2, the spacing text is drawn at when its gp sets none.
+#'   A multi-line label measures as the stacked block it draws as, the same
+#'   height [grobheight()] reports for it.
 #' @return A numeric vector (one per `label`) of widths/heights in `unit`.
 #' @examples
 #' vl_strwidth(c("short", "a longer label"), fontsize = 14)
@@ -50,10 +55,44 @@ vl_strheight <- function(
   cex = 1,
   unit = "in",
   features = NULL,
-  fontweight = NULL
+  fontweight = NULL,
+  lineheight = NULL
 ) {
   face <- .face_weight(fontface, .check_fontweight(fontweight))
-  .text_metric(label, family, face, fontsize, cex, unit, "height", features)
+  lineheight <- .check_lineheight(lineheight) %||% .LINEHEIGHT
+  .text_metric(
+    label,
+    family,
+    face,
+    fontsize,
+    cex,
+    unit,
+    "height",
+    features,
+    lineheight
+  )
+}
+
+# `lineheight` as `vl_gpar()` takes it: NULL, or one non-negative finite number
+# (0 draws the lines on top of each other, as in grid).
+.check_lineheight <- function(
+  lineheight,
+  arg = "lineheight",
+  call = parent.frame()
+) {
+  if (
+    !is.null(lineheight) &&
+      (!is.numeric(lineheight) ||
+        length(lineheight) != 1L ||
+        !is.finite(lineheight) ||
+        lineheight < 0)
+  ) {
+    cli::cli_abort(
+      "{.arg {arg}} must be a single non-negative finite number or {.code NULL}.",
+      call = call
+    )
+  }
+  lineheight
 }
 
 # Shared width/height measurement (vectorised over `label`); `which` is the
@@ -66,7 +105,8 @@ vl_strheight <- function(
   cex,
   unit,
   which,
-  features = NULL
+  features = NULL,
+  lineheight = .LINEHEIGHT
 ) {
   unit <- match.arg(unit, c("in", "pt", "mm", "cm"))
   .check_font_size(fontsize * cex)
@@ -83,7 +123,14 @@ vl_strheight <- function(
     pt <- vapply(
       labs,
       function(l) {
-        .label_extent_pt(l, family, fontface, fontsize * cex, features)[col]
+        .label_extent_pt(
+          l,
+          family,
+          fontface,
+          fontsize * cex,
+          features,
+          lineheight
+        )[col]
       },
       numeric(1)
     )
@@ -105,6 +152,30 @@ vl_strheight <- function(
     res = 72,
     features = .as_font_feature(features)
   )$metrics[[which]]
+  # A multi-line label's height is the block `.draw_text_batch()` draws: its
+  # lines stacked `lineheight` font sizes apart, as `grobheight()` measures it.
+  # textshaping spaces lines differently (a fifth of the font size per extra
+  # line closer) and knows no lineheight (VL-33). Single lines, and every
+  # width, keep textshaping's metrics.
+  multi <- which == "height" & grepl("\n", label, fixed = TRUE)
+  if (any(multi)) {
+    # `fontsize` and `cex` recycle over the labels, as textshaping takes them;
+    # the lines are composed once per distinct size.
+    size <- rep_len(fontsize * cex, length(label))
+    for (sz in unique(size[multi])) {
+      at <- multi & size == sz
+      ext <- .compose_plain_batch(
+        label[at],
+        family,
+        face$italic,
+        face$weight,
+        sz,
+        features,
+        lineheight
+      )
+      pt[at] <- vapply(ext, `[[`, double(1), "h")
+    }
+  }
   .pt_to_unit(pt, unit)
 }
 
@@ -817,7 +888,8 @@ vl_strheight <- function(
     .rs_num_inh(alpha),
     .rs_col_inh(halo$col),
     (halo$width %||% 0) * scale,
-    if (is.null(keys)) character(0) else keys[drawn]
+    if (is.null(keys)) character(0) else keys[drawn],
+    lineheight
   )
   invisible()
 }
@@ -1173,11 +1245,9 @@ md <- function(text) {
   buf <- ""
   n <- nchar(text)
   i <- 1L
-  emit <- function() {
-    if (nzchar(buf)) {
-      runs[[length(runs) + 1L]] <<- .md_run(buf, st)
-    }
-    buf <<- ""
+  # The pending literal text as a run (none when empty), after `runs`.
+  emit <- function(runs, buf) {
+    if (nzchar(buf)) c(runs, list(.md_run(buf, st))) else runs
   }
   while (i <= n) {
     two <- substr(text, i, i + 1L)
@@ -1185,7 +1255,8 @@ md <- function(text) {
     if (two == "**") {
       close <- .md_find(text, "**", i + 2L)
       if (!is.na(close)) {
-        emit()
+        runs <- emit(runs, buf)
+        buf <- ""
         inner <- substr(text, i + 2L, close - 1L)
         runs <- c(
           runs,
@@ -1198,7 +1269,8 @@ md <- function(text) {
     if (one == "*" || one == "_") {
       close <- .md_find(text, one, i + 1L)
       if (!is.na(close)) {
-        emit()
+        runs <- emit(runs, buf)
+        buf <- ""
         inner <- substr(text, i + 1L, close - 1L)
         runs <- c(
           runs,
@@ -1211,7 +1283,8 @@ md <- function(text) {
     if (one == "^") {
       close <- .md_find(text, "^", i + 1L)
       if (!is.na(close)) {
-        emit()
+        runs <- emit(runs, buf)
+        buf <- ""
         inner <- substr(text, i + 1L, close - 1L)
         sub <- utils::modifyList(
           st,
@@ -1225,7 +1298,8 @@ md <- function(text) {
     if (one == "~") {
       close <- .md_find(text, "~", i + 1L)
       if (!is.na(close)) {
-        emit()
+        runs <- emit(runs, buf)
+        buf <- ""
         inner <- substr(text, i + 1L, close - 1L)
         sub <- utils::modifyList(
           st,
@@ -1239,7 +1313,8 @@ md <- function(text) {
     if (one == "[") {
       cs <- .md_find_colspan(text, i)
       if (!is.null(cs)) {
-        emit()
+        runs <- emit(runs, buf)
+        buf <- ""
         runs <- c(
           runs,
           .md_parse_region(cs$inner, utils::modifyList(st, list(col = cs$col)))
@@ -1251,8 +1326,7 @@ md <- function(text) {
     buf <- paste0(buf, one)
     i <- i + 1L
   }
-  emit()
-  runs
+  emit(runs, buf)
 }
 
 # Combine the base fontface with a run's bold/italic flags. A weighted base
@@ -1801,7 +1875,8 @@ md <- function(text) {
     if (any(nspan > 0L)) nspan else integer(0),
     sp_text,
     sp_face,
-    sp_num
+    sp_num,
+    lineheight
   )
   invisible()
 }

@@ -403,7 +403,8 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'Add a whole batch of pre-shaped text labels in one call (one shaping pass
 #'on the R side, one FFI here). Glyphs are flat across all labels, split by
 #'`nper` (glyph count per label); positions/sizes/rot/labels are per-label;
-#'font + just + colour are shared.
+#'font + just + colour are shared. `lineheight` is the labels' line pitch
+#'as a multiple of `size` (their gp's `lineheight`).
 #'}
 #'
 #'\subsection{Method `texts_rich`}{
@@ -425,7 +426,7 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'rich text (PowerPoint): a run count per label, then per run its text, its
 #'face string and three numbers -- size and baseline shift (points) and glyph
 #'count (`-1` marks a line break, whose size is the line pitch). Empty
-#'vectors mean no runs.
+#'vectors mean no runs. `lineheight` is as for `texts`.
 #'}
 #'
 #'\subsection{Method `mask_begin`}{
@@ -704,9 +705,9 @@ Scene$text <- function(x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, gid, g
 
 Scene$text_path <- function(px, py, pxu, pxoff, pyu, pyoff, offset, hjust, vjust, w, h, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width) .Call(wrap__Scene__text_path, self, px, py, pxu, pxoff, pyu, pyoff, offset, hjust, vjust, w, h, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width)
 
-Scene$texts <- function(x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, keys) .Call(wrap__Scene__texts, self, x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, keys)
+Scene$texts <- function(x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, keys, lineheight) .Call(wrap__Scene__texts, self, x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, keys, lineheight)
 
-Scene$texts_rich <- function(x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, gcol, label, family, face, size, col, alpha, halo_col, halo_width, keys, nrules, rules, rcol, gtext, nspans, span_text, span_face, span_num) .Call(wrap__Scene__texts_rich, self, x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, gcol, label, family, face, size, col, alpha, halo_col, halo_width, keys, nrules, rules, rcol, gtext, nspans, span_text, span_face, span_num)
+Scene$texts_rich <- function(x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, gcol, label, family, face, size, col, alpha, halo_col, halo_width, keys, nrules, rules, rcol, gtext, nspans, span_text, span_face, span_num, lineheight) .Call(wrap__Scene__texts_rich, self, x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, gcol, label, family, face, size, col, alpha, halo_col, halo_width, keys, nrules, rules, rcol, gtext, nspans, span_text, span_face, span_num, lineheight)
 
 Scene$mask_begin <- function(kind) .Call(wrap__Scene__mask_begin, self, kind)
 

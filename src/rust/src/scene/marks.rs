@@ -1128,6 +1128,7 @@ pub(super) fn draw_text<B: RenderBackend>(
         family,
         face,
         size,
+        lineheight,
         tpath,
         key,
         ..
@@ -1188,6 +1189,7 @@ pub(super) fn draw_text<B: RenderBackend>(
         family,
         face,
         size: *size,
+        lineheight: *lineheight,
         dpi: vp.dpi,
     };
     match tpath {
