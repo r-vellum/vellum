@@ -240,8 +240,9 @@ partial redraw cheap — highlight/hover (<code><a href="node_names.html">edit_n
 re-render) or animation (one subtree changes, others static) re-rasterise
 only what changed. Raster/<code><a href="display.html">display()</a></code> only; SVG/PDF ignore it and render the
 subtree as vector (no fidelity loss). Ignored when the viewport also sets a
-non-normal <code>blend</code> (a blend needs the live backdrop). See
-<code><a href="vl_clear_render_cache.html">vl_clear_render_cache()</a></code>.</p></dd>
+non-normal <code>blend</code> (a blend needs the live backdrop). Ignored on a grob's
+own viewport (<code>vp =</code> on a single grob): a repaint boundary caches a pushed
+viewport's subtree. See <code><a href="vl_clear_render_cache.html">vl_clear_render_cache()</a></code>.</p></dd>
 
 
 <dt id="arg-default-units">default_units<a class="anchor" aria-label="anchor" href="#arg-default-units"></a></dt>
@@ -272,6 +273,12 @@ built on top of vellum.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>viewport</code> object.</p>
 <p><code>grid_layout()</code>: a layout object.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The group effects (<code>mask</code>, <code>alpha</code>, <code>blend</code>, <code>blur</code>, <code>shadow</code>) apply the
+same way whether the viewport is pushed with <code><a href="vl_scene.html">push()</a></code> or given as a single
+grob's own <code>vp</code>.</p>
     </div>
 
     <div class="section level2">

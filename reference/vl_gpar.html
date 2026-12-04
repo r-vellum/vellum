@@ -178,7 +178,11 @@ default) means 1.</p></dd>
 
 
 <dt id="arg-lineheight">lineheight<a class="anchor" aria-label="anchor" href="#arg-lineheight"></a></dt>
-<dd><p>Line-height multiple.</p></dd>
+<dd><p>Line-height multiple: the distance between the baselines
+of a multi-line label's lines, as a multiple of the font size, as in grid.
+<code>NULL</code> (default) means 1.2; 0 draws the lines on top of each other, as
+grid does. A text grob's <code><a href="grobwidth.html">grobheight()</a></code> measures its lines
+at the same spacing they are drawn at.</p></dd>
 
 
 <dt id="arg-halo-col">halo_col<a class="anchor" aria-label="anchor" href="#arg-halo-col"></a></dt>

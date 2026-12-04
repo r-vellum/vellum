@@ -115,7 +115,12 @@ style(
 
 - lineheight:
 
-  Line-height multiple.
+  Line-height multiple: the distance between the baselines of a
+  multi-line label's lines, as a multiple of the font size, as in grid.
+  `NULL` (default) means 1.2; 0 draws the lines on top of each other, as
+  grid does. A text grob's
+  [`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  measures its lines at the same spacing they are drawn at.
 
 - halo_col:
 

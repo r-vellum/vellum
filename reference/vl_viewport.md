@@ -174,7 +174,9 @@ grid_layout(
   Raster/[`display()`](https://r-vellum.github.io/vellum/reference/display.md)
   only; SVG/PDF ignore it and render the subtree as vector (no fidelity
   loss). Ignored when the viewport also sets a non-normal `blend` (a
-  blend needs the live backdrop). See
+  blend needs the live backdrop). Ignored on a grob's own viewport
+  (`vp =` on a single grob): a repaint boundary caches a pushed
+  viewport's subtree. See
   [`vl_clear_render_cache()`](https://r-vellum.github.io/vellum/reference/vl_clear_render_cache.md).
 
 - default_units:
@@ -210,6 +212,13 @@ grid_layout(
 A `viewport` object.
 
 `grid_layout()`: a layout object.
+
+## Details
+
+The group effects (`mask`, `alpha`, `blend`, `blur`, `shadow`) apply the
+same way whether the viewport is pushed with
+[`push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md) or
+given as a single grob's own `vp`.
 
 ## Examples
 
