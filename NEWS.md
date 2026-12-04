@@ -31,6 +31,12 @@
 
 ## Bug fixes
 
+* A `"char"` or `"line"` unit resolved against a grob
+  (`vl_unit(1, "char", data = g)`) takes the font size and `cex` of the
+  grob's `gp`, as grid does when it draws the grob. It used 12 pt whatever
+  the grob's font: 1 char of a 20 pt label at `cex = 1.5` came out 4.2 mm,
+  not 10.6 mm (VL-35).
+
 * Lines spaced by `lineheight` keep that spacing in two more places
   (VL-34). In PowerPoint output, a plain multi-line label with only one line
   of text among blank ones (`"\nTitle"`) takes its line pitch from its gp's

@@ -32,7 +32,10 @@
 #' @param data Optional list supplying context for derived units:
 #'   `label`, `fontfamily`, `fontface`, `fontweight`, `fontsize`, `lineheight`. `label` is
 #'   recycled to the length of `values` (it must have length 1 or that length),
-#'   so each string unit measures its own label.
+#'   so each string unit measures its own label. Or a grob: `"grobwidth"` /
+#'   `"grobheight"` measure it, and `"char"` / `"line"` take the font size,
+#'   `cex` and `lineheight` of its `gp`, as grid resolves them while drawing
+#'   the grob.
 #' @return A `unit` vector.
 #' @examples
 #' vl_unit(1:3, "native")
@@ -273,9 +276,11 @@ as_unit <- function(x, default = "npc") {
 .resolve_to_mm <- function(values, units, data) {
   is_grob <- !is.null(data) && S7::S7_inherits(data, grob)
   # `cex` multiplies `fontsize` (grid semantics), so `char`/`line`/`strwidth`/
-  # `strheight` all scale with it -- see `.gp_fontsize()`.
+  # `strheight` all scale with it -- see `.gp_fontsize()`. A grob's own gp
+  # font size and cex size its `char` and `line` units, as grid resolves them
+  # in the grob's gp context (VL-35).
   fontsize <- if (is_grob) {
-    12
+    .gp_fontsize(data@gp)
   } else {
     (data$fontsize %||% 12)[1] * (data$cex %||% 1)[1]
   }

@@ -311,6 +311,26 @@ test_that("the line and strheight units honour lineheight (VL-34, VL-33)", {
   )
 })
 
+test_that("char and line units take a grob's fontsize and cex (VL-35)", {
+  pt_mm <- 25.4 / 72
+  # grid: inside a gp of fontsize 20, cex 1.5, lineheight 2, 1 char is
+  # 30 pt and 1 line 60 pt
+  g <- text_grob("x", gp = vl_gpar(fontsize = 20, cex = 1.5, lineheight = 2))
+  expect_equal(vl_convert(vl_unit(1, "char", data = g), "mm"), 30 * pt_mm)
+  expect_equal(vl_convert(vl_unit(1, "line", data = g), "mm"), 60 * pt_mm)
+  # an unset gp keeps 12 pt and 1.2
+  g0 <- text_grob("x")
+  expect_equal(vl_convert(vl_unit(2, "char", data = g0), "mm"), 24 * pt_mm)
+  # the list form agrees with the grob form
+  expect_equal(
+    vl_convert(
+      vl_unit(1, "line", data = list(fontsize = 20, cex = 1.5, lineheight = 2)),
+      "mm"
+    ),
+    vl_convert(vl_unit(1, "line", data = g), "mm")
+  )
+})
+
 # --- long labels (VL-29) -----------------------------------------------------
 
 test_that("a label over 10,000 bytes compiles (VL-29)", {
