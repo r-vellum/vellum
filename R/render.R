@@ -223,7 +223,7 @@ scene_svg <- function(
 #' to a connection — without a temp-file round-trip.
 #'
 #' Together with [scene_svg()] (a string) and [scene_raster()] (pixels), every
-#' output format vellum supports can now be produced without touching disk.
+#' output format vellum supports can be produced without touching disk.
 #'
 #' Backend degradation warnings (see [render()]) are surfaced here too, so a PDF
 #' that could not honour a pattern or mask reports it exactly as writing a file

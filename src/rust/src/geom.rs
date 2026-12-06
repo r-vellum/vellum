@@ -2,13 +2,12 @@
 //!
 //! The queries that answer "where is this mark" -- `element_geometry()`,
 //! `vl_nearest()` (the pick table), `hit_test()`, and the per-node and
-//! per-element boxes behind `scene_model()` and the linter -- used to carry one
-//! hand-written geometry arm per node kind each. Four copies of "where does a
-//! segment land" drifted from the one copy that mattered, the renderer's: they
-//! ignored segment offsets and end caps, dropped hexagons and sectors from
-//! picking, and kept rotated text in an unrotated box.
+//! per-element boxes behind `scene_model()` and the linter -- all read one copy
+//! of the geometry, the renderer's. A hand-written geometry arm per node kind
+//! in each query would drift from it: ignore segment offsets and end caps, drop
+//! hexagons and sectors from picking, keep rotated text in an unrotated box.
 //!
-//! Now there is one copy. The render walk (`Scene::render_nodes`) hands the
+//! The render walk (`Scene::render_nodes`) hands the
 //! geometry it resolves for each element -- after offsets, caps, trims and
 //! rotation -- to a [`GeomSink`] when the backend has one. The painting backends
 //! have none, so a normal render pays nothing; [`RecordBackend`] has one and
@@ -16,8 +15,7 @@
 //! reads the recording instead of re-deriving shapes.
 //!
 //! Geometry is recorded whether or not it is painted: a mark with no fill and no
-//! stroke (an invisible hover target) still occupies its shape, exactly as it
-//! did when each query computed it from the node.
+//! stroke (an invisible hover target) still occupies its shape.
 
 use tiny_skia::{FillRule, Path, Transform};
 
@@ -145,7 +143,7 @@ impl GeomSink {
     }
 
     /// [`GeomSink::stroke`] for f64 local px: a far line or segment, whose
-    /// vertices narrowed to f32 would move its edges (VR-50).
+    /// vertices narrowed to f32 would move its edges.
     pub fn stroke64(&mut self, elem: usize, pts: &[(f64, f64)], width: f64) {
         let pts = pts.iter().map(|&(x, y)| self.dev(x, y)).collect();
         self.push(elem, Part::Stroke { pts, width });

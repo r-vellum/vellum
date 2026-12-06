@@ -1,4 +1,4 @@
-# Phase 11 -- label placement as an engine service.
+# Label placement as an engine service.
 #
 # Everything here is geometry over *resolved* boxes: no data semantics, no
 # grammar. That is what makes it belong below a plotting layer rather than
@@ -602,7 +602,7 @@ vl_hull <- function(x, y, concavity = Inf) {
 #' **On concave rings:** the offset boundary of a concave polygon can cross
 #' itself where the buffer is wider than a local feature. This function offsets
 #' the ring and does not repair that, because repairing it is a boolean union —
-#' a Phase 12 operation. Buffering a convex ring, or buffering by less than the
+#' see [vl_path_op()]. Buffering a convex ring, or buffering by less than the
 #' narrowest feature, is always well-behaved. Passing the result through
 #' [vl_hull()] is a crude but effective fix when it is not.
 #'

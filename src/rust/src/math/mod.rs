@@ -1,4 +1,4 @@
-//! Native math typesetting for `tex()` labels (F-22).
+//! Native math typesetting for `tex()` labels.
 //!
 //! A TeX-subset parser (`parse`), a reader for the OpenType `MATH` table
 //! (`table`), and a TeX-style layout over it (`layout`). The output is the

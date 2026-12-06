@@ -73,7 +73,7 @@ fn col_f32(v: &[f32]) -> Robj {
 }
 
 /// How the geometry columns (point `cx`/`cy`/`r`, rect `x`/`y`/`w`/`h`, path
-/// `xy`) are encoded (VR-18).
+/// `xy`) are encoded.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Precision {
     /// Plain `f32` columns.
@@ -223,7 +223,7 @@ fn int_key(k: &str) -> Option<u32> {
     (v.to_string() == k).then_some(v)
 }
 
-/// The key table and per-record key indices. With `given` (VR-22: the
+/// The key table and per-record key indices. With `given` (the
 /// caller's own key vector, e.g. vellumwidget's element table) a record's key
 /// is its first position in `given`, and only the keys `given` lacks are
 /// listed, in first-use order, at `given.len()` onwards. `None` entries
@@ -332,7 +332,7 @@ pub(super) fn encode(
         x1 = dl.clips.iter().map(|c| c[2]).collect::<Vec<f64>>(),
         y1 = dl.clips.iter().map(|c| c[3]).collect::<Vec<f64>>()
     );
-    // Version 2 (VW-23) adds, and a version-1 reader never sees: the paints'
+    // Version 2 adds, and a version-1 reader never sees: the paints'
     // gradient refs, the gradient table, the clip paths, and the opacity groups.
     let mut paint_df = paint_df;
     let mut clip_df = clip_df;
@@ -415,7 +415,7 @@ pub(super) fn encode(
         keys = keys,
         panels = dl.panels.iter().map(|s| s.as_str()).collect::<Strings>()
     );
-    // VR-22: `record$key` indexes `c(given, keys)`; say how many come first.
+    // `record$key` indexes `c(given, keys)`; say how many come first.
     let out = match given {
         Some(g) => with_field(out, "keys_given", Robj::from(g.len() as i32)),
         None => out,
@@ -525,8 +525,8 @@ pub(super) fn encode(
 
 impl Scene {
     /// Walk the scene through the display-list backend and encode the result.
-    /// `keys` (VR-22): the caller's key table for `record$key` to index.
-    /// `precision` (VR-18): how the geometry columns are encoded.
+    /// `keys`: the caller's key table for `record$key` to index.
+    /// `precision`: how the geometry columns are encoded.
     pub(super) fn display_list(
         &self,
         panels: Option<Vec<String>>,

@@ -1,4 +1,4 @@
-# Phase 15 -- true-geometry hit-testing.
+# True-geometry hit-testing.
 #
 # `scene_model()` reports bounding boxes. That is exactly right for a rectangular
 # brush and wrong for anything diagonal or thin: a segment's bbox is the whole

@@ -4,7 +4,7 @@
 //! table directly. Only what the layout needs is read: the constants, the
 //! italics-correction and top-accent-attachment lists, the extended-shape
 //! coverage, and the vertical/horizontal size variants with their glyph
-//! assemblies. Math kerning is not read (phase 1 positions scripts by the
+//! assemblies. Math kerning is not read (scripts are positioned by the
 //! constants and italic correction only).
 //!
 //! Every read is bounds-checked: a truncated or malformed table yields `None`

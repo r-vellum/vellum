@@ -1,8 +1,8 @@
-//! A uniform-grid spatial index over a scene's keyed elements (F-6).
+//! A uniform-grid spatial index over a scene's keyed elements.
 //!
-//! `vl_nearest()` used to rebuild the whole pick table -- every keyed element's
-//! distance and vertices -- on each probe, so a hover-rate caller paid O(n) per
-//! mouse move. This index is built once per compiled scene from the recorded
+//! Rebuilding the whole pick table -- every keyed element's distance and
+//! vertices -- on each `vl_nearest()` probe would make a hover-rate caller pay
+//! O(n) per mouse move. This index is built once per compiled scene from the recorded
 //! geometry (`geom.rs`), cached next to the recording, and answers three
 //! queries by visiting only the grid cells near the probe:
 //!

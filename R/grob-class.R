@@ -78,7 +78,7 @@ grob <- S7::new_class(
 
 # Recycle a per-element `meta` to `n`. `meta` is either a list of records (one
 # per element) or, columnar, a data frame with one row per element and one
-# column per field (VR-19); one record / one row is recycled to every element.
+# column per field; one record / one row is recycled to every element.
 # NULL -> NULL.
 .recycle_meta <- function(meta, n, call = parent.frame()) {
   if (is.null(meta)) {

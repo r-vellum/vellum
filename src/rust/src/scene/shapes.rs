@@ -78,7 +78,7 @@ pub(super) fn unit_marker(shape: u32) -> tiny_skia::Path {
 }
 
 /// A marker glyph centred at `(cx, cy)` with radius `r`, every point placed in
-/// f64 before narrowing and every edge cut at `win` in f64 (VR-47). For a
+/// f64 before narrowing and every edge cut at `win` in f64. For a
 /// marker reaching past [`crate::units::PRECISE_PX`]: the unit shape placed by
 /// an `f32` transform, or the per-element `f32` build, rounds a radius-1e9
 /// square's edge to 64 px.
@@ -160,7 +160,7 @@ pub(super) fn star_path(pb: &mut PathBuilder, cx: f32, cy: f32, r: f32) {
 /// closed sub-path (so even-odd/winding rules give holes). A path with a point
 /// past [`crate::units::PRECISE_PX`] has its edges cut at `win` in f64 before
 /// narrowing ([`push_far_poly`]), so an edge between two far vertices crosses
-/// the page where it should (VR-50).
+/// the page where it should.
 pub(super) fn build_subpaths(
     x: &[f64],
     y: &[f64],
@@ -203,7 +203,7 @@ pub(super) fn build_subpaths(
 }
 
 /// Does a finite point of `pts` lie past [`crate::units::PRECISE_PX`]? Its
-/// edges are then cut at the window in f64 before narrowing (VR-50).
+/// edges are then cut at the window in f64 before narrowing.
 pub(super) fn any_far(pts: &[(f64, f64)]) -> bool {
     let lim = crate::units::PRECISE_PX;
     pts.iter()
@@ -213,7 +213,7 @@ pub(super) fn any_far(pts: &[(f64, f64)]) -> bool {
 /// [`build_poly_px`] for points (local px, f64) of which some lie past
 /// [`crate::units::PRECISE_PX`]: each run of finite points goes through
 /// [`push_far_poly`], so an edge between two vertices 1e9 px away crosses the
-/// page where it should rather than up to 64 px off (VR-50). A long run is
+/// page where it should rather than up to 64 px off. A long run is
 /// simplified as [`build_poly_px`] simplifies one, in f64.
 pub(super) fn build_far_poly(
     pts: &[(f64, f64)],
@@ -409,7 +409,7 @@ fn douglas_peucker(pts: &[(f32, f32)], tol: f32) -> Vec<(f32, f32)> {
         .collect()
 }
 
-/// [`douglas_peucker`] in f64, for a run of a far polyline (VR-50): the
+/// [`douglas_peucker`] in f64, for a run of a far polyline: the
 /// distances are taken before narrowing, which would move far vertices by
 /// up to 64 px.
 fn douglas_peucker64(pts: &[(f64, f64)], tol: f64) -> Vec<(f64, f64)> {
@@ -560,7 +560,7 @@ pub(super) fn cap_segment(
 
 /// A segment `[sx, sy, ex, ey]` reaching past [`crate::units::PRECISE_PX`],
 /// shifted sideways by `o` ([`offset_segment`]) and capped by `caps`, `(sc,
-/// ec)` ([`cap_segment`]), in f64 (VR-50). `None` when the caps leave nothing.
+/// ec)` ([`cap_segment`]), in f64. `None` when the caps leave nothing.
 pub(super) fn far_segment(e: [f64; 4], o: f64, caps: Option<(f64, f64)>) -> Option<[f64; 4]> {
     let (dx, dy) = (e[2] - e[0], e[3] - e[1]);
     let len = (dx * dx + dy * dy).sqrt();
@@ -622,7 +622,7 @@ pub(super) fn trim_poly_ends(pts: &mut [(f32, f32)], sc: f64, ec: f64) {
 }
 
 /// [`trim_poly_ends`] for f64 points (a polyline reaching past
-/// [`crate::units::PRECISE_PX`], VR-50).
+/// [`crate::units::PRECISE_PX`]).
 pub(super) fn trim_poly_ends64(pts: &mut [(f64, f64)], sc: f64, ec: f64) {
     let finite = |q: (f64, f64)| q.0.is_finite() && q.1.is_finite();
     let toward = |from: (f64, f64), to: (f64, f64), cap: f64| {
@@ -700,7 +700,7 @@ pub(super) fn offset_polyline(pts: &mut [(f32, f32)], o: f64) {
 }
 
 /// [`offset_polyline`] for f64 points (a polyline reaching past
-/// [`crate::units::PRECISE_PX`], VR-50).
+/// [`crate::units::PRECISE_PX`]).
 pub(super) fn offset_polyline64(pts: &mut [(f64, f64)], o: f64) {
     let finite = |q: (f64, f64)| q.0.is_finite() && q.1.is_finite();
     let Some(a) = pts.iter().position(|&q| finite(q)) else {

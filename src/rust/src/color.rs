@@ -96,7 +96,7 @@ pub struct PatternFill {
     pub h: f64,
     pub unit: Unit,
     /// The unit of `w` and `h`: `unit`, unless the cell size was given in a
-    /// unit of its own (a `vl_unit()` width, VL-18).
+    /// unit of its own (a `vl_unit()` width).
     pub size_unit: Unit,
     /// Always `Repeat` after parsing: SVG and PDF tiling patterns can only
     /// repeat, so `reflect` is baked into a mirrored tile (see `mirrored`) and

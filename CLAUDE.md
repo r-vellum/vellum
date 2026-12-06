@@ -1,5 +1,9 @@
 # vellum
 
+## Source comments
+
+- Comments in `R/` and `src/rust/src` explain why the code does what it does, in the present tense. They do not cite tracker ids (VR-, VL-, VP-, VW-, X-, D-, PERF-, F-), sprints, phases or review rounds; those belong in NEWS.md and commit messages.
+
 ## Tests
 
 - `tests/testthat/test-<file>.R` tests `R/<file>.R`; split a file past ~1,500 lines as `test-<file>-<topic>.R`. Suites that cross many files keep their own names: `test-backend-parity.R`, `test-contract.R`, `test-fuzz.R`, `test-print-methods.R`, `test-rust-defensive.R`, `test-snapshot.R`.

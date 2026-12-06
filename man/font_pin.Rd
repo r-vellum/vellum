@@ -35,8 +35,7 @@ on every OS and in CI. Layout, shaping and rasterisation deliver that. Font
 Linux and Windows, and even the same family name can resolve to a different
 version of the same font.
 
-So the claim holds only if the fonts are the same, and until now nothing
-checked. A pin turns "identical pixels" from an assumption into an assertion:
+So the claim holds only if the fonts are the same. A pin turns "identical pixels" from an assumption into an assertion:
 record the manifest next to a reference image, and \code{font_check()} will say
 whether a pixel difference is your change or the machine's font stack.
 }

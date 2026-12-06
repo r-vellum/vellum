@@ -28,7 +28,7 @@ panels, which leaves out a legend's keyed swatches.}
 \emph{Version 2} section).}
 
 \item{keys}{\code{NULL} (the default), or a character vector of keys for
-\code{record$key} to index, so the list need not repeat them (VR-22). Keys
+\code{record$key} to index, so the list need not repeat them. Keys
 it lacks are listed in \code{keys} as usual, after it; \code{NA} matches nothing.}
 
 \item{precision}{How to encode the geometry columns (see \emph{Compact
@@ -45,7 +45,7 @@ The display list, as described in the \emph{Format} section.
 \description{
 Resolves every keyed mark in a scene to device-pixel geometry, a paint and
 its key, packed as compact columnar tables. vellumwidget ships this to the
-browser to draw and hit-test big plots (F-5 stage 1).
+browser to draw and hit-test big plots.
 }
 \details{
 \strong{This is a private vellum to vellumwidget payload, not a public format.} Its
@@ -98,7 +98,7 @@ few).
 
 \section{Compact coordinates}{
 
-With \code{precision} other than \code{"f32"} (VR-18), the geometry columns (\code{point}
+With \code{precision} other than \code{"f32"}, the geometry columns (\code{point}
 \code{cx}, \code{cy}, \code{r}; \code{rect} \code{x}, \code{y}, \code{w}, \code{h}; \code{path} \code{xy}) are quantised
 within their own range: such a column is \code{list(type, n, lo, step, data)}
 with \code{type} \code{"u8"}, \code{"u16"} or \code{"u24"} (three bytes per value) and value \emph{i}
@@ -161,14 +161,14 @@ point record, which has room for one fill and one stroke but not the
 rules: its \code{record$kind} is \code{"path"} (or \code{"rect"} for an unrotated
 square), not \code{"point"}.
 \itemize{
-\item Flagged runs (VW-30): \code{record$run} is the run of flagged marks a record
+\item Flagged runs: \code{record$run} is the run of flagged marks a record
 belongs to (1-based, 0 = none) and \code{runs} their count. A run is a stretch
 of flagged marks in paint order that no exactly drawn mark interrupts;
 every record of a node with a flagged record, and of an opacity group
 holding one, is in it. \code{scene_png(layer = "keyed_flagged", run = k)}
 draws run \code{k}, so a client can draw the exact records itself and
 composite each run's raster where the run starts.
-\item Blend modes in runs (VW-32): \code{run_blend} gives, per run, how its raster
+\item Blend modes in runs: \code{run_blend} gives, per run, how its raster
 composites onto what is beneath it: \code{"normal"}, or a CSS \code{mix-blend-mode}
 keyword (\code{"multiply"}, \code{"screen"}, ...) when the run is exactly the marks
 of one group with that blend mode drawn onto the page, directly or
@@ -182,7 +182,7 @@ from its raster; current lists have none.
 }
 }
 
-\section{What stage 1 does not reproduce}{
+\section{What the list does not reproduce exactly}{
 
 Such marks are still listed, so they can be hit-tested, but \code{flags} marks
 them and a client should fall back to its approximate path for them:

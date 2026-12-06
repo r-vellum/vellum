@@ -817,8 +817,8 @@ S7::method(compile, grob_textpath) <- function(node, scene) {
 S7::method(compile, gtree) <- function(node, scene) {
   # The cleanup (end the sub-raster, end the panel, pop the viewport) runs from
   # `on.exit()` in reverse order of setup, so the scene's viewport stack stays
-  # balanced when a child errors, as `.with_vp()` does for a leaf (VL-25,
-  # VL-32). Today every scene is discarded on error, so this is hardening.
+  # balanced when a child errors, as `.with_vp()` does for a leaf.
+  # Every scene is discarded on error, so this is hardening.
   .push_vp(scene, node@vp)
   on.exit(scene$pop_viewport(1L), add = TRUE, after = FALSE)
   # A named viewport becomes an addressable `<g data-vellum-panel>` in the SVG
@@ -836,7 +836,7 @@ S7::method(compile, gtree) <- function(node, scene) {
   # Repaint boundary (FW4c): bracket the subtree so the raster backend can cache
   # its sub-raster, keyed on the subtree `nid`. Requires a normal blend (a blend
   # composites against the live backdrop, which a captured transparent layer
-  # lacks), no blend inside it that reaches that backdrop either (VR-24, see
+  # lacks), no blend inside it that reaches that backdrop either (see
   # `.blend_reaches_out()`), and a known nid (a cacheable scene). Ignored by
   # SVG/PDF (they render the subtree as vector). The bracket is outermost, so it
   # captures whatever the subtree draws, including its own mask/opacity group
@@ -882,13 +882,13 @@ S7::method(compile, gtree) <- function(node, scene) {
 
 # Draw a viewport's mask into the scene's mask layer and return its index for
 # `group_start()`. The mask layer is closed, and the debug capture's in-mask
-# count restored, from `on.exit()`, so both also happen on error (VL-32).
+# count restored, from `on.exit()`, so both also happen on error.
 .compile_mask <- function(mask, scene) {
   m <- .normalize_mask(mask)
   idx <- scene$mask_begin(m$code) # route mask grobs into the mask
   on.exit(scene$mask_end(), add = TRUE, after = FALSE)
   # Debug capture: viewports pushed while drawing a mask are flagged, since a
-  # mask emits no `data-vellum-panel` group (`scene_model()`, VL-23).
+  # mask emits no `data-vellum-panel` group (see `scene_model()`).
   reg <- .debug_state$reg
   if (!is.null(reg)) {
     reg$in_mask <- (reg$in_mask %||% 0L) + 1L
@@ -913,8 +913,8 @@ S7::method(compile, gtree) <- function(node, scene) {
 # against that layer and is not looked into. A cached viewport's sub-raster is
 # such a layer too, so it must not cache a subtree with a blend that reaches out
 # (it would blend against transparency in PNG while SVG and PDF blend against
-# the page, VR-24). A leaf's own blend viewport counts too, since it composites
-# as a one-child group (VL-31).
+# the page). A leaf's own blend viewport counts too, since it composites
+# as a one-child group.
 .blend_reaches_out <- function(children) {
   for (ch in children) {
     if (!S7::S7_inherits(ch, gtree)) {

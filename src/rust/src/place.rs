@@ -1,4 +1,4 @@
-//! Geometry services for label placement (Phase 11).
+//! Geometry services for label placement.
 //!
 //! Primitives that a layer above vellum would otherwise reimplement, and that
 //! all reduce to "geometry over resolved boxes and points":

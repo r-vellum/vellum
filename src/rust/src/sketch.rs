@@ -327,7 +327,7 @@ fn curve_path_closed(pts: &[Pt], tightness: f64) -> Option<Path> {
 /// A jittered loop of points around an ellipse (one hand-drawn pass).
 fn ellipse_points(cx: f64, cy: f64, rx: f64, ry: f64, o: &SketchOpts, rng: &mut Rng) -> Vec<Pt> {
     // Upper-bound the step count: it comes straight from a caller option and is
-    // cast to `usize` for a loop + allocation, so cap it (BUGFIX1 Phase 2).
+    // cast to `usize` for a loop + allocation, so cap it.
     let steps = o.curve_step_count.clamp(6.0, 512.0);
     let n = steps as usize;
     let incr = std::f64::consts::TAU / steps;
@@ -473,7 +473,7 @@ fn fill_params(o: &SketchOpts) -> (f64, f64) {
     // Floor the *effective* gap unconditionally (incl. a caller-supplied value):
     // the scanline loop in `hachure_segments`/`dot_paths` runs ~extent/gap times,
     // so an unclamped tiny `hachure_gap` (e.g. 1e-6) would allocate millions of
-    // spans. See BUGFIX1 Phase 2.
+    // spans.
     (weight, gap.max(0.1))
 }
 

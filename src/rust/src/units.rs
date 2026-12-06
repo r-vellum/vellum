@@ -9,7 +9,7 @@
 
 use tiny_skia::Transform;
 
-/// Coordinate systems supported for primitive coordinates (M1/M2). The flexible
+/// Coordinate systems supported for primitive coordinates. The flexible
 /// `null` unit lives only in layout track sizes, not here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnitKind {
@@ -23,7 +23,7 @@ pub enum UnitKind {
 }
 
 /// A coordinate unit: a base coordinate system plus an optional absolute offset
-/// in millimetres — the compound `native + mm` / `npc + mm` unit (B1). The base
+/// in millimetres — the compound `native + mm` / `npc + mm` unit. The base
 /// resolves against the viewport; the offset is added as a device length, so a
 /// data or panel anchor can be nudged by an exact physical distance regardless
 /// of the scale or aspect. `off_mm == 0.0` is the ordinary single-code unit.
@@ -97,14 +97,14 @@ impl Unit {
 
 /// Device or local coordinates (px) below which `f32` still resolves 1/128 px,
 /// so geometry there is built and placed in `f32` as it always was. Beyond it,
-/// geometry is placed in `f64` before it is narrowed (VR-45): at 1e7 px an
+/// geometry is placed in `f64` before it is narrowed: at 1e7 px an
 /// `f32` coordinate snaps to whole pixels, at 1e9 px to 64 px.
 pub const PRECISE_PX: f64 = 65536.0;
 
 /// An affine map in `f64`, laid out like tiny-skia's [`Transform`]
 /// (`x' = sx x + kx y + tx`, `y' = ky x + sy y + ty`). Viewport placement is
 /// composed in it so a large offset cancelled further down the tree is not
-/// rounded first (VR-45).
+/// rounded first.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Affine {
     pub sx: f64,
@@ -208,7 +208,7 @@ impl Affine {
 /// pixels and drawn through `transform`.
 ///
 /// A viewport placed far from the device origin (beyond [`PRECISE_PX`]) is
-/// *rebased* (VR-45): its local frame is shifted by `origin`, chosen so that
+/// *rebased*: its local frame is shifted by `origin`, chosen so that
 /// `transform` carries no large offset, and every position the resolvers
 /// return is shifted with it. Geometry the viewport puts back on the page then
 /// has small local coordinates, which `f32` holds exactly enough. Every other

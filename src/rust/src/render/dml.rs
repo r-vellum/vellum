@@ -541,7 +541,7 @@ pub struct DmlBackend {
     /// A full-page raster of everything drawn so far, kept only when the scene
     /// has a blend mode: a blended group's pixels depend on what lies beneath.
     mirror: Option<RasterBackend>,
-    /// Point marks held back to be merged into a few shapes (VR-39).
+    /// Point marks held back to be merged into a few shapes.
     points: Vec<PendingMark>,
     /// The next shapes paint a point marker: set by `begin_marker`, cleared
     /// when the walk moves to another element or node (`set_element_key`).
@@ -551,7 +551,7 @@ pub struct DmlBackend {
 }
 
 /// A point mark's shape, held back so a layer of points can be written as a
-/// few multi-path shapes instead of one `p:sp` per point (VR-39).
+/// few multi-path shapes instead of one `p:sp` per point.
 struct PendingMark {
     name: String,
     paths: Vec<DevPath>,
@@ -2167,7 +2167,7 @@ impl DmlBackend {
         if matches!(paint, ResolvedPaint::Hatch { .. }) {
             return;
         }
-        // Far geometry is cut to the page first, as on PNG (VR-44). Clamping
+        // Far geometry is cut to the page first, as on PNG. Clamping
         // each point to `MAX_PX` alone bent a long line's visible part.
         let fitted;
         let solid = matches!(paint, ResolvedPaint::Solid(_));
@@ -2207,7 +2207,7 @@ impl DmlBackend {
         if stroke.width <= 0.0 {
             return;
         }
-        // Far geometry is cut to the page first, as on PNG (VR-44).
+        // Far geometry is cut to the page first, as on PNG.
         use super::fit::VecStroke;
         match super::fit::vector_stroke_style(path, transform, stroke, self.w, self.h) {
             VecStroke::Keep => self.vec_stroke_unfitted(path, transform, color, stroke, clip),
@@ -2308,10 +2308,10 @@ impl DmlBackend {
             return;
         }
         // An `md()` label whose runs are all text (no math) is written as one
-        // text run per styled span (VR-40); `paras` holds each line's spans.
+        // text run per styled span; `paras` holds each line's spans.
         let paras = rich_paras(run);
         // vellum sets an `md()` label's box around its text lines only, so
-        // blank lines before or after them are left out (VR-51); `cut` counts
+        // blank lines before or after them are left out; `cut` counts
         // them.
         let (paras, cut) = match paras {
             Some(ps) => {
@@ -2457,7 +2457,7 @@ impl DmlBackend {
         let oy = self.ey(ccy) - eh / 2;
         // One line aligns away from its anchor; several keep the alignment
         // their glyphs were set with, and lines that line up every way (all
-        // as wide, `md("a\n\nb")`) align as one line does (VR-54).
+        // as wide, `md("a\n\nb")`) align as one line does.
         let algn = match infer_align(run, &lines) {
             Some(a) if lines.len() > 1 => a,
             _ => match run.hjust {
@@ -2467,7 +2467,7 @@ impl DmlBackend {
             },
         };
         // The box is vellum's line boxes from the font's ascent and descent,
-        // and the text sits on its bottom whatever the label's vjust (VR-54).
+        // and the text sits on its bottom whatever the label's vjust.
         // LibreOffice assumes a fixed line, 1.0 em above the baseline and
         // 0.2 em below, whatever the font: anchored at the top or middle a
         // label drew up to 0.23 em low there (Helvetica), while on the bottom
@@ -2494,7 +2494,7 @@ impl DmlBackend {
         // Line pitch from the glyph baselines, so a multi-line label keeps
         // vellum's spacing rather than the font's default. A label of several
         // paragraphs with fewer than two glyph lines (a leading or trailing
-        // blank line, VR-51) cannot measure it from its glyphs, so it takes
+        // blank line) cannot measure it from its glyphs, so it takes
         // vellum's line pitch directly.
         let n_paras = match &paras {
             Some(ps) => ps.len(),
@@ -2522,7 +2522,7 @@ impl DmlBackend {
             spc_pts(pitch_pt)
         } else if n_paras > 1 {
             // A rich label's line break carries its pitch; a plain label's is
-            // its size times its gp's lineheight (VL-34).
+            // its size times its gp's lineheight.
             let pitch_pt = run
                 .spans
                 .iter()
@@ -2605,7 +2605,7 @@ impl DmlBackend {
         if iw == 0 || ih == 0 {
             return;
         }
-        // A far image is cut to the part over the page first (VR-46).
+        // A far image is cut to the part over the page first.
         let fitted;
         let (rgba, iw, ih, x, y, w, h, interpolate) = match super::fit::vector_image(
             rgba,
@@ -2955,7 +2955,7 @@ impl RenderBackend for DmlBackend {
         clip: &Clip,
         _keys: &[String],
     ) {
-        // Every circle is a point mark: held back and merged (VR-39).
+        // Every circle is a point mark: held back and merged.
         self.in_circles = true;
         circles_by_path(self, cx, cy, r, fill, stroke.as_ref(), transform, clip);
         self.in_circles = false;

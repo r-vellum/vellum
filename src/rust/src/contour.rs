@@ -1,4 +1,4 @@
-//! Contour extraction by marching squares (Phase 12, H4).
+//! Contour extraction by marching squares.
 //!
 //! The input is the canvas-sized grid `datashade()` already produces — the
 //! fixed-size intermediate the aggregate-then-shade design is built around — so

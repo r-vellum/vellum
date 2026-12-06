@@ -198,7 +198,7 @@ lines_grob <- function(
   n <- .coord_n(x, y)
   # `id` here is the accessibility identifier, NOT a grouping variable — unlike
   # `path_grob(id=)`, which splits points into rings. Passing a grouping vector
-  # by analogy used to draw one polyline through every group, joining them with
+  # by analogy would draw one polyline through every group, joining them with
   # straight lines; catch it rather than silently drawing that.
   if (length(id) > 1L) {
     cli::cli_abort(c(

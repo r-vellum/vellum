@@ -303,7 +303,7 @@ vl_pattern <- function(
   .abs_to_mm(value, .unit_codes[[unit]]) / .abs_to_mm(1, .unit_codes[[to]])
 }
 
-# A pattern's cell centre coordinate as a number in `units` (VL-18).
+# A pattern's cell centre coordinate as a number in `units`.
 .pattern_pos <- function(v, units, arg) {
   if (!is_unit(v)) {
     return(v)
@@ -322,7 +322,7 @@ vl_pattern <- function(
 }
 
 # A pattern's cell size: width and height as numbers in one unit, and that
-# unit's name (VL-18). Plain numbers are in `units`; a vl_unit() keeps its own
+# unit's name. Plain numbers are in `units`; a vl_unit() keeps its own
 # unit, converted only to put both sizes in one unit.
 .pattern_size <- function(width, height, units) {
   parts <- list(width = width, height = height)
@@ -389,8 +389,8 @@ print.vellum_pattern <- function(x, ...) {
   tile <- Scene$new(tw / dpi, th / dpi, dpi, c(0L, 0L, 0L, 0L))
   # The tile is its own throwaway scene: suspend any viewport capture
   # (`scene_model()`, a debug render) while compiling it, so a tile viewport is
-  # not recorded as one of the page's viewports. A tile viewport named like a
-  # real panel used to give that panel the tile's geometry (VL-26).
+  # not recorded as one of the page's viewports. Otherwise a tile viewport named
+  # like a real panel would give that panel the tile's geometry.
   old_reg <- .debug_state$reg
   .set_debug_reg(NULL)
   on.exit(.set_debug_reg(old_reg), add = TRUE)

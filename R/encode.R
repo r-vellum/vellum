@@ -5,7 +5,7 @@
 # Backend value encoders: turn R colours / numbers into the form the Rust side
 # expects. Shared by the compile path, paint.R, and text.R.
 
-# PERF-7: colour parsing memo. `col2rgb` is called once per drawn grob's col/fill;
+# Colour parsing memo. `col2rgb` is called once per drawn grob's col/fill;
 # a plot with many same-coloured elements re-parses the same string repeatedly.
 # Memoise the (deterministic) parse, keyed by type + value so an integer palette
 # index and a same-looking string never collide.
@@ -74,20 +74,19 @@
 # grob's semantic metadata (id/role/name) to the primitives `expr` emits, so the
 # SVG backend can tag them; cleared afterwards so it never leaks to a later node.
 # A named viewport also opens a panel (`data-vellum-panel`), pannable as for a
-# gtree's viewport (VL-24).
+# gtree's viewport.
 #
 # The cleanup (end panel, pop viewport, reset metadata) runs from `on.exit()`, in
 # that order, so it also happens when `expr` leaves early: a `return()` in a
 # compile method's body returns from that method and unwinds through here, and
 # so does an error. Running it inline after `force(expr)` skipped it on every
-# early return, leaving the grob's viewport pushed for its later siblings
-# (VL-25).
+# early return, leaving the grob's viewport pushed for its later siblings.
 #
 # A viewport's group effects (mask, group alpha, blend, blur, shadow) are drawn
 # by `compile(gtree)`, which opens the isolated layer they need. A leaf whose own
 # viewport carries one is compiled as a one-child gtree holding the leaf without
 # its viewport, so the effects apply exactly as they would to the same viewport
-# pushed around the leaf; `expr` is then never run (VL-31). Without effects the
+# pushed around the leaf; `expr` is then never run. Without effects the
 # leaf takes the plain push/pop path below, so its output is unchanged.
 .with_vp <- function(node, scene, expr) {
   vp <- node@vp

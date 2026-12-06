@@ -268,13 +268,13 @@ background.
 }
 
 \subsection{Method \code{display_list_raw}}{
-The marks-only display list (VR-14): every keyed primitive, resolved to
+The marks-only display list: every keyed primitive, resolved to
 device px, as columnar base64 tables. Internal to vellumwidget; see
 \code{scene_display_list()}.
 \code{panels} (\code{NULL} or names) restricts it to marks in those panels.
-\code{keys} (\code{NULL} or a character vector, VR-22): the caller's key table;
+\code{keys} (\code{NULL} or a character vector): the caller's key table;
 \code{record$key} then indexes it, and only the keys it lacks are listed.
-\code{precision} (VR-18): \code{"f32"}, \code{"u16"}, \code{"u24"}, or a number, the
+\code{precision}: \code{"f32"}, \code{"u16"}, \code{"u24"}, or a number, the
 largest rounding error in device px a quantised geometry column may have.
 }
 

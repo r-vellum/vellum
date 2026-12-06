@@ -33,7 +33,7 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
     fam <- g@gp@fontfamily %||% ""
     face <- .gp_face(g@gp)
     feat <- .gp_features(g@gp)
-    # Lines stack at the gp's lineheight, as `compile()` draws them (VL-30).
+    # Lines stack at the gp's lineheight, as `compile()` draws them.
     lh <- .gp_lineheight(g@gp)
     if (.is_rich_label(g@label)) {
       # Rich label: measure the composed multi-run extent (points -> mm) so axis
@@ -103,7 +103,7 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
       # A single-line label takes its shaped metrics. A multi-line one is the
       # block `.draw_text_batch()` composes: lines stacked `lh` font sizes apart.
       # textshaping's own multi-line height spaces lines differently and
-      # ignored `lineheight`, so a track sized by it was too short (VL-30).
+      # ignores `lineheight`, so a track sized by it would be too short.
       multi <- grepl("\n", labs, fixed = TRUE)
       single <- labs[!multi]
       w <- vl_strwidth(single, fam, face, fs, unit = "mm", features = feat)
@@ -138,7 +138,7 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
   }
   # The measuring scene is a throwaway: suspend any viewport capture
   # (`scene_model()`, a debug render) while compiling into it, so its viewports
-  # are not recorded as the page's, as for a pattern tile (VL-26, VL-32).
+  # are not recorded as the page's, as for a pattern tile.
   old_reg <- .debug_state$reg
   .set_debug_reg(NULL)
   on.exit(.set_debug_reg(old_reg), add = TRUE)

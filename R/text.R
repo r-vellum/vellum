@@ -155,7 +155,7 @@ vl_strheight <- function(
   # A multi-line label's height is the block `.draw_text_batch()` draws: its
   # lines stacked `lineheight` font sizes apart, as `grobheight()` measures it.
   # textshaping spaces lines differently (a fifth of the font size per extra
-  # line closer) and knows no lineheight (VL-33). Single lines, and every
+  # line closer) and knows no lineheight. Single lines, and every
   # width, keep textshaping's metrics.
   multi <- which == "height" & grepl("\n", label, fixed = TRUE)
   if (any(multi)) {
@@ -182,7 +182,7 @@ vl_strheight <- function(
 # A text size (points) must be a finite number. textshaping turns a missing or
 # infinite size into a 26.6 fixed-point integer, which is platform-dependent
 # undefined behaviour: on x86_64 Linux it becomes INT_MIN, so a string measured
-# -33554432 pt (about -1.2e7 mm), while arm64 saturates to 0 (VR-15). A NULL
+# -33554432 pt (about -1.2e7 mm), while arm64 saturates to 0. A NULL
 # `fontsize` reaches here as `numeric(0)`.
 .check_font_size <- function(size, call = parent.frame()) {
   if (!is.numeric(size) || !length(size) || !all(is.finite(size))) {
@@ -213,7 +213,7 @@ vl_strheight <- function(
 
 # The largest type size (points) text is shaped at. FreeType sizes a face in
 # 16-bit pixels per em, and textshaping crashes the R process (rather than
-# erroring) on a size past that, about 65,000 px (VR-38 review). 10,000 pt, a
+# erroring) on a size past that, about 65,000 px. 10,000 pt, a
 # letter over three metres tall, is far beyond any real use.
 .MAX_FONT_SIZE <- 10000
 
@@ -278,7 +278,7 @@ vl_strheight <- function(
   )
 }
 
-# PERF-7: a per-string shape cache. Shaping (and the font resolution inside it)
+# A per-string shape cache. Shaping (and the font resolution inside it)
 # is the dominant render-side cost for text-heavy plots, and the *same* strings
 # recur across grobs (axis ticks, legend labels, facet strips). We memoise the
 # shaped glyph run + metrics per (string, family, italic, weight, size), in POINT
@@ -312,7 +312,7 @@ vl_strheight <- function(
   )
   # An environment key is a symbol, and R limits those to 10,000 bytes, so a
   # long label (a caption of a few thousand words, or ~3,600 CJK characters)
-  # failed to compile (VL-29). Keys past a threshold are hashed. A hashed key
+  # failed to compile. Keys past a threshold are hashed. A hashed key
   # starts with the separator, which a plain key never does (it starts with the
   # family name, or with the italic flag when the family is ""), so the two
   # never collide. Ordinary keys are unchanged.
@@ -715,11 +715,10 @@ vl_strheight <- function(
 # Compose MANY plain labels, shaping every distinct line across ALL of them in a
 # single `.shape_cached()` call.
 #
-# This is the batching PERF-1 introduced and commit e6d4d19 (multi-line text)
-# inadvertently gave back: composing label-by-label sends one string per call to
-# `.shape_cached()`, so its "shape the misses together" path never fires and every
-# distinct label re-resolves its font through `systemfonts`. At 5000 distinct
-# labels that cost ~4x (1.57 s vs 0.39 s) and made font resolution 56% of a cold
+# Composing label-by-label would send one string per call to
+# `.shape_cached()`, so its "shape the misses together" path would never fire and every
+# distinct label would re-resolve its font through `systemfonts`. At 5000 distinct
+# labels that costs ~4x (1.57 s vs 0.39 s) and makes font resolution 56% of a cold
 # render. Multi-line support is kept — the lines are simply pooled with every
 # other label's before shaping, then re-stacked per label.
 #
@@ -756,7 +755,7 @@ vl_strheight <- function(
 }
 
 # Shape and emit many labels that share one font (a vectorised text grob). Unique
-# strings are shaped once via the cache (PERF-7), then one FFI call builds one
+# strings are shaped once via the cache, then one FFI call builds one
 # text node per label from the flat glyph arrays. `x`/`y` are unit vectors
 # recycled to the label count; `rot` is per-label; the rest are shared. Labels may
 # contain "\n" (multi-line); each unique label is composed once.
@@ -1050,7 +1049,7 @@ md <- function(text) {
   vellum_md_label(runs = runs, text = plain)
 }
 
-# --- inline math in md() (F-31) -------------------------------------------------
+# --- inline math in md() ------------------------------------------------------
 
 # Placeholders: a math span is one private-use character U+E000 + k; an escaped
 # `\$` is U+E0FF until the runs are spliced, then a literal "$".
@@ -1406,7 +1405,7 @@ md <- function(text) {
   gface <- integer(0)
   cols <- character(0)
   # The styled runs as the backend can write them as native text (PowerPoint
-  # text runs, VR-40): text, face, size and baseline shift (points) and glyph
+  # text runs): text, face, size and baseline shift (points) and glyph
   # count per run; a line break is a run with `ng = -1` whose size is the line
   # pitch. The shift is where the run's baseline really sits above the line's:
   # a run's glyphs are placed from its box bottom, which lies higher in a
@@ -1958,7 +1957,7 @@ md <- function(text) {
 # for one family: `italic`, `weight` and `width` columns): the nearest weight
 # among faces of the requested style, a tie going to the heavier face.
 #
-# Faces of normal width come first (VL-20): the OS matcher picks the nearest
+# Faces of normal width come first: the OS matcher picks the nearest
 # weight whatever its width, so Helvetica Neue at 900 drew in "Condensed
 # Black", narrower than every other weight. Asking for the nearest weight a
 # normal-width face has (700 there) gets that face instead. A family with no

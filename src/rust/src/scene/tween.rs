@@ -234,7 +234,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
     // Two nodes whose element or vertex counts differ cannot be lerped
     // element-wise: the per-element units, styles and keys would come from one
     // side and the geometry from the other. A line, polygon or path is morphed
-    // instead (both resampled onto a common set of vertices, VR-37); anything
+    // instead (both resampled onto a common set of vertices); anything
     // else shows one keyframe's node whole, switching at the positional
     // midpoint, so the final frame is `b` exactly.
     if !same_shape(a, b) {
@@ -850,7 +850,7 @@ fn tweenable(a: &Node, b: &Node) -> bool {
     same_shape(a, b) || morph_pair(a, b).is_some()
 }
 
-// --- morphing lines, polygons and paths (VR-37) -------------------------------
+// --- morphing lines, polygons and paths --------------------------------------
 //
 // A line whose number of points changes between keyframes (a series gaining a
 // year, a polygon simplified differently) is morphed rather than switched: both
@@ -1592,8 +1592,8 @@ impl Op {
 pub(crate) struct Plan {
     /// In `a`'s paint order.
     ops: Vec<Op>,
-    /// The same ops in `b`'s paint order, used from the positional midpoint on
-    /// (VR-35); `None` when the two orders agree.
+    /// The same ops in `b`'s paint order, used from the positional midpoint on;
+    /// `None` when the two orders agree.
     order_b: Option<Vec<usize>>,
     /// Nodes (or node pairs) that switch whole at the midpoint.
     snapped: usize,
@@ -1852,8 +1852,8 @@ fn apply_plan(plan: &Plan, a: &Scene, b: &Scene, fr: &Fracs) -> Scene {
     let mut meta = Vec::new();
     // Paint order: `a`'s until the positional midpoint, then `b`'s, so marks
     // that overlap swap their stacking halfway through the move -- with the
-    // other discrete switches -- rather than popping at the next keyframe
-    // (VR-35). A batch's elements follow the same rule.
+    // other discrete switches -- rather than popping at the next keyframe.
+    // A batch's elements follow the same rule.
     let late = t >= 0.5;
     let order: Vec<usize> = match (&plan.order_b, late) {
         (Some(o), true) => o.clone(),
@@ -2165,7 +2165,7 @@ fn animated_svg(
     // Every frame's `<defs>` (gradients, patterns, clip paths, masks, filters)
     // move into one document-level `<defs>`, each distinct definition once: a
     // colour bar's 256-stop gradient or a panel's clip path is the same in every
-    // frame, and was written out in full per frame (VR-36).
+    // frame, and would otherwise be written out in full per frame.
     let mut shared = SharedDefs::default();
     let bodies: Vec<String> = bodies
         .into_iter()

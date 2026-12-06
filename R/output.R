@@ -1,4 +1,4 @@
-# Phase 14 -- output reach: animated SVG, multi-page PDF, parallel batch render.
+# Output reach: animated SVG, multi-page PDF, parallel batch render.
 
 #' Write several scenes as the pages of one PDF
 #'

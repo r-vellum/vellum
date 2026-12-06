@@ -474,7 +474,7 @@ impl SvgBackend {
                 // tiny length difference from the quadratic approximation.
                 // A large circle (past `unit_circle_fits`) keeps its dashes as
                 // a `<circle>` too: the unit circle's quads are 3.1e-3 r off
-                // there, and PNG and PDF draw it near-exactly (VR-48).
+                // there, and PNG and PDF draw it near-exactly.
                 let circle = if stroke.dash.is_empty() {
                     circle_of(path).and_then(|c| bake_circle(c, transform))
                 } else {
@@ -561,7 +561,7 @@ impl RenderBackend for SvgBackend {
         rule: FillRule,
         clip: &Clip,
     ) {
-        // Far geometry is cut to the page first, as on PNG (VR-44).
+        // Far geometry is cut to the page first, as on PNG.
         let fitted;
         let solid = matches!(paint, ResolvedPaint::Solid(_));
         let (path, transform) = match fit::vector_fill(path, transform, self.w, self.h, solid) {
@@ -611,7 +611,7 @@ impl RenderBackend for SvgBackend {
         if stroke.width <= 0.0 {
             return;
         }
-        // Far geometry is cut to the page first, as on PNG (VR-44).
+        // Far geometry is cut to the page first, as on PNG.
         match fit::vector_stroke_style(path, transform, stroke, self.w, self.h) {
             VecStroke::Keep => self.stroke_unfitted(path, transform, color, stroke, clip),
             VecStroke::Runs(runs) => {
@@ -1000,7 +1000,7 @@ impl RenderBackend for SvgBackend {
         transform: Transform,
         clip: &Clip,
     ) {
-        // A far image is cut to the part over the page first (VR-46).
+        // A far image is cut to the part over the page first.
         let fitted;
         let (rgba, iw, ih, x, y, w, h, interpolate) = match super::fit::vector_image(
             rgba,
@@ -1444,7 +1444,7 @@ fn path_to_d(path: &Path, map: Option<Transform>, dec: Option<u32>) -> String {
 
 /// A clip shape as a closed SVG path `d` in device coords (transform baked in),
 /// for a `w` x `h` px page. A region reaching far beyond the page is cut to it
-/// first, as on PNG (VR-44): viewers drop a clip path at 1e12 px, which hid
+/// first, as on PNG: viewers drop a clip path at 1e12 px, which would hide
 /// everything under it. One with nothing left on the page admits nothing.
 pub(super) fn clip_shape_d(shape: &ClipShape, w: u32, h: u32) -> String {
     match shape {
@@ -1486,7 +1486,7 @@ pub(crate) const ID_TOKEN: char = '\0';
 
 /// Replace the document-id token in a finished SVG document with its id prefix:
 /// `prefix` when given, else `vl` + a hash of the document itself. Rendering the
-/// same scene twice therefore gives byte-identical SVG (ids no longer come from
+/// same scene twice therefore gives byte-identical SVG (ids do not come from
 /// a session counter), while different scenes embedded in one HTML page still
 /// get distinct ids. The id counters (`c0`, `g1`, ...) restart at 0 in every
 /// render.

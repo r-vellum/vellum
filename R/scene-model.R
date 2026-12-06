@@ -1,7 +1,7 @@
 # Scene model: a serializable, per-element description of a rendered scene — the
 # host-agnostic contract an interactivity host (e.g. an htmlwidget) consumes to
 # map a hover/click on an SVG element back to its datum. See
-# `_docs/DESIGN-INTERACTIVITY.md` (Phase 1). Pure interactivity metadata: a static
+# `_docs/DESIGN-INTERACTIVITY.md`. Pure interactivity metadata: a static
 # render never calls this, and grobs without `key`/`meta` still appear (geometry
 # only), so nothing here changes what is drawn.
 
@@ -20,9 +20,9 @@
 #     the single shapes, contribute nothing at all when unkeyed. Labels are the
 #     case that makes this distinction worth having: a plot is full of unkeyed
 #     axis text that must not turn into thousands of phantom elements. (Roundrect
-#     was previously in the single-shape set, which undercounted a multi-box keyed
-#     grob — one row in the walk against N boxes from the backend — and aborted
-#     `scene_model()`. It is a batch, not a single shape.)
+#     is a batch, not a single shape: counted as a single shape it would
+#     undercount a multi-box keyed grob — one row in the walk against N boxes
+#     from the backend — and abort `scene_model()`.)
 .sm_mark_of <- function(node) {
   if (S7::S7_inherits(node, grob_rect)) {
     "rect"
@@ -122,7 +122,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   acc$chunks <- list()
   # Each named viewport is a panel *instance*: the k-th viewport (in paint
   # order) carrying a given name is instance k of it, which is also the k-th
-  # `<g data-vellum-panel="name">` of the SVG (VL-23). The count follows the
+  # `<g data-vellum-panel="name">` of the SVG. The count follows the
   # compile's push order. A mask's viewports are left out: a mask emits no
   # panel group (the SVG draws it as an image), and its pushes are dropped
   # from the captured ones too (`in_mask`).
@@ -146,7 +146,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
     }
     # A leaf's own named viewport is a panel of its own: the compile wraps the
     # leaf's primitives in that panel's `data-vellum-panel` group, so its
-    # elements belong to it rather than to the enclosing panel (VL-27).
+    # elements belong to it rather than to the enclosing panel.
     if ("vp" %in% S7::prop_names(node)) {
       panel <- bump(node@vp) %||% panel
     }
@@ -322,7 +322,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   )
 }
 
-# --- Element meta: records and columns (VR-19) ---------------------------------
+# --- Element meta: records and columns ----------------------------------------
 #
 # A grob's `meta` is either a list of records (one per element) or a data frame
 # (one row per element, one column per field). `scene_model()` hands it on as
@@ -568,11 +568,11 @@ scene_model <- function(scene, meta = c("records", "columns")) {
 # geometry a host needs to map device px <-> native for that panel. Values are `NA`
 # / `NULL` for a panel whose viewport was not captured (e.g. a foreign scene).
 #
-# A name used by several viewports gives one row per viewport (VL-23): `instance`
+# A name used by several viewports gives one row per viewport: `instance`
 # k is the k-th viewport of that name in paint order, matched to the k-th
 # captured push of that name (the compile pushes in the same order the walk
-# counts). Rows used to be keyed by name alone, so a repeated name merged its
-# elements into one row and took the first viewport's geometry.
+# counts). Keyed by name alone, a repeated name would merge its elements into
+# one row with the first viewport's geometry.
 .sm_panels <- function(panel, instance, x0, y0, x1, y1, items, geom) {
   # The captured pushes of named viewports, numbered per name in push order.
   inames <- vapply(
