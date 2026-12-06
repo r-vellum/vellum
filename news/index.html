@@ -124,7 +124,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="internal-development-version">Internal<a class="anchor" aria-label="anchor" href="#internal-development-version"></a></h3>
-<ul><li>The Rust sources are formatted with <code>cargo fmt</code>, and R-CMD-check now fails when they are not (<code>cargo fmt --check</code>), so a change no longer carries formatting churn in files it did not touch (VR-41).</li>
+<ul><li><p>The Rust sources are formatted with <code>cargo fmt</code>, and R-CMD-check now fails when they are not (<code>cargo fmt --check</code>), so a change no longer carries formatting churn in files it did not touch (VR-41).</p></li>
+<li><p>The test suite follows the source layout: <code>tests/testthat/test-&lt;file&gt;.R</code> tests <code>R/&lt;file&gt;.R</code>, with cross-cutting suites (backend parity, contract, fuzz, snapshots) under their own names. Tests are named after the behaviour they check, shared helpers live in <code>helper-*.R</code>, and a new CLAUDE.md records these conventions (VL-36, X-23, X-24).</p></li>
 </ul></div>
 </div>
     <div class="section level2">

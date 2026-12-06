@@ -335,12 +335,12 @@ profile_render(heavy, reps = 1)
 #> Phases (median of the timed reps):
 #> • build 0.001 s (constructing the R value)
 #> • compile 0.031 s (R -> Rust replay, incl. text shaping)
-#> • raster 0.088 s (drawing)
+#> • raster 0.089 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • segments edges 2000 elem 0.0289 s 58.5%
-#> • circle points 20000 elem 0.0183 s 37.0%
-#> • text labels 200 elem 0.0022 s 4.4%
+#> • segments edges 2000 elem 0.0329 s 58.5%
+#> • circle points 20000 elem 0.0211 s 37.6%
+#> • text labels 200 elem 0.0022 s 3.9%
 ```
 
 **Read the phase split first.** A render is three phases: *build*
