@@ -44,7 +44,7 @@ test_that("multi-line plain and per-datum rich labels render without error", {
   expect_no_error(render(s, f))
 })
 
-# --- batched shaping (Phase 2) ----------------------------------------------
+# --- batched shaping ----------------------------------------------
 # `.compose_plain_batch()` shapes every distinct line of every label in one
 # `.shape_cached()` call. It must agree element-for-element with composing the
 # labels one at a time, which is what it replaced.
@@ -103,11 +103,11 @@ test_that("a label that is also a line of another label resolves consistently", 
   expect_equal(b[[2]], .shape_cached("hi", fam, it, wt, sz)[[1]])
 })
 
-# --- lineheight (VL-30) -------------------------------------------------------
+# --- lineheight -------------------------------------------------------
 
 mm <- function(g) vl_convert(grobheight(g), "mm")
 
-test_that("grobheight() of multi-line text honours lineheight (VL-30)", {
+test_that("grobheight() of multi-line text honours lineheight", {
   h <- function(lh, lab = "a\nb") {
     mm(text_grob(lab, gp = vl_gpar(fontsize = 9, lineheight = lh)))
   }
@@ -123,7 +123,7 @@ test_that("grobheight() of multi-line text honours lineheight (VL-30)", {
   expect_equal(mm(g), h(2, "a\nb\nc"))
 })
 
-test_that("multi-line text is measured at the height it is drawn (VL-30)", {
+test_that("multi-line text is measured at the height it is drawn", {
   for (lh in c(NA, 0.8, 2)) {
     gp <- if (is.na(lh)) {
       vl_gpar(fontsize = 9)
@@ -138,7 +138,7 @@ test_that("multi-line text is measured at the height it is drawn (VL-30)", {
   }
 })
 
-test_that("drawing honours lineheight for plain, wrapped and md() labels (VL-30)", {
+test_that("drawing honours lineheight for plain, wrapped and md() labels", {
   hpx <- function(g) {
     el <- scene_model(vl_scene(4, 4, dpi = 72) |> draw(g))$elements
     el$y1 - el$y0
@@ -187,7 +187,7 @@ test_that("drawing honours lineheight for plain, wrapped and md() labels (VL-30)
   )
 })
 
-test_that("vl_gpar() validates lineheight (VL-30)", {
+test_that("vl_gpar() validates lineheight", {
   expect_error(vl_gpar(lineheight = -1), "non-negative finite")
   expect_error(vl_gpar(lineheight = Inf), "non-negative finite")
   expect_error(vl_gpar(lineheight = NA_real_), "non-negative finite")
@@ -196,7 +196,7 @@ test_that("vl_gpar() validates lineheight (VL-30)", {
   expect_identical(vl_gpar(lineheight = 1.5)@lineheight, 1.5)
 })
 
-test_that("lineheight = 0 draws the lines on top of each other, as grid does (VL-30)", {
+test_that("lineheight = 0 draws the lines on top of each other, as grid does", {
   one <- mm(text_grob("a", gp = vl_gpar(fontsize = 9)))
   expect_equal(
     mm(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0))),
@@ -211,9 +211,9 @@ test_that("lineheight = 0 draws the lines on top of each other, as grid does (VL
   expect_no_error(scene_svg(as_vellum(g, 3, 3, 72)))
 })
 
-# --- vl_strheight() and the line unit (VL-33, VL-34) -------------------------
+# --- vl_strheight() and the line unit -------------------------
 
-test_that("vl_strheight() measures multi-line labels as drawn (VL-33)", {
+test_that("vl_strheight() measures multi-line labels as drawn", {
   sh <- function(lab, ...) {
     vl_strheight(lab, fontsize = 9, unit = "mm", ...)
   }
@@ -257,7 +257,7 @@ test_that("vl_strheight() measures multi-line labels as drawn (VL-33)", {
   expect_error(sh("a\nb", lineheight = c(1, 2)), "non-negative finite")
 })
 
-test_that("vl_strheight() and vl_strwidth() recycle a vector fontsize or cex (VL-33)", {
+test_that("vl_strheight() and vl_strwidth() recycle a vector fontsize or cex", {
   labs <- c("a\nb", "c\nd", "e")
   one <- function(f, lab, size) f(lab, fontsize = size, unit = "pt")
   for (f in list(vl_strheight, vl_strwidth)) {
@@ -288,7 +288,7 @@ test_that("vl_strheight() and vl_strwidth() recycle a vector fontsize or cex (VL
   expect_equal(h2 - h, c(9, 18))
 })
 
-test_that("the line and strheight units honour lineheight (VL-34, VL-33)", {
+test_that("the line and strheight units honour lineheight", {
   pt_mm <- 25.4 / 72
   g <- text_grob("x", gp = vl_gpar(lineheight = 2))
   expect_equal(vl_convert(vl_unit(1, "line", data = g), "mm"), 12 * 2 * pt_mm)
@@ -311,7 +311,7 @@ test_that("the line and strheight units honour lineheight (VL-34, VL-33)", {
   )
 })
 
-test_that("char and line units take a grob's fontsize and cex (VL-35)", {
+test_that("char and line units take a grob's fontsize and cex", {
   pt_mm <- 25.4 / 72
   # grid: inside a gp of fontsize 20, cex 1.5, lineheight 2, 1 char is
   # 30 pt and 1 line 60 pt
@@ -344,9 +344,9 @@ test_that("char and line units take a grob's fontsize and cex (VL-35)", {
   )
 })
 
-# --- long labels (VL-29) -----------------------------------------------------
+# --- long labels -----------------------------------------------------
 
-test_that("a label over 10,000 bytes compiles (VL-29)", {
+test_that("a label over 10,000 bytes compiles", {
   long <- strrep("word ", 2100) # 10,500 bytes
   cjk <- strrep("漢", 3600) # 10,800 bytes in UTF-8
   for (lab in c(long, cjk)) {

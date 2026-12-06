@@ -1303,7 +1303,7 @@ mod tests {
         fill(&mut pm, &p, inf);
     }
 
-    // --- vector backends (VR-44) ---
+    // --- vector backends ---
 
     fn max_coord(p: &Path, t: Transform) -> f64 {
         let b = device_bounds(p, &t);

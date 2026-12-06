@@ -886,12 +886,12 @@ mod tests {
 
     #[test]
     fn a_tapered_join_leaves_no_spur() {
-        // Regression: the join wedge used to have its apex exactly on both
-        // trapezoids' end chords, so it touched them edge-on. Edge-on contact
-        // does not survive the overlay's integer grid -- the union bridged the
-        // pieces with a zero-width spur that ran from the outer corner all the
-        // way in to the centreline vertex and back. Caught by eye in a render,
-        // not by any area or contour-count assertion, so it is pinned here.
+        // The join wedge must not have its apex exactly on both trapezoids'
+        // end chords, touching them edge-on. Edge-on contact does not survive
+        // the overlay's integer grid -- the union would bridge the pieces with
+        // a zero-width spur running from the outer corner all the way in to the
+        // centreline vertex and back. No area or contour-count assertion sees
+        // that, so it is pinned here.
         //
         // The invariant: with a positive half-width everywhere, no boundary point
         // may come near the centreline.
@@ -937,7 +937,7 @@ mod tests {
 
     #[test]
     fn a_peaked_taper_leaves_no_pinhole_at_the_join() {
-        // Regression (#49): the wedge reaches back `0.25 * h[i]` along the
+        // #49: the wedge reaches back `0.25 * h[i]` along the
         // CENTRELINE, scaled by the half-width at the vertex. With a peaked
         // profile -- wide at the corner, narrow on both sides -- the trapezoid
         // end chords are strongly tilted, and that reach-back landed outside the

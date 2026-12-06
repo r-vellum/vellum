@@ -294,6 +294,12 @@
   when they are not (`cargo fmt --check`), so a change no longer carries
   formatting churn in files it did not touch (VR-41).
 
+* The test suite follows the source layout: `tests/testthat/test-<file>.R`
+  tests `R/<file>.R`, with cross-cutting suites (backend parity, contract,
+  fuzz, snapshots) under their own names. Tests are named after the
+  behaviour they check, shared helpers live in `helper-*.R`, and a new
+  CLAUDE.md records these conventions (VL-36, X-23, X-24).
+
 # vellum 0.18.0
 
 ## New features

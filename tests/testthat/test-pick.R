@@ -1,4 +1,4 @@
-# Phase 15: element keys on every mark family, and true-geometry hit-testing.
+# Element keys on every mark family, and true-geometry hit-testing.
 
 # --- keys on the mark families that could not carry them ----------------------
 
@@ -222,9 +222,9 @@ test_that("element_geometry agrees with vl_nearest", {
 # --- device px, not viewport-local -------------------------------------------
 #
 # Every other test in this file draws into the default full-page viewport, where
-# the viewport transform is the identity and local == device. That is precisely
-# the fixture that hid the same bug in `lint_table()` before 0.6.1, so these use
-# an OFF-ORIGIN viewport, where the two differ by the viewport's offset.
+# the viewport transform is the identity and local == device. Such a fixture
+# cannot tell local from device coordinates, so these use an OFF-ORIGIN
+# viewport, where the two differ by the viewport's offset.
 
 # A 4x3in scene at 100 dpi (400 x 300 device px) with one 160 x 120 px viewport
 # whose top-left corner is at device (200, 30) -- nothing at the page origin.
@@ -287,9 +287,8 @@ test_that("a round mark's centre and radius are both in device px", {
 
 test_that("vl_nearest measures against device coordinates, offset viewport", {
   s <- offset_scene()
-  # The exact midpoint of the diagonal, in device px. Before the fix this
-  # compared a device probe against local geometry, and returned a different
-  # mark at distance 0.
+  # The exact midpoint of the diagonal, in device px. Comparing a device probe
+  # against local geometry would return a different mark at distance 0.
   hit <- vl_nearest(s, 280, 90, units = "px", n = 1)
   expect_equal(hit$key, "diag")
   expect_lt(hit$dist, 1e-6)
@@ -449,7 +448,7 @@ test_that("a winding path is a hole only where its rings cancel", {
   expect_equal(vl_nearest(opp, 0.2, 0.5)$dist, 0)
 })
 
-test_that("a plain polygon picks as before, and open marks carry no rule", {
+test_that("a plain polygon picks by its interior, and open marks carry no rule", {
   s <- diag_scene()
   expect_equal(vl_nearest(s, 0.25, 0.68)$dist, 0) # inside the triangle
   g <- element_geometry(s)
@@ -460,7 +459,7 @@ test_that("a plain polygon picks as before, and open marks carry no rule", {
 
 # --- one geometry source: every query agrees with what is drawn ----------------
 
-test_that("a segment's offset and caps reach its geometry and its distance (VR-1)", {
+test_that("a segment's offset and caps reach its geometry and its distance", {
   s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
     draw(segments_grob(
       0.1,
@@ -495,7 +494,7 @@ test_that("a segment's offset and caps reach its geometry and its distance (VR-1
   )
 })
 
-test_that("a line's offset and caps reach its geometry (VR-1)", {
+test_that("a line's offset and caps reach its geometry", {
   keyed <- function(g, k) {
     g@keys <- k
     g
@@ -521,7 +520,7 @@ test_that("a line's offset and caps reach its geometry (VR-1)", {
   expect_equal(b[2, c("x", "y")], a[2, c("x", "y")], ignore_attr = TRUE)
 })
 
-test_that("keyed hexagons and sectors are pickable and have geometry (VR-2)", {
+test_that("keyed hexagons and sectors are pickable and have geometry", {
   s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
     draw(hexagon_grob(0.25, 0.5, size = vl_unit(8, "mm"), key = "hex")) |>
     draw(sector_grob(
@@ -557,7 +556,7 @@ test_that("keyed hexagons and sectors are pickable and have geometry (VR-2)", {
   expect_gt(outside$dist[outside$key == "pie"], 0)
 })
 
-test_that("rotated text has a rotated box everywhere (VR-4)", {
+test_that("rotated text has a rotated box everywhere", {
   s <- vl_scene(4, 4, dpi = 96, bg = "white") |>
     draw(text_grob("A fairly long label", rot = 90, key = "t", name = "t"))
   el <- scene_model(s)$elements
@@ -577,7 +576,7 @@ test_that("rotated text has a rotated box everywhere (VR-4)", {
   expect_equal(hit_test(s, 0.5, 0.5 + 0.1), "t") # along the turned label
 })
 
-test_that("a non-regular hexagon's width/height reach the lint box (VR-5)", {
+test_that("a non-regular hexagon's width/height reach the lint box", {
   s <- vl_scene(4, 4, dpi = 96, bg = "white") |>
     draw(hexagon_grob(
       0.5,
@@ -615,4 +614,347 @@ test_that("an invisible mark keeps its geometry (an unpainted hover target)", {
   expect_lt(vl_nearest(s, 0.5, 0.5)$dist, 1e-3)
   el <- scene_model(s)$elements
   expect_true(all(is.finite(c(el$x0, el$y0, el$x1, el$y1))))
+})
+
+# Hit-testing / picking.
+
+test_that("hit_test finds the named grob under a point, NULL when none", {
+  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+    draw(rect_grob(
+      x = 0.25,
+      y = 0.25,
+      width = 0.3,
+      height = 0.3,
+      gp = vl_gpar(fill = "red", col = NA),
+      name = "A"
+    )) |>
+    draw(circle_grob(
+      x = 0.75,
+      y = 0.75,
+      r = 0.15,
+      gp = vl_gpar(fill = "blue", col = NA),
+      name = "B"
+    )) |>
+    draw(rect_grob(
+      x = 0.5,
+      y = 0.5,
+      width = 0.2,
+      height = 0.2,
+      gp = vl_gpar(fill = "green", col = NA),
+      name = "C"
+    ))
+  expect_equal(hit_test(s, 0.25, 0.25), "A")
+  expect_equal(hit_test(s, 0.75, 0.75), "B")
+  expect_equal(hit_test(s, 0.5, 0.5), "C")
+  expect_null(hit_test(s, 0.05, 0.95)) # empty corner
+  # outside the circle's radius but inside its bounding box -> no hit (exact shape)
+  expect_null(hit_test(s, 0.63, 0.63))
+})
+
+test_that("hit_test returns the topmost grob on overlap", {
+  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+    draw(rect_grob(gp = vl_gpar(fill = "red", col = NA), name = "under")) |>
+    draw(rect_grob(
+      width = 0.4,
+      height = 0.4,
+      gp = vl_gpar(fill = "blue", col = NA),
+      name = "over"
+    ))
+  expect_equal(hit_test(s, 0.5, 0.5), "over") # centre: top grob
+  expect_equal(hit_test(s, 0.1, 0.1), "under") # corner: only the bottom grob
+})
+
+test_that("hit_test reports NA for an unnamed grob, and respects viewports/clips", {
+  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+    draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
+  expect_true(is.na(hit_test(s, 0.5, 0.5)))
+
+  nested <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+    push(vl_viewport(x = 0.75, y = 0.75, width = 0.4, height = 0.4)) |>
+    draw(circle_grob(
+      r = 0.4,
+      gp = vl_gpar(fill = "purple", col = NA),
+      name = "inner"
+    ))
+  expect_equal(hit_test(nested, 0.75, 0.75), "inner")
+  expect_null(hit_test(nested, 0.25, 0.25))
+
+  # a clipped viewport: drawing outside the clip is not hittable
+  clipped <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+    push(vl_viewport(
+      x = 0.5,
+      y = 0.5,
+      width = 0.3,
+      height = 0.3,
+      clip = TRUE
+    )) |>
+    draw(circle_grob(
+      r = 0.9,
+      gp = vl_gpar(fill = "blue", col = NA),
+      name = "big"
+    ))
+  expect_equal(hit_test(clipped, 0.5, 0.5), "big") # inside the clip
+  expect_null(hit_test(clipped, 0.5, 0.9)) # circle reaches here but clipped away
+})
+
+test_that("hit_test accepts device-pixel coordinates", {
+  s <- vl_scene(2, 1, dpi = 100, bg = "white") |> # 200x100
+    draw(rect_grob(
+      x = 0.25,
+      y = 0.5,
+      width = 0.2,
+      height = 0.6,
+      gp = vl_gpar(fill = "red", col = NA),
+      name = "L"
+    ))
+  expect_equal(hit_test(s, 50, 50, units = "px"), "L") # device (50,50)
+  expect_null(hit_test(s, 150, 50, units = "px"))
+})
+
+test_that("hit_test reuses one pick compile per scene and misses after an edit", {
+  vl_clear_render_cache()
+  withr::defer(vl_clear_render_cache())
+  s <- vl_scene(2, 2, dpi = 72, bg = "white") |>
+    draw(rect_grob(name = "bg", gp = vl_gpar(fill = "white", col = NA))) |>
+    draw(points_grob(
+      0.5,
+      0.5,
+      size = vl_unit(20, "pt"),
+      name = "dot",
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  pk1 <- .pick_backend(s)
+  pk2 <- .pick_backend(s)
+  expect_identical(pk1, pk2) # cache hit: the same compiled backend
+  expect_equal(length(.pick_cache$.order), 1L)
+  expect_equal(hit_test(s, 0.5, 0.5), "dot")
+  expect_equal(length(.pick_cache$.order), 1L)
+
+  # An edit is new content: a fresh compile, and the answer follows the edit.
+  s2 <- edit_node(s, "dot", x = vl_unit(0.1, "npc"))
+  expect_false(identical(.pick_backend(s2)$scene, pk1$scene))
+  expect_equal(hit_test(s2, 0.1, 0.5), "dot")
+  expect_equal(hit_test(s2, 0.5, 0.5), "bg")
+  expect_equal(hit_test(s, 0.5, 0.5), "dot") # the original is untouched
+
+  # A device-size change keeps the content id but must not reuse the backend.
+  s3 <- S7::set_props(s, width = vl_unit(4, "in"))
+  expect_false(identical(.pick_backend(s3)$scene, pk1$scene))
+  expect_equal(hit_test(s3, 0.5, 0.5), "dot")
+
+  # The LRU is bounded by the render-cache cap.
+  withr::local_options(vellum.cache_size = 2L)
+  for (i in 1:4) {
+    hit_test(draw(s, points_grob(0.2, 0.2, name = paste0("p", i))), 0.5, 0.5)
+  }
+  expect_lte(length(.pick_cache$.order), 2L)
+
+  # vl_clear_render_cache() empties it, and vellum.cache = FALSE bypasses it.
+  vl_clear_render_cache()
+  expect_equal(length(.pick_cache$.order), 0L)
+  withr::local_options(vellum.cache = FALSE)
+  expect_equal(hit_test(s, 0.5, 0.5), "dot")
+  expect_equal(length(.pick_cache$.order), 0L)
+})
+
+# The cached spatial index behind vl_nearest(), vl_brush() and vl_lasso().
+
+# The full pick-table scan, kept here as the reference the spatial index
+# behind vl_nearest() must reproduce.
+ref_nearest <- function(s, x, y, n = 1L, max_dist = Inf) {
+  b <- .scene_to_backend(s)
+  d <- b$dim()
+  t <- b$pick_table(x * d[1], (1 - y) * d[2])
+  out <- data.frame(key = t$key, kind = t$kind, dist = t$dist)
+  out <- out[out$dist <= max_dist, , drop = FALSE]
+  out <- out[order(out$dist), , drop = FALSE]
+  rownames(out) <- NULL
+  utils::head(out, n)
+}
+
+sp_scene <- function() {
+  set.seed(6)
+  n <- 400
+  vl_scene(4, 3, dpi = 96) |>
+    draw(points_grob(
+      x = runif(n),
+      y = runif(n),
+      key = sprintf("p%03d", seq_len(n)),
+      gp = vl_gpar(fill = "grey40", col = NA)
+    )) |>
+    draw(segments_grob(0.05, 0.05, 0.95, 0.95, key = "diag")) |>
+    draw(polygon_grob(
+      x = c(0.6, 0.9, 0.9, 0.6),
+      y = c(0.1, 0.1, 0.3, 0.3),
+      key = "box"
+    ))
+}
+
+test_that("vl_nearest() from the index matches the full pick-table scan", {
+  s <- sp_scene()
+  set.seed(1)
+  for (i in 1:60) {
+    x <- runif(1, -0.1, 1.1)
+    y <- runif(1, -0.1, 1.1)
+    for (n in c(1L, 3L)) {
+      got <- vl_nearest(s, x, y, n = n)
+      rownames(got) <- NULL
+      expect_equal(got, ref_nearest(s, x, y, n), info = paste(x, y, n))
+    }
+  }
+  expect_equal(
+    vl_nearest(s, 0.5, 0.5, n = 5, max_dist = 3),
+    ref_nearest(s, 0.5, 0.5, 5, max_dist = 3),
+    ignore_attr = TRUE
+  )
+  # more than there are elements: everything, nearest first
+  all <- vl_nearest(s, 0.5, 0.5, n = 10000L)
+  expect_identical(nrow(all), 402L)
+  expect_false(is.unsorted(all$dist))
+  expect_identical(nrow(vl_nearest(s, 0.5, 0.5, n = 0L)), 0L)
+})
+
+test_that("vl_nearest() on a scene with no keyed marks is empty", {
+  s <- vl_scene(2, 2) |> draw(points_grob(0.5, 0.5))
+  out <- vl_nearest(s, 0.5, 0.5)
+  expect_identical(nrow(out), 0L)
+  expect_named(out, c("key", "kind", "dist"))
+})
+
+test_that("vl_brush() selects by true geometry", {
+  s <- vl_scene(4, 3, dpi = 96) |>
+    draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
+    draw(points_grob(c(0.2, 0.8), c(0.8, 0.2), key = c("tl", "br")))
+  # the diagonal's box covers this corner; the line does not reach it
+  expect_identical(vl_brush(s, 0.7, 0.9, 0.1, 0.3)$key, "br")
+  expect_identical(vl_brush(s, 0.4, 0.6, 0.4, 0.6)$key, "diagonal")
+  # edges in either order
+  expect_identical(vl_brush(s, 0.9, 0.7, 0.3, 0.1)$key, "br")
+  # paint order, with kinds
+  out <- vl_brush(s, 0, 1, 0, 1)
+  expect_identical(out$key, c("diagonal", "tl", "br"))
+  expect_identical(out$kind, c("segment", "point", "point"))
+  # contain: the whole line must be inside
+  expect_identical(nrow(vl_brush(s, 0.4, 0.6, 0.4, 0.6, mode = "contain")), 0L)
+  expect_identical(
+    vl_brush(s, 0, 1, 0, 1, mode = "contain")$key,
+    c("diagonal", "tl", "br")
+  )
+  # px units: device px, y down
+  d <- .scene_to_backend(s)$dim()
+  expect_identical(
+    vl_brush(
+      s,
+      0.7 * d[1],
+      0.9 * d[1],
+      0.7 * d[2],
+      0.9 * d[2],
+      units = "px"
+    )$key,
+    "br"
+  )
+})
+
+test_that("contain and centre differ on a point the rectangle cuts", {
+  # a 10 px-radius point centred at (50, 50) px (1 in at 100 dpi)
+  s <- vl_scene(1, 1, dpi = 100) |>
+    draw(points_grob(0.5, 0.5, size = vl_unit(2.54, "mm"), key = "p"))
+  cut <- function(mode) {
+    vl_brush(s, 45, 70, 45, 70, units = "px", mode = mode)$key
+  }
+  expect_identical(cut("intersect"), "p")
+  expect_identical(cut("centre"), "p")
+  expect_identical(cut("contain"), character(0))
+  expect_identical(
+    vl_brush(s, 30, 70, 30, 70, units = "px", mode = "contain")$key,
+    "p"
+  )
+})
+
+test_that("a region in a polygon's hole does not meet the polygon", {
+  s <- vl_scene(1, 1, dpi = 100) |>
+    draw(path_grob(
+      x = c(10, 90, 90, 10, 40, 60, 60, 40) / 100,
+      y = c(10, 10, 90, 90, 40, 40, 60, 60) / 100,
+      id = rep(1:2, each = 4),
+      rule = "evenodd",
+      key = "donut"
+    ))
+  expect_identical(nrow(vl_brush(s, 45, 55, 45, 55, units = "px")), 0L)
+  expect_identical(vl_brush(s, 15, 25, 15, 25, units = "px")$key, "donut")
+  expect_identical(
+    nrow(vl_lasso(s, c(45, 55, 50), c(45, 45, 55), units = "px")),
+    0L
+  )
+  expect_identical(
+    vl_lasso(s, c(15, 25, 20), c(15, 15, 25), units = "px")$key,
+    "donut"
+  )
+})
+
+test_that("vl_lasso() selects inside a polygon, even-odd", {
+  s <- vl_scene(4, 3, dpi = 96) |>
+    draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
+    draw(points_grob(c(0.2, 0.8), c(0.8, 0.2), key = c("tl", "br")))
+  expect_identical(
+    vl_lasso(s, c(0.05, 0.4, 0.05), c(0.6, 0.95, 0.95))$key,
+    "tl"
+  )
+  # a triangle around the bottom-right point that the diagonal skirts
+  expect_identical(
+    vl_lasso(s, c(0.6, 0.95, 0.95), c(0.05, 0.05, 0.4))$key,
+    "br"
+  )
+  # a lasso across the diagonal: intersects, does not contain
+  lx <- c(0.4, 0.6, 0.6, 0.4)
+  ly <- c(0.4, 0.4, 0.6, 0.6)
+  expect_identical(vl_lasso(s, lx, ly)$key, "diagonal")
+  expect_identical(nrow(vl_lasso(s, lx, ly, mode = "contain")), 0L)
+  expect_identical(vl_lasso(s, lx, ly, mode = "centre")$key, "diagonal")
+})
+
+test_that("vl_brush() and vl_lasso() agree on a rectangle", {
+  s <- sp_scene()
+  set.seed(3)
+  for (i in 1:20) {
+    xs <- sort(runif(2))
+    ys <- sort(runif(2))
+    for (mode in c("intersect", "contain", "centre")) {
+      expect_identical(
+        vl_brush(s, xs[1], xs[2], ys[1], ys[2], mode = mode)$key,
+        vl_lasso(s, xs[c(1, 2, 2, 1)], ys[c(1, 1, 2, 2)], mode = mode)$key,
+        info = mode
+      )
+    }
+  }
+})
+
+test_that("the index follows an edited scene", {
+  s <- vl_scene(2, 2) |> draw(points_grob(0.2, 0.2, key = "a"))
+  expect_identical(vl_nearest(s, 0.8, 0.8)$key, "a")
+  s2 <- s |> draw(points_grob(0.8, 0.8, key = "b"))
+  expect_identical(vl_nearest(s2, 0.8, 0.8)$key, "b")
+  expect_identical(vl_brush(s2, 0.7, 0.9, 0.7, 0.9)$key, "b")
+  # the original is untouched
+  expect_identical(vl_nearest(s, 0.8, 0.8)$key, "a")
+})
+
+test_that("the backend drops its index when drawn into", {
+  withr::local_options(vellum.cache = FALSE)
+  b <- .scene_to_backend(
+    vl_scene(2, 2) |> draw(points_grob(0.2, 0.2, key = "a"))
+  )
+  d <- b$dim()
+  expect_identical(b$nearest_table(0.8 * d[1], 0.2 * d[2], 1L, Inf)$key, "a")
+  compile(points_grob(0.8, 0.8, key = "b"), b)
+  expect_identical(b$nearest_table(0.8 * d[1], 0.2 * d[2], 1L, Inf)$key, "b")
+})
+
+test_that("region arguments are validated", {
+  s <- vl_scene(2, 2) |> draw(points_grob(0.5, 0.5, key = "a"))
+  expect_error(vl_brush(s, NA, 1, 0, 1), "xmin")
+  expect_error(vl_brush(s, 0, 1, 0, 1, mode = "touch"))
+  expect_error(vl_lasso(s, c(0, 1), c(0, 1)), "three")
+  expect_error(vl_lasso(s, c(0, 1, 1), c(0, 1)), "same length")
+  expect_error(vl_lasso(s, c(0, NA, 1), c(0, 1, 1)), "three finite")
 })

@@ -654,7 +654,7 @@ test_that("cvd_collision catches a palette that collapses", {
 })
 
 test_that("cvd_collision leaves CVD-safe palettes alone", {
-  # The regression that matters most: a rule that flags Okabe-Ito or viridis is
+  # The case that matters most: a rule that flags Okabe-Ito or viridis is
   # a rule nobody will leave switched on. Okabe-Ito's closest pair holds at
   # 0.075 under deuteranopia, viridis's at 0.212.
   okabe <- c("#E69F00", "#56B4E9", "#009E73", "#CC79A7", "#0072B2", "#D55E00")
@@ -740,8 +740,8 @@ test_that("cvd simulation in the linter matches what render() draws", {
 })
 
 test_that("the overlap sweep agrees with the all-pairs check it replaced", {
-  # The rewrite that matters: `label_overlap` used to compare every pair in
-  # interpreted R. This is the equivalence test that keeps the sweep honest.
+  # `label_overlap` uses a sweep instead of comparing every pair in
+  # interpreted R. This equivalence test keeps the sweep honest.
   naive <- function(txt) {
     hit <- rep(FALSE, nrow(txt))
     for (i in seq_len(nrow(txt) - 1L)) {
@@ -1043,7 +1043,7 @@ test_that("exclude drops findings for a node you have accepted", {
 test_that("exclude can name what a rule reported, not just a node", {
   # A registered rule is free to report something that is not a node in the
   # table -- a grammar layer reports on a scale -- and excluding one of those
-  # used to suppress the finding and warn that it had matched nothing.
+  # suppresses the finding without warning that it matched nothing.
   withr::defer(rm("scale_rule", envir = .lint_rules))
   vl_lint_rule(
     "scale_rule",

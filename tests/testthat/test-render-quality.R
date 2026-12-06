@@ -1,4 +1,4 @@
-# Phase 5: CVD simulation, anti-aliasing / crisp control, and group effects.
+# CVD simulation, anti-aliasing / crisp control, and group effects.
 # All three are opt-in, so the first thing each block checks is that the feature
 # absent leaves output exactly as it was.
 

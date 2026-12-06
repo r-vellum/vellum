@@ -814,7 +814,7 @@ mod tests {
     #[test]
     fn a_far_rect_keeps_its_near_edge_exact() {
         // from -2e7 px, 2e7 + 50.3 wide: the right edge is at 50.3 px, which
-        // an f32 sum would round to 50 (VR-45)
+        // an f32 sum would round to 50
         let p = rect_path(-2e7, 0.0, 2e7 + 50.3, 10.0).unwrap();
         assert_eq!(p.bounds().right(), 50.3f32);
     }
@@ -851,7 +851,7 @@ mod tests {
     #[test]
     fn a_far_sector_follows_its_arc_across_the_page() {
         // The left half of a disc of radius 1e9 whose west point is at
-        // 100.25 px. 4 degree chords missed the arc by 6e5 px (VR-47).
+        // 100.25 px. 4 degree chords missed the arc by 6e5 px.
         let (cx, cy, r) = (1e9 + 100.25, 50.0, 1e9);
         let half = std::f64::consts::FRAC_PI_2;
         for (r0, (t0, t1)) in [(0.0, (half, 3.0 * half)), (r - 10.0, (3.0 * half, half))] {
@@ -871,7 +871,7 @@ mod tests {
     fn a_far_hexagon_is_cut_at_the_window_it_is_given() {
         // A hexagon of half-extent 1e6 whose west vertex is on the page: its
         // edges are cut, in f64, where they leave the page window rather than
-        // the origin box 4 x PRECISE_PX out (VR-52).
+        // the origin box 4 x PRECISE_PX out.
         let near = |p: &Path| {
             p.points()
                 .iter()
@@ -895,7 +895,7 @@ mod tests {
     #[test]
     fn a_far_circle_follows_its_arc_between_the_compass_points() {
         // Crossing the page 22.5 degrees round from its east point, where
-        // cubic quarter arcs missed it by 27 px at a radius of 1e5 (VR-47).
+        // cubic quarter arcs missed it by 27 px at a radius of 1e5.
         let a = std::f64::consts::PI / 8.0;
         for r in [1e5, 1e7, 1e9] {
             let (cx, cy) = (72.0 - r * a.cos(), 72.0 + r * a.sin());
@@ -915,7 +915,7 @@ mod tests {
     #[test]
     fn a_far_edge_between_two_far_vertices_crosses_the_page_exactly() {
         // The line x + y = 144.3 between vertices 1e9 px either way: each
-        // vertex alone rounds by up to 64 px in f32 (VR-47).
+        // vertex alone rounds by up to 64 px in f32.
         let r = 1e9;
         let pts = [
             (72.15 - r, 72.15 + r),
@@ -963,7 +963,7 @@ mod tests {
     #[test]
     fn a_large_in_range_sector_follows_its_arc() {
         // r = 1e4 px, inside PRECISE_PX, crossing the page in the middle of
-        // its first ~4 degree chord, which missed the arc by 6 px (VR-48)
+        // its first ~4 degree chord, which missed the arc by 6 px
         let half = std::f64::consts::FRAC_PI_2;
         let phi = half / 23.0 / 2.0;
         let win = FarWin::for_page(Transform::identity(), 144, 144);
@@ -986,7 +986,7 @@ mod tests {
 
     #[test]
     fn ordinary_sectors_and_round_rects_are_built_as_before() {
-        // Up to ~410 px a sector keeps its ~4 degree chords (VR-48)
+        // Up to ~410 px a sector keeps its ~4 degree chords
         let half = std::f64::consts::FRAC_PI_2;
         let win = FarWin::for_page(Transform::identity(), 1200, 1200);
         let p = sector_path_in(600.0, 600.0, 200.0, 400.0, 0.0, half, &win).unwrap();
@@ -1015,8 +1015,8 @@ mod tests {
     #[test]
     fn a_large_round_rect_corner_follows_its_arc() {
         // The top-left corner of radius r crossing the page centre 22.5
-        // degrees from its west end, where cubic corners stray 2.7e-4 r
-        // (VR-48). Inside PRECISE_PX and past it.
+        // degrees from its west end, where cubic corners stray 2.7e-4 r:
+        // inside PRECISE_PX and past it.
         let a = std::f64::consts::PI / 8.0;
         let win = FarWin::for_page(Transform::identity(), 144, 144);
         for r in [1e4, 6e4, 1e7] {
@@ -1037,7 +1037,7 @@ mod tests {
 
     #[test]
     fn a_large_circle_is_drawn_from_the_fewest_quads_that_fit() {
-        // the build radius picks tiny-skia's quad count (VR-48)
+        // the build radius picks tiny-skia's quad count
         let win = FarWin::for_page(Transform::identity(), 144, 144);
         assert_eq!(win.circle_radius(50.0), 1.0);
         assert_eq!(win.circle_radius(100.0), 32.0);

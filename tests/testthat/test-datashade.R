@@ -1,6 +1,4 @@
-# PERF-5: aggregate-then-shade (datashader-style).
-
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
+# Aggregate-then-shade (datashader-style).
 
 test_that("rs_aggregate_2d counts points into the right cells (top-left origin)", {
   # weight 2 at bottom-left, weight 5 at top-right, on a 2x2 grid over [0,1]^2.
@@ -91,7 +89,7 @@ test_that("datashade() validates / recycles the weight vector", {
   )
 })
 
-# --- Phase 1: percentile / span colormap clamping -------------------------------
+# --- percentile / span colormap clamping -------------------------------
 
 test_that("span / clip clamp the density range but leave the default unchanged", {
   set.seed(3)
@@ -130,7 +128,7 @@ test_that("span / clip are validated", {
   expect_error(datashade(x, y, span = c(5, 1)), "span")
 })
 
-# --- Phase 2: categorical (count_cat) aggregation + blend -----------------------
+# --- categorical (count_cat) aggregation + blend -----------------------
 
 test_that("rs_aggregate_2d_cat keeps a separate count grid per category", {
   # two categories, two points each, on a 2x2 grid: cat 0 top-right, cat 1 bottom-left
@@ -243,7 +241,7 @@ test_that("category = NULL is byte-identical to the single-category path", {
   expect_identical(a@rgba, b@rgba)
 })
 
-# --- Phase 3: line / segment aggregation (Rust rasteriser) ----------------------
+# --- line / segment aggregation (Rust rasteriser) ----------------------
 
 test_that("rs_aggregate_segments lays an axis-aligned segment on the right cells", {
   # A vertical segment landing exactly on column 1's centre (x = 0.375 on a 4-wide
@@ -373,79 +371,10 @@ test_that("datashade line/segment functions validate / recycle weights", {
   )
 })
 
-# --- Phase 3: spread / dynspread ------------------------------------------------
-
-test_that("spread dilates a lone pixel over its neighbourhood", {
-  # A 5x5 canvas with a single opaque black pixel at the centre.
-  img <- matrix("transparent", 5, 5)
-  img[3, 3] <- "#000000"
-  g <- raster_grob(img, interpolate = FALSE)
-  alpha <- function(gr) {
-    matrix(gr@rgba[c(FALSE, FALSE, FALSE, TRUE)], 5, 5, byrow = TRUE)
-  }
-  expect_equal(sum(alpha(g) > 0), 1L)
-
-  sq <- spread(g, px = 1, shape = "square")
-  expect_equal(sum(alpha(sq) > 0), 9L) # full 3x3 block
-
-  ci <- spread(g, px = 1, shape = "circle")
-  expect_equal(sum(alpha(ci) > 0), 5L) # plus-shaped: centre + 4 edge neighbours
-})
-
-test_that("spread grows coverage and dynspread picks a bounded radius", {
-  set.seed(11)
-  n <- 1500
-  g <- datashade_segments(
-    rnorm(n),
-    rnorm(n),
-    rnorm(n),
-    rnorm(n),
-    width = 80,
-    height = 80
-  )
-  alpha_n <- function(gr) sum(gr@rgba[c(FALSE, FALSE, FALSE, TRUE)] > 0)
-  base <- alpha_n(g)
-  sp <- spread(g, px = 2)
-  expect_gt(alpha_n(sp), base) # spreading only adds ink
-  dy <- dynspread(g, max_px = 3)
-  expect_gte(alpha_n(dy), base) # dynspread grows (or leaves) coverage
-  expect_lte(alpha_n(dy), alpha_n(spread(g, px = 3)))
-})
-
-test_that("spread / dynspread are no-ops on px 0 and non-raster grobs", {
-  g <- datashade_segments(0, 0, 1, 1, width = 16, height = 16)
-  expect_identical(spread(g, px = 0)@rgba, g@rgba)
-  # a non-raster grob passes through untouched
-  r <- rect_grob()
-  expect_identical(spread(r), r)
-  expect_identical(dynspread(r), r)
-  expect_error(spread(g, px = -1), "px")
-  expect_error(dynspread(g, threshold = 2), "threshold")
-})
-
-test_that("the spread= convenience arg matches the standalone functions", {
-  set.seed(12)
-  n <- 800
-  args <- list(rnorm(n), rnorm(n), rnorm(n), rnorm(n), width = 60, height = 60)
-  raw <- do.call(datashade_segments, args)
-  expect_identical(
-    do.call(datashade_segments, c(args, list(spread = 2L)))@rgba,
-    spread(raw, px = 2L)@rgba
-  )
-  expect_identical(
-    do.call(datashade_segments, c(args, list(spread = "auto")))@rgba,
-    dynspread(raw)@rgba
-  )
-  expect_error(
-    do.call(datashade_segments, c(args, list(spread = -1L))),
-    "spread"
-  )
-})
-
 test_that("a line/segment to a far off-canvas outlier is clipped, not walked cell-by-cell", {
-  # Regression (BUGFIX1 Phase 2): segments were not clipped to the canvas before
-  # rasterizing, so a far endpoint under a tight axis limit drove the Wu loop for
-  # ~1e9 dropped cells (an effective hang). Clipping bounds it to the grid extent.
+  # Segments are clipped to the canvas before rasterizing. Unclipped, a far
+  # endpoint under a tight axis limit drives the Wu loop for ~1e9 dropped cells
+  # (an effective hang). Clipping bounds it to the grid extent.
   el <- system.time({
     g <- datashade_lines(
       x = c(0.2, 1e9),

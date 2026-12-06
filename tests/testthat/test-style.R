@@ -35,7 +35,7 @@ test_that("a child gp overrides an inherited style (more-specific wins)", {
   expect_false(any(red))
 })
 
-# --- gpar cex (Phase 2) ------------------------------------------------------
+# --- gpar cex ------------------------------------------------------
 # `cex` multiplies `fontsize` (grid semantics). It must be exactly equivalent to
 # having supplied the product as `fontsize`, everywhere size is consumed.
 

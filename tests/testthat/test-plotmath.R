@@ -1,5 +1,5 @@
 # plotmath() and tex(<language>): R's plotmath notation translated to TeX
-# (F-31). Each construct must lay out exactly as the equivalent TeX does.
+#. Each construct must lay out exactly as the equivalent TeX does.
 
 lay <- function(lab) {
   g <- .label_compose(lab, "", "plain", 12, "black")

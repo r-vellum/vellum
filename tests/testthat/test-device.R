@@ -1,4 +1,4 @@
-# FW6: grid -> vellum translation (render grid/ggplot through vellum).
+# Grid -> vellum translation (render grid/ggplot through vellum).
 
 test_that("as_vellum translates core grid grobs (with a viewport) faithfully", {
   g <- grid::gTree(

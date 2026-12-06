@@ -1,4 +1,4 @@
-# Phase 11: placement as an engine service -- repulsion, empty regions, hulls,
+# Placement as an engine service -- repulsion, empty regions, hulls,
 # buffers.
 
 # Padded label boxes, in device px, read back from a rendered scene.
@@ -107,10 +107,10 @@ test_that("labels stay near their anchors", {
 })
 
 test_that("node boxes are device coordinates, not viewport-local ones", {
-  # Regression, and a bad one: `lint_table()` resolved boxes through the
-  # viewport's scales but never applied the viewport's own *placement*, so it
-  # reported viewport-LOCAL pixels while `element_table()` reported device ones.
-  # For any viewport not at the page origin the two disagreed by the offset.
+  # `lint_table()` must resolve boxes through the viewport's scales *and* its
+  # own *placement*. Without the placement it would report viewport-LOCAL pixels
+  # while `element_table()` reports device ones, and for any viewport not at the
+  # page origin the two would disagree by the offset.
   #
   # Everything downstream inherited it -- `vl_repel()` solved labels against
   # obstacles it thought were elsewhere, and `vl_lint()`'s offscreen and
@@ -164,7 +164,7 @@ test_that("node boxes are device coordinates, not viewport-local ones", {
 })
 
 test_that("repel clears markers inside an offset panel", {
-  # The consequence of the bug above, and the case every real plot is: labels
+  # The case above as every real plot meets it: labels
   # start centred on their markers inside a panel that is not at the page
   # origin. With local-vs-device boxes mixed, the solver thought the markers
   # were 112px away and left labels sitting on top of them.
@@ -261,7 +261,7 @@ test_that("repel works in a scaled viewport, and in more than one at once", {
 })
 
 test_that("repel never pushes a label off the page", {
-  # Regression: with no bound the solver resolved collisions by shoving labels
+  # Without a bound the solver would resolve collisions by shoving labels
   # off the canvas, which is strictly worse than the collision -- an overlapping
   # label is hard to read, an off-canvas one is gone. Measured 3 -> 9 off-page.
   s <- anchored(40)
@@ -274,7 +274,7 @@ test_that("repel never pushes a label off the page", {
 })
 
 test_that("a panel background does not defeat the solver", {
-  # Regression, and the one that mattered most: the default obstacle set is
+  # The case that matters most: the default obstacle set is
   # "everything that is not a label", which on a real plot includes the panel
   # background rect. A label inside it collides with it wherever it goes, so it
   # was permanently unresolvable -- 29 of 32 labels on a two-panel scene.

@@ -1,4 +1,4 @@
-# Reference decoder for `scene_display_list()` (VR-14), used only by the tests.
+# Reference decoder for `scene_display_list()`, used only by the tests.
 # vellumwidget's JS decoder does the same in the browser.
 
 # One encoded column -> an R vector.
@@ -15,7 +15,7 @@
   }
   raw <- jsonlite::base64_dec(col$data)
   if (!is.null(col$step)) {
-    # A quantised geometry column (VR-18): lo + u * step.
+    # A quantised geometry column: lo + u * step.
     w <- switch(col$type, u8 = 1L, u16 = 2L, u24 = 3L)
     b <- matrix(as.integer(raw), nrow = w)
     u <- colSums(b * 256^(seq_len(w) - 1))
@@ -43,7 +43,7 @@
 # The whole list -> one data frame row per record, with geometry: `cx, cy, r,
 # shape` for points, `x, y, w, h` for rects, and `runs` (a list of 2-column
 # matrices) plus `closed`/`evenodd` for paths.
-# `given`: the `keys` argument the list was built with (VR-22), if any.
+# `given`: the `keys` argument the list was built with, if any.
 .dl_decode <- function(dl, given = NULL) {
   rec <- lapply(dl$record, .dl_col)
   keys <- if (is.list(dl$keys)) as.character(.dl_col(dl$keys)) else dl$keys

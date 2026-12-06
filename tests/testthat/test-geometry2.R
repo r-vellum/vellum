@@ -1,4 +1,4 @@
-# Phase 12: boolean path operations, contours, SVG path import.
+# Boolean path operations, contours, SVG path import.
 
 # Signed-area magnitude of a set of rings, summed. Rings wound opposite (holes)
 # subtract, which is exactly what makes this a good test of a boolean result.
@@ -121,9 +121,8 @@ bump <- function(n = 60, span = 3) {
 }
 
 test_that("the matrix convention matches base R: rows are x, columns are y", {
-  # Regression. `vl_contour()` assumed rows were y, so every contour came back
-  # reflected across the diagonal -- and the docs cited `image()` as the
-  # authority for the opposite of what `image()` does.
+  # Rows are x, as in `image()`. Reading rows as y would reflect every contour
+  # across the diagonal.
   #
   # It survived because every other test here uses a grid that is SYMMETRIC in
   # its two arguments, where a transpose changes nothing. This one is
@@ -271,8 +270,8 @@ test_that("contour_grob makes one grob per contour, and does not join them", {
 
 test_that("lines_grob rejects a grouping vector passed as `id`", {
   # `path_grob(id=)` groups; `lines_grob(id=)` is the accessibility identifier.
-  # Passing one for the other used to draw a single polyline joining every
-  # group with a straight line, which is silent and looks like a solver bug.
+  # Passing one for the other would silently draw a single polyline joining
+  # every group with a straight line, so it is an error.
   expect_error(
     lines_grob(c(0, 1, 0, 1), c(0, 1, 1, 0), id = c(1, 1, 2, 2)),
     "single value"
