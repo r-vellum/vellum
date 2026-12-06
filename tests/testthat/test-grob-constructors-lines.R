@@ -2,8 +2,6 @@
 # shortens the drawn geometry inward by a physical (mm/in/pt) amount, resolved in
 # device space at render, so an arrowhead can land on a node boundary rather than
 # under it.
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 # Rightmost inked column on the centre row of a 2x1in @ dpi page (h/2 device y).
 last_ink_x <- function(s, y, w) {
   hit <- which(vapply(1:(w - 1), function(x) px(s, x, y)[1] < 128L, logical(1)))
@@ -209,8 +207,6 @@ test_that("caps validate: absolute units only, non-negative, numeric = mm", {
 # `offset =` on segments/lines — a per-element perpendicular shift in
 # absolute units, applied at render in device space (so parallel edges keep a fixed
 # physical spacing that tracks mm nodes at any figure size).
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 # Inked rows in a vertical scan of one device column (which y's the segment covers).
 inked_rows <- function(s, x, h) {
   which(vapply(1:(h - 1), function(y) px(s, x, y)[1] < 128L, logical(1)))
@@ -460,11 +456,7 @@ test_that("the taper scales with dpi, as a physical width must", {
 
 test_that("a profile renders on all three backends", {
   g <- zig(lwd_profile = c(0, 1, 2, 0.5))
-  for (ext in c("png", "svg", "pdf")) {
-    f <- withr::local_tempfile(fileext = paste0(".", ext))
-    render(sc(g), f)
-    expect_gt(file.size(f), 0)
-  }
+  expect_renders_everywhere(sc(g))
 })
 
 test_that("SVG emits a filled path, not a stroked one", {

@@ -1,7 +1,5 @@
 # Raster image primitive (draw_image) + native PDF images.
 
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 quad_img <- function() {
   # 2x2: TL red, TR green, BL blue, BR white.
   as.raster(matrix(c("red", "green", "blue", "white"), nrow = 2, byrow = TRUE))
@@ -56,14 +54,10 @@ test_that("the image respects clipping", {
 
 test_that("SVG embeds an <image>; PDF renders natively", {
   s <- vl_scene(2, 2, dpi = 100) |> draw(raster_grob(quad_img()))
-  fsvg <- withr::local_tempfile(fileext = ".svg")
-  render(s, fsvg)
-  svg <- paste(readLines(fsvg, warn = FALSE), collapse = "")
+  svg <- svg_text(s)
   expect_match(svg, "<image ")
   expect_match(svg, "data:image/png;base64,")
-  fpdf <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(render(s, fpdf))
-  expect_equal(rawToChar(readBin(fpdf, "raw", 5)), "%PDF-")
+  expect_pdf_renders(s)
 })
 
 test_that("PDF honours the image interpolate flag", {

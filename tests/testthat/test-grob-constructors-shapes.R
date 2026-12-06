@@ -137,12 +137,12 @@ test_that("per-hex fill renders to SVG and PDF without error", {
       fill = c("#aa0000", "#0000aa"),
       gp = vl_gpar(col = "black", lwd = 1)
     ))
-  svg <- withr::local_tempfile(fileext = ".svg")
-  pdf <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(render(s, svg))
-  expect_no_error(render(s, pdf))
-  expect_equal(rawToChar(readBin(pdf, "raw", 5)), "%PDF-")
-  txt <- paste(readLines(svg, warn = FALSE), collapse = "\n")
+  expect_pdf_renders(s)
+  txt <- svg_text(
+    s,
+    "
+"
+  )
   expect_match(txt, 'fill="#aa0000"') # per-hex fill reaches the SVG
   expect_match(txt, 'fill="#0000aa"')
 })
@@ -262,12 +262,12 @@ test_that("sectors render to SVG and PDF without error", {
       fill = c("#aa0000", "#0000aa"),
       gp = vl_gpar(col = "black", lwd = 1)
     ))
-  svg <- withr::local_tempfile(fileext = ".svg")
-  pdf <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(render(s, svg))
-  expect_no_error(render(s, pdf))
-  expect_equal(rawToChar(readBin(pdf, "raw", 5)), "%PDF-")
-  txt <- paste(readLines(svg, warn = FALSE), collapse = "\n")
+  expect_pdf_renders(s)
+  txt <- svg_text(
+    s,
+    "
+"
+  )
   expect_match(txt, 'fill="#aa0000"') # per-sector fill reaches the SVG
 })
 
@@ -356,8 +356,6 @@ test_that("the picking outline follows the drawn corners", {
 
 # Segments + general path (winding / even-odd, holes).
 
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 ring <- function(cx, cy, r, n = 64) {
   a <- seq(0, 2 * pi, length.out = n)
   list(x = cx + r * cos(a), y = cy + r * sin(a))
@@ -425,15 +423,8 @@ test_that("SVG path emits fill-rule for even-odd; PDF renders", {
       rule = "evenodd",
       gp = vl_gpar(fill = "steelblue", col = NA)
     ))
-  fsvg <- withr::local_tempfile(fileext = ".svg")
-  render(s, fsvg)
-  expect_match(
-    paste(readLines(fsvg, warn = FALSE), collapse = ""),
-    'fill-rule="evenodd"'
-  )
-  fpdf <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(render(s, fpdf))
-  expect_equal(rawToChar(readBin(fpdf, "raw", 5)), "%PDF-")
+  expect_match(svg_text(s), 'fill-rule="evenodd"')
+  expect_pdf_renders(s)
 })
 
 test_that("path_grob rejects an id of the wrong length", {

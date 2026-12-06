@@ -1,6 +1,4 @@
 # Arrows (b) and curves (c).
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 # 2x1in @ 100dpi = 200x100px; line y=0.5 -> device y=50, x 0.1..0.9 -> 20..180.
 # An 8mm/30deg closed head at the right end fills roughly x in [153,180].
 test_that("a closed arrowhead fills a triangle off the line; open does not", {

@@ -1,7 +1,5 @@
 # Stroke fidelity: lty (dashing), lineend, linejoin, linemitre.
 
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 hline <- function(gp) {
   vl_scene(2, 1, dpi = 100, bg = "white") |>
     draw(lines_grob(
@@ -213,9 +211,7 @@ pdf_content <- function(path) {
   paste(txt[!is.na(txt)], collapse = "\n")
 }
 svg_dash <- function(s) {
-  f <- withr::local_tempfile(fileext = ".svg")
-  render(s, f)
-  svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  svg <- svg_text(s, "\n")
   m <- regmatches(svg, regexpr('stroke-dasharray="[^"]*"', svg))
   if (length(m) == 0L) {
     return(numeric(0))

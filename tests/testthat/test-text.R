@@ -285,12 +285,12 @@ test_that("rich labels render to SVG and PDF without error", {
       y = 0.5,
       gp = vl_gpar(fontsize = 28, col = "black")
     ))
-  svg <- withr::local_tempfile(fileext = ".svg")
-  pdf <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(render(s, svg))
-  expect_no_error(render(s, pdf))
-  expect_equal(rawToChar(readBin(pdf, "raw", 5)), "%PDF-")
-  txt <- paste(readLines(svg, warn = FALSE), collapse = "\n")
+  expect_pdf_renders(s)
+  txt <- svg_text(
+    s,
+    "
+"
+  )
   expect_match(txt, "#ff0000|#f00", ignore.case = TRUE) # span colour reaches SVG
 })
 

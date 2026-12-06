@@ -267,13 +267,6 @@ expect_entry_error <- function(expr, fn, arg, regexp = NULL) {
   invisible(cnd)
 }
 
-svg_of <- function(s) {
-  f <- tempfile(fileext = ".svg")
-  on.exit(unlink(f))
-  render(s, f)
-  readLines(f, warn = FALSE)
-}
-
 # --- compound unit arithmetic -------------------------------------------------
 
 test_that("unary minus negates a compound unit's offset", {
@@ -374,7 +367,7 @@ test_that("vl_gpar() accepts grid's numeric fontface and checks names", {
   expect_identical(vl_gpar(fontface = 2)@fontface, "bold")
   expect_identical(vl_gpar(fontface = 1:4)@fontface, .fontfaces[1:4])
   s <- vl_scene(2, 2) |> draw(text_grob("a", gp = vl_gpar(fontface = 2)))
-  expect_true(any(grepl("bold", svg_of(s))))
+  expect_true(any(grepl("bold", svg_lines(s))))
   expect_entry_error(vl_gpar(fontface = "heavy"), "vl_gpar", "fontface")
   expect_entry_error(vl_gpar(fontface = 5), "vl_gpar", "fontface")
   expect_entry_error(vl_gpar(fontface = NA), "vl_gpar", "fontface")

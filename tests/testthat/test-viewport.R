@@ -170,8 +170,6 @@ test_that("a degenerate or non-finite native scale falls back instead of vanishi
 
 # Text vectorisation + arbitrary path clipping.
 
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 test_that("a multi-label text grob draws each label at its position", {
   s <- vl_scene(3, 1, dpi = 100, bg = "white") |>
     draw(text_grob(
@@ -249,12 +247,8 @@ test_that("SVG emits a clipPath for a polygon clip; PDF renders", {
     push(vl_viewport(clip = tri)) |>
     draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
     pop()
-  fsvg <- withr::local_tempfile(fileext = ".svg")
-  render(s, fsvg)
-  expect_match(paste(readLines(fsvg, warn = FALSE), collapse = ""), "<clipPath")
-  fpdf <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(render(s, fpdf))
-  expect_equal(rawToChar(readBin(fpdf, "raw", 5)), "%PDF-")
+  expect_match(svg_text(s), "<clipPath")
+  expect_pdf_renders(s)
 })
 
 test_that("an unsupported clip grob errors clearly", {

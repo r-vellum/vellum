@@ -176,11 +176,7 @@ test_that("sketch renders on all three backends", {
       gp = vl_gpar(fill = "steelblue", col = "black"),
       sketch = sketch(fill_style = "hachure", seed = 7)
     ))
-  for (ext in c("png", "svg", "pdf")) {
-    f <- withr::local_tempfile(fileext = paste0(".", ext))
-    render(scene, f)
-    expect_gt(file.size(f), 0)
-  }
+  expect_renders_everywhere(scene)
 })
 
 test_that("a tiny hachure_gap is floored, not walked scanline-by-scanline", {

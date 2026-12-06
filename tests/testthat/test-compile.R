@@ -251,8 +251,6 @@ test_that("rs_clear_glyph_cache resets the sprite cache and stats", {
 # with a raster sprite fast path for large uniform point clouds. Probes go through
 # a compiled backend Scene in-memory.
 
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 test_that("a multi-element rect grob draws every rectangle", {
   s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
     draw(rect_grob(

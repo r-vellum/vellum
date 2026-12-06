@@ -299,9 +299,5 @@ test_that("stroke_to_path rejects an unusable profile", {
 
 test_that("a tapered outline renders on all three backends", {
   o <- filled(outline(zig(), lwd_profile = c(0.15, 1, 0.15)))
-  for (ext in c("png", "svg", "pdf")) {
-    f <- withr::local_tempfile(fileext = paste0(".", ext))
-    render(vl_scene(3, 2, dpi = 100, bg = "white") |> draw(o), f)
-    expect_gt(file.size(f), 0)
-  }
+  expect_renders_everywhere(vl_scene(3, 2, dpi = 100, bg = "white") |> draw(o))
 })

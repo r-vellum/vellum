@@ -1,8 +1,6 @@
 # `loop_grob()` draws a self-loop as an igraph-style cubic-Bézier
 # **teardrop** (not a ring), sized in mm at a native anchor and resolved in device
 # space — so it tracks an mm node at any figure size/dpi.
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 # Rightmost inked column relative to the centre, on the centre row of a wxw page.
 reach <- function(s, w) {
   cy <- as.integer(w / 2)

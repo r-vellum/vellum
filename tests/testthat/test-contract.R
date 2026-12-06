@@ -238,14 +238,7 @@ test_that("keyed-only and single-shape marks contribute rows only when keyed", {
 })
 
 test_that("key and meta must have length 1 or the element count", {
-  expect_error(
-    points_grob(c(0.2, 0.8), 0.5, key = c("a", "b", "c")),
-    "`key` must have length 1 or 2"
-  )
-  expect_error(
-    rect_grob(c(0.2, 0.8), 0.5, meta = list(1, 2, 3)),
-    "`meta` must have length 1 or 2"
-  )
+  # Over-long key and meta are refused in test-validate.R.
   expect_error(lines_grob(c(0, 1), c(0, 1), key = c("a", "b")), "`key`")
   shared <- points_grob(c(0.2, 0.8), 0.5, key = "k", meta = list(list(t = 1)))
   m <- scene_model(vl_scene(1, 1) |> draw(shared))$elements

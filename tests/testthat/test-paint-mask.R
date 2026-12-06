@@ -2,8 +2,6 @@
 # and read pixels in-memory; SVG asserts the <mask> structure; PDF renders the
 # documented unmasked fallback.
 
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 test_that("as_mask validates its type", {
   expect_s3_class(as_mask(circle_grob()), "vellum_mask")
   expect_equal(as_mask(circle_grob())$type, "alpha")

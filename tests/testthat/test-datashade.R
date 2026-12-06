@@ -1,7 +1,5 @@
 # Aggregate-then-shade (datashader-style).
 
-px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
-
 test_that("rs_aggregate_2d counts points into the right cells (top-left origin)", {
   # weight 2 at bottom-left, weight 5 at top-right, on a 2x2 grid over [0,1]^2.
   g <- rs_aggregate_2d(c(0.1, 0.9), c(0.1, 0.9), c(2, 5), 2L, 2L, 0, 1, 0, 1)

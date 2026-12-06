@@ -112,11 +112,6 @@ svg_rect_paths <- function(txt, stroke = FALSE) {
   }
   lengths(regmatches(txt, gregexpr(pat, txt)))
 }
-svg_text <- function(s) {
-  f <- withr::local_tempfile(fileext = ".svg", .local_envir = parent.frame())
-  render(s, f)
-  paste(readLines(f, warn = FALSE), collapse = "")
-}
 one <- function(l, ...) {
   vl_scene(2, 1, dpi = 96) |>
     draw(text_grob(l, gp = vl_gpar(fontsize = 16, ...)))
@@ -315,11 +310,7 @@ test_that("scenes with tex labels round-trip through the scene spec", {
   spec <- as_scene_spec(s)
   back <- from_scene_spec(spec)
   expect_identical(as_scene_spec(back), spec)
-  a <- withr::local_tempfile(fileext = ".svg")
-  b <- withr::local_tempfile(fileext = ".svg")
-  render(s, a)
-  render(back, b)
-  expect_identical(readLines(a, warn = FALSE), readLines(b, warn = FALSE))
+  expect_identical(svg_lines(s), svg_lines(back))
 })
 
 test_that("per-datum tex labels draw one formula per position", {

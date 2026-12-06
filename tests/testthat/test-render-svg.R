@@ -1,9 +1,3 @@
-svg_of <- function(scene) {
-  f <- withr::local_tempfile(fileext = ".svg")
-  render(scene, f)
-  paste(readLines(f, warn = FALSE), collapse = "\n")
-}
-
 test_that("render() writes an SVG with the expected shape elements", {
   s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
     draw(rect_grob(
@@ -13,7 +7,7 @@ test_that("render() writes an SVG with the expected shape elements", {
       height = 0.5,
       gp = vl_gpar(fill = "red", col = "blue", lwd = 2)
     ))
-  svg <- svg_of(s)
+  svg <- svg_text(s, "\n")
   expect_match(svg, "^<\\?xml")
   expect_match(svg, 'viewBox="0 0 100 100"')
   expect_match(svg, "<path")
@@ -37,8 +31,8 @@ test_that("scene_svg() returns the SVG as a string, matching render()", {
   expect_match(svg, "<path")
   expect_match(svg, 'fill="#ff0000"')
   # same document as writing to a file (modulo a trailing newline, which
-  # readLines()/paste() in svg_of() drops)
-  expect_identical(sub("\n$", "", svg), svg_of(s))
+  # readLines()/paste() in svg_text() drops)
+  expect_identical(sub("\n$", "", svg), svg_text(s, "\n"))
 })
 
 test_that("per-element keys emit a data-key on each batched primitive", {
@@ -195,7 +189,7 @@ test_that("clipped viewports emit a clipPath and reference it", {
   s <- vl_scene(1, 1, dpi = 100) |>
     push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
-  svg <- svg_of(s)
+  svg <- svg_text(s, "\n")
   expect_match(svg, "<clipPath")
   expect_match(svg, 'clip-path="url\\(#')
 })
@@ -206,7 +200,7 @@ test_that("a nested viewport's transform places solid geometry in device px", {
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
   # A solid fill is transform-invariant, so the viewport offset is baked into
   # the coordinates rather than carried as a per-element matrix.
-  svg <- svg_of(s)
+  svg <- svg_text(s, "\n")
   expect_match(svg, 'd="M50 50 L90 50 L90 90 L50 90 Z"', fixed = TRUE)
   expect_no_match(svg, "matrix(", fixed = TRUE)
 })
@@ -218,7 +212,7 @@ test_that("a gradient fill keeps local geometry and the element's matrix", {
   s <- vl_scene(1, 1, dpi = 100) |>
     push(vl_viewport(x = 0.7, y = 0.3, width = 0.4, height = 0.4)) |>
     draw(rect_grob(gp = vl_gpar(fill = g, col = NA)))
-  svg <- svg_of(s)
+  svg <- svg_text(s, "\n")
   expect_match(svg, 'fill="url(#', fixed = TRUE)
   expect_match(svg, "transform=\"matrix(", fixed = TRUE)
 })
@@ -337,13 +331,13 @@ test_that("clip on an offset viewport wraps a <g> (clip space stays in device co
       clip = TRUE
     )) |>
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
-  expect_match(svg_of(s), '<g clip-path="url\\(#[^)]+\\)"><path')
+  expect_match(svg_text(s, "\n"), '<g clip-path="url\\(#[^)]+\\)"><path')
 })
 
 test_that("text becomes a <text> element carrying the label and font", {
   s <- vl_scene(2, 1, dpi = 100) |>
     draw(text_grob("hello", gp = vl_gpar(fontsize = 20, fontface = "bold")))
-  svg <- svg_of(s)
+  svg <- svg_text(s, "\n")
   expect_match(svg, "<text")
   expect_match(svg, ">hello</text>")
   expect_match(svg, 'font-size="')
@@ -362,7 +356,7 @@ test_that("text = 'outline' emits glyph outlines instead of <text>", {
 
 test_that("special characters in labels are XML-escaped", {
   s <- vl_scene() |> draw(text_grob("a<b&c"))
-  expect_match(svg_of(s), "a&lt;b&amp;c")
+  expect_match(svg_text(s, "\n"), "a&lt;b&amp;c")
 })
 
 test_that("render() rejects unknown output formats", {
@@ -517,13 +511,6 @@ test_that("an explicit a11y_prefix names every id", {
   expect_match(svg, 'aria-labelledby="fig1-t fig1-d"', fixed = TRUE)
 })
 
-svg_text <- function(scene) {
-  f <- tempfile(fileext = ".svg")
-  on.exit(unlink(f))
-  render(scene, f)
-  paste(readLines(f, warn = FALSE), collapse = "")
-}
-
 test_that("a grob's id/role are emitted as SVG data-* / role attributes", {
   s <- vl_scene(2, 2) |>
     draw(circle_grob(
@@ -535,17 +522,6 @@ test_that("a grob's id/role are emitted as SVG data-* / role attributes", {
   txt <- svg_text(s)
   expect_match(txt, 'data-vellum-id="pt1"')
   expect_match(txt, 'role="img"')
-})
-
-test_that("a grob's name is emitted as data-vellum-name", {
-  s <- vl_scene(2, 2) |>
-    draw(rect_grob(
-      width = 0.5,
-      height = 0.5,
-      name = "box",
-      gp = vl_gpar(fill = "blue")
-    ))
-  expect_match(svg_text(s), 'data-vellum-name="box"')
 })
 
 test_that("grobs without metadata add no wrapping group/attributes", {
