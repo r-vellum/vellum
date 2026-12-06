@@ -1232,10 +1232,10 @@ impl RenderBackend for RasterBackend {
         // fill, a solid undashed stroke, or both (vellumplot's points have both).
         // The circle is rasterised once per sub-pixel phase, exactly as the
         // per-element path draws it, and blitted, so each mark lands within
-        // 1/32 px of where the exact path would put it, for stroked and fill-only
-        // marks alike (a whole-pixel-snapped sprite drawn with `draw_pixmap`
-        // would be up to half a pixel off). Anything else falls back to per-element path
-        // fills.
+        // 1/32 px of where the exact path would put it, for stroked and
+        // fill-only marks alike (a whole-pixel-snapped sprite drawn with
+        // `draw_pixmap` would be up to half a pixel off). Anything else falls
+        // back to per-element path fills.
         //
         // Measured: the sprite blit beats both alternatives across the
         // whole tested radius range — per-element circle fills (~1.2x slower at

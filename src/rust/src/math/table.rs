@@ -3,9 +3,9 @@
 //! read-fonts (vendored at 0.39) has no `MATH` support, so this walks the
 //! table directly. Only what the layout needs is read: the constants, the
 //! italics-correction and top-accent-attachment lists, the extended-shape
-//! coverage, and the vertical/horizontal size variants with their glyph
-//! assemblies. Math kerning is not read (scripts are positioned by the
-//! constants and italic correction only).
+//! coverage, the vertical/horizontal size variants with their glyph
+//! assemblies, and the math kerning that positions scripts at a base's
+//! corners.
 //!
 //! Every read is bounds-checked: a truncated or malformed table yields `None`
 //! (or a zero) rather than a panic, so a broken user font can't take the R

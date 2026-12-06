@@ -5,7 +5,7 @@ NULL
 
 # A named subtree: its own viewport plus ordered children (grobs / gtrees).
 # `nid` is a per-subtree content-identity token (see `.new_scene_id`) used by the
-# repaint-boundary sub-raster cache (FW4c): it is stamped at materialisation and
+# repaint-boundary sub-raster cache: it is stamped at materialisation and
 # re-stamped for every node on an `edit_node` path, so an unchanged subtree keeps
 # its `nid` across an edit (structural sharing) while a changed one gets a fresh
 # one. `NULL` -> the subtree is not sub-raster-cacheable.
@@ -79,7 +79,7 @@ vellum_scene <- S7::new_class(
 # every content mutation, so it changes whenever the drawn content changes but
 # survives a device-only edit (a `display()` resize's
 # `set_props(width=, height=, dpi=)`). The render cache keys on it in O(1) — a
-# scalar read, not the O(grobs) tree hash that sank the reverted FW4 cache. A
+# scalar read, not an O(grobs) tree hash on every render. A
 # double counter is exact to 2^53, far beyond any session's mutation count.
 .id_counter <- new.env(parent = emptyenv())
 .id_counter$n <- 0
@@ -143,7 +143,7 @@ vellum_scene <- S7::new_class(
       children[[i]] <- .bnode_to_gtree(ch, open, ocount, nd)
     }
   }
-  # Stamp a per-subtree identity token (FW4c). Memoised with the tree by
+  # Stamp a per-subtree identity token. Memoised with the tree by
   # `.materialize_cached`, so it is stable across renders at a fixed scene cid.
   gtree(
     name = node$vp@name,

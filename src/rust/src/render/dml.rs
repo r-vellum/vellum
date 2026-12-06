@@ -2167,8 +2167,8 @@ impl DmlBackend {
         if matches!(paint, ResolvedPaint::Hatch { .. }) {
             return;
         }
-        // Far geometry is cut to the page first, as on PNG. Clamping
-        // each point to `MAX_PX` alone bent a long line's visible part.
+        // Far geometry is cut to the page first, as on PNG: clamping each
+        // point to `MAX_PX` alone would bend a long line's visible part.
         let fitted;
         let solid = matches!(paint, ResolvedPaint::Solid(_));
         let (path, transform) =

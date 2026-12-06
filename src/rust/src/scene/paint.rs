@@ -299,7 +299,7 @@ pub(super) fn paint_sketch<B: RenderBackend>(
     }
 }
 
-/// Draw a hand-drawn (sketch) polyline (open path) in `col`/`lwd`. SK1: ignores
+/// Draw a hand-drawn (sketch) polyline (open path) in `col`/`lwd`. It ignores
 /// per-line offset/caps/arrows (documented) — the wobble is the whole point.
 #[allow(clippy::too_many_arguments)]
 /// Draw a variable-width stroke: build the ribbon outline for a per-vertex

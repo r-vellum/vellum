@@ -2,9 +2,9 @@
 //!
 //! Rebuilding the whole pick table -- every keyed element's distance and
 //! vertices -- on each `vl_nearest()` probe would make a hover-rate caller pay
-//! O(n) per mouse move. This index is built once per compiled scene from the recorded
-//! geometry (`geom.rs`), cached next to the recording, and answers three
-//! queries by visiting only the grid cells near the probe:
+//! O(n) per mouse move. This index is built once per compiled scene from the
+//! recorded geometry (`geom.rs`), cached next to the recording, and answers
+//! three queries by visiting only the grid cells near the probe:
 //!
 //! * [`SpatialIndex::nearest`] -- the `n` elements nearest a point, measured to
 //!   their true geometry (the same `parts_dist` the pick table reports);

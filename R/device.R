@@ -1,4 +1,4 @@
-# FW6 (device-shim, interop): render grid-based graphics — ggplot2, lattice, and
+# Device shim (interop): render grid-based graphics — ggplot2, lattice, and
 # any grid grob/gtable — through the vellum backend.
 #
 # Rather than implement an R graphics *device* in Rust (raw unsafe FFI to R's C

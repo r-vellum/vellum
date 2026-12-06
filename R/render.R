@@ -543,8 +543,8 @@ rm(print, plot)
 # Keyed on the content-identity token (`.new_scene_id`), so a repeat render of an
 # unchanged scene (multi-format export, `display()` redraw / resize-return-to-a-
 # prior-size, animation replay) reuses the compiled backend `Scene` — while a
-# single render pays only an O(1) key lookup, not the O(grobs) content hash the
-# reverted FW4 cache computed on every call (DESIGN.md FW4). Two memos:
+# single render pays only an O(1) key lookup, not an O(grobs) content hash on
+# every call. Two memos:
 #   * `.render_cache`  key = (cid, w_in, h_in, dpi, bg)  -> compiled Scene (LRU)
 #   * `.mtl_cache`     key = cid                          -> materialised gtree
 # The materialise memo is device-independent, so a genuine resize (new size ->
@@ -631,7 +631,7 @@ rm(print, plot)
 }
 
 # Empty both memos and reset counters/LRU order, plus the Rust repaint-boundary
-# sub-raster cache (FW4c).
+# sub-raster cache.
 .render_cache_reset <- function() {
   rm(list = ls(.render_cache, all.names = TRUE), envir = .render_cache)
   rm(list = ls(.mtl_cache, all.names = TRUE), envir = .mtl_cache)

@@ -1,9 +1,9 @@
-//! Repaint-boundary (FW4c) sub-raster cache: a process-lifetime memo of a
+//! Repaint-boundary sub-raster cache: a process-lifetime memo of a
 //! `cache = TRUE` viewport's rasterised subtree.
 
 use super::*;
 
-// --- repaint-boundary (FW4c) sub-raster cache -------------------------------
+// --- repaint-boundary sub-raster cache --------------------------------------
 // Persistent (thread-local, process-lifetime) memo of a `cache = TRUE`
 // viewport's rasterised subtree, keyed on the subtree content-identity token
 // (`nid`, from R) plus everything else that determines the produced pixels given

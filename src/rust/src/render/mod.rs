@@ -622,7 +622,7 @@ pub trait RenderBackend {
     );
     fn end_group(&mut self);
 
-    /// Repaint boundaries (FW4c). `caches_subrasters` is `true` only for the
+    /// Repaint boundaries. `caches_subrasters` is `true` only for the
     /// raster backend; vector backends leave it `false` and render a
     /// `cache = TRUE` viewport's subtree inline (so SVG/PDF stay vector). When
     /// `true`, the walk brackets a boundary's subtree with `subraster_begin`

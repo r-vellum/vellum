@@ -390,9 +390,9 @@ pub fn ribbon_contours(
 
                     // Between the two tilted chords lies a lens containing the
                     // vertex that NEITHER trapezoid covers. The wedges below fill
-                    // it on the convex side; on the concave side the old code
-                    // relied on the two inner edges crossing, which they only do
-                    // when the width is near constant. With a peaked profile --
+                    // it on the convex side; on the concave side, relying on
+                    // the two inner edges crossing is not enough: they only
+                    // cross when the width is near constant. With a peaked profile --
                     // a wide corner between narrow neighbours -- the lens survives
                     // the union as a small hole at the apex (#49): a ~4px white
                     // pinhole in a 62px stroke, invisible to the area and spur

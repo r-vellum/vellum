@@ -715,12 +715,12 @@ vl_strheight <- function(
 # Compose MANY plain labels, shaping every distinct line across ALL of them in a
 # single `.shape_cached()` call.
 #
-# Composing label-by-label would send one string per call to
-# `.shape_cached()`, so its "shape the misses together" path would never fire and every
-# distinct label would re-resolve its font through `systemfonts`. At 5000 distinct
-# labels that costs ~4x (1.57 s vs 0.39 s) and makes font resolution 56% of a cold
-# render. Multi-line support is kept — the lines are simply pooled with every
-# other label's before shaping, then re-stacked per label.
+# Composing label-by-label would send one string per call to `.shape_cached()`,
+# so its "shape the misses together" path would never fire and every distinct
+# label would re-resolve its font through `systemfonts`. At 5000 distinct labels
+# that would cost ~4x (1.57 s vs 0.39 s) and would make font resolution 56% of
+# a cold render. Multi-line support is kept — the lines are simply pooled with
+# every other label's before shaping, then re-stacked per label.
 #
 # Returns a list aligned with `labels`, each element a `.shape_cached`-shaped entry.
 .compose_plain_batch <- function(
@@ -1958,11 +1958,11 @@ md <- function(text) {
 # among faces of the requested style, a tie going to the heavier face.
 #
 # Faces of normal width come first: the OS matcher picks the nearest
-# weight whatever its width, so Helvetica Neue at 900 drew in "Condensed
-# Black", narrower than every other weight. Asking for the nearest weight a
-# normal-width face has (700 there) gets that face instead. A family with no
-# normal-width face uses all of them. The matcher still chooses between faces
-# of equal weight itself.
+# weight whatever its width, so Helvetica Neue at 900 would draw in
+# "Condensed Black", narrower than every other weight. Asking for the nearest
+# weight a normal-width face has (700 there) gets that face instead. A family
+# with no normal-width face uses all of them. The matcher still chooses between
+# faces of equal weight itself.
 #
 # Width tags are unreliable (Sukhumvit Set's Thin is tagged semicondensed but
 # is not narrow; every face of Skia is tagged condensed), so a face counts as

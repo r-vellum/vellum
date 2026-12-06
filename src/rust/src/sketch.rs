@@ -285,7 +285,7 @@ fn fill_for(input: &[Vec<Pt>], o: &SketchOpts, rng: &mut Rng) -> (Vec<Path>, Opt
 }
 
 // ---------------------------------------------------------------------------
-// Curves: circle / ellipse via a jittered point loop + Catmull-Rom fit (SK2).
+// Curves: circle / ellipse via a jittered point loop + Catmull-Rom fit.
 // ---------------------------------------------------------------------------
 
 /// Fit a closed cubic-Bézier curve through `pts` (Catmull-Rom with tension
@@ -455,7 +455,7 @@ fn crisp_region(input: &[Vec<Pt>]) -> Option<Path> {
 }
 
 // ---------------------------------------------------------------------------
-// Hachure (scanline) fill — the core of SK3.
+// Hachure (scanline) fill — the core of the sketch fill styles.
 // ---------------------------------------------------------------------------
 
 /// Effective gap / weight defaults (Rough.js: gap = weight*4, weight = strokeW/2).

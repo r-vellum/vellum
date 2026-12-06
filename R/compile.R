@@ -833,7 +833,7 @@ S7::method(compile, gtree) <- function(node, scene) {
   alpha <- if (!is.null(node@vp)) node@vp@alpha else NULL
   blend <- if (!is.null(node@vp)) node@vp@blend else NULL
   blend_code <- if (is.null(blend)) 0L else .blend_codes[[blend]]
-  # Repaint boundary (FW4c): bracket the subtree so the raster backend can cache
+  # Repaint boundary: bracket the subtree so the raster backend can cache
   # its sub-raster, keyed on the subtree `nid`. Requires a normal blend (a blend
   # composites against the live backdrop, which a captured transparent layer
   # lacks), no blend inside it that reaches that backdrop either (see

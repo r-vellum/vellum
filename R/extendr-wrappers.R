@@ -13,7 +13,7 @@ rs_backend_info <- function() .Call(wrap__rs_backend_info)
 #' @keywords internal
 rs_clear_glyph_cache <- function() .Call(wrap__rs_clear_glyph_cache)
 
-#' Empty the repaint-boundary sub-raster cache (FW4c) and reset its counters.
+#' Empty the repaint-boundary sub-raster cache and reset its counters.
 #' @keywords internal
 rs_clear_subraster_cache <- function() .Call(wrap__rs_clear_subraster_cache)
 

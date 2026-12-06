@@ -900,7 +900,8 @@ impl RenderBackend for DisplayListBackend {
         }
     }
 
-    /// A keyed label is listed by its box (flagged): the list carries no glyphs.
+    /// A keyed label is listed by its box (flagged): the list carries no
+    /// glyphs.
     fn draw_text(&mut self, run: &TextRun, transform: Transform, clip: &Clip) {
         if !self.active() {
             return;

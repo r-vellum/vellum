@@ -2,11 +2,11 @@
 % Please edit documentation in R/extendr-wrappers.R
 \name{rs_clear_subraster_cache}
 \alias{rs_clear_subraster_cache}
-\title{Empty the repaint-boundary sub-raster cache (FW4c) and reset its counters.}
+\title{Empty the repaint-boundary sub-raster cache and reset its counters.}
 \usage{
 rs_clear_subraster_cache()
 }
 \description{
-Empty the repaint-boundary sub-raster cache (FW4c) and reset its counters.
+Empty the repaint-boundary sub-raster cache and reset its counters.
 }
 \keyword{internal}
