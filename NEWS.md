@@ -5,6 +5,7 @@
 * `vl_strheight()` measures a multi-line string at the spacing it is drawn
   with, as `grobheight()` does. A new `lineheight` argument sets the spacing,
   and a `"strheight"` unit passes the `lineheight` in its `data` on to it.
+  Single lines, widths and `md()` labels at the default spacing are unchanged.
 
 ## New features
 
@@ -21,10 +22,12 @@
   output too. `as_vellum()` output of multi-line ggplot2 and grid text changes
   accordingly, and an invalid `lineheight` is an error.
 * `"char"` and `"line"` units resolved against a grob use the font size and
-  `cex` of the grob's own `gp`.
+  `cex` of the grob's own `gp`; a font size inherited from an enclosing
+  viewport is not seen.
 * Labels longer than 10,000 bytes compile.
 * A grob's own viewport keeps its mask, opacity, blend, blur and shadow, as
-  when the same viewport is pushed around the grob.
+  when the same viewport is pushed around the grob; `cache` still needs a
+  pushed viewport.
 * A leaf grob with a named viewport of its own can be drawn, and
   `scene_model()` attributes its elements to that viewport's panel.
 * A text grob with its own viewport no longer leaves that viewport pushed for
@@ -33,9 +36,11 @@
 * `scene_model()` keeps every panel when several viewports share a name: the
   new `instance` column of `panels` and `panel_instance` column of `elements`
   tell them apart.
-* PowerPoint text boxes are anchored at their bottom edge, so labels sit where
-  vellum draws them in LibreOffice and Keynote, and the alignment of
-  multi-line labels follows `hjust`.
+* PowerPoint text boxes are anchored at their bottom edge, so labels sit
+  within a couple of pixels of vellum's placement in LibreOffice and Keynote
+  for most fonts (PowerPoint itself is unchecked).
+* The paragraph alignment of a multi-line PowerPoint label follows its
+  `hjust`.
 * PowerPoint output keeps vellum's line spacing in labels with blank lines,
   trailing newlines or CRLF line breaks.
 * `scene_display_list()` lists a hatched point marker of any shape as exact
@@ -84,6 +89,9 @@
 * `officer::ph_with()` places a `vl_scene()` on a slide, and `as_dml()` wraps
   anything `as_vellum_scene()` compiles for the same call. officer stays in
   Suggests.
+* `as_dml()` and `ph_with()` take `resize` (`resize = FALSE` keeps the scene's
+  size) and `text = "outline"`; the scene's title and description become the
+  group's name and alt text.
 * PowerPoint output honours clipping by cutting geometry to the clip region in
   advance; native text crossing a clip edge is drawn whole, with a warning.
 * PowerPoint output draws gradients and patterns natively, and masks, blend
@@ -106,14 +114,17 @@
 
 * `vl_gpar(fontweight =)` takes a numeric weight from 100 to 900 or a CSS name
   (`"light"`, `"semi-bold"`, ...) and draws text, `md()` and `tex()` labels in
-  that face of a multi-weight family. Measurement follows the weight.
+  that face of a multi-weight family.
+* Measurement (`vl_strwidth(fontweight =)`, `grobwidth()`) follows the weight,
+  and a `**bold**` run in a rich label is drawn at weight 700 or more.
 
 # vellum 0.16.0
 
 ## New features
 
 * `tex()` typesets math labels, such as `tex("E = mc^2")`, without a LaTeX
-  installation, wherever an `md()` label goes. The bundled default font is
+  installation, wherever an `md()` label goes; `tex(display = TRUE)` sets
+  display style. The bundled default font is
   STIX Two Math; `options(vellum.math_font =)` picks another.
 * `tex()` learns `\over`, `\atop`, `\choose`, `\phantom`, `\textit`,
   `\textbf`, `\boldsymbol`, `\mathring` and related commands.
@@ -157,22 +168,24 @@
 * Keyed hexagons, sectors and segments are matched by key across keyframes,
   like points, circles and rectangles.
 * A line, polygon or path whose number of vertices changes between keyframes
-  morphs instead of switching whole.
+  morphs instead of switching whole. Shapes in mixed units, with an
+  `lwd_profile`, with a broken line or with different sub-path counts still
+  switch at the midpoint.
 * `vl_render_frame()` renders one frame of a keyframe animation to a PNG, SVG
   or PDF file.
 * `vl_render_animation()` gains per-frame text (`text_variants`,
   `text_frame`), so a label can change on every frame.
 * `vl_tween_pairing()` reports which adjacent keyframes tween node by node and
   which cut at the midpoint.
+
+## Minor improvements and fixes
+
 * An animated SVG writes each distinct definition once instead of in every
   frame, which makes it much smaller.
 * GIF encoding runs in parallel, and the `gif_speed` default moves from 1 to
   10.
-
-## Minor improvements and fixes
-
-* Rects, round rects, hexagons and images sized in `native` units on a
-  reversed axis are drawn again.
+* Rects, round rects, non-regular hexagons and images sized in `native` units
+  on a reversed axis are drawn again.
 * When two keyframes draw a different number of nodes, frames switch to the
   later keyframe at the midpoint instead of never showing it.
 * A changed text label switches at the midpoint while its position tweens, so
@@ -264,12 +277,12 @@
   format is private to vellumwidget and may change.
 * `scene_display_list()` lists keyed marks that paint nothing, with a
   pick-only flag (`16`), so they can be hit-tested in raster mode.
-* Large clouds of filled-and-stroked points rasterise from a sprite, which is
-  much faster.
-* A keyed batch of circles reaches the backend as one batch.
 
 ## Minor improvements and fixes
 
+* Large clouds of filled-and-stroked points rasterise from a sprite, which is
+  much faster.
+* A keyed batch of circles reaches the backend as one batch.
 * In a pannable clipped panel, SVG output always puts the panel clip on the
   panel group, so it no longer moves with the data.
 
@@ -280,6 +293,9 @@
 * `vl_brush()` and `vl_lasso()` return the keyed elements that meet a
   rectangle or free-form polygon, measured against their true geometry, with
   `mode = c("intersect", "contain", "centre")`.
+
+## Minor improvements and fixes
+
 * `vl_nearest()`, `vl_brush()` and `vl_lasso()` answer from a spatial index
   cached on the scene, so repeated queries are fast enough for hover.
 * A filled, outlined shape is one SVG element instead of two, roughly halving
@@ -304,20 +320,23 @@
 * A bare number means `"npc"` in every constructor, as in grid. The line and
   polygon family, hexagon sizes and sector radii used `"native"`; pass
   `default_units = "native"` or `vl_unit(x, "native")` for the old behaviour.
+* A bare sector radius changes even on the default scale, since an npc radius
+  is a fraction of the viewport's shorter side, so a pie in a wide viewport
+  draws smaller.
 
 ## New features
 
 * Every constructor, `vl_viewport()` and `svg_grob()` take `default_units`,
   as grid's `default.units`.
-* `hit_test()` is much faster when called repeatedly on one scene, since the
-  compiled pick backend is memoised (`options(vellum.cache = FALSE)` turns it
-  off).
 * `hit_test()`, `node_names()`, `get_node()` and `edit_node()` accept anything
   with an `as_vellum_scene()` method.
 * `vl_path_op()` returns its result in the operands' unit.
 
 ## Minor improvements and fixes
 
+* `hit_test()` is much faster when called repeatedly on one scene, since the
+  compiled pick backend is memoised (`options(vellum.cache = FALSE)` turns it
+  off).
 * Bad inputs to `hit_test()`, `vl_nearest()`, `vl_scene()`, `vl_viewport()`,
   `vl_arrow()`, `vl_gpar()`, `sector_grob()`, `loop_grob()`, `draw()` and the
   constructors fail where they are passed, with an error naming the argument.
@@ -418,10 +437,10 @@
   table columns, and `kinds`, `needs_pixels` and `tags` in `vl_lint_rule()`.
 * `tiny_text` also fires below `min_text_pt` (default 6), so small text is
   caught at print resolution.
-* `label_overlap` is much faster on scenes with many labels.
 
 ## Minor improvements and fixes
 
+* `label_overlap` is much faster on scenes with many labels.
 * `invisible_fill` exempts a mark that fills its whole viewport and `bleed`
   exempts text, so ordinary plots lint clean.
 * A failing lint rule is reported as a `rule_error` finding instead of
@@ -469,8 +488,10 @@
 
 # vellum 0.6.2
 
-* `vl_contour()` matches base R and reads rows of `z` as x (breaking). If you
-  transposed your matrix to work around this, stop.
+## Breaking changes
+
+* `vl_contour()` matches base R and reads rows of `z` as x. If you transposed
+  your matrix to work around this, stop.
 
 # vellum 0.6.1
 
@@ -542,13 +563,13 @@
 * `scene_png()` and `scene_pdf()` return the document as a raw vector.
 * `render(scale =)` and `scene_png(scale =)` render at a multiple of the
   device pixels at the same physical size.
-* `raster_grob()` reads a PNG file directly and converts numeric arrays
-  faster.
-* Text with many distinct labels, `edit_node()` and conversions between the
-  build tree and the scene tree are much faster.
+* `raster_grob()` reads a PNG file directly.
 
 ## Minor improvements and fixes
 
+* `raster_grob()` converts numeric RGB and RGBA arrays faster.
+* Text with many distinct labels, `edit_node()` and conversions between the
+  build tree and the scene tree are much faster.
 * `vl_repel()` ignores obstacles that wholly contain a label, such as a panel
   background, and no longer pushes labels off the page.
 * A halo no longer covers neighbouring glyphs in `text_path_grob()`.
@@ -603,7 +624,8 @@
   grid's `radialGradient()`.
 * `linear_gradient()` and `radial_gradient()` gain
   `interpolation = c("srgb", "oklab", "oklch")`.
-* `points_grob(shape =)` accepts `"triangle_down"` and `"star"`.
+* `points_grob(shape =)` accepts `"triangle_down"` and `"star"`, and
+  `as_vellum()` maps `pch` 6, 25 and 8 to them.
 * `vl_strwidth()` and `vl_strheight()` measure `md()` labels.
 
 ## Minor improvements and fixes
