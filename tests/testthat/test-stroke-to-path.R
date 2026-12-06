@@ -1,15 +1,16 @@
 # --- stroke_to_path() --------------------------------------------------------
 
-zig <- function(...) {
+# A zigzag polyline; the tests below expand its stroke.
+zig <- function(lwd = 12, col = "black") {
   lines_grob(
     c(0.1, 0.35, 0.6, 0.9),
     c(0.2, 0.8, 0.2, 0.8),
-    gp = vl_gpar(col = "steelblue", lwd = 12, ...)
+    gp = vl_gpar(col = col, lwd = lwd)
   )
 }
 
 test_that("stroke_to_path returns a fillable path", {
-  o <- stroke_to_path(zig(), width = 3, height = 2)
+  o <- stroke_to_path(zig(col = "steelblue"), width = 3, height = 2)
   expect_true(S7::S7_inherits(o, grob_path))
   expect_gt(length(vctrs::field(o@x, "value")), 4L)
   # Absolute units, because an outline is baked at one size.
@@ -24,9 +25,9 @@ test_that("the outline covers roughly the area the stroke inked", {
     r <- scene_raster(vl_scene(3, 2, dpi = 100, bg = "white") |> draw(g))
     mean(r[1, , ] < 250)
   }
-  a <- ink(zig())
+  a <- ink(zig(col = "steelblue"))
   b <- ink(S7::set_props(
-    stroke_to_path(zig(), width = 3, height = 2),
+    stroke_to_path(zig(col = "steelblue"), width = 3, height = 2),
     gp = vl_gpar(fill = "steelblue", col = NA)
   ))
   expect_equal(b, a, tolerance = 0.1)
@@ -35,7 +36,7 @@ test_that("the outline covers roughly the area the stroke inked", {
 test_that("a wider stroke gives a larger outline", {
   area <- function(lwd) {
     o <- stroke_to_path(
-      zig(),
+      zig(col = "steelblue"),
       width = 3,
       height = 2,
       gp = vl_gpar(lwd = lwd, lineend = "round", linejoin = "round")
@@ -50,7 +51,7 @@ test_that("a wider stroke gives a larger outline", {
 test_that("cap and join style reach the expansion", {
   pts <- function(cap) {
     o <- stroke_to_path(
-      zig(),
+      zig(col = "steelblue"),
       width = 3,
       height = 2,
       gp = vl_gpar(lwd = 12, lineend = cap, linejoin = "mitre")
@@ -91,14 +92,6 @@ test_that("a closed shape expands too", {
 # Variable-width stroke expansion: `stroke_to_path(lwd_profile =)`. The generator
 # lives in src/rust/src/ribbon.rs and has its own unit tests; these exercise the
 # R surface, the two parameterisations, and the wiring.
-
-zig <- function(lwd = 12) {
-  lines_grob(
-    c(0.1, 0.35, 0.6, 0.9),
-    c(0.2, 0.8, 0.2, 0.8),
-    gp = vl_gpar(col = "black", lwd = lwd)
-  )
-}
 
 bar <- function(lwd = 20, y = 0.5) {
   lines_grob(c(0.05, 0.95), c(y, y), gp = vl_gpar(col = "black", lwd = lwd))

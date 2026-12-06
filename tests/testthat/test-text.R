@@ -286,11 +286,7 @@ test_that("rich labels render to SVG and PDF without error", {
       gp = vl_gpar(fontsize = 28, col = "black")
     ))
   expect_pdf_renders(s)
-  txt <- svg_text(
-    s,
-    "
-"
-  )
+  txt <- svg_text(s, "\n")
   expect_match(txt, "#ff0000|#f00", ignore.case = TRUE) # span colour reaches SVG
 })
 

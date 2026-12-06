@@ -1015,8 +1015,8 @@ mod tests {
     #[test]
     fn a_large_round_rect_corner_follows_its_arc() {
         // The top-left corner of radius r crossing the page centre 22.5
-        // degrees from its west end, where cubic corners stray 2.7e-4 r
-        //. Inside PRECISE_PX and past it.
+        // degrees from its west end, where cubic corners stray 2.7e-4 r:
+        // inside PRECISE_PX and past it.
         let a = std::f64::consts::PI / 8.0;
         let win = FarWin::for_page(Transform::identity(), 144, 144);
         for r in [1e4, 6e4, 1e7] {

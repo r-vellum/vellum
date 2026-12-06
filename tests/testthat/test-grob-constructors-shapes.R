@@ -138,11 +138,7 @@ test_that("per-hex fill renders to SVG and PDF without error", {
       gp = vl_gpar(col = "black", lwd = 1)
     ))
   expect_pdf_renders(s)
-  txt <- svg_text(
-    s,
-    "
-"
-  )
+  txt <- svg_text(s, "\n")
   expect_match(txt, 'fill="#aa0000"') # per-hex fill reaches the SVG
   expect_match(txt, 'fill="#0000aa"')
 })
@@ -263,11 +259,7 @@ test_that("sectors render to SVG and PDF without error", {
       gp = vl_gpar(col = "black", lwd = 1)
     ))
   expect_pdf_renders(s)
-  txt <- svg_text(
-    s,
-    "
-"
-  )
+  txt <- svg_text(s, "\n")
   expect_match(txt, 'fill="#aa0000"') # per-sector fill reaches the SVG
 })
 
