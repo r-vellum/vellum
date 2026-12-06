@@ -75,8 +75,8 @@ pub(super) fn draw_round_rect<B: RenderBackend>(
     let pr = vp.r_len(*r, *ru); // isotropic radius (npc -> min side)
     let win = b.far_window(t);
     if let Some(g) = b.geom_sink() {
-        // The crisp outline with its corners built as they are drawn
-        // (VR-55), also for a sketched one: the wobble is decoration,
+        // The crisp outline with its corners built as they are drawn,
+        // also for a sketched one: the wobble is decoration,
         // not where the mark is.
         let (x0, y0) = (cx - pw / 2.0, cy - ph / 2.0);
         let ring = roundrect_ring_in(x0, y0, pw, ph, pr, &win)
@@ -161,7 +161,7 @@ pub(super) fn draw_lines<B: RenderBackend>(
             let sc = scap.map_or(0.0, |(v, u)| vp.x_len(v.max(0.0), u));
             let ec = ecap.map_or(0.0, |(v, u)| vp.x_len(v.max(0.0), u));
             // A polyline reaching past PRECISE_PX is offset, trimmed and
-            // built in f64, its edges cut at the window (VR-50).
+            // built in f64, its edges cut at the window.
             let far = any_far(&p64);
             let mut pts: Vec<(f32, f32)>;
             if far {
@@ -401,7 +401,7 @@ pub(super) fn draw_rects<B: RenderBackend>(
                         continue;
                     }
                     // Far from the origin the f32 placement would move the
-                    // rect's edges (VR-45): build it in place instead.
+                    // rect's edges: build it in place instead.
                     if far_box(cx, cy, pw, ph) {
                         if let Some(path) = rect_path(cx - pw / 2.0, cy - ph / 2.0, pw, ph) {
                             fill_or_hatch(b, &path, t, rp, FillRule::Winding, clip);
@@ -416,7 +416,7 @@ pub(super) fn draw_rects<B: RenderBackend>(
             } else if !keys.is_empty() && b.wants_element_keys() {
                 // Neither fill nor stroke: nothing is painted, but a keyed
                 // rect is still a hover target (the display list's pick-only
-                // records, VR-17).
+                // records).
                 let unit = unit_rect();
                 for i in 0..n {
                     b.set_element_key(key_at(keys, i));
@@ -499,7 +499,7 @@ pub(super) fn draw_circles<B: RenderBackend>(
         for i in 0..n {
             let (cx, cy) = (vp.x_pos(x[i], xu[i]), vp.y_pos(y[i], yu[i]));
             let rr = vp.r_len(r[i], ru[i]);
-            // Only the discs the walk draws (VR-38).
+            // Only the discs the walk draws.
             if crate::render::drawable_disc(cx, cy, rr) {
                 g.disc(i, cx, cy, rr);
             }
@@ -728,7 +728,7 @@ pub(super) fn draw_markers<B: RenderBackend>(
     let mut unit_cache: [Option<tiny_skia::Path>; 8] =
         [None, None, None, None, None, None, None, None];
     // A large circle marker is the fine unit circle unless the backend
-    // writes the unit circle as an exact one (VR-48, as `circles_by_path`).
+    // writes the unit circle as an exact one (as `circles_by_path` does).
     let win = b.far_window(t);
     let exact = b.exact_circles();
     let mut units = crate::render::UnitCircles::default();
@@ -744,7 +744,7 @@ pub(super) fn draw_markers<B: RenderBackend>(
         let sh = shape[i];
         b.begin_marker(sh, cx, cy, rr, t, clip);
         if far_box(cx, cy, 2.0 * rr, 2.0 * rr) {
-            // Far from the origin, built in place in f64 (VR-47).
+            // Far from the origin, built in place in f64.
             let Some(path) = far_marker_path(sh, cx, cy, rr, &win) else {
                 continue;
             };
@@ -1025,7 +1025,7 @@ pub(super) fn draw_sectors<B: RenderBackend>(
         .col
         .filter(|_| style.width > 0.0)
         .map(|c| (c, style.clone()));
-    // A far sector is built exactly over the page (VR-47).
+    // A far sector is built exactly over the page.
     let win = b.far_window(t);
     // Arrowheads (directed self-loops) accumulate across the batch and
     // are drawn once at the end, tangent to each outer arc's end(s).
@@ -1162,7 +1162,7 @@ pub(super) fn draw_text<B: RenderBackend>(
         // Nothing to draw, but a metadata node was already opened at
         // the top of the loop; close it before skipping so the SVG
         // backend's node buffer stays balanced (else all following
-        // output mis-nests). See BUGFIX1 Phase 1.
+        // output mis-nests).
         None => return,
     };
     let run = TextRun {
@@ -1334,7 +1334,7 @@ pub(super) fn draw_segments<B: RenderBackend>(
         // batch can tag every segment with its own `data-key`.
         let mut segs: Vec<(f32, f32, f32, f32, usize)> = Vec::with_capacity(n);
         // Per entry of `segs`, the f64 ends of a segment reaching past
-        // PRECISE_PX: offset, capped and cut at the window in f64 (VR-50).
+        // PRECISE_PX: offset, capped and cut at the window in f64.
         let mut far64: Vec<Option<[f64; 4]>> = Vec::new();
         for i in 0..n {
             let e64 = [
@@ -1411,7 +1411,7 @@ pub(super) fn draw_segments<B: RenderBackend>(
             for (k, &(sx, sy, ex, ey, gi)) in segs.iter().enumerate() {
                 let w = lwds.get(gi).map_or(lwd, |w| w * vp.dpi / 96.0);
                 match far64[k] {
-                    // a far segment as drawn, in f64 (VR-50)
+                    // a far segment as drawn, in f64
                     Some(q) => g.stroke64(gi, &[(q[0], q[1]), (q[2], q[3])], w),
                     None => g.stroke(gi, &[(sx, sy), (ex, ey)], w),
                 }
@@ -1693,7 +1693,7 @@ pub(super) fn draw_path<B: RenderBackend>(
 
 /// Does a box centred at `(cx, cy)`, `pw` x `ph` local px, reach past
 /// [`crate::units::PRECISE_PX`]? Placing a unit shape there with an `f32`
-/// transform would round its edges, so it is built in place (VR-45).
+/// transform would round its edges, so it is built in place.
 fn far_box(cx: f64, cy: f64, pw: f64, ph: f64) -> bool {
     let lim = crate::units::PRECISE_PX;
     cx.abs() + pw.abs() / 2.0 > lim || cy.abs() + ph.abs() / 2.0 > lim

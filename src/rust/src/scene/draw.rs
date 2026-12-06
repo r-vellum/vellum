@@ -123,7 +123,7 @@ impl Scene {
         b.take_warnings()
     }
 
-    /// Fill `layer.flagged` for the flagged-marks layer (VW-30): walk the scene
+    /// Fill `layer.flagged` for the flagged-marks layer: walk the scene
     /// through the display-list backend (version 2, restricted to the layer's
     /// panels, as the client's list is) and take each flagged node's run.
     pub(super) fn with_flagged_runs(&self, layer: &LayerFilter) -> LayerFilter {
@@ -140,7 +140,7 @@ impl Scene {
         }
     }
 
-    /// Fill `layer.above` for the paint-order split (VW-21): for each top-level
+    /// Fill `layer.above` for the paint-order split: for each top-level
     /// node, whether a mark was painted before it within its innermost named
     /// panel. A mark counts for every panel enclosing it; a node outside every
     /// named panel compares against the first mark anywhere.
@@ -257,7 +257,7 @@ impl Scene {
                     // the cache a full render would then reuse.
                     if b.caches_subrasters() && layer.is_all() {
                         let rv = &resolved[*vp_id];
-                        // A rebased viewport (VR-45) is not keyed by its
+                        // A rebased viewport is not keyed by its
                         // transform alone (its frame's shift is not in it), so
                         // it draws inline, like a path-clipped one.
                         let key = if rv.vp.origin == (0.0, 0.0) {

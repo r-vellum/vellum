@@ -1,4 +1,4 @@
-//! Keep geometry inside the range tiny-skia rasterises safely (VR-43).
+//! Keep geometry inside the range tiny-skia rasterises safely.
 //!
 //! tiny-skia clips a path to the pixmap in `f32`, then rasterises it in fixed
 //! point. A shape that straddles the page with coordinates far beyond it (a
@@ -177,7 +177,7 @@ pub(super) enum DashFit<'a> {
 
 /// Fit a dashed stroke. Clamping the centreline, as [`fit_stroke`] does, would
 /// change its length, and tiny-skia dashes from a contour's start, so the
-/// pattern on the page would shift (VR-43 review). Instead the pieces of each
+/// pattern on the page would shift. Instead the pieces of each
 /// contour inside the clip box are kept as separate runs, each starting its
 /// dash pattern where the whole contour would be at that point: the dash
 /// `phase` plus the arc length cut off before it, measured in local units (in
@@ -683,7 +683,7 @@ pub(crate) fn fitted_fill<'a>(
     }
 }
 
-// --- vector backends (VR-44) -------------------------------------------------
+// --- vector backends ---------------------------------------------------------
 //
 // SVG and PDF never panic on far geometry, but their viewers fail on it the
 // way tiny-skia did: librsvg, poppler and browsers draw nothing for a circle of
@@ -842,7 +842,7 @@ pub(super) fn rect_corners_near(c: &[(f64, f64); 4]) -> bool {
         .all(|p| !(p.0.is_finite() && p.1.is_finite()) || p.0.abs().max(p.1.abs()) <= SAFE)
 }
 
-// --- far images (VR-46) ------------------------------------------------------
+// --- far images --------------------------------------------------------------
 //
 // An image cell is placed by its own matrix, which SVG, PDF and DrawingML write
 // as given. poppler draws nothing for a cell millions of px wide, so a far

@@ -30,8 +30,8 @@ style <- S7::new_class(
     name = S7::new_property(S7::class_any, default = NULL)
   ),
   # Spelled out rather than generated: S7 >= 1.0 generates `function(...,
-  # name)` for a subclass of a class with a custom constructor, which no longer
-  # matches the documented usage (R CMD check codoc).
+  # name)` for a subclass of a class with a custom constructor, which does not
+  # match the documented usage (R CMD check codoc).
   constructor = function(
     col = NULL,
     fill = NULL,

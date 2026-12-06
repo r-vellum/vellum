@@ -1,4 +1,4 @@
-# Phase 12 -- geometry operations II: boolean path ops, contours, SVG import.
+# Geometry operations: boolean path ops, contours, SVG import.
 
 # Op codes are part of the R<->Rust ABI; they must match `Op::from_code` in
 # `src/rust/src/booleans.rs`.

@@ -94,8 +94,8 @@ fn build_clip_mask(w: u32, h: u32, chain: &[ClipShape]) -> Option<Mask> {
 
 /// Intersect the (aliased) hit-test clip mask with a clip region, cut to the
 /// page first when it reaches far past it, as the raster backend's own clip
-/// masks are (VR-43): tiny-skia's mask fill cannot take such geometry, so a
-/// far clip region used to hide every element from `hit_test()`.
+/// masks are: tiny-skia's mask fill cannot take such geometry, so an uncut
+/// far clip region would hide every element from `hit_test()`.
 fn intersect_fit(m: &mut Mask, path: &tiny_skia::Path, rule: FillRule, t: Transform) {
     match crate::render::fit::fitted_fill(path, t, m.width(), m.height()) {
         Some((p, t)) => m.intersect_path(&p, rule, false, t),
@@ -335,7 +335,7 @@ impl Scene {
             let vp = &rv.vp;
             w_px.push(vp.w);
             h_px.push(vp.h);
-            // A rebased viewport (VR-45) reports its unshifted transform, the
+            // A rebased viewport reports its unshifted transform, the
             // one that maps the local frame callers compute in.
             let t = if vp.origin == (0.0, 0.0) {
                 crate::units::Affine::from_transform(vp.transform)

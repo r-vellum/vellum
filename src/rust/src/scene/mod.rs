@@ -376,7 +376,7 @@ impl Scene {
         // `render::pdf::drawable`), but a panic inside krilla must still never
         // reach the `Surface` / `Page` destructors: they assert that every push
         // was popped, and a panic in a destructor while unwinding aborts the R
-        // process (VR-38). So catch it here, leak the half-built page rather
+        // process. So catch it here, leak the half-built page rather
         // than run those destructors, and keep unwinding with a clear message:
         // the extendr wrapper of every PDF entry point catches it and raises an
         // ordinary R error, after the Rust frames between have been dropped

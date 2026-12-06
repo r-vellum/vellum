@@ -175,7 +175,7 @@ pub enum ClipShape {
 
 impl ClipShape {
     /// A clip region that admits nothing: where a viewport's clip cannot be
-    /// represented, everything under it is clipped away (VR-42).
+    /// represented, everything under it is clipped away.
     pub fn nothing() -> ClipShape {
         ClipShape::Rect {
             w: 0.0,
@@ -186,9 +186,9 @@ impl ClipShape {
 
     /// Is this region's device geometry finite in `f32`, the precision every
     /// backend draws clips at? A NaN extent (an `NA` viewport size), a non-finite
-    /// transform, or a region so large its device box overflows is not; the
-    /// raster backend then clipped everything away while PDF dropped the clip
-    /// and drew its content unclipped (VR-42).
+    /// transform, or a region so large its device box overflows is not. Left
+    /// unchecked, the raster backend would clip everything away while PDF
+    /// would drop the clip and draw its content unclipped.
     pub fn is_finite(&self) -> bool {
         match self {
             ClipShape::Rect { w, h, transform } => {
@@ -286,7 +286,7 @@ pub struct TextRun<'a> {
     /// Baseline-to-baseline pitch of a multi-line label, as a multiple of
     /// `size`: its gp's `lineheight` (`LINEHEIGHT` when unset). Only a
     /// backend that has to restate the pitch without glyphs to measure it
-    /// from reads it (PowerPoint, VL-34).
+    /// from reads it (PowerPoint).
     pub lineheight: f64,
     pub dpi: f64,
 }
@@ -300,7 +300,7 @@ pub const LINEHEIGHT: f64 = 1.2;
 /// +up: where its baseline sits above the line's), and how many of the
 /// label's glyphs it shaped to. `brk` marks a line break between runs; its
 /// `size` is the label's line pitch and its other fields are empty. Only a backend that writes
-/// native rich text reads them (PowerPoint, VR-40); the glyphs stay the
+/// native rich text reads them (PowerPoint); the glyphs stay the
 /// drawing.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TextSpan {
@@ -603,7 +603,7 @@ pub trait RenderBackend {
     }
     /// A closed shape that paints nothing (no fill, no stroke): an invisible
     /// hover target, such as a `fill = NA` rect. Painting backends ignore it; the
-    /// display list records its geometry as a pick-only mark (VR-17).
+    /// display list records its geometry as a pick-only mark.
     fn pick_only_path(
         &mut self,
         _path: &Path,
@@ -622,7 +622,7 @@ pub trait RenderBackend {
     );
     fn end_group(&mut self);
 
-    /// Repaint boundaries (FW4c). `caches_subrasters` is `true` only for the
+    /// Repaint boundaries. `caches_subrasters` is `true` only for the
     /// raster backend; vector backends leave it `false` and render a
     /// `cache = TRUE` viewport's subtree inline (so SVG/PDF stay vector). When
     /// `true`, the walk brackets a boundary's subtree with `subraster_begin`
@@ -718,7 +718,7 @@ pub trait RenderBackend {
     /// background fill and stroked rules by the shared walk. Painting backends
     /// ignore it; the display list withdraws an open marker's point record,
     /// which cannot carry the rules, so the marker is listed as the geometry
-    /// that follows (VL-19, VR-53).
+    /// that follows.
     fn begin_hatch(&mut self) {}
 
     /// Stroke a polyline / batch of disjoint segments (one `Path` whose subpaths
@@ -773,7 +773,7 @@ pub trait RenderBackend {
     /// The top-level node index of the drawing node about to be emitted. Only
     /// the page walk calls it (a mask's content walk does not), so the display
     /// list can map its records back to the nodes a layer filter selects
-    /// (VW-30, the flagged-marks layer). No-op for every painting backend.
+    /// (the flagged-marks layer). No-op for every painting backend.
     fn begin_draw_node(&mut self, _node: usize) {}
 
     /// Open a named panel group around the following primitives (paired with
@@ -801,7 +801,7 @@ pub trait RenderBackend {
     }
 
     /// Where a shape reaching past [`crate::units::PRECISE_PX`], drawn under
-    /// `transform`, is built exactly (VR-47): the page mapped back to local
+    /// `transform`, is built exactly: the page mapped back to local
     /// px on a backend that draws a page, else a box about the origin.
     fn far_window(&self, transform: Transform) -> FarWin {
         let _ = transform;
@@ -812,7 +812,7 @@ pub trait RenderBackend {
     /// (eight quads, under any transform) as an exact circle: SVG writes a
     /// `<circle>`, DrawingML a preset ellipse. Elsewhere those quads are drawn
     /// as they are, 3.1e-3 r off the circle, so a large circle is drawn as the
-    /// fine unit circle instead (VR-48).
+    /// fine unit circle instead.
     fn exact_circles(&self) -> bool {
         false
     }
@@ -832,9 +832,9 @@ pub(crate) fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 /// Can a disc (a circle or a point marker) centred at `(cx, cy)` with radius
 /// `r` be drawn? A missing size or position reaches the walk as `NaN` (an R
 /// `NA`), and `r <= 0.0` is false for `NaN`, so the radius test must be
-/// written this way round. Every backend then drops the same elements: the
-/// raster backend skipped them silently, SVG wrote `NaN` paths, and krilla
-/// panicked on them (VR-38).
+/// written this way round. Every backend then drops the same elements;
+/// unchecked, the raster backend would skip them silently, SVG would write
+/// `NaN` paths, and krilla would panic on them.
 pub(crate) fn drawable_disc(cx: f64, cy: f64, r: f64) -> bool {
     r > 0.0 && r.is_finite() && cx.is_finite() && cy.is_finite()
 }
@@ -862,7 +862,7 @@ pub(super) fn circles_by_path<B: RenderBackend>(
             continue;
         }
         // Far from the origin, a unit circle placed by an f32 transform loses
-        // the circle's edge (VR-45): build it in place instead, in f64.
+        // the circle's edge: build it in place instead, in f64.
         let lim = crate::units::PRECISE_PX;
         if cx[i].abs() + rr > lim || cy[i].abs() + rr > lim {
             let mut pb = PathBuilder::new();
@@ -885,7 +885,7 @@ pub(super) fn circles_by_path<B: RenderBackend>(
             continue;
         }
         // A large circle, which the unit circle's quads would miss by
-        // 3.1e-3 r, is the fine unit circle instead (VR-48), unless the
+        // 3.1e-3 r, is the fine unit circle instead, unless the
         // backend writes the unit circle as an exact one. Still one shape
         // placed by a transform, so repeats stay cheap in PDF.
         let (shape, k) = units.get(if exact { 1.0 } else { win.circle_radius(rr) }, rr);
@@ -969,7 +969,7 @@ fn circles_keyed<B: RenderBackend>(
 /// The circles a circle batch is drawn from, each placed and scaled by a
 /// transform: tiny-skia's `push_circle` at the radius
 /// [`FarWin::circle_radius`] picks (1, 32, 128 or `PRECISE_PX` px: 8, 16, 32
-/// or 64 quads), built once each (VR-48).
+/// or 64 quads), built once each.
 #[derive(Default)]
 pub(crate) struct UnitCircles {
     paths: [Option<Path>; 4],

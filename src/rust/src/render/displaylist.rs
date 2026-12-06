@@ -1,4 +1,4 @@
-//! The marks-only display list (F-5 stage 1, VR-14): a non-raster backend that
+//! The marks-only display list: a non-raster backend that
 //! records every *keyed* primitive the walk paints, resolved to device px, as
 //! compact columnar tables -- the payload vellumwidget draws and hit-tests from
 //! instead of a per-element bbox index.
@@ -6,14 +6,14 @@
 //! It is a private vellum <-> vellumwidget format, not a public one: see
 //! `scene_display_list()` in R for the field list. Geometry is what is painted,
 //! after offsets, caps, sketch and transforms; paints are interned into a small
-//! table. What stage 1 cannot reproduce exactly is still listed (so the widget
+//! table. What the list cannot reproduce exactly is still listed (so the widget
 //! can hit-test it) but flagged, and the widget keeps its bbox path for it:
 //! text (its box), non-solid paints, non-rectangular clips, and marks inside a
 //! compositing group (opacity, blend, mask, effect). A keyed mark that paints
 //! nothing at all (an invisible hover target) is listed too, flagged pick-only,
 //! so the widget can still hit-test it.
 //!
-//! Version 2 (opt-in, VW-23) makes three of those cases exact instead of
+//! Version 2 (opt-in) makes three of those cases exact instead of
 //! flagged: linear and radial gradient fills with `pad` extension (a gradient
 //! table the paints refer to), clips by a path or a rotated rect (clip paths
 //! in device px), and groups whose only effect is an opacity below 1 (a group
@@ -23,7 +23,7 @@
 //! the shared walk expands it into a `bg` fill and stroked rules first, which
 //! are listed exactly like any fill and stroke. A hatched point marker is
 //! listed that way too, as its geometry rather than a point record, which
-//! cannot hold the rules (VR-53).
+//! cannot hold the rules.
 
 use std::collections::HashMap;
 
@@ -158,15 +158,15 @@ pub struct DisplayList {
     pub runs: u32,
     /// Per top-level node holding a flagged run's marks, its run (1-based).
     pub node_runs: HashMap<u32, u32>,
-    /// Blend roots (VW-32): the mode of each outermost group with a blend
+    /// Blend roots: the mode of each outermost group with a blend
     /// mode that is drawn straight onto the page's backdrop, directly or
-    /// inside plain (effect-free) groups, which isolate nothing (VR-21).
+    /// inside plain (effect-free) groups, which isolate nothing.
     pub blend_roots: Vec<BlendKind>,
     /// Per run, how a client composites its raster onto what is beneath it
     /// (`assign_runs`): `"normal"`, a CSS `mix-blend-mode` keyword (the run is
     /// exactly one blend root's marks), or `""` when it cannot be composited
-    /// from its own raster (a root this list doesn't hold; since plain groups
-    /// stopped isolating, VR-21, a list built here has none).
+    /// from its own raster (a root this list doesn't hold; plain groups do not
+    /// isolate, so a list built here has none).
     pub run_blend: Vec<String>,
 }
 
@@ -197,7 +197,7 @@ pub struct DisplayListBackend {
     cur_node: u32,
     /// Per open group, the blend root its content is drawn in (0 = none).
     root_stack: Vec<u32>,
-    /// The page, `w` x `h` device px, when known (VR-56).
+    /// The page, `w` x `h` device px, when known.
     page: Option<(u32, u32)>,
 }
 
@@ -609,8 +609,8 @@ impl DisplayListBackend {
     }
 }
 
-/// Group the marks a client cannot draw from the list into ordered runs
-/// (VW-30), so a host can composite a raster of just those marks between the
+/// Group the marks a client cannot draw from the list into ordered runs,
+/// so a host can composite a raster of just those marks between the
 /// marks it draws itself and keep the paint order.
 ///
 /// A node is *flagged* when one of its records is flagged (pick-only aside):
@@ -622,7 +622,7 @@ impl DisplayListBackend {
 /// paint order; only a record that paints (unflagged, not pick-only) ends it.
 /// Each record gets its run (0 = none) and `node_runs` its nodes.
 ///
-/// A run also ends where the blend root changes (VW-32), so a run is either
+/// A run also ends where the blend root changes, so a run is either
 /// free of blend roots (composited normally) or exactly one root's marks
 /// (composited with its blend mode); `run_blend` says which.
 pub fn assign_runs(dl: &mut DisplayList) {
@@ -900,7 +900,8 @@ impl RenderBackend for DisplayListBackend {
         }
     }
 
-    /// A keyed label is listed by its box (flagged): stage 1 carries no glyphs.
+    /// A keyed label is listed by its box (flagged): the list carries no
+    /// glyphs.
     fn draw_text(&mut self, run: &TextRun, transform: Transform, clip: &Clip) {
         if !self.active() {
             return;
@@ -937,12 +938,12 @@ impl RenderBackend for DisplayListBackend {
     ) {
         let other = mask.is_some() || blend != BlendKind::Normal || !effect.is_none();
         self.blend_stack.push(blend != BlendKind::Normal);
-        // Blend roots (VW-32). Inside a root, everything belongs to it. A
+        // Blend roots. Inside a root, everything belongs to it. A
         // blend group drawn straight onto the page is a root a client can
         // composite with its mode. Inside an isolating group (an effect or a
         // listed opacity group, whose content is flagged and rasterised
         // together) the blend happens within that raster: no root. Plain
-        // (effect-free) groups don't isolate in any backend (VR-21), so a
+        // (effect-free) groups don't isolate in any backend, so a
         // blend inside only plain groups is a root like one on the page.
         let parent = self.root_stack.last().copied().unwrap_or(0);
         let root = if parent != 0 {
@@ -984,8 +985,8 @@ impl RenderBackend for DisplayListBackend {
 
     /// Images are not listed: an image carries no key, so it is never one of
     /// the keyed marks this list records, and the widget draws it in its base
-    /// SVG, which fits a far image to the page (VR-46). So there is nothing
-    /// here to fit with `fit::vector_image` (VR-49).
+    /// SVG, which fits a far image to the page. So there is nothing
+    /// here to fit with `fit::vector_image`.
     ///
     /// The list keeps the origin box for far shapes (see `far_window`).
     fn draw_image(
@@ -1009,7 +1010,7 @@ impl RenderBackend for DisplayListBackend {
     /// box keeps it exact out to 4 x `PRECISE_PX`. A page window would refine
     /// arcs and cut edges only within a page of the page. With the page known,
     /// the arc tolerance grows with the distance from it, at most four times
-    /// ([`FarWin::for_list`], VR-56), so a huge arc is not refined at the
+    /// ([`FarWin::for_list`]), so a huge arc is not refined at the
     /// page's tolerance all round.
     fn far_window(&self, transform: Transform) -> FarWin {
         match self.page {
@@ -1102,7 +1103,7 @@ impl RenderBackend for DisplayListBackend {
         // A point record has one fill and one stroke, so a hatched marker's
         // rules cannot ride on it. Withdraw the record before anything is
         // absorbed into it: the background, rules and outline that follow are
-        // then listed as geometry, exact, like any other hatched shape (VR-53).
+        // then listed as geometry, exact, like any other hatched shape.
         let Some(m) = self.marker.take() else { return };
         if m + 1 == self.dl.recs.len() && self.dl.recs[m].kind == KIND_POINT {
             self.dl.recs.pop();

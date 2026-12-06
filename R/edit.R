@@ -59,8 +59,7 @@ edit_node <- function(scene, name, ...) {
 # writing into it. Same reason as `.modify_at()`: `S7::set_props(scene, root =)`
 # has to duplicate the old scene first, and duplicating it deep-copies the tree
 # hanging off its `root` attribute — O(nodes), ~130ms on a 20k-grob scene, where
-# constructing a fresh scene just stores the pointer. The id lives in `@cid` now
-# that there is no `bstate` carrier.
+# constructing a fresh scene just stores the pointer. The id lives in `@cid`.
 .scene_with_root <- function(scene, root) {
   vellum_scene(
     width = attr(scene, "width", exact = TRUE),

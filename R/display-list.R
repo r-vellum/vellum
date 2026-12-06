@@ -2,7 +2,7 @@
 #'
 #' Resolves every keyed mark in a scene to device-pixel geometry, a paint and
 #' its key, packed as compact columnar tables. vellumwidget ships this to the
-#' browser to draw and hit-test big plots (F-5 stage 1).
+#' browser to draw and hit-test big plots.
 #'
 #' **This is a private vellum to vellumwidget payload, not a public format.** Its
 #' fields and encodings may change in any release, in step with vellumwidget.
@@ -50,7 +50,7 @@
 #' few).
 #'
 #' @section Compact coordinates:
-#' With `precision` other than `"f32"` (VR-18), the geometry columns (`point`
+#' With `precision` other than `"f32"`, the geometry columns (`point`
 #' `cx`, `cy`, `r`; `rect` `x`, `y`, `w`, `h`; `path` `xy`) are quantised
 #' within their own range: such a column is `list(type, n, lo, step, data)`
 #' with `type` `"u8"`, `"u16"` or `"u24"` (three bytes per value) and value *i*
@@ -108,14 +108,14 @@
 #' rules: its `record$kind` is `"path"` (or `"rect"` for an unrotated
 #' square), not `"point"`.
 #'
-#' * Flagged runs (VW-30): `record$run` is the run of flagged marks a record
+#' * Flagged runs: `record$run` is the run of flagged marks a record
 #'   belongs to (1-based, 0 = none) and `runs` their count. A run is a stretch
 #'   of flagged marks in paint order that no exactly drawn mark interrupts;
 #'   every record of a node with a flagged record, and of an opacity group
 #'   holding one, is in it. `scene_png(layer = "keyed_flagged", run = k)`
 #'   draws run `k`, so a client can draw the exact records itself and
 #'   composite each run's raster where the run starts.
-#' * Blend modes in runs (VW-32): `run_blend` gives, per run, how its raster
+#' * Blend modes in runs: `run_blend` gives, per run, how its raster
 #'   composites onto what is beneath it: `"normal"`, or a CSS `mix-blend-mode`
 #'   keyword (`"multiply"`, `"screen"`, ...) when the run is exactly the marks
 #'   of one group with that blend mode drawn onto the page, directly or
@@ -127,7 +127,7 @@
 #'   so its run is `"normal"`. `""` would mark a run that cannot be composited
 #'   from its raster; current lists have none.
 #'
-#' @section What stage 1 does not reproduce:
+#' @section What the list does not reproduce exactly:
 #' Such marks are still listed, so they can be hit-tested, but `flags` marks
 #' them and a client should fall back to its approximate path for them:
 #' `1` a gradient or pattern paint (the paint's colour is `NA`; a hatch is
@@ -152,7 +152,7 @@
 #' @param version The format version, `1` (the default) or `2` (see the
 #'   *Version 2* section).
 #' @param keys `NULL` (the default), or a character vector of keys for
-#'   `record$key` to index, so the list need not repeat them (VR-22). Keys
+#'   `record$key` to index, so the list need not repeat them. Keys
 #'   it lacks are listed in `keys` as usual, after it; `NA` matches nothing.
 #' @param precision How to encode the geometry columns (see *Compact
 #'   coordinates*): `"f32"` (the default) for 32-bit floats; `"u16"` or

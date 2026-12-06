@@ -74,7 +74,7 @@ pub struct PdfBackend<'a, 'b> {
     /// applies on top of every primitive transform; `drawable()` checks boxes
     /// under it too, since at a low dpi it enlarges them.
     root: Transform,
-    /// The page size in device px, the box far geometry is cut to (VR-44).
+    /// The page size in device px, the box far geometry is cut to.
     page: (u32, u32),
 }
 
@@ -116,7 +116,7 @@ impl<'a, 'b> PdfBackend<'a, 'b> {
             ResolvedPaint::Solid(c) => (rgb::Color::new(c.r, c.g, c.b).into(), norm(c.a)),
             // krilla unwraps a transform built from the gradient's geometry (a
             // repeating ramp's rotation is inverted), so a missing coordinate
-            // would panic; leave the shape unpainted instead (VR-38).
+            // would panic; leave the shape unpainted instead.
             ResolvedPaint::Linear { x1, y1, x2, y2, .. } if !all_finite(&[*x1, *y1, *x2, *y2]) => {
                 self.warn_nonfinite(role);
                 return None;
@@ -243,7 +243,7 @@ impl<'a, 'b> PdfBackend<'a, 'b> {
         }
     }
 
-    /// A paint whose geometry has a non-finite coordinate, skipped (VR-38).
+    /// A paint whose geometry has a non-finite coordinate, skipped.
     fn warn_nonfinite(&mut self, role: PaintRole) {
         let (what, left) = match role {
             PaintRole::Fill => ("fill", "unfilled"),
@@ -284,8 +284,8 @@ impl<'a, 'b> PdfBackend<'a, 'b> {
     /// left pushed) when the clip admits nothing, so the caller draws nothing.
     ///
     /// A clip region that cannot be represented (non-finite geometry) or has no
-    /// area clips everything away. It used to be skipped, which drew the
-    /// content unclipped where PNG, SVG and PowerPoint drew nothing (VR-42).
+    /// area clips everything away. Skipping it would draw the content unclipped
+    /// where PNG, SVG and PowerPoint draw nothing.
     fn push_state(&mut self, transform: Transform, clip: &Clip) -> Option<usize> {
         let mut n = 0;
         for shape in clip.shapes {
@@ -293,7 +293,7 @@ impl<'a, 'b> PdfBackend<'a, 'b> {
             let (pw, ph) = self.page;
             let (kpath, rule, area) = match shape {
                 // A region reaching far beyond the page is cut to it first, as
-                // on PNG: poppler drops a clip path at 1e12 px (VR-44).
+                // on PNG: poppler drops a clip path at 1e12 px.
                 ClipShape::Rect { w, h, transform }
                     if !fit::rect_corners_near(&rect_corners(*w, *h, *transform)) =>
                 {
@@ -552,7 +552,7 @@ impl RenderBackend for PdfBackend<'_, '_> {
         rule: FillRule,
         clip: &Clip,
     ) {
-        // Far geometry is cut to the page first, as on PNG (VR-44).
+        // Far geometry is cut to the page first, as on PNG.
         let fitted;
         let (w, h) = self.page;
         let solid = matches!(paint, ResolvedPaint::Solid(_));
@@ -606,7 +606,7 @@ impl RenderBackend for PdfBackend<'_, '_> {
         if !(stroke.width > 0.0 && stroke.width.is_finite()) {
             return;
         }
-        // Far geometry is cut to the page first, as on PNG (VR-44).
+        // Far geometry is cut to the page first, as on PNG.
         let (w, h) = self.page;
         match fit::vector_stroke_style(path, transform, stroke, w, h) {
             VecStroke::Keep => self.stroke_unfitted(path, transform, color, stroke, clip),
@@ -684,7 +684,7 @@ impl RenderBackend for PdfBackend<'_, '_> {
         };
 
         // krilla unwraps the glyph bounding box, which a non-finite transform
-        // or origin makes impossible to compute (VR-38).
+        // or origin makes impossible to compute.
         if !base.is_finite() || !start_x.is_finite() {
             return;
         }
@@ -855,7 +855,7 @@ impl RenderBackend for PdfBackend<'_, '_> {
         // so `push_blend_mode` alone blends every mark (and a nested group's
         // content) against the page; the isolated transparency group pushed after
         // it collects the content (drawn normally inside) into one XObject, which
-        // is what the blend mode then applies to (VR-23).
+        // is what the blend mode then applies to.
         if let Some(kb) = krilla_blend(blend) {
             self.surface.push_blend_mode(kb);
             self.surface.push_isolated();
@@ -896,7 +896,7 @@ impl RenderBackend for PdfBackend<'_, '_> {
             return;
         }
         let (pw, ph) = self.page;
-        // A far image is cut to the part over the page first (VR-46).
+        // A far image is cut to the part over the page first.
         let fitted;
         let (rgba, iw, ih, x, y, w, h, interpolate) = match super::fit::vector_image(
             rgba,
@@ -983,9 +983,9 @@ pub(super) const MAX_COORD: f32 = 1e15;
 /// bounding box through the current transform (the primitive's, under the
 /// page's `root` px -> pt scale) and unwraps the result, so a non-finite
 /// transform (a marker scaled by an `NA` size) or a box that overflows panics
-/// inside krilla. Unchecked, that panic unwound through krilla's `Surface`,
-/// whose `Drop` asserts that every push was popped, and the second panic
-/// aborted R (VR-38). Such an object draws nothing on the other backends
+/// inside krilla. Unchecked, that panic would unwind through krilla's
+/// `Surface`, whose `Drop` asserts that every push was popped, and the second
+/// panic would abort R. Such an object draws nothing on the other backends
 /// either, so skip it. The box is checked under the primitive transform alone
 /// and under the root too, as krilla's sub-streams (groups, masks) start
 /// without the root.
@@ -1013,7 +1013,7 @@ fn placeable_point(t: Transform, x: f32, y: f32) -> bool {
 /// surface has no pushes of its own, so its asserting `Drop` would pass, but a
 /// krilla panic mid-draw could still leave its builder half-written; leak it
 /// and keep unwinding to the page-level `catch_unwind` in `add_pdf_page`
-/// rather than run its destructor (VR-38).
+/// rather than run its destructor.
 fn image_stream(surface: &mut Surface, img: KImage, size: KSize) -> krilla::stream::Stream {
     let mut sb = surface.stream_builder();
     let mut surf = sb.surface();

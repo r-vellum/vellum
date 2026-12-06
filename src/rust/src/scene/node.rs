@@ -462,7 +462,7 @@ impl Node {
     }
 }
 
-/// Which nodes a render walk draws (the split render, VR-13). `All` is every
+/// Which nodes a render walk draws (the split render). `All` is every
 /// render's default; `Keyed` draws only the mark layer (keyed marks); `Unkeyed`
 /// draws everything else (axes, gridlines, legends, unkeyed annotations).
 /// Structural nodes (groups, masks, clips, panels) are kept in every layer, so a
@@ -470,7 +470,7 @@ impl Node {
 /// `Unkeyed` reproduces `All` whenever no unkeyed node paints over a keyed one
 /// and no keyed mark blends with an unkeyed backdrop.
 ///
-/// `UnkeyedBelow` / `UnkeyedAbove` (VW-21) partition `Unkeyed` by paint order
+/// `UnkeyedBelow` / `UnkeyedAbove` partition `Unkeyed` by paint order
 /// relative to the mark layer, so `UnkeyedBelow`, `Keyed`, `UnkeyedAbove`
 /// stacked bottom to top also reproduce an annotation drawn over the marks. An
 /// unkeyed node is "above" when a mark was painted before it within its
@@ -479,7 +479,7 @@ impl Node {
 /// node interleaved between two keyed batches is above, while a later facet's
 /// gridlines stay below that facet's own marks.
 ///
-/// `KeyedFlagged` (VW-30) draws only the marks the display list (version 2)
+/// `KeyedFlagged` draws only the marks the display list (version 2)
 /// flags: those a client cannot draw from the list (masks, blend modes,
 /// effects, hatches, patterns, repeating gradients, gradient strokes, text),
 /// grouped into runs in paint order (`render::assign_runs`); `LayerFilter::run`

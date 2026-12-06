@@ -150,7 +150,7 @@ pub fn rect_path(x: f64, y: f64, w: f64, h: f64) -> Option<Path> {
     if !(near(x) && near(y) && near(w) && near(h)) && [x, y, w, h].iter().all(|v| v.is_finite()) {
         // Far from the origin, the far edge is placed in f64 before narrowing:
         // a rect from -2e7 px, 2e7 px wide, ends on the page, not a pixel off
-        // it (VR-45).
+        // it.
         return tiny_skia::Rect::from_ltrb(x as f32, y as f32, (x + w) as f32, (y + h) as f32)
             .map(PathBuilder::from_rect);
     }
@@ -159,14 +159,14 @@ pub fn rect_path(x: f64, y: f64, w: f64, h: f64) -> Option<Path> {
 
 /// Append a circle to `pb`. Within [`crate::units::PRECISE_PX`] it is exactly
 /// tiny-skia's `push_circle`, built at its own radius: up to 16 quads a
-/// quarter, within 0.06 px of the circle at any radius in that range (VR-48).
+/// quarter, within 0.06 px of the circle at any radius in that range.
 /// Further out its points are placed in f64 before
 /// narrowing, so a huge circle whose edge crosses the page keeps that edge
-/// where it is (VR-45). Its outline is chords from the east point, turning
+/// where it is. Its outline is chords from the east point, turning
 /// the same way, that follow the circle within the window's tolerance where
 /// they pass the window ([`far_arc`]) and stay coarse elsewhere: four cubic
 /// quarter arcs miss a circle by 2.7e-4 of its radius between their ends,
-/// 27 px for a radius of 1e5 px (VR-47).
+/// 27 px for a radius of 1e5 px.
 pub fn push_circle_precise(pb: &mut PathBuilder, cx: f64, cy: f64, r: f64, win: &FarWin) {
     let lim = crate::units::PRECISE_PX;
     if (cx.abs() + r <= lim && cy.abs() + r <= lim)
@@ -190,7 +190,7 @@ pub fn push_circle_precise(pb: &mut PathBuilder, cx: f64, cy: f64, r: f64, win: 
 /// stray up to 2.7e-4 r from the circle. A corner where that passes
 /// [`ARC_KEEP_TOL`] device px (r past ~920 px), or a rect reaching past
 /// [`crate::units::PRECISE_PX`], is built as chords in f64 instead, within the
-/// window's tolerance over `win` (VR-48).
+/// window's tolerance over `win`.
 pub fn roundrect_path(x: f64, y: f64, w: f64, h: f64, r: f64, win: &FarWin) -> Option<Path> {
     if w <= 0.0 || h <= 0.0 {
         return None;
@@ -250,7 +250,7 @@ fn precise_roundrect_pts(x: f64, y: f64, w: f64, h: f64, r: f64, win: &FarWin) -
     pts
 }
 
-/// The outline [`roundrect_path`] draws, as an f64 ring for picking (VR-55):
+/// The outline [`roundrect_path`] draws, as an f64 ring for picking:
 /// the chord corners of a large or far one, or its cubic corners sampled
 /// within [`IN_RANGE_ARC_TOL`] device px. `None` where nothing is drawn.
 pub fn roundrect_ring_in(
@@ -333,7 +333,7 @@ pub fn hexagon_path(cx: f64, cy: f64, r: f64, flat: bool, win: &FarWin) -> Optio
 /// regular hexagon is the special case `hy == hx*sqrt(3)/2` (flat) resp.
 /// `hx == hy*sqrt(3)/2` (pointy). Non-positive or non-finite extents → `None`.
 /// A hexagon reaching past [`crate::units::PRECISE_PX`] has its edges cut at
-/// `win`, the backend's [`FarWin`] (VR-47, VR-52).
+/// `win`, the backend's [`FarWin`].
 pub fn hexagon_path_xy(
     cx: f64,
     cy: f64,
@@ -367,7 +367,7 @@ pub fn hexagon_path_xy(
     let mut pb = PathBuilder::new();
     let lim = crate::units::PRECISE_PX;
     if cx.abs() + hx > lim || cy.abs() + hy > lim {
-        // Far: edges cut at the window in f64 (VR-47).
+        // Far: edges cut at the window in f64.
         let pts: Vec<(f64, f64)> = corners.iter().map(|(dx, dy)| (cx + dx, cy + dy)).collect();
         push_far_poly(&mut pb, &pts, true, win);
         return pb.finish();
@@ -436,7 +436,7 @@ pub fn sector_path_in(
         .min(MAX_SECTOR_SEGS);
     // Those chords miss the arc by their sagitta: 6.1e-4 r, 6 px at r = 1e4.
     // Past ARC_KEEP_TOL device px (r past ~410 px) the outline is built as a
-    // far one is, within IN_RANGE_ARC_TOL over the window (VR-48).
+    // far one is, within IN_RANGE_ARC_TOL over the window.
     let r_max = r_out.max(r_in);
     let sag = r_max * (1.0 - (0.5 * dtheta / segs as f64).cos());
     let lim = crate::units::PRECISE_PX;
@@ -476,7 +476,7 @@ pub fn sector_path_in(
 const FAR_WINDOW: f64 = 4.0 * crate::units::PRECISE_PX;
 
 /// How many times the display list's arc tolerance may grow away from the
-/// page ([`FarWin::for_list`], VR-56).
+/// page ([`FarWin::for_list`]).
 const TOL_GROWTH_CAP: f64 = 4.0;
 
 /// The largest gap (device px) between a far arc and the chords drawn for it,
@@ -486,11 +486,11 @@ const FAR_ARC_TOL: f64 = 1.0 / 32.0;
 /// The arc tolerance (device px) of an in-range arc that [`ARC_KEEP_TOL`]
 /// sends to the far build. Coarser than [`FAR_ARC_TOL`], which is for arcs
 /// that swing past the page at huge radii: half the point count, and still
-/// well under the error of the builds kept below the threshold (VR-48).
+/// well under the error of the builds kept below the threshold.
 const IN_RANGE_ARC_TOL: f64 = 1.0 / 8.0;
 
 /// The largest outline error (device px) of an in-range arc build that is
-/// kept as it is (VR-48): ~4 degree sector chords, tiny-skia's unit circle
+/// kept as it is: ~4 degree sector chords, tiny-skia's unit circle
 /// scaled up, cubic round-rect corners. A larger sector or corner is built as
 /// a far one is instead ([`far_arc`], within [`IN_RANGE_ARC_TOL`] over the
 /// window), a larger circle as the fine unit circle. At 1/4 px
@@ -508,8 +508,8 @@ const UNIT_CIRCLE_ERR: f64 = 3.2e-3;
 /// circle, as a fraction of the radius (2.73e-4).
 const CUBIC_ARC_ERR: f64 = 2.73e-4;
 
-/// Where a shape reaching past [`crate::units::PRECISE_PX`] is built exactly
-/// (VR-47): a box in local px (the page, grown by a margin, mapped back
+/// Where a shape reaching past [`crate::units::PRECISE_PX`] is built exactly:
+/// a box in local px (the page, grown by a margin, mapped back
 /// through the transform) and the arc tolerance there, in local px. Outside
 /// the box nothing is visible, so arcs stay coarse there.
 #[derive(Clone, Copy, Debug)]
@@ -518,7 +518,7 @@ pub struct FarWin {
     pub b: [f64; 4],
     /// Arc tolerance, local px.
     pub tol: f64,
-    /// Where `tol` holds, when it coarsens away from the page (VR-56): a box
+    /// Where `tol` holds, when it coarsens away from the page: a box
     /// in local px and a length. A chord `d` local px outside the box is
     /// kept within `tol * (1 + d / len)`. `None`: `tol` everywhere.
     pub near: Option<([f64; 4], f64)>,
@@ -534,7 +534,7 @@ impl FarWin {
         }
     }
 
-    /// The display list's window (VR-56): [`FarWin::around_origin`], so a mark
+    /// The display list's window: [`FarWin::around_origin`], so a mark
     /// the widget pans into view stays within reach out to 4 x `PRECISE_PX`,
     /// with the arc tolerance held near the `w` x `h` px page drawn under `t`
     /// (the page grown by a page each way) and growing with the distance
@@ -618,7 +618,7 @@ impl FarWin {
     }
 
     /// May a circle of radius `r` local px be drawn as tiny-skia's unit circle
-    /// scaled up (VR-48)? Past ~78 device px it strays more than
+    /// scaled up? Past ~78 device px it strays more than
     /// [`ARC_KEEP_TOL`]; it is then drawn from a finer circle
     /// ([`FarWin::circle_radius`]), and past [`crate::units::PRECISE_PX`]
     /// built in place ([`push_circle_precise`]).
@@ -627,7 +627,7 @@ impl FarWin {
     }
 
     /// The radius (px) at which to build the circle that is scaled to draw a
-    /// circle of radius `r` local px (VR-48). tiny-skia's `push_circle` uses
+    /// circle of radius `r` local px. tiny-skia's `push_circle` uses
     /// more quads for a larger radius: 8 at 1 px (3.1e-3 r off), 16 at 32 px
     /// (1.9e-4 r), 32 at 128 px (1.2e-5 r) and 64 at `PRECISE_PX` (8e-7 r).
     /// The unit circle while [`FarWin::unit_circle_fits`], else the fewest
@@ -697,7 +697,7 @@ impl FarWin {
 /// Each edge is cut where it enters and leaves `win`, in f64, and those
 /// points are added before narrowing: an edge crossing the page between two
 /// vertices 1e9 px away would otherwise move with their f32 rounding, up to
-/// 64 px (VR-47). Off the window, the narrowed edge does not matter.
+/// 64 px. Off the window, the narrowed edge does not matter.
 pub fn push_far_poly(pb: &mut PathBuilder, pts: &[(f64, f64)], close: bool, win: &FarWin) {
     let Some(&first) = pts.first() else {
         return;
@@ -769,8 +769,8 @@ fn far_arc(pts: &mut Vec<(f64, f64)>, cx: f64, cy: f64, r: f64, a0: f64, a1: f64
     }
 }
 
-/// [`sector_path`] for a sector reaching past [`crate::units::PRECISE_PX`]
-/// (VR-47): its arcs follow the circle within the window's tolerance where
+/// [`sector_path`] for a sector reaching past [`crate::units::PRECISE_PX`]:
+/// its arcs follow the circle within the window's tolerance where
 /// they pass `win`, and its edges are cut at the window in f64.
 fn far_sector_path(
     cx: f64,

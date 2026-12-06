@@ -1,4 +1,4 @@
-//! SVG path data (`d`) parsing (Phase 12).
+//! SVG path data (`d`) parsing.
 //!
 //! Turns the `d` mini-language into the flat rings a `path_grob()` is made of,
 //! so an icon or a logo becomes real scene geometry rather than a raster pasted

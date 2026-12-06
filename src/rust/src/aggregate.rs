@@ -15,7 +15,7 @@ use extendr_api::prelude::*;
 // Cell count for a grid allocation, guarding the `usize` products against
 // overflow on absurd resolutions (which would wrap to a tiny alloc and then
 // panic on index). `extra` is the per-cell multiplier (1, or `ncat`). Fails
-// loudly with an R error instead. (BUGFIX1 Phase 2.)
+// loudly with an R error instead.
 // Also caps the size: the grid is `f64`, and an allocation that fails aborts the
 // R session instead of erroring, so `datashade(width = 1e5, height = 1e5)` (80 GB)
 // must be refused here. 2^27 cells is 1 GiB.

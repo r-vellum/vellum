@@ -278,7 +278,7 @@ as_unit <- function(x, default = "npc") {
   # `cex` multiplies `fontsize` (grid semantics), so `char`/`line`/`strwidth`/
   # `strheight` all scale with it -- see `.gp_fontsize()`. A grob (`data`
   # itself, or `data$grob`) sizes its `char` and `line` units by its own gp
-  # font size, cex and lineheight, as the grob draws its text (VL-34, VL-35);
+  # font size, cex and lineheight, as the grob draws its text;
   # font fields given in a `data` list win. A vector gp uses its first
   # element, as grid does.
   g <- if (is_grob) {
@@ -496,7 +496,7 @@ vec_arith.vellum_unit.vellum_unit <- function(op, x, y, ...) {
 
   # The result's position base: whichever side has one. Two *different* position
   # bases (npc vs native) can't be reduced to one unit and error; a position base
-  # combined with an absolute unit becomes a compound `base + mm` (B1).
+  # combined with an absolute unit becomes a compound `base + mm`.
   conflict <- !is.na(ax$code) & !is.na(ay$code) & ax$code != ay$code
   if (any(conflict)) {
     cli::cli_abort(c(

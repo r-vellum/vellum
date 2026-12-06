@@ -1,4 +1,4 @@
-//! Boolean path operations (Phase 12, H2).
+//! Boolean path operations.
 //!
 //! Union / intersection / difference / xor over closed rings, via `i_overlay`.
 //!

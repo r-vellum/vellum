@@ -53,7 +53,7 @@ fn skia_masktype(k: MaskKind) -> tiny_skia::MaskType {
     }
 }
 
-// --- range-safe tiny-skia calls (VR-43) ---------------------------------------
+// --- range-safe tiny-skia calls ----------------------------------------------
 //
 // Every path the backend draws goes through these, so geometry far beyond the
 // page is cut to it before tiny-skia sees it, and geometry beyond the PDF
@@ -223,7 +223,7 @@ fn draw_pixmap_fit(
 
 // --- shared geometry helpers ------------------------------------------------
 
-/// Sub-pixel placement steps per axis for the stroked-circle sprite (VR-16):
+/// Sub-pixel placement steps per axis for the stroked-circle sprite:
 /// each sprite is rasterised at one of `SPRITE_PHASES^2` fractional offsets, so a
 /// blit lands within `1 / (2 * SPRITE_PHASES)` px (1/32) of the exact centre.
 const SPRITE_PHASES: i64 = 16;
@@ -359,8 +359,8 @@ pub struct RasterBackend {
     group_blend: Vec<BlendKind>,
     group_effect: Vec<GroupEffect>,
     /// Per open group, whether it is a plain (effect-free) group: no mask,
-    /// full opacity, normal blend, no effect. A plain group is not isolated
-    /// (VR-21): its content draws straight onto the current target, as the
+    /// full opacity, normal blend, no effect. A plain group is not isolated:
+    /// its content draws straight onto the current target, as the
     /// SVG and PDF backends draw it, and as SVG/CSS compositing treats a group
     /// that has no opacity, mask, filter or blend mode. Only the non-plain
     /// groups push a layer (and an entry on the stacks above).
@@ -1093,7 +1093,7 @@ impl RenderBackend for RasterBackend {
     ) {
         // A plain group composites as if it weren't there (source-over is
         // associative), except that a blend inside it would blend against its
-        // transparent layer instead of the backdrop: draw it in place (VR-21).
+        // transparent layer instead of the backdrop: draw it in place.
         let plain =
             mask.is_none() && alpha >= 1.0 && blend == BlendKind::Normal && effect.is_none();
         self.group_plain.push(plain);
@@ -1232,18 +1232,18 @@ impl RenderBackend for RasterBackend {
         // fill, a solid undashed stroke, or both (vellumplot's points have both).
         // The circle is rasterised once per sub-pixel phase, exactly as the
         // per-element path draws it, and blitted, so each mark lands within
-        // 1/32 px of where the exact path would put it (VR-16 for stroked marks;
-        // VR-20 moved fill-only marks here from a whole-pixel-snapped sprite
-        // drawn with `draw_pixmap`). Anything else falls back to per-element path
-        // fills.
+        // 1/32 px of where the exact path would put it, for stroked and
+        // fill-only marks alike (a whole-pixel-snapped sprite drawn with
+        // `draw_pixmap` would be up to half a pixel off). Anything else falls
+        // back to per-element path fills.
         //
-        // PERF-4 (measured): the sprite blit beats both alternatives across the
+        // Measured: the sprite blit beats both alternatives across the
         // whole tested radius range — per-element circle fills (~1.2x slower at
         // r=24px) and a single combined-path fill of all discs (much slower:
         // 3e5 discs in one rasterizer sweep is ~2.7x slower than the sprite).
         // So the sprite is kept for all uniform small-to-large markers; SPRITE_MAX_R
         // only guards against absurd per-blit areas. For huge overplotted clouds
-        // use datashade() (PERF-5) instead.
+        // use datashade() instead.
         const SPRITE_MIN: usize = 10_000;
         const SPRITE_MAX_R: f64 = 64.0;
         // The fixed-radius sprite is placed at the mapped centre, so it is exact
@@ -1342,7 +1342,7 @@ impl RenderBackend for RasterBackend {
         clip: &Clip,
     ) {
         // A far image is cut to the part over the page first, as on the
-        // vector backends (VR-46): its f32 shader matrix cannot place a
+        // vector backends: its f32 shader matrix cannot place a
         // source px 1e9 px wide to the pixel.
         let (pw, ph) = fit::dims(self.targets.last().expect("at least the page target"));
         let fitted;

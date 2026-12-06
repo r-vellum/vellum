@@ -53,7 +53,7 @@ to a connection — without a temp-file round-trip.
 }
 \details{
 Together with \code{\link[=scene_svg]{scene_svg()}} (a string) and \code{\link[=scene_raster]{scene_raster()}} (pixels), every
-output format vellum supports can now be produced without touching disk.
+output format vellum supports can be produced without touching disk.
 
 Backend degradation warnings (see \code{\link[=render]{render()}}) are surfaced here too, so a PDF
 that could not honour a pattern or mask reports it exactly as writing a file

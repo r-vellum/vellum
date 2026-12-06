@@ -1,4 +1,4 @@
-//! True-geometry hit-testing (Phase 15).
+//! True-geometry hit-testing.
 //!
 //! `scene_model()` reports each element's *bounding box*, which is all a host
 //! needs for a rectangular brush and is wrong for anything diagonal or thin. A

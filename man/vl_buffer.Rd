@@ -29,7 +29,7 @@ the angle closes).
 \strong{On concave rings:} the offset boundary of a concave polygon can cross
 itself where the buffer is wider than a local feature. This function offsets
 the ring and does not repair that, because repairing it is a boolean union —
-a Phase 12 operation. Buffering a convex ring, or buffering by less than the
+see \code{\link[=vl_path_op]{vl_path_op()}}. Buffering a convex ring, or buffering by less than the
 narrowest feature, is always well-behaved. Passing the result through
 \code{\link[=vl_hull]{vl_hull()}} is a crude but effective fix when it is not.
 }

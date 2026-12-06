@@ -1,4 +1,4 @@
-# Phase 13 -- reproducible font resolution (I4).
+# Reproducible font resolution.
 #
 # `DESIGN.md` §1 claims identical pixels on every OS and in CI. Everything vellum
 # controls delivers that: layout, shaping and rasterisation are deterministic.
@@ -57,10 +57,10 @@ scene_fonts <- function(scene) {
 #' Linux and Windows, and even the same family name can resolve to a different
 #' version of the same font.
 #'
-#' So the claim holds only if the fonts are the same, and until now nothing
-#' checked. A pin turns "identical pixels" from an assumption into an assertion:
-#' record the manifest next to a reference image, and `font_check()` will say
-#' whether a pixel difference is your change or the machine's font stack.
+#' So the claim holds only if the fonts are the same. A pin turns "identical
+#' pixels" from an assumption into an assertion: record the manifest next to a
+#' reference image, and `font_check()` will say whether a pixel difference is
+#' your change or the machine's font stack.
 #'
 #' @section What this does not do:
 #' It does not *make* fonts reproducible — it cannot install a font, and vellum

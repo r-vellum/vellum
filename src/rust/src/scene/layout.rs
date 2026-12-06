@@ -318,7 +318,7 @@ impl Scene {
             }
         };
 
-        // The placement in f64, from the parent's unshifted frame (VR-45).
+        // The placement in f64, from the parent's unshifted frame.
         let (po, pexact) = (parent.vp.origin, parent.vp.exact);
         let (x0u, topu) = if shifted {
             (x0 + po.0, top + po.1)
@@ -380,7 +380,7 @@ impl Scene {
         let mut clip_chain = parent.clip_chain.clone();
         let shape = if let Some(cp) = &node.clip_path {
             // A clip path that cannot be built (a missing vertex, or bounds that
-            // overflow) clips everything away rather than nothing (VR-42).
+            // overflow) clips everything away rather than nothing.
             Some(
                 build_subpaths(
                     &cp.x,
@@ -404,7 +404,7 @@ impl Scene {
             // treat it as they treat a near one. Its device box is computed in
             // f64 and cut to the page (nothing beyond it is visible), so its
             // edges are exact in f32 and a box within the page is exactly the
-            // one a near viewport gets (VR-45).
+            // one a near viewport gets.
             let (pw, ph) = (self.w_px as f64, self.h_px as f64);
             let (xa, xb) = (exact.tx, exact.tx + exact.sx * cw);
             let (ya, yb) = (exact.ty, exact.ty + exact.sy * ch);
@@ -448,7 +448,7 @@ impl Scene {
         };
         if let Some(shape) = shape {
             // Normalised here, once, so every backend (and hit-testing) sees the
-            // same empty region for a clip it could not represent (VR-42).
+            // same empty region for a clip it could not represent.
             clip_chain.push(if shape.is_finite() {
                 shape
             } else {
