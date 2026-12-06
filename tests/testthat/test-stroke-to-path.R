@@ -1,3 +1,93 @@
+# --- stroke_to_path() --------------------------------------------------------
+
+zig <- function(...) {
+  lines_grob(
+    c(0.1, 0.35, 0.6, 0.9),
+    c(0.2, 0.8, 0.2, 0.8),
+    gp = vl_gpar(col = "steelblue", lwd = 12, ...)
+  )
+}
+
+test_that("stroke_to_path returns a fillable path", {
+  o <- stroke_to_path(zig(), width = 3, height = 2)
+  expect_true(S7::S7_inherits(o, grob_path))
+  expect_gt(length(vctrs::field(o@x, "value")), 4L)
+  # Absolute units, because an outline is baked at one size.
+  expect_true(all(vctrs::field(o@x, "unit") == .unit_codes[["mm"]]))
+})
+
+test_that("the outline covers roughly the area the stroke inked", {
+  # Draw the line, and draw its outline filled; the inked area should match
+  # closely (the outline is the region the stroke covered, by construction).
+  ink <- function(g) {
+    vl_clear_render_cache()
+    r <- scene_raster(vl_scene(3, 2, dpi = 100, bg = "white") |> draw(g))
+    mean(r[1, , ] < 250)
+  }
+  a <- ink(zig())
+  b <- ink(S7::set_props(
+    stroke_to_path(zig(), width = 3, height = 2),
+    gp = vl_gpar(fill = "steelblue", col = NA)
+  ))
+  expect_equal(b, a, tolerance = 0.1)
+})
+
+test_that("a wider stroke gives a larger outline", {
+  area <- function(lwd) {
+    o <- stroke_to_path(
+      zig(),
+      width = 3,
+      height = 2,
+      gp = vl_gpar(lwd = lwd, lineend = "round", linejoin = "round")
+    )
+    xs <- vctrs::field(o@x, "value")
+    ys <- vctrs::field(o@y, "value")
+    (max(xs) - min(xs)) * (max(ys) - min(ys))
+  }
+  expect_gt(area(24), area(6))
+})
+
+test_that("cap and join style reach the expansion", {
+  pts <- function(cap) {
+    o <- stroke_to_path(
+      zig(),
+      width = 3,
+      height = 2,
+      gp = vl_gpar(lwd = 12, lineend = cap, linejoin = "mitre")
+    )
+    length(vctrs::field(o@x, "value"))
+  }
+  # A round cap needs flattened arcs; a butt cap is two corners.
+  expect_gt(pts("round"), pts("butt"))
+})
+
+test_that("stroke_to_path rejects what it cannot expand", {
+  expect_error(stroke_to_path(circle_grob()), "lines_grob")
+  expect_error(stroke_to_path(rect_grob()), "lines_grob")
+  expect_error(
+    stroke_to_path(lines_grob(
+      vl_unit(c(1, 2), "null"),
+      vl_unit(c(1, 2), "null")
+    )),
+    "null"
+  )
+})
+
+test_that("a closed shape expands too", {
+  o <- stroke_to_path(
+    polygon_grob(
+      c(0.2, 0.8, 0.5),
+      c(0.2, 0.2, 0.8),
+      gp = vl_gpar(col = "black", lwd = 8)
+    ),
+    width = 3,
+    height = 3
+  )
+  # An outlined closed triangle has an outer and an inner contour.
+  expect_gte(length(unique(o@nper)), 1L)
+  expect_gt(length(vctrs::field(o@x, "value")), 6L)
+})
+
 # Variable-width stroke expansion: `stroke_to_path(lwd_profile =)`. The generator
 # lives in src/rust/src/ribbon.rs and has its own unit tests; these exercise the
 # R surface, the two parameterisations, and the wiring.

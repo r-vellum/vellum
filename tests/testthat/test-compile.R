@@ -1,3 +1,251 @@
+# Phase 7: resolution-aware path simplification, and stroke -> fillable outline.
+
+# --- simplification ----------------------------------------------------------
+
+dense_line <- function(n = 4000) {
+  t <- seq(0, 1, length.out = n)
+  lines_grob(t, 0.5 + 0.3 * sin(30 * t), gp = vl_gpar(col = "steelblue"))
+}
+svg_of <- function(grob, tol, w = 6, h = 3) {
+  withr::with_options(list(vellum.simplify = tol), {
+    vl_clear_render_cache()
+    scene_svg(vl_scene(w, h, dpi = 100) |> draw(grob))
+  })
+}
+
+test_that("simplification shrinks a dense path", {
+  full <- svg_of(dense_line(), 0)
+  simp <- svg_of(dense_line(), 0.1)
+  expect_lt(nchar(simp), nchar(full) * 0.9)
+})
+
+test_that("a path below the density threshold is byte-identical", {
+  # Ordinary shapes must not be touched at all: every vertex was placed on
+  # purpose and there is nothing to win.
+  tri <- polygon_grob(
+    c(0.1, 0.9, 0.5),
+    c(0.1, 0.1, 0.9),
+    gp = vl_gpar(fill = "tomato")
+  )
+  expect_identical(svg_of(tri, 0), svg_of(tri, 0.1))
+  expect_identical(svg_of(dense_line(200), 0), svg_of(dense_line(200), 0.1))
+})
+
+test_that("tolerance 0 disables it entirely", {
+  expect_identical(svg_of(dense_line(), 0), svg_of(dense_line(), 0))
+  full <- svg_of(dense_line(), 0)
+  expect_gt(nchar(full), nchar(svg_of(dense_line(), 0.5)))
+})
+
+test_that("a larger tolerance removes more", {
+  expect_gt(nchar(svg_of(dense_line(), 0.05)), nchar(svg_of(dense_line(), 0.5)))
+})
+
+test_that("simplification stays within its tolerance visually", {
+  # The promise is sub-pixel: on a smooth path the rendered difference must be
+  # small and confined to antialiased edges, not a visible change of shape.
+  px <- function(tol) {
+    withr::with_options(list(vellum.simplify = tol), {
+      vl_clear_render_cache()
+      scene_raster(vl_scene(6, 3, dpi = 100) |> draw(dense_line()))
+    })
+  }
+  d <- abs(as.numeric(px(0)) - as.numeric(px(0.1)))
+  expect_lt(mean(d), 2) # mean channel delta, out of 255
+  expect_lt(mean(d > 0), 0.05) # under 5% of channels touched at all
+})
+
+test_that("NA gaps survive simplification", {
+  # An NA breaks the polyline into sub-paths; simplifying must not merge them.
+  n <- 3000
+  t <- seq(0, 1, length.out = n)
+  y <- 0.5 + 0.3 * sin(30 * t)
+  y[1500] <- NA
+  g <- lines_grob(t, y, gp = vl_gpar(col = "black"))
+  simp <- svg_of(g, 0.1)
+  # Two sub-paths => two "M" move commands in the emitted path data.
+  expect_equal(
+    lengths(regmatches(simp, gregexpr("M", simp, fixed = TRUE)))[[1]],
+    2L
+  )
+})
+
+test_that("an invalid simplify option is rejected", {
+  withr::with_options(list(vellum.simplify = -1), {
+    expect_error(
+      scene_svg(vl_scene(1, 1) |> draw(circle_grob())),
+      "vellum.simplify"
+    )
+  })
+  withr::with_options(list(vellum.simplify = "a"), {
+    expect_error(
+      scene_svg(vl_scene(1, 1) |> draw(circle_grob())),
+      "vellum.simplify"
+    )
+  })
+})
+
+
+# Glyph-bitmap cache for high-distinct-label text. The raster backend rasterises
+# each (glyph, size, colour, sub-pixel phase) once into a sprite and blits it,
+# above a per-render glyph threshold. It is NOT byte-identical to the exact
+# outline fill (phase quantisation), so it is gated: small/large/rotated text and
+# all vector output stay exact. `rs_glyph_sprite_stats()` = c(hits, misses, resident).
+
+# reset both the render cache (forces re-rasterisation) and the glyph/sprite cache
+# (resets sprite stats and forces cold sprite builds).
+reset <- function() {
+  vl_clear_render_cache()
+  rs_clear_glyph_cache()
+}
+
+# A deterministic scene of `n` distinct short labels (so the glyph alphabet is a
+# small reused set) at random positions, one shared font/size/colour.
+dense <- function(n = 800, size = 10, rot = 0, w = 6, h = 6, dpi = 100) {
+  set.seed(1)
+  vl_scene(w, h, dpi = dpi, bg = "white") |>
+    draw(text_grob(
+      format(seq_len(n)),
+      x = runif(n),
+      y = runif(n),
+      rot = rot,
+      gp = vl_gpar(fontsize = size, col = "black")
+    ))
+}
+
+on_raster <- function(s) {
+  withr::with_options(list(vellum.glyph_bitmap = "on"), scene_raster(s))
+}
+off_raster <- function(s) {
+  withr::with_options(list(vellum.glyph_bitmap = "off"), scene_raster(s))
+}
+auto_raster <- function(s) {
+  withr::with_options(list(vellum.glyph_bitmap = "auto"), scene_raster(s))
+}
+
+test_that("below the threshold, auto mode is byte-identical to off (exact path)", {
+  reset()
+  s <- dense(n = 50) # ~150 glyphs, below the 2000 threshold
+  a <- auto_raster(s)
+  reset()
+  o <- off_raster(s)
+  expect_identical(a, o)
+})
+
+test_that("auto mode engages the sprite cache above the glyph threshold", {
+  reset()
+  auto_raster(dense(n = 1500, size = 9)) # ~5000 glyphs > threshold
+  st <- rs_glyph_sprite_stats()
+  expect_gt(st[1] + st[2], 0L) # sprites were used
+  expect_gt(st[1], 0L) # and reused (distinct digits recur across labels)
+})
+
+test_that("large glyphs stay exact even above the threshold (size gate)", {
+  reset()
+  s <- dense(n = 800, size = 60) # >2000 glyphs, but each ~83px > SIZE_MAX
+  a <- on_raster(s)
+  reset()
+  o <- off_raster(s)
+  expect_identical(a, o)
+  reset()
+  on_raster(s)
+  expect_equal(rs_glyph_sprite_stats()[1:2], c(0L, 0L)) # no sprites built
+})
+
+test_that("rotated text falls back to the exact path (no sprites)", {
+  reset()
+  s <- dense(n = 800, size = 10, rot = 90)
+  a <- on_raster(s)
+  reset()
+  o <- off_raster(s)
+  expect_identical(a, o)
+  reset()
+  on_raster(s)
+  expect_equal(rs_glyph_sprite_stats()[1:2], c(0L, 0L)) # rot != 0 -> base not a pure translation
+})
+
+test_that("text in a rotated viewport falls back to the exact path", {
+  reset()
+  mk <- function() {
+    set.seed(2)
+    vl_scene(6, 6, dpi = 100, bg = "white") |>
+      push(vl_viewport(angle = 30)) |>
+      draw(text_grob(
+        format(1:800),
+        x = runif(800),
+        y = runif(800),
+        gp = vl_gpar(fontsize = 10, col = "black")
+      )) |>
+      pop()
+  }
+  a <- on_raster(mk())
+  reset()
+  o <- off_raster(mk())
+  expect_identical(a, o) # rotated viewport -> base has rotation -> exact
+})
+
+test_that("text inside a luminance mask is unaffected by the glyph-bitmap mode", {
+  reset()
+  mk <- function() {
+    m <- as_mask(
+      text_grob("MASK", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 20)),
+      type = "luminance"
+    )
+    vl_scene(4, 2, dpi = 100, bg = "black") |>
+      push(vl_viewport(mask = m)) |>
+      draw(rect_grob(gp = vl_gpar(fill = "white", col = NA))) |>
+      pop()
+  }
+  on <- on_raster(mk())
+  reset()
+  off <- off_raster(mk())
+  expect_identical(on, off) # mask backend never sprites -> luminance coverage unchanged
+})
+
+test_that("dense sprite render is deterministic and close to the exact fill", {
+  reset()
+  s <- dense(n = 1500, size = 9)
+  cold <- on_raster(s) # builds sprites
+  expect_gt(rs_glyph_sprite_stats()[1], 0L)
+  vl_clear_render_cache() # drop the pixmap memo but keep sprites
+  warm <- on_raster(s) # re-rasterise reusing sprites
+  expect_identical(cold, warm) # sprite path is deterministic
+
+  reset()
+  exact <- off_raster(s)
+  d <- abs(cold - exact)
+  # Loose bounds: a gross positioning/sign bug gives max ~255 and mean in the
+  # tens. Phase quantisation + AA-corner effects on heavily overlapped text
+  # measure ~114 max / ~2.4 mean here; the vast majority of pixels are identical.
+  expect_lt(max(d), 160L)
+  expect_lt(mean(d), 6.0)
+})
+
+test_that("descenders and caps place correctly under the y-flip", {
+  reset()
+  s <- vl_scene(3, 1, dpi = 100, bg = "white") |>
+    draw(text_grob(
+      "gjpqyTHE",
+      x = 0.5,
+      y = 0.5,
+      gp = vl_gpar(fontsize = 24, col = "black")
+    ))
+  on <- on_raster(s) # forced on (one label, below threshold)
+  vl_clear_render_cache()
+  off <- off_raster(s)
+  d <- abs(on - off)
+  expect_lt(max(d), 100L) # a y-flip sign error would misplace glyphs -> ~255 diff, huge mean
+  expect_lt(mean(d), 1.0) # measured ~64 max / ~0.17 mean for this clean single label
+})
+
+test_that("rs_clear_glyph_cache resets the sprite cache and stats", {
+  reset()
+  on_raster(dense(n = 1500, size = 9))
+  expect_gt(rs_glyph_sprite_stats()[3], 0L)
+  rs_clear_glyph_cache()
+  expect_equal(rs_glyph_sprite_stats(), c(0L, 0L, 0L))
+})
+
 # Batched primitives (P1): one FFI call + one shared vl_gpar for rect/circle/points,
 # with a raster sprite fast path for large uniform point clouds. Probes go through
 # a compiled backend Scene in-memory.

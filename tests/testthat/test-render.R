@@ -1,3 +1,172 @@
+# Public pixel accessors: scene_raster() (numeric array) and the as.raster()
+# method (grDevices raster).
+
+test_that("scene_raster() returns a c(4, w, h) integer array with correct pixels", {
+  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+    draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
+  r <- scene_raster(s)
+  expect_equal(dim(r), c(4L, 200L, 100L)) # channels, x, y
+  expect_equal(r[1:4, 100, 50], c(255L, 0L, 0L, 255L)) # centre is opaque red
+})
+
+test_that("scene_raster() dispatches through as_vellum_scene()", {
+  Spec <- S7::new_class("Spec2", properties = list())
+  S7::method(as_vellum_scene, Spec) <- function(x, ...) {
+    vl_scene(1, 1, dpi = 50, bg = "blue")
+  }
+  r <- scene_raster(Spec())
+  expect_equal(r[1:3, 25, 25], c(0L, 0L, 255L))
+})
+
+test_that("as.raster() renders correctly via grid (no shear/tiling)", {
+  skip_if_not_installed("png")
+  # An ASYMMETRIC scene (one corner marked) so a transpose/shear/stride bug in the
+  # raster layout would change the output, not just a symmetric blob. We render the
+  # raster back through grid::grid.raster() — the real consumer — and check pixels.
+  s <- vl_scene(4, 2, dpi = 100, bg = "white") |>
+    draw(rect_grob(
+      x = 0.1,
+      y = 0.85,
+      width = 0.16,
+      height = 0.24,
+      gp = vl_gpar(fill = "red", col = NA)
+    )) # top-LEFT block
+  ras <- as.raster(s)
+  expect_s3_class(ras, "raster")
+  expect_equal(dim(ras), c(200L, 400L)) # c(height, width)
+
+  f <- withr::local_tempfile(fileext = ".png")
+  grDevices::png(f, width = 400, height = 200)
+  grid::grid.newpage()
+  grid::grid.raster(
+    ras,
+    width = grid::unit(1, "npc"),
+    height = grid::unit(1, "npc")
+  )
+  grDevices::dev.off()
+  img <- png::readPNG(f) # [h, w, c]
+  expect_gt(img[30, 40, 1], 0.8) # top-left IS red: high red...
+  expect_lt(img[30, 40, 3], 0.2) # ...low blue
+  expect_gt(min(img[170, 360, 1:3]), 0.8) # bottom-right is white (not tiled/sheared)
+  expect_gt(min(img[30, 360, 1:3]), 0.8) # top-right is white (would be red if mirrored)
+})
+
+# The as_vellum_scene() compiler-backend seam: the stable entry point a
+# higher-level package (e.g. the grammar layer) implements to compile its own
+# object into a vellum scene, so render(x, path) works for any such x.
+
+test_that("as_vellum_scene() is identity on a vellum_scene", {
+  sc <- vl_scene(2, 1)
+  expect_identical(as_vellum_scene(sc), sc)
+})
+
+test_that("render() dispatches an arbitrary object through as_vellum_scene()", {
+  skip_if_not_installed("png")
+  # A stand-in for a downstream grammar spec: a foreign S7 class that knows how to
+  # compile itself into a vellum scene. (The method registers on the package
+  # generic for this test-local class; harmless to leave registered.)
+  Spec <- S7::new_class("Spec", properties = list(fill = S7::class_character))
+  S7::method(as_vellum_scene, Spec) <- function(x, ...) {
+    vl_scene(2, 1, dpi = 80, bg = "white") |>
+      draw(rect_grob(gp = vl_gpar(fill = x@fill, col = NA)))
+  }
+  f <- withr::local_tempfile(fileext = ".png")
+  expect_no_error(render(Spec(fill = "blue"), f))
+  px <- png::readPNG(f)
+  expect_gt(px[40, 80, 3], 0.8) # centre is blue: high blue...
+  expect_lt(px[40, 80, 1], 0.2) # ...low red
+})
+
+test_that("hit_test() and the node functions coerce through as_vellum_scene()", {
+  SpecNodes <- S7::new_class(
+    "SpecNodes",
+    properties = list(fill = S7::class_character)
+  )
+  S7::method(as_vellum_scene, SpecNodes) <- function(x, ...) {
+    vl_scene(2, 1, dpi = 80, bg = "white") |>
+      draw(rect_grob(name = "bg", gp = vl_gpar(fill = "white", col = NA))) |>
+      draw(points_grob(
+        0.5,
+        0.5,
+        size = vl_unit(20, "pt"),
+        name = "dot",
+        gp = vl_gpar(fill = x@fill, col = NA)
+      ))
+  }
+  sp <- SpecNodes(fill = "red")
+  expect_equal(node_names(sp), c("bg", "dot"))
+  expect_true(S7::S7_inherits(get_node(sp, "dot")))
+  expect_equal(hit_test(sp, 0.5, 0.5), "dot")
+  expect_equal(hit_test(sp, 0.05, 0.05), "bg")
+
+  edited <- edit_node(sp, "dot", gp = vl_gpar(fill = "blue", col = NA))
+  expect_true(S7::S7_inherits(edited, vellum_scene))
+  expect_equal(get_node(edited, "dot")@gp@fill, "blue")
+  expect_error(get_node(sp, "nope"), "No node named")
+})
+
+test_that("vellum.warn_on_degrade defaults to TRUE", {
+  expect_true(isTRUE(getOption("vellum.warn_on_degrade")))
+})
+
+test_that(".emit_degrade_warnings warns by default and is silent when opted out", {
+  msg <- "a tiling-pattern fill could not be rendered to PDF"
+  withr::local_options(vellum.warn_on_degrade = TRUE)
+  expect_warning(
+    .emit_degrade_warnings(msg),
+    "could not be fully reproduced"
+  )
+  withr::local_options(vellum.warn_on_degrade = FALSE)
+  expect_no_warning(.emit_degrade_warnings(msg))
+  # an empty warning set never warns, regardless of the option
+  withr::local_options(vellum.warn_on_degrade = TRUE)
+  expect_no_warning(.emit_degrade_warnings(character(0)))
+})
+
+test_that("a render that the backend can fully honour emits no degradation warning", {
+  # A plain fill on every backend is fully reproducible -> no warning.
+  s <- vl_scene(2, 2) |>
+    draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "blue", col = NA)))
+  for (ext in c("png", "svg", "pdf")) {
+    f <- tempfile(fileext = paste0(".", ext))
+    expect_no_warning(render(s, f))
+    unlink(f)
+  }
+})
+
+test_that("a degenerate PDF pattern warning names the role it was painting", {
+  # A zero-size tile cannot become a PDF tiling pattern. As a stroke the warning
+  # said "fill" and "left unfilled".
+  tile <- vl_pattern(
+    rect_grob(gp = vl_gpar(fill = "red", col = NA)),
+    width = 0,
+    height = 0.2
+  )
+  stroke <- vl_scene(1, 1) |>
+    draw(segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = tile, lwd = 10)))
+  fill <- vl_scene(1, 1) |>
+    draw(rect_grob(gp = vl_gpar(fill = tile, col = NA)))
+  withr::local_options(vellum.warn_on_degrade = TRUE)
+  f <- withr::local_tempfile(fileext = ".pdf")
+  w <- character(0)
+  withCallingHandlers(
+    render(stroke, f),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  w <- paste(w, collapse = "\n")
+  expect_match(w, "tiling-pattern stroke", fixed = TRUE)
+  expect_match(w, "left unstroked", fixed = TRUE)
+  expect_no_match(w, "pattern fill", fixed = TRUE)
+  expect_warning(render(fill, f), "tiling-pattern fill")
+})
+
+test_that("backend identity is wired up", {
+  expect_match(rs_backend_info(), "^vellum Rust backend v")
+})
+
 # display(): draw a scene into the active graphics device (the RStudio/Positron
 # Plots pane interactively, or any open device — png()/pdf()/knitr chunk).
 
