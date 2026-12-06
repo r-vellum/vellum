@@ -37,9 +37,10 @@ to infinity as the angle closes).
 **On concave rings:** the offset boundary of a concave polygon can cross
 itself where the buffer is wider than a local feature. This function
 offsets the ring and does not repair that, because repairing it is a
-boolean union — a Phase 12 operation. Buffering a convex ring, or
-buffering by less than the narrowest feature, is always well-behaved.
-Passing the result through
+boolean union — see
+[`vl_path_op()`](https://r-vellum.github.io/vellum/reference/vl_path_op.md).
+Buffering a convex ring, or buffering by less than the narrowest
+feature, is always well-behaved. Passing the result through
 [`vl_hull()`](https://r-vellum.github.io/vellum/reference/vl_hull.md) is
 a crude but effective fix when it is not.
 

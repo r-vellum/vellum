@@ -1,7 +1,6 @@
-# Empty the repaint-boundary sub-raster cache (FW4c) and reset its counters.
+# Empty the repaint-boundary sub-raster cache and reset its counters.
 
-Empty the repaint-boundary sub-raster cache (FW4c) and reset its
-counters.
+Empty the repaint-boundary sub-raster cache and reset its counters.
 
 ## Usage
 

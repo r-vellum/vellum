@@ -2,7 +2,7 @@
 
 Resolves every keyed mark in a scene to device-pixel geometry, a paint
 and its key, packed as compact columnar tables. vellumwidget ships this
-to the browser to draw and hit-test big plots (F-5 stage 1).
+to the browser to draw and hit-test big plots.
 
 ## Usage
 
@@ -47,8 +47,8 @@ scene_display_list(
 - keys:
 
   `NULL` (the default), or a character vector of keys for `record$key`
-  to index, so the list need not repeat them (VR-22). Keys it lacks are
-  listed in `keys` as usual, after it; `NA` matches nothing.
+  to index, so the list need not repeat them. Keys it lacks are listed
+  in `keys` as usual, after it; `NA` matches nothing.
 
 - precision:
 
@@ -128,18 +128,17 @@ few).
 
 ## Compact coordinates
 
-With `precision` other than `"f32"` (VR-18), the geometry columns
-(`point` `cx`, `cy`, `r`; `rect` `x`, `y`, `w`, `h`; `path` `xy`) are
-quantised within their own range: such a column is
-`list(type, n, lo, step, data)` with `type` `"u8"`, `"u16"` or `"u24"`
-(three bytes per value) and value *i* `lo + u[i] * step`, where `u` are
-the little-endian unsigned integers in `data`, `lo` is the column's
-minimum and `step` its range over `2^bits - 1`. The rounding error is at
-most `step / 2`. A column that is empty, collapses to `const` or `rle`
-or holds a non-finite value stays `f32`, as do the `clip_paths`
-coordinates. Points come in paint order, not in space, so their
-coordinates are not delta-coded: neighbouring records are as far apart
-as any two.
+With `precision` other than `"f32"`, the geometry columns (`point` `cx`,
+`cy`, `r`; `rect` `x`, `y`, `w`, `h`; `path` `xy`) are quantised within
+their own range: such a column is `list(type, n, lo, step, data)` with
+`type` `"u8"`, `"u16"` or `"u24"` (three bytes per value) and value *i*
+`lo + u[i] * step`, where `u` are the little-endian unsigned integers in
+`data`, `lo` is the column's minimum and `step` its range over
+`2^bits - 1`. The rounding error is at most `step / 2`. A column that is
+empty, collapses to `const` or `rle` or holds a non-finite value stays
+`f32`, as do the `clip_paths` coordinates. Points come in paint order,
+not in space, so their coordinates are not delta-coded: neighbouring
+records are as far apart as any two.
 
 ## Version 2
 
@@ -196,17 +195,17 @@ a point record, which has room for one fill and one stroke but not the
 rules: its `record$kind` is `"path"` (or `"rect"` for an unrotated
 square), not `"point"`.
 
-- Flagged runs (VW-30): `record$run` is the run of flagged marks a
-  record belongs to (1-based, 0 = none) and `runs` their count. A run is
-  a stretch of flagged marks in paint order that no exactly drawn mark
+- Flagged runs: `record$run` is the run of flagged marks a record
+  belongs to (1-based, 0 = none) and `runs` their count. A run is a
+  stretch of flagged marks in paint order that no exactly drawn mark
   interrupts; every record of a node with a flagged record, and of an
   opacity group holding one, is in it.
   `scene_png(layer = "keyed_flagged", run = k)` draws run `k`, so a
   client can draw the exact records itself and composite each run's
   raster where the run starts.
 
-- Blend modes in runs (VW-32): `run_blend` gives, per run, how its
-  raster composites onto what is beneath it: `"normal"`, or a CSS
+- Blend modes in runs: `run_blend` gives, per run, how its raster
+  composites onto what is beneath it: `"normal"`, or a CSS
   `mix-blend-mode` keyword (`"multiply"`, `"screen"`, ...) when the run
   is exactly the marks of one group with that blend mode drawn onto the
   page, directly or inside groups with no opacity, mask, blend or
@@ -218,7 +217,7 @@ square), not `"point"`.
   would mark a run that cannot be composited from its raster; current
   lists have none.
 
-## What stage 1 does not reproduce
+## What the list does not reproduce exactly
 
 Such marks are still listed, so they can be hit-tested, but `flags`
 marks them and a client should fall back to its approximate path for

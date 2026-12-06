@@ -74,8 +74,8 @@ Together with
 [`scene_svg()`](https://r-vellum.github.io/vellum/reference/scene_svg.md)
 (a string) and
 [`scene_raster()`](https://r-vellum.github.io/vellum/reference/scene_raster.md)
-(pixels), every output format vellum supports can now be produced
-without touching disk.
+(pixels), every output format vellum supports can be produced without
+touching disk.
 
 Backend degradation warnings (see
 [`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md))

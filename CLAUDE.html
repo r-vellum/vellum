@@ -74,6 +74,10 @@
 <div id="vellum" class="section level1">
 
 <div class="section level2">
+<h2 id="source-comments">Source comments<a class="anchor" aria-label="anchor" href="#source-comments"></a></h2>
+<ul><li>Comments in <code>R/</code> and <code>src/rust/src</code> explain why the code does what it does, in the present tense. They do not cite tracker ids (VR-, VL-, VP-, VW-, X-, D-, PERF-, F-), sprints, phases or review rounds; those belong in NEWS.md and commit messages.</li>
+</ul></div>
+<div class="section level2">
 <h2 id="tests">Tests<a class="anchor" aria-label="anchor" href="#tests"></a></h2>
 <ul><li>
 <code>tests/testthat/test-&lt;file&gt;.R</code> tests <code>R/&lt;file&gt;.R</code>; split a file past ~1,500 lines as <code>test-&lt;file&gt;-&lt;topic&gt;.R</code>. Suites that cross many files keep their own names: <code>test-backend-parity.R</code>, <code>test-contract.R</code>, <code>test-fuzz.R</code>, <code>test-print-methods.R</code>, <code>test-rust-defensive.R</code>, <code>test-snapshot.R</code>.</li>
@@ -83,7 +87,8 @@
 </ul></div>
 </div>
 
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

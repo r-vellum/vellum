@@ -381,13 +381,13 @@ background.</p>
 
 <div class="section">
 <h3 id="method-display-list-raw">Method <code>display_list_raw</code><a class="anchor" aria-label="anchor" href="#method-display-list-raw"></a></h3>
-<p>The marks-only display list (VR-14): every keyed primitive, resolved to
+<p>The marks-only display list: every keyed primitive, resolved to
 device px, as columnar base64 tables. Internal to vellumwidget; see
 <code><a href="scene_display_list.html">scene_display_list()</a></code>.
 <code>panels</code> (<code>NULL</code> or names) restricts it to marks in those panels.
-<code>keys</code> (<code>NULL</code> or a character vector, VR-22): the caller's key table;
+<code>keys</code> (<code>NULL</code> or a character vector): the caller's key table;
 <code>record$key</code> then indexes it, and only the keys it lacks are listed.
-<code>precision</code> (VR-18): <code>"f32"</code>, <code>"u16"</code>, <code>"u24"</code>, or a number, the
+<code>precision</code>: <code>"f32"</code>, <code>"u16"</code>, <code>"u24"</code>, or a number, the
 largest rounding error in device px a quantised geometry column may have.</p>
 </div>
 

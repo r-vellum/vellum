@@ -7,9 +7,9 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Marks-only display list (internal, for vellumwidget) — scene_display_list"><meta name="description" content="Resolves every keyed mark in a scene to device-pixel geometry, a paint and
 its key, packed as compact columnar tables. vellumwidget ships this to the
-browser to draw and hit-test big plots (F-5 stage 1)."><meta property="og:description" content="Resolves every keyed mark in a scene to device-pixel geometry, a paint and
+browser to draw and hit-test big plots."><meta property="og:description" content="Resolves every keyed mark in a scene to device-pixel geometry, a paint and
 its key, packed as compact columnar tables. vellumwidget ships this to the
-browser to draw and hit-test big plots (F-5 stage 1)."><meta property="og:image" content="https://r-vellum.github.io/vellum/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+browser to draw and hit-test big plots."><meta property="og:image" content="https://r-vellum.github.io/vellum/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -79,7 +79,7 @@ browser to draw and hit-test big plots (F-5 stage 1)."><meta property="og:image"
     <div class="ref-description section level2">
     <p>Resolves every keyed mark in a scene to device-pixel geometry, a paint and
 its key, packed as compact columnar tables. vellumwidget ships this to the
-browser to draw and hit-test big plots (F-5 stage 1).</p>
+browser to draw and hit-test big plots.</p>
     </div>
 
     <div class="section level2">
@@ -121,7 +121,7 @@ panels, which leaves out a legend's keyed swatches.</p></dd>
 
 <dt id="arg-keys">keys<a class="anchor" aria-label="anchor" href="#arg-keys"></a></dt>
 <dd><p><code>NULL</code> (the default), or a character vector of keys for
-<code>record$key</code> to index, so the list need not repeat them (VR-22). Keys
+<code>record$key</code> to index, so the list need not repeat them. Keys
 it lacks are listed in <code>keys</code> as usual, after it; <code>NA</code> matches nothing.</p></dd>
 
 
@@ -190,7 +190,7 @@ few).</p>
     <h2 id="compact-coordinates">Compact coordinates<a class="anchor" aria-label="anchor" href="#compact-coordinates"></a></h2>
 
 
-<p>With <code>precision</code> other than <code>"f32"</code> (VR-18), the geometry columns (<code>point</code>
+<p>With <code>precision</code> other than <code>"f32"</code>, the geometry columns (<code>point</code>
 <code>cx</code>, <code>cy</code>, <code>r</code>; <code>rect</code> <code>x</code>, <code>y</code>, <code>w</code>, <code>h</code>; <code>path</code> <code>xy</code>) are quantised
 within their own range: such a column is <code>list(type, n, lo, step, data)</code>
 with <code>type</code> <code>"u8"</code>, <code>"u16"</code> or <code>"u24"</code> (three bytes per value) and value <em>i</em>
@@ -248,14 +248,14 @@ clip that is not an axis-aligned rectangle (version 1).</p>
 <p>A hatched marker of any shape is listed as this geometry rather than as a
 point record, which has room for one fill and one stroke but not the
 rules: its <code>record$kind</code> is <code>"path"</code> (or <code>"rect"</code> for an unrotated
-square), not <code>"point"</code>.</p><ul><li><p>Flagged runs (VW-30): <code>record$run</code> is the run of flagged marks a record
+square), not <code>"point"</code>.</p><ul><li><p>Flagged runs: <code>record$run</code> is the run of flagged marks a record
 belongs to (1-based, 0 = none) and <code>runs</code> their count. A run is a stretch
 of flagged marks in paint order that no exactly drawn mark interrupts;
 every record of a node with a flagged record, and of an opacity group
 holding one, is in it. <code>scene_png(layer = "keyed_flagged", run = k)</code>
 draws run <code>k</code>, so a client can draw the exact records itself and
 composite each run's raster where the run starts.</p></li>
-<li><p>Blend modes in runs (VW-32): <code>run_blend</code> gives, per run, how its raster
+<li><p>Blend modes in runs: <code>run_blend</code> gives, per run, how its raster
 composites onto what is beneath it: <code>"normal"</code>, or a CSS <code>mix-blend-mode</code>
 keyword (<code>"multiply"</code>, <code>"screen"</code>, ...) when the run is exactly the marks
 of one group with that blend mode drawn onto the page, directly or
@@ -268,7 +268,7 @@ so its run is <code>"normal"</code>. <code>""</code> would mark a run that canno
 from its raster; current lists have none.</p></li>
 </ul></div>
     <div class="section level2">
-    <h2 id="what-stage-does-not-reproduce">What stage 1 does not reproduce<a class="anchor" aria-label="anchor" href="#what-stage-does-not-reproduce"></a></h2>
+    <h2 id="what-the-list-does-not-reproduce-exactly">What the list does not reproduce exactly<a class="anchor" aria-label="anchor" href="#what-the-list-does-not-reproduce-exactly"></a></h2>
 
 
 <p>Such marks are still listed, so they can be hit-tested, but <code>flags</code> marks
