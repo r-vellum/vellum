@@ -3678,7 +3678,7 @@ mod tests {
             &clip0(),
         );
         // from the page to 1e12, with a pen 1e9 px wide: kept, cut to the
-        // page (VR-44); a pen that wide is drawn as its filled outline
+        // page; a pen that wide is drawn as its filled outline
         let mut pb = PathBuilder::new();
         pb.move_to(10.0, 10.0);
         pb.line_to(1e12, 50.0);

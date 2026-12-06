@@ -130,9 +130,9 @@ test_that("features apply to rich md() labels too", {
 })
 
 # A tag that is a prefix of one of systemfonts::font_feature()'s named formals
-# (`ligatures`, `letters`, `numbers`) used to be partial-matched onto it by
-# do.call(): `c(liga = 0)` reached systemfonts as `ligatures = 0` and errored on
-# every backend. That is the example in the vl_gpar() docs.
+# (`ligatures`, `letters`, `numbers`) must not be partial-matched onto it by
+# do.call(): `c(liga = 0)` would reach systemfonts as `ligatures = 0` and error
+# on every backend. That is the example in the vl_gpar() docs.
 
 test_that("prefix-of-a-formal tags build a feature set, never partial-matched", {
   f <- .as_font_feature(c(liga = 0))

@@ -1,4 +1,4 @@
-# PowerPoint (DrawingML) output (F-24).
+# PowerPoint (DrawingML) output.
 
 dml_scene <- function() {
   vl_scene(2, 1, dpi = 96, bg = "white") |>
@@ -115,7 +115,7 @@ test_that("math, tex and outline text become glyph outlines", {
   expect_length(xml2::xml_find_all(out, ".//a:t", ns), 0)
 })
 
-test_that("md() labels become one editable run per span (VR-40)", {
+test_that("md() labels become one editable run per span", {
   skip_if_not_installed("xml2")
   sc <- vl_scene(4, 2, dpi = 96) |>
     draw(text_grob(
@@ -376,7 +376,7 @@ test_that("coordinates stay inside DrawingML's range", {
   expect_true(all(num(".//a:ext", "cx") >= 0))
 })
 
-test_that("a layer of points becomes a few multi-path shapes (VR-39)", {
+test_that("a layer of points becomes a few multi-path shapes", {
   skip_if_not_installed("xml2")
   set.seed(1)
   n <- 400L
@@ -452,7 +452,7 @@ test_that("a leading superscript or subscript keeps the md() line pitch", {
   expect_identical(pitch(md("**A**\n\n*b*")), "1440")
 })
 
-test_that("the fallback line pitch takes the label's lineheight (VL-34)", {
+test_that("the fallback line pitch takes the label's lineheight", {
   skip_if_not_installed("xml2")
   spc <- function(lab, gp = vl_gpar()) {
     sc <- vl_scene(4, 2, dpi = 96) |> draw(text_grob(lab, gp = gp))
@@ -470,7 +470,7 @@ test_that("the fallback line pitch takes the label's lineheight (VL-34)", {
   expect_identical(spc("\nabc"), "1440")
 })
 
-test_that("a label with one text line among blank ones keeps the line pitch (VR-51)", {
+test_that("a label with one text line among blank ones keeps the line pitch", {
   skip_if_not_installed("xml2")
   box <- function(lab, family = "") {
     sc <- vl_scene(4, 2, dpi = 96) |>
@@ -527,7 +527,7 @@ test_that("a label with one text line among blank ones keeps the line pitch (VR-
   expect_identical(box(md("**a**\n\n*b*"))$spc, rep("1440", 3))
 })
 
-test_that("text boxes sit on their bottom edge, whatever the vjust (VR-54)", {
+test_that("text boxes sit on their bottom edge, whatever the vjust", {
   skip_if_not_installed("xml2")
   sp_of <- function(lab, just = "centre", size = 20) {
     sc <- vl_scene(4, 2, dpi = 96) |>

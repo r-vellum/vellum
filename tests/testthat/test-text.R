@@ -144,7 +144,7 @@ test_that("justification places text on the correct side of the anchor", {
 })
 
 test_that("text measured outside a render has a finite width, or errors", {
-  # VR-15: no scene or device exists here. A valid size measures a sane width
+  # No scene or device exists here. A valid size measures a sane width
   # on every platform ...
   w <- vl_strwidth(c("p", "a longer label"), fontsize = 8.8, unit = "mm")
   expect_true(all(is.finite(w) & w > 0 & w < 100))
@@ -167,9 +167,9 @@ test_that("text measured outside a render has a finite width, or errors", {
   )
 })
 
-test_that("an absurd font size is an error, not a crash (VR-38 review)", {
+test_that("an absurd font size is an error, not a crash", {
   # textshaping segfaults on a face sized past FreeType's 16-bit ppem; vellum
-  # refuses such a size before shaping. Run in a child so a regression fails
+  # refuses such a size before shaping. Run in a child so a crash fails
   # here rather than killing the test run.
   res <- run_vellum_child(c(
     "s <- draw(vl_scene(2, 2), text_grob('Hello', gp = vl_gpar(fontsize = 1e30)))",
@@ -296,8 +296,8 @@ test_that("rich labels render to SVG and PDF without error", {
 
 test_that("vl_strwidth()/vl_strheight() measure an md() label", {
   # A rich label is measured through the same composition path it draws with, so
-  # reserved layout space matches drawn glyphs (regression: legend/axis titles
-  # built from md() used to measure as 0 and clip).
+  # reserved layout space matches drawn glyphs (legend and axis titles built
+  # from md() must not measure as 0 and clip).
   lbl <- md("Power (hp m^2^)")
   w_pt <- .label_extent_pt(lbl, "", "plain", 11)[1]
   h_pt <- .label_extent_pt(lbl, "", "plain", 11)[2]

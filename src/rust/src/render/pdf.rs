@@ -1190,8 +1190,8 @@ mod tests {
 
     #[test]
     fn a_marker_with_a_missing_size_is_skipped_not_a_panic() {
-        // VR-38: `size = NA` reached krilla as a NaN scale; krilla unwrapped the
-        // transformed bounding box and the unwind then aborted R.
+        // `size = NA` must not reach krilla as a NaN scale: krilla unwraps the
+        // transformed bounding box and the unwind then aborts R.
         let base = baseline();
         for r in [NAN, INF, -INF] {
             let (bytes, _) = pdf(|b| {

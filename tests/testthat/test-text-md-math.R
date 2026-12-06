@@ -1,4 +1,4 @@
-# Inline `$...$` math in md() labels (F-31): each math run is typeset by the
+# Inline `$...$` math in md() labels: each math run is typeset by the
 # tex() engine and set on the run's baseline, inside the prose.
 
 maths <- function(lab) {
@@ -56,7 +56,7 @@ test_that("bad math is a tex error with the position in the label", {
   expect_match(conditionMessage(e), "position")
 })
 
-test_that("math-free labels compose exactly as before", {
+test_that("math-free md labels compose without math runs", {
   lab <- md("R^2^ = **0.9**\nsecond *line*")
   expect_null(maths(lab))
   g <- .label_compose(lab, "", "plain", 12, "black")

@@ -76,13 +76,13 @@ test_that("PDF text is embedded and selectable", {
   expect_match(txt, "VellumPDF")
 })
 
-# VR-38: a missing marker size or radius reached krilla as a NaN scale; krilla
-# panicked, and the panic unwound through a destructor that asserts, which
-# aborted the whole R process. Missing elements are now skipped, as the PNG
-# backend always did, so the page equals one drawn without them. The renders
-# run in a child process (`run_vellum_child()`), so a regression fails this
+# A missing marker size or radius must not reach krilla as a NaN scale: krilla
+# panics, and the panic unwinds through a destructor that asserts, aborting the
+# whole R process. Missing elements are skipped, as in the PNG backend, so the
+# page equals one drawn without them. The renders
+# run in a child process (`run_vellum_child()`), so a crash fails this
 # test instead of killing the test run.
-test_that("PDF skips markers and circles with a missing size (VR-38)", {
+test_that("PDF skips markers and circles with a missing size", {
   res <- run_vellum_child(c(
     "scene <- function(size, r) {",
     "  x <- vl_unit(seq(0.2, 0.8, length.out = length(size)), 'npc')",
@@ -108,9 +108,9 @@ test_that("PDF skips markers and circles with a missing size (VR-38)", {
   expect_identical(trimws(tail(res$output, 3)), rep("TRUE", 3))
 })
 
-test_that("a krilla failure is an R error, not a crash (VR-38)", {
+test_that("a krilla failure is an R error, not a crash", {
   # At 36 dpi the page scale enlarges a box near the float limit past it
-  # inside krilla; the walk now skips it, so the page renders.
+  # inside krilla; the walk skips it, so the page renders.
   res <- run_vellum_child(c(
     "s <- vl_scene(3, 3, dpi = 36) |>",
     "  draw(rect_grob(x = vl_unit(3.3e38, 'pt'), width = vl_unit(3.3e38, 'pt'),",
@@ -123,7 +123,7 @@ test_that("a krilla failure is an R error, not a crash (VR-38)", {
   expect_identical(trimws(tail(res$output, 1)), "%PDF-")
 })
 
-test_that("geometry and hit testing leave out the discs that are not drawn (VR-38)", {
+test_that("geometry and hit testing leave out the discs that are not drawn", {
   s <- vl_scene(2, 2) |>
     draw(points_grob(
       c(0.3, 0.6),

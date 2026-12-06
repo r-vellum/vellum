@@ -1,4 +1,4 @@
-# VR-13: the split render. `layer = "keyed"` draws only keyed marks on a
+# The split render. `layer = "keyed"` draws only keyed marks on a
 # transparent page; `layer = "unkeyed"` draws the rest. Overlaid, they must
 # reproduce the full render.
 
@@ -224,7 +224,7 @@ test_that("panels narrows the mark layer to keyed marks in those panels", {
   expect_error(scene_png(s, layer = "keyed", panels = 1), "panels")
 })
 
-# VW-21: paint-order split of the unkeyed layer.
+# Paint-order split of the unkeyed layer.
 .order_scene <- function() {
   vl_scene(4, 2, dpi = 72, bg = "white") |>
     push(vl_viewport(x = 0.25, width = 0.5, name = "p1", clip = TRUE)) |>
@@ -342,7 +342,7 @@ test_that("an unkeyed scene is all below", {
   expect_true(all(.png_arr(scene_png(s, layer = "unkeyed_above"))[,, 4] == 0))
 })
 
-# VW-30: the flagged-marks layer. Three overlapping discs: `a` and `c` are
+# The flagged-marks layer. Three overlapping discs: `a` and `c` are
 # drawn exactly from the display list, `b` (under a mask) is flagged and sits
 # between them in paint order; a keyed label is flagged too, after `c`.
 .flag_scene <- function(keys = c("a", "b", "c", "t")) {
@@ -495,7 +495,7 @@ test_that("compositing the runs between the exact marks keeps the paint order", 
   out
 }
 
-test_that("runs split at blend roots and report their blend mode (VW-32)", {
+test_that("runs split at blend roots and report their blend mode", {
   dl <- scene_display_list(.blend_scene(), version = 2L)
   run <- .dl_col(dl$record$run)
   keys <- as.character(dl$keys)[.dl_col(dl$record$key) + 1L]
@@ -524,7 +524,7 @@ test_that("runs split at blend roots and report their blend mode (VW-32)", {
   expect_null(scene_display_list(.blend_scene())$run_blend)
 })
 
-test_that("a blend run's raster is its marks unblended; blending it reproduces the keyed layer (VW-32)", {
+test_that("a blend run's raster is its marks unblended; blending it reproduces the keyed layer", {
   skip_if_not_installed("png")
   s <- .blend_scene()
   r1 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 1))
@@ -556,7 +556,7 @@ test_that("a blend run's raster is its marks unblended; blending it reproduces t
 })
 
 # Wrap every blend viewport's group in a plain group (no mask, opacity, blend
-# or effect), which `compile()` never emits itself (VR-21). Compiled backends
+# or effect), which `compile()` never emits itself. Compiled backends
 # are cached by content id, so the cache is off while it is in place.
 local_plain_groups <- function(env = parent.frame()) {
   withr::local_options(vellum.cache = FALSE, .local_envir = env)
@@ -577,7 +577,7 @@ local_plain_groups <- function(env = parent.frame()) {
   )
 }
 
-test_that("a plain group isolates nothing: a blend inside it blends with the page (VR-21)", {
+test_that("a plain group isolates nothing: a blend inside it blends with the page", {
   skip_if_not_installed("png")
   direct <- .png_arr(scene_png(.blend_scene()))
   direct_svg <- scene_svg(.blend_scene())
@@ -592,7 +592,7 @@ test_that("a plain group isolates nothing: a blend inside it blends with the pag
     )),
     lengths(regmatches(direct_svg, gregexpr("<g", direct_svg, fixed = TRUE)))
   )
-  # the raster backend no longer isolates them, as SVG and PDF never did
+  # the raster backend does not isolate them, as SVG and PDF do not
   expect_lt(max(abs(.png_arr(scene_png(s)) - direct)), 1 / 255)
   # so the roots composite as on the page, and the display list says so
   expect_identical(scene_display_list(s, version = 2L)$run_blend, direct_runs)
@@ -606,7 +606,7 @@ test_that("a plain group isolates nothing: a blend inside it blends with the pag
   expect_lt(max(abs(comp - .png_arr(scene_png(s, layer = "keyed")))), 3 / 255)
 })
 
-test_that("a nested blend inside plain groups renders as without them (VR-21)", {
+test_that("a nested blend inside plain groups renders as without them", {
   skip_if_not_installed("png")
   nested <- function() {
     vl_scene(3, 2, dpi = 72, bg = "white") |>

@@ -168,7 +168,7 @@ test_that("a degenerate or non-finite native scale falls back instead of vanishi
   expect_equal(px(s, 50, 50)[1:3], c(255L, 0L, 0L))
 })
 
-# P5: text vectorisation + arbitrary path clipping.
+# Text vectorisation + arbitrary path clipping.
 
 px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
 
@@ -234,7 +234,7 @@ test_that("an even-odd path clip leaves a hole", {
   expect_equal(px(s, 50, 50)[1:3], c(255L, 255L, 255L)) # centre hole clipped out
 })
 
-test_that("rectangular clip still works (regression)", {
+test_that("rectangular clip still works", {
   s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
     push(vl_viewport(width = 0.4, height = 0.4, clip = TRUE)) |>
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA))) |>

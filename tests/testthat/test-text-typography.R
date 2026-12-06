@@ -1,4 +1,4 @@
-# Phase 10: the typography layer -- width-constrained text and text on a path.
+# The typography layer -- width-constrained text and text on a path.
 
 # Column indices of inked pixels (anything materially darker than the white
 # page), and the row groups they fall in. Used to assert layout rather than
@@ -271,10 +271,10 @@ test_that("text without a width takes the unmodified path", {
 })
 
 test_that("a multi-line block is centred on its anchor, whatever its line count", {
-  # Regression: the renderer offsets a glyph by `vjust * h` with `h` the whole
-  # block height, so per-line offsets centred about zero double-counted it and
-  # an n-line block hung (n-1)*lead/2 too low -- a 6-line block at 12pt was 75px
-  # low at 150dpi. Every line count must now land on the anchor.
+  # The renderer offsets a glyph by `vjust * h` with `h` the whole
+  # block height, so per-line offsets centred about zero would double-count it
+  # and an n-line block would hang (n-1)*lead/2 too low -- a 6-line block at
+  # 12pt by 75px at 150dpi. Every line count must land on the anchor.
   centre <- function(lab) {
     d <- inked(
       vl_scene(4, 2, dpi = 150, bg = "white") |>
@@ -338,7 +338,7 @@ test_that("a blank line falls back to outlines rather than mis-set native text",
 })
 
 test_that("top and bottom justification anchor the block's outer edge", {
-  # The other half of the same fix: with vjust at an extreme, an n-line block's
+  # Likewise with vjust at an extreme: an n-line block's
   # outer edge should sit where a one-line block's does.
   edge <- function(lab, just, which) {
     d <- inked(
@@ -469,13 +469,13 @@ test_that("halo and OpenType features carry through to on-path text", {
 })
 
 test_that("a halo does not eat the neighbouring glyphs on a path", {
-  # Regression: fanning the run out into one draw per glyph broke the invariant
-  # that every glyph is stroked before ANY is filled, so each glyph's halo
-  # painted over the previous glyph's fill and visibly chewed the letters.
+  # Every glyph is stroked before ANY is filled. With one draw per glyph, each
+  # glyph's halo would paint over the previous glyph's fill and visibly chew the
+  # letters.
   #
   # Rendered with the halo the same colour as the background, the halo is
-  # invisible, so the white ink must match the unhaloed render closely. With the
-  # bug it was substantially eroded.
+  # invisible, so the white ink must match the unhaloed render closely rather
+  # than being eroded.
   bg <- "#20304A"
   mk <- function(...) {
     vl_scene(5, 1.6, dpi = 96, bg = bg) |>
@@ -495,7 +495,7 @@ test_that("a halo does not eat the neighbouring glyphs on a path", {
 })
 
 test_that("an on-path halo still renders", {
-  # ...and the fix did not simply disable it: a contrasting halo must add ink.
+  # The on-path halo is drawn: a contrasting halo must add ink.
   mk <- function(...) {
     vl_scene(5, 1.6, dpi = 96, bg = "white") |>
       draw(text_path_grob(

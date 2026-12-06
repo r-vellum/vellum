@@ -1,5 +1,5 @@
 # tex(): math labels typeset by the native engine over the font's MATH table
-# (F-22), drawn and measured through the same rich-label plumbing as md().
+#, drawn and measured through the same rich-label plumbing as md().
 
 # Ink rows/columns of a raster (any channel darker than near-white).
 ink_box <- function(r) {
@@ -336,7 +336,7 @@ test_that("per-datum tex labels draw one formula per position", {
   # Each keyed box is its own formula's extent: the fraction is tallest.
   expect_equal(m$key[which.max(m$h)], "q")
   expect_length(unique(round(m$w, 3)), 3L)
-  # text_grob() keeps a list of tex labels (it used to coerce it to text).
+  # text_grob() keeps a list of tex labels rather than coercing it to text.
   expect_type(text_grob(tex(c("a", "b")))@label, "list")
 })
 

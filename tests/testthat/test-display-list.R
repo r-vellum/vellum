@@ -1,4 +1,4 @@
-# VR-14: the marks-only display list. Decoded with the reference decoder in
+# The marks-only display list. Decoded with the reference decoder in
 # helper-display-list.R and checked against the scene's own element geometry.
 
 .dl_scene <- function() {
@@ -228,8 +228,8 @@ test_that("columns collapse: constant, sequence, narrow integer types", {
 })
 
 test_that("keyed batches render byte-identically with and without keys", {
-  # The keys now travel with a circle batch; raster and PDF ignore them, SVG
-  # tags each circle exactly as before.
+  # The keys travel with a circle batch; raster and PDF ignore them, and SVG
+  # only adds a data-key to each circle.
   pts <- function(key = NULL) {
     vl_scene(3, 3, dpi = 72, bg = "white") |>
       draw(points_grob(
@@ -251,7 +251,7 @@ test_that("keyed batches render byte-identically with and without keys", {
   expect_identical(gsub(' data-key="[abc]"', "", svg_k), scene_svg(plain))
 })
 
-test_that("keyed marks that paint nothing are listed pick-only (VR-17)", {
+test_that("keyed marks that paint nothing are listed pick-only", {
   skip_if_not_installed("jsonlite")
   s <- vl_scene(3, 2, dpi = 96) |>
     push(vl_viewport(name = "p")) |>
@@ -326,7 +326,7 @@ test_that("keyed marks that paint nothing are listed pick-only (VR-17)", {
   )
 })
 
-test_that("version 2 lists gradients, path clips and opacity groups exactly (VW-23)", {
+test_that("version 2 lists gradients, path clips and opacity groups exactly", {
   skip_if_not_installed("jsonlite")
   s <- .dl_scene()
   v1 <- scene_display_list(s)
@@ -342,7 +342,7 @@ test_that("version 2 lists gradients, path clips and opacity groups exactly (VW-
   d2 <- .dl_decode(v2)
   expect_identical(d2$key, d1$key)
   flag <- function(d, k) d$flags[d$key == k]
-  # the gradient and the translucent group are no longer flagged
+  # version 2 does not flag the gradient or the translucent group
   expect_true(all(flag(d2, "grad") == 0))
   expect_true(all(flag(d2, "grp") == 0))
   expect_equal(bitwAnd(flag(d2, "tx"), 8L), 8L) # text stays flagged
@@ -375,7 +375,7 @@ test_that("version 2 lists gradients, path clips and opacity groups exactly (VW-
   expect_error(scene_display_list(s, version = 3), "version")
 })
 
-test_that("version 2 lists a path clip as device-px clip paths (VW-23)", {
+test_that("version 2 lists a path clip as device-px clip paths", {
   skip_if_not_installed("jsonlite")
   s <- vl_scene(2, 2, dpi = 72) |>
     push(vl_viewport(
@@ -414,7 +414,7 @@ test_that("version 2 lists a path clip as device-px clip paths (VW-23)", {
   expect_equal(rec$group[d2$key == "in"], 2)
   expect_equal(d2$flags[d2$key == "in"], 0)
   expect_equal(bitwAnd(d2$flags[d2$key == "bl"], 4L), 4L)
-  # ...and says it blends (32), which no separate raster reproduces (VW-30)
+  # ...and says it blends (32), which no separate raster reproduces
   expect_equal(bitwAnd(d2$flags[d2$key == "bl"], 32L), 32L)
   expect_equal(
     bitwAnd(d2$flags[d2$key != "bl"], 32L),
@@ -432,7 +432,7 @@ test_that("version 2 lists a path clip as device-px clip paths (VW-23)", {
   )
 })
 
-test_that("records can index a key table the caller already has (VR-22)", {
+test_that("records can index a key table the caller already has", {
   n <- 50
   s <- vl_scene(4, 4, dpi = 72) |>
     draw(points_grob(
@@ -477,7 +477,7 @@ test_that("records can index a key table the caller already has (VR-22)", {
   expect_error(scene_display_list(s, keys = 1:3), "character vector")
 })
 
-test_that("compact coordinates quantise the geometry within each column (VR-18)", {
+test_that("compact coordinates quantise the geometry within each column", {
   skip_if_not_installed("jsonlite")
   s <- .dl_scene()
   ref <- .dl_decode(scene_display_list(s, version = 2L))
@@ -580,7 +580,7 @@ test_that("compact coordinates keep a 200-point cloud within half a step", {
   expect_identical(dl1$rect$x$type, "f32")
 })
 
-test_that("a hatched fill is listed as exact geometry, not flagged (VL-19)", {
+test_that("a hatched fill is listed as exact geometry, not flagged", {
   h <- vl_hatch(angle = 45, spacing = 4, col = "navy", bg = "lightyellow")
   gp <- vl_gpar(fill = h, col = NA)
   base <- function() vl_scene(3, 2, dpi = 72, bg = "white")
@@ -606,7 +606,7 @@ test_that("a hatched fill is listed as exact geometry, not flagged (VL-19)", {
     }
   }
   # a hatched marker of any shape is listed as its geometry, not as a point
-  # record, which cannot carry the rules (VR-53): exact, like a circle
+  # record, which cannot carry the rules: exact, like a circle
   for (shape in c("square", "triangle", "diamond", "star")) {
     sc <- base() |>
       draw(points_grob(
@@ -657,7 +657,7 @@ test_that("a hatched fill is listed as exact geometry, not flagged (VL-19)", {
   expect_identical(.dl_decode(scene_display_list(sc))$flags, c(2, 2))
 })
 
-test_that("a huge in-range arc is refined finely only near the page (VR-56)", {
+test_that("a huge in-range arc is refined finely only near the page", {
   u <- function(v) vl_unit(v, "pt")
   r <- 30000
   # A ring of 36 sectors whose outer arc crosses a 576 px page: the list

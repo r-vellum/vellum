@@ -1,4 +1,4 @@
-# PERF-5: aggregate-then-shade (datashader-style).
+# Aggregate-then-shade (datashader-style).
 
 px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
 
@@ -91,7 +91,7 @@ test_that("datashade() validates / recycles the weight vector", {
   )
 })
 
-# --- Phase 1: percentile / span colormap clamping -------------------------------
+# --- percentile / span colormap clamping -------------------------------
 
 test_that("span / clip clamp the density range but leave the default unchanged", {
   set.seed(3)
@@ -130,7 +130,7 @@ test_that("span / clip are validated", {
   expect_error(datashade(x, y, span = c(5, 1)), "span")
 })
 
-# --- Phase 2: categorical (count_cat) aggregation + blend -----------------------
+# --- categorical (count_cat) aggregation + blend -----------------------
 
 test_that("rs_aggregate_2d_cat keeps a separate count grid per category", {
   # two categories, two points each, on a 2x2 grid: cat 0 top-right, cat 1 bottom-left
@@ -243,7 +243,7 @@ test_that("category = NULL is byte-identical to the single-category path", {
   expect_identical(a@rgba, b@rgba)
 })
 
-# --- Phase 3: line / segment aggregation (Rust rasteriser) ----------------------
+# --- line / segment aggregation (Rust rasteriser) ----------------------
 
 test_that("rs_aggregate_segments lays an axis-aligned segment on the right cells", {
   # A vertical segment landing exactly on column 1's centre (x = 0.375 on a 4-wide
@@ -374,9 +374,9 @@ test_that("datashade line/segment functions validate / recycle weights", {
 })
 
 test_that("a line/segment to a far off-canvas outlier is clipped, not walked cell-by-cell", {
-  # Regression (BUGFIX1 Phase 2): segments were not clipped to the canvas before
-  # rasterizing, so a far endpoint under a tight axis limit drove the Wu loop for
-  # ~1e9 dropped cells (an effective hang). Clipping bounds it to the grid extent.
+  # Segments are clipped to the canvas before rasterizing. Unclipped, a far
+  # endpoint under a tight axis limit drives the Wu loop for ~1e9 dropped cells
+  # (an effective hang). Clipping bounds it to the grid extent.
   el <- system.time({
     g <- datashade_lines(
       x = c(0.2, 1e9),

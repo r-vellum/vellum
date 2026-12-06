@@ -107,7 +107,7 @@ test_that("derived units resolve to absolute millimetres at construction", {
   expect_error(vl_unit(1, "strwidth"), "label")
 })
 
-# --- vl_convert() (Phase 2) --------------------------------------------------
+# --- vl_convert() --------------------------------------------------
 
 test_that("vl_convert() handles absolute units with no scene", {
   expect_equal(vl_convert(vl_unit(1, "in"), "mm"), 25.4)
@@ -231,7 +231,7 @@ test_that("each unit code resolves to the expected length in the backend", {
   expect_equal(band_centre(vl_unit(0.25, "npc")), 50, tolerance = 2) # 0.25*200
 })
 
-test_that("a compound base + mm unit offsets by an exact device length (B1)", {
+test_that("a compound base + mm unit offsets by an exact device length", {
   # Centre x of a 6pt-wide red band positioned at `xu`, on a 200px@100dpi device.
   band_centre <- function(xu, xscale = NULL) {
     s <- vl_scene(2, 1, dpi = 100, bg = "white")

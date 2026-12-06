@@ -85,7 +85,7 @@ test_that("render() writes a PNG file", {
   expect_equal(readBin(path, "raw", 4), as.raw(c(0x89, 0x50, 0x4e, 0x47)))
 })
 
-# --- in-memory output and render(scale=) (Phase 2) --------------------------
+# --- in-memory output and render(scale=) --------------------------
 
 test_that("scene_png()/scene_pdf() return the same bytes as writing a file", {
   s <- vl_scene(2, 2, dpi = 100) |>

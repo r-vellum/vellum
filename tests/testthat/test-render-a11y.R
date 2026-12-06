@@ -94,7 +94,7 @@ test_that("describe() sets accessibility on an existing scene", {
   expect_equal(scene_raster(base), scene_raster(labelled))
 })
 
-# Phase 13: tagged PDF output and reproducible font resolution.
+# Tagged PDF output and reproducible font resolution.
 
 # A PDF is binary, so search it as bytes. `rawToChar()` on a whole PDF fails on
 # embedded nuls and on bytes that are invalid in the session locale -- searching
@@ -208,11 +208,11 @@ test_that("decorative marks are artifacts, not structure entries", {
 })
 
 test_that("an all-decorative described scene still gets its single figure", {
-  # Regression (vellumplot#145): when every mark is decorative
-  # (`role = "presentation"`) but still carries a provenance `id`, the per-mark
-  # path used to fire on those ids alone -- suppressing the whole-content span --
-  # and then, since decorative marks are artifacts rather than structure entries,
-  # leave the scene with NO Figure and no Alt at all. Decorative metadata must not
+  # vellumplot#145: every mark is decorative (`role = "presentation"`) but
+  # still carries a provenance `id`. If the per-mark path fired on those ids
+  # alone it would suppress the whole-content span and, since decorative marks
+  # are artifacts rather than structure entries, leave the scene with NO Figure
+  # and no Alt at all. Decorative metadata must not
   # count as per-mark metadata: the page stays one Figure carrying the
   # description, with the marks as its (artifact) content.
   s <- describe(
@@ -268,11 +268,10 @@ test_that("many marks all reach the tree", {
   }
 })
 
-test_that("SVG metadata is unchanged by the PDF work", {
-  # `begin_node()` now carries the whole `NodeMeta` rather than a pre-formatted
-  # string; the SVG it produces must be identical.
+test_that("SVG output keeps its metadata attributes alongside PDF tagging", {
+  # `begin_node()` carries the whole `NodeMeta`, which both the SVG attributes
+  # and the PDF structure tree are written from.
   svg <- scene_svg(marked_scene())
   expect_true(grepl('data-vellum-name="observations"', svg, fixed = TRUE))
   expect_true(grepl('role="img"', svg, fixed = TRUE))
 })
-

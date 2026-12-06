@@ -316,12 +316,12 @@ test_that("npc radius is isotropic on a non-square rect (corners stay circular)"
   expect_equal(r[3, 200, 5], r[3, 200, d[3] - 4]) # top vs bottom mid-width
 })
 
-test_that("the picking outline follows the drawn corners (VR-55)", {
+test_that("the picking outline follows the drawn corners", {
   u <- function(v) vl_unit(v, "pt")
   # On a 144 x 144 px page, a corner of radius r whose arc passes the page
   # centre at angle `a` (y-down) on the top-left corner. Points 1.5 px inside
-  # and outside that arc must hit and miss: the outline used to cut each
-  # corner with 5 points, 0.012 r inside the arc.
+  # and outside that arc must hit and miss: an outline cutting each corner
+  # with 5 points would sit 0.012 r inside the arc.
   probe <- function(r, deg) {
     a <- (180 + deg) * pi / 180
     cxc <- 72 - r * cos(a)
@@ -354,7 +354,7 @@ test_that("the picking outline follows the drawn corners (VR-55)", {
   }
 })
 
-# P3: segments + general path (winding / even-odd, holes).
+# Segments + general path (winding / even-odd, holes).
 
 px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
 

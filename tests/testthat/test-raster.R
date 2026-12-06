@@ -1,4 +1,4 @@
-# P4: raster image primitive (draw_image) + native PDF images.
+# Raster image primitive (draw_image) + native PDF images.
 
 px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
 
@@ -66,9 +66,9 @@ test_that("SVG embeds an <image>; PDF renders natively", {
   expect_equal(rawToChar(readBin(fpdf, "raw", 5)), "%PDF-")
 })
 
-test_that("PDF honours the image interpolate flag (BUGFIX1 Phase 6)", {
-  # krilla's from_rgba8 hard-codes non-interpolated, so interpolate was ignored in
-  # PDF; an interpolated image now routes through PNG (which carries /Interpolate).
+test_that("PDF honours the image interpolate flag", {
+  # krilla's from_rgba8 hard-codes non-interpolated, so an interpolated image
+  # routes through PNG (which carries /Interpolate).
   # The two modes must produce valid but *different* PDFs (else the flag is a no-op).
   pdf_bytes <- function(interp) {
     s <- vl_scene(2, 2, dpi = 90) |>
@@ -93,7 +93,7 @@ test_that("raster_grob rejects an empty image", {
   expect_error(raster_grob(matrix(character(0), 0, 0)), "no pixels")
 })
 
-# --- array fast path + file input (Phase 2) ---------------------------------
+# --- array fast path + file input ---------------------------------
 # `.array_to_rgba()` skips the per-pixel colour-string round-trip `as.raster()`
 # does. It must be byte-exact against that fallback, or images shift colour.
 

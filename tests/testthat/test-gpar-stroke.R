@@ -1,4 +1,4 @@
-# Stroke fidelity (P2): lty (dashing), lineend, linejoin, linemitre.
+# Stroke fidelity: lty (dashing), lineend, linejoin, linemitre.
 
 px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
 
@@ -115,7 +115,7 @@ test_that("PDF renders dashed strokes without error", {
   expect_equal(rawToChar(readBin(f, "raw", 5)), "%PDF-")
 })
 
-# PERF-3: per-segment stroke fast path (opaque, solid, round cap/join).
+# Per-segment stroke fast path (opaque, solid, round cap/join).
 test_that("a bent polyline is continuous through the vertex (round join filled)", {
   # Two segments meeting at (0.5, 0.8); the join must not leave a gap.
   s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
@@ -185,7 +185,7 @@ test_that('lty = "blank"/0 suppresses the line but keeps the fill', {
   expect_equal(.encode_lty(0), .encode_lty("blank")) # code 0 == "blank"
 })
 
-# VR-6: an odd-length dash list must draw the same dashes on every backend.
+# An odd-length dash list must draw the same dashes on every backend.
 # tiny-skia rejects an odd array (the PNG drew solid) while SVG and PDF repeat
 # it, so the engine doubles it once for all three.
 pdf_content <- function(path) {
@@ -265,7 +265,7 @@ test_that("negative or infinite dash lengths are rejected", {
   expect_error(.encode_lty(c(4, Inf)), "finite")
 })
 
-# VR-10: the opaque round-cap fast path stroked every segment on its own, so the
+# The opaque round-cap fast path stroked every segment on its own, so the
 # antialiased pixels around each vertex were blended twice and a densely sampled
 # thin line (a contour) came out beaded. It must match the combined stroke,
 # which a 254/255-alpha colour forces.
@@ -320,9 +320,9 @@ test_that("a polyline longer than one stroke run still draws continuously", {
   expect_true(all(row))
 })
 
-# VR-11: where two stroke runs of a long polyline meet, both drew a round cap on
-# the shared vertex, so the cap's antialiased rim was blended twice: a faint
-# bead at every 256th vertex. The joints are now redrawn from one stroke.
+# Where two stroke runs of a long polyline meet, two round caps on the shared
+# vertex would blend the cap's antialiased rim twice: a faint bead at every
+# 256th vertex. The joints are redrawn from one stroke.
 test_that("a polyline longer than one stroke run has no bead at the run joints", {
   wave <- function(col, lwd, dpi) {
     n <- 600 # joints at vertices 257 and 513
@@ -366,7 +366,7 @@ test_that("joint repair respects the clip and a polyline crossing the joint", {
   expect_true(all(fast[c(1:10, 135:144), ] == 255)) # clipped margins stay blank
 })
 
-# Phase 8: gradient strokes and dash phase. Both ride the stroke sub-record, so
+# Gradient strokes and dash phase. Both ride the stroke sub-record, so
 # they inherit like any other stroke property, and both are absent by default.
 
 grad <- function() linear_gradient(c("#F97316", "#22C55E"))
@@ -388,7 +388,7 @@ test_that("a gradient in col strokes with that gradient", {
   expect_lt(early[2], late[2])
 })
 
-test_that("a plain colour still strokes exactly as before", {
+test_that("a plain colour strokes with exactly that colour", {
   mk <- function(col) {
     vl_scene(2, 1, dpi = 100, bg = "white") |>
       draw(segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = col, lwd = 6)))
@@ -571,7 +571,7 @@ test_that("dash_phase scales with lwd, like the nibbles do", {
   expect_false(identical(as.numeric(wide), as.numeric(narrow)))
 })
 
-# --- per-element stroke style on segments_grob (Phase 8a) --------------------
+# --- per-element stroke style on segments_grob --------------------
 # Mirrors the per-element `fill` that hexagon_grob()/sector_grob() carry. Absent
 # by default, and the batch then draws in one combined stroke exactly as before.
 
@@ -611,7 +611,7 @@ test_that("per-segment col varies the drawn colour", {
   expect_lt(at(1)[3], at(6)[3]) # blue channel higher on the right
 })
 
-test_that("absent per-element style is byte-identical to before", {
+test_that("NULL per-element style renders byte-identically to absent style", {
   a <- withr::local_tempfile(fileext = ".png")
   b <- withr::local_tempfile(fileext = ".png")
   vl_clear_render_cache()

@@ -147,7 +147,7 @@ test_that("lwd inherits from the enclosing viewport", {
   expect_gt(band(10), band(2))
 })
 
-# FW1: correctness & validation pass.
+# Correctness & validation pass.
 test_that("alpha outside [0, 1] is rejected at vl_gpar construction", {
   expect_error(vl_gpar(alpha = 1.5), "alpha")
   expect_error(vl_gpar(alpha = -0.1), "alpha")
@@ -241,7 +241,7 @@ test_that("an unrecognized text justification errors instead of silently becomin
   ))
 })
 
-# Input validation at the public entry points (VL-4/5/8/9/11/12/13). Every
+# Input validation at the public entry points. Every
 # error must name the offending argument *and* the user-facing function.
 
 # Expect a cli error from `expr` whose message mentions `arg` in backticks and
@@ -274,7 +274,7 @@ svg_of <- function(s) {
   readLines(f, warn = FALSE)
 }
 
-# --- VL-4 ---------------------------------------------------------------------
+# --- compound unit arithmetic -------------------------------------------------
 
 test_that("unary minus negates a compound unit's offset", {
   u <- -(vl_unit(1, "native") + vl_unit(2, "mm"))
@@ -284,7 +284,7 @@ test_that("unary minus negates a compound unit's offset", {
   expect_identical(format(-vl_unit(3, "mm")), "-3mm")
 })
 
-# --- VL-5 ---------------------------------------------------------------------
+# --- key and meta lengths -----------------------------------------------------
 
 test_that("key and meta longer than the element count are errors", {
   expect_entry_error(
@@ -302,7 +302,7 @@ test_that("key and meta longer than the element count are errors", {
   expect_length(points_grob(1:2 / 3, 0.5, key = "a")@keys, 2L)
 })
 
-# --- VL-8 ---------------------------------------------------------------------
+# --- probe and constructor arguments ------------------------------------------
 
 test_that("hit_test() and vl_nearest() validate the probe", {
   s <- vl_scene(2, 2) |> draw(rect_grob(key = "a", name = "r"))
@@ -381,7 +381,7 @@ test_that("vl_gpar() accepts grid's numeric fontface and checks names", {
   expect_identical(vl_gpar(fontface = "bold.italic")@fontface, "bold.italic")
 })
 
-# --- VL-9 ---------------------------------------------------------------------
+# --- what draw() accepts ------------------------------------------------------
 
 test_that("draw() refuses anything that is not a grob or a list of grobs", {
   s <- vl_scene(2, 2)
@@ -392,7 +392,7 @@ test_that("draw() refuses anything that is not a grob or a list of grobs", {
   expect_no_error(draw(s, gtree(children = list(rect_grob()))))
 })
 
-# --- VL-11 --------------------------------------------------------------------
+# --- per-element fills and absolute lengths -----------------------------------
 
 test_that("sector_grob() supports a per-sector gp$fill vector", {
   s <- vl_scene(1, 1, dpi = 40, bg = "white") |>
@@ -476,7 +476,7 @@ test_that(".to_inches() validates instead of reading the first element", {
   expect_error(.to_inches(vl_unit(1, "npc")), "absolute")
 })
 
-# --- VL-12 --------------------------------------------------------------------
+# --- value ranges -------------------------------------------------------------
 
 test_that("vl_gpar() range-checks lwd, fontsize and colours", {
   expect_entry_error(vl_gpar(lwd = -1), "vl_gpar", "lwd")
@@ -513,7 +513,7 @@ test_that("loop_grob() refuses a negative width", {
   expect_no_error(loop_grob(width = 0))
 })
 
-# --- VL-13 --------------------------------------------------------------------
+# --- vectorised units ---------------------------------------------------------
 
 test_that("strwidth units recycle a vector label element-wise", {
   u <- vl_unit(c(1, 1), "strwidth", data = list(label = c("i", "MMMM")))

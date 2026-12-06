@@ -1,4 +1,5 @@
-# Phase 14: animated SVG, multi-page PDF, parallel batch rendering.
+# Animated SVG output: one group per frame, staggered so one frame shows at a
+# time.
 
 keyframes <- function(n = 3) {
   lapply(seq(0.12, 0.34, length.out = n), function(r) {
@@ -94,7 +95,7 @@ test_that("per-frame defs ids are unique across the document", {
   expect_equal(anyDuplicated(ids), 0L)
 })
 
-test_that("every frame's clip references resolve to one shared, visible def (VR-36)", {
+test_that("every frame's clip references resolve to one shared, visible def", {
   skip_if_not_installed("xml2")
   sc <- schedule(per = 4)
   f <- withr::local_tempfile(fileext = ".svg")
@@ -182,7 +183,7 @@ test_that("an unknown animation format is rejected", {
   )
 })
 
-test_that("the raster animation formats still work", {
+test_that("vl_render_animation writes the GIF and APNG formats", {
   sc <- schedule()
   for (fmt in c("gif", "apng")) {
     f <- withr::local_tempfile(fileext = paste0(".", fmt))
@@ -190,4 +191,3 @@ test_that("the raster animation formats still work", {
     expect_gt(file.size(f), 100)
   }
 })
-

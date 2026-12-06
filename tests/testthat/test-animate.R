@@ -274,7 +274,7 @@ test_that("render_animation writes a valid looping GIF", {
   expect_equal(info$width[1], .scene_to_backend(s$a)$dim()[1])
 })
 
-test_that("a GIF quantised in parallel keeps its frames in order (VL-17)", {
+test_that("a GIF quantised in parallel keeps its frames in order", {
   skip_if_not_installed("magick")
   # More frames than one render chunk (8 per worker thread), so frames from
   # several parallel chunks must reach the encoder in schedule order: the
@@ -309,7 +309,7 @@ test_that("a GIF quantised in parallel keeps its frames in order (VL-17)", {
   )
 })
 
-test_that("vl_render_animation's default gif_speed is 10 (VL-17)", {
+test_that("vl_render_animation's default gif_speed is 10", {
   expect_identical(formals(vl_render_animation)$gif_speed, 10)
 })
 
@@ -677,7 +677,7 @@ test_that("render_animation validates its inputs", {
   )
 })
 
-test_that("per-frame text replaces a keyed label's string on every frame (VP-82)", {
+test_that("per-frame text replaces a keyed label's string on every frame", {
   # A keyed title whose string changes on every frame though only two
   # keyframes exist: each frame's variant supplies its string, while the
   # unkeyed text and the tweened circle are left alone.
@@ -727,7 +727,7 @@ test_that("per-frame text replaces a keyed label's string on every frame (VP-82)
   )))
 })
 
-test_that("per-frame text is validated (VP-82)", {
+test_that("per-frame text is validated", {
   s <- anim_scenes()
   v <- list(vl_scene(3, 2) |> draw(text_grob("x", key = "k")))
   dir <- withr::local_tempdir()
@@ -750,7 +750,7 @@ test_that("per-frame text is validated (VP-82)", {
 test_that("animated SVG frame windows leave no gap between frames", {
   # 100 / 3 written to 6 decimals must round UP (33.333334%): rounded to
   # nearest, three windows add up to 99.999999% and a seek can land in the
-  # sliver where no frame is visible (found by VW-55's scrubber).
+  # sliver where no frame is visible.
   s <- anim_scenes()
   out <- withr::local_tempfile(fileext = ".svg")
   vl_render_animation(

@@ -1,4 +1,4 @@
-# Backend parity on rasterised ink (R-3): the same scene rendered to PNG, SVG
+# Backend parity on rasterised ink: the same scene rendered to PNG, SVG
 # and PDF must put ink in the same places, in the same colours. The SVG and PDF
 # are rasterised back to pixels (see helper-parity.R) and compared with the
 # PNG at a 1-px antialiasing tolerance. Each fixture targets a feature that has

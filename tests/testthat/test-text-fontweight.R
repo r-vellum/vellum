@@ -1,4 +1,4 @@
-# Numeric font weights (F-26): `vl_gpar(fontweight =)` picks the face file of
+# Numeric font weights: `vl_gpar(fontweight =)` picks the face file of
 # a multi-weight family, and leaves unweighted text exactly as it was.
 
 # An installed family with separate light, regular and bold upright faces, or
@@ -188,7 +188,7 @@ test_that("adding a heavier face of a family re-snaps a cached weight", {
   )
 })
 
-test_that("a weight snaps to a normal-width face first (VL-20)", {
+test_that("a weight snaps to a normal-width face first", {
   wl <- c(
     "thin",
     "ultralight",
@@ -283,7 +283,7 @@ test_that("a weight snaps to a normal-width face first (VL-20)", {
   expect_identical(.pick_weight(sc, FALSE, 900L), 400L)
 })
 
-test_that("Helvetica Neue at weight 900 is not the condensed face (VL-20)", {
+test_that("Helvetica Neue at weight 900 is not the condensed face", {
   sf <- systemfonts::system_fonts()
   hn <- sf[sf$family == "Helvetica Neue" & !sf$italic, ]
   skip_if(

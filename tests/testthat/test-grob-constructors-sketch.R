@@ -184,9 +184,8 @@ test_that("sketch renders on all three backends", {
 })
 
 test_that("a tiny hachure_gap is floored, not walked scanline-by-scanline", {
-  # Regression (BUGFIX1 Phase 2): a caller-supplied hachure_gap passed through
-  # fill_params unclamped, so the scanline loop ran ~extent/gap times (millions
-  # of span allocations for gap = 1e-6). The effective gap is now floored.
+  # A caller-supplied hachure_gap is floored. Unclamped, the scanline loop would
+  # run ~extent/gap times (millions of span allocations for gap = 1e-6).
   el <- system.time({
     s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
       draw(rect_grob(

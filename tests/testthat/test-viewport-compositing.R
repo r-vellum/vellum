@@ -69,7 +69,7 @@ pdf_vs_png <- function(s) {
   list(pdf = png::readPNG(out), png = png::readPNG(scene_png(s)))
 }
 
-test_that("PDF blends a group as a unit: overlapping marks inside composite first (VR-23)", {
+test_that("PDF blends a group as a unit: overlapping marks inside composite first", {
   skip_if(unname(Sys.which("pdftoppm")) == "", "pdftoppm not available")
   skip_if_not_installed("png")
   # two overlapping squares in one multiply group over grey: where they
@@ -101,7 +101,7 @@ test_that("PDF blends a group as a unit: overlapping marks inside composite firs
   expect_gt(px(r$pdf)[3], 0.4)
 })
 
-test_that("PDF nests blend groups as PNG does (VR-23)", {
+test_that("PDF nests blend groups as PNG does", {
   skip_if(unname(Sys.which("pdftoppm")) == "", "pdftoppm not available")
   skip_if_not_installed("png")
   # a multiply group inside a screen group: its yellow multiplies with the

@@ -1,4 +1,4 @@
-# Phase 9: scene serialization, hashing, diffing, and composition.
+# Scene serialization, hashing, diffing, and composition.
 
 rich_scene <- function() {
   set.seed(1)
@@ -220,7 +220,7 @@ test_that("a composed scene serializes like any other", {
 # --- attributes on atomic vectors ---------------------------------------------
 
 # Every `vl_gpar()` field set to a non-default value, plus the shapes of value
-# that used to lose their attributes on the way through a spec: named numerics
+# that could lose their attributes on the way through a spec: named numerics
 # (`features`), a numeric dash vector (`lty`), a classed list (a systemfonts
 # `font_feature()`), named per-element `meta`, and compound units.
 gpar_scene <- function() {
@@ -309,7 +309,7 @@ test_that("integer and logical vectors keep their names too", {
   }
 })
 
-test_that("a spec from the old encoder (no names field) still reads", {
+test_that("a spec without a names field still reads", {
   spec <- as_scene_spec(vl_scene(2, 2) |> draw(circle_grob(r = 0.3)))
   strip <- function(x) {
     if (is.list(x)) {
@@ -325,7 +325,7 @@ test_that("a spec from the old encoder (no names field) still reads", {
   )
 })
 
-test_that("scene_inset() fits a guest that declares a fixed-aspect content box (VP-120)", {
+test_that("scene_inset() fits a guest that declares a fixed-aspect content box", {
   host <- vl_scene(6, 4)
   # a guest whose content is a 2:1 null-track panel plus a 10 mm frame each way
   guest <- vl_scene(2, 2) |>

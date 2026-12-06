@@ -1,4 +1,4 @@
-# Object-identity render cache (the FW4 successor). A compiled backend Scene is
+# Object-identity render cache. A compiled backend Scene is
 # memoised on a per-content-version identity token (`.new_scene_id`), so a repeat
 # render of an unchanged scene at the same device size reuses the compiled Scene
 # (and, via the Scene's lazy pixmap memo, its rasterisation). The cache is
@@ -99,7 +99,7 @@ test_that("keying does not walk the tree: one render = one materialise, a repeat
   scene_raster(s)
   expect_equal(.mtl_count$n, 1L) # exactly one build->gtree walk for the compile
   scene_raster(s) # cache hit
-  expect_equal(.mtl_count$n, 1L) # no extra walk => no O(grobs) key hashing (the FW4 tax)
+  expect_equal(.mtl_count$n, 1L) # no extra walk => no O(grobs) key hashing
 })
 
 test_that("a resize reuses the materialised tree (device-independent memo)", {
@@ -198,7 +198,7 @@ test_that("vl_clear_render_cache empties the cache", {
   expect_equal(c(misses(), hits()), c(0L, 0L))
 })
 
-# Repaint boundaries / subtree sub-rasters (FW4c). A `vl_viewport(cache = TRUE)`
+# Repaint boundaries / subtree sub-rasters. A `vl_viewport(cache = TRUE)`
 # subtree is rasterised once to a page-sized layer, memoised on a per-subtree
 # identity token (`nid`), and composited from cache on later renders when the
 # subtree is unchanged (highlight/animation partial redraw). Raster-only; SVG/PDF
@@ -297,7 +297,7 @@ nested_blend <- function(cache, mid = NULL) {
   pop(s)
 }
 
-test_that("a boundary holding a blend that reaches the page is not cached (VR-24)", {
+test_that("a boundary holding a blend that reaches the page is not cached", {
   # The blend composites against the page, which a captured sub-raster lacks:
   # cached, the yellow would multiply with transparency and stay yellow.
   vl_clear_render_cache()
@@ -307,14 +307,14 @@ test_that("a boundary holding a blend that reaches the page is not cached (VR-24
   expect_identical(got, scene_raster(nested_blend(cache = FALSE)))
   # yellow x grey50 is olive, not yellow
   expect_lt(got[1, 36, 36], 160L)
-  # also through a plain viewport in between (it isolates nothing, VR-21)
+  # also through a plain viewport in between (it isolates nothing)
   vl_clear_render_cache()
   deep <- nested_blend(TRUE, vl_viewport(name = "mid"))
   scene_raster(deep)
   expect_equal(rs_subraster_stats()[1:2], c(0L, 0L))
 })
 
-test_that("a boundary whose blend sits inside its own isolated group still caches (VR-24)", {
+test_that("a boundary whose blend sits inside its own isolated group still caches", {
   # An opacity group isolates the blend: it composites against that group's
   # layer, which the sub-raster holds, so caching is exact.
   vl_clear_render_cache()
@@ -355,7 +355,7 @@ test_that("vl_viewport(cache=) is validated", {
 })
 
 test_that("the sub-raster cache retains multiple generations (no full wipe at cap)", {
-  # BUGFIX1 Phase 3: eviction was a full clear() at capacity, which collapsed the
+  # Eviction keeps generations: a full clear() at capacity would collapse the
   # hit rate the moment the boundary count exceeded the cap. Two-generation
   # ("retain-half") eviction keeps up to ~2x the cap resident. With 50 distinct
   # cached boundaries and a per-generation cap of 32, all 50 stay resident; the
@@ -383,7 +383,7 @@ test_that("the sub-raster cache retains multiple generations (no full wipe at ca
 })
 
 test_that("a cached boundary that inherits gpar renders byte-identical to uncached", {
-  # Guards the sub-raster key's gpar fingerprint (BUGFIX1 Phase 3): a boundary
+  # The sub-raster key includes the gpar fingerprint: a boundary
   # whose descendants inherit an ancestor's fill must still be pixel-correct.
   mk <- function(cache) {
     vl_scene(2, 1, dpi = 100, bg = "white") |>

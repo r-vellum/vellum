@@ -1,4 +1,4 @@
-# Phase 15: element keys on every mark family, and true-geometry hit-testing.
+# Element keys on every mark family, and true-geometry hit-testing.
 
 # --- keys on the mark families that could not carry them ----------------------
 
@@ -222,9 +222,9 @@ test_that("element_geometry agrees with vl_nearest", {
 # --- device px, not viewport-local -------------------------------------------
 #
 # Every other test in this file draws into the default full-page viewport, where
-# the viewport transform is the identity and local == device. That is precisely
-# the fixture that hid the same bug in `lint_table()` before 0.6.1, so these use
-# an OFF-ORIGIN viewport, where the two differ by the viewport's offset.
+# the viewport transform is the identity and local == device. Such a fixture
+# cannot tell local from device coordinates, so these use an OFF-ORIGIN
+# viewport, where the two differ by the viewport's offset.
 
 # A 4x3in scene at 100 dpi (400 x 300 device px) with one 160 x 120 px viewport
 # whose top-left corner is at device (200, 30) -- nothing at the page origin.
@@ -287,9 +287,8 @@ test_that("a round mark's centre and radius are both in device px", {
 
 test_that("vl_nearest measures against device coordinates, offset viewport", {
   s <- offset_scene()
-  # The exact midpoint of the diagonal, in device px. Before the fix this
-  # compared a device probe against local geometry, and returned a different
-  # mark at distance 0.
+  # The exact midpoint of the diagonal, in device px. Comparing a device probe
+  # against local geometry would return a different mark at distance 0.
   hit <- vl_nearest(s, 280, 90, units = "px", n = 1)
   expect_equal(hit$key, "diag")
   expect_lt(hit$dist, 1e-6)
@@ -449,7 +448,7 @@ test_that("a winding path is a hole only where its rings cancel", {
   expect_equal(vl_nearest(opp, 0.2, 0.5)$dist, 0)
 })
 
-test_that("a plain polygon picks as before, and open marks carry no rule", {
+test_that("a plain polygon picks by its interior, and open marks carry no rule", {
   s <- diag_scene()
   expect_equal(vl_nearest(s, 0.25, 0.68)$dist, 0) # inside the triangle
   g <- element_geometry(s)
@@ -460,7 +459,7 @@ test_that("a plain polygon picks as before, and open marks carry no rule", {
 
 # --- one geometry source: every query agrees with what is drawn ----------------
 
-test_that("a segment's offset and caps reach its geometry and its distance (VR-1)", {
+test_that("a segment's offset and caps reach its geometry and its distance", {
   s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
     draw(segments_grob(
       0.1,
@@ -495,7 +494,7 @@ test_that("a segment's offset and caps reach its geometry and its distance (VR-1
   )
 })
 
-test_that("a line's offset and caps reach its geometry (VR-1)", {
+test_that("a line's offset and caps reach its geometry", {
   keyed <- function(g, k) {
     g@keys <- k
     g
@@ -521,7 +520,7 @@ test_that("a line's offset and caps reach its geometry (VR-1)", {
   expect_equal(b[2, c("x", "y")], a[2, c("x", "y")], ignore_attr = TRUE)
 })
 
-test_that("keyed hexagons and sectors are pickable and have geometry (VR-2)", {
+test_that("keyed hexagons and sectors are pickable and have geometry", {
   s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
     draw(hexagon_grob(0.25, 0.5, size = vl_unit(8, "mm"), key = "hex")) |>
     draw(sector_grob(
@@ -557,7 +556,7 @@ test_that("keyed hexagons and sectors are pickable and have geometry (VR-2)", {
   expect_gt(outside$dist[outside$key == "pie"], 0)
 })
 
-test_that("rotated text has a rotated box everywhere (VR-4)", {
+test_that("rotated text has a rotated box everywhere", {
   s <- vl_scene(4, 4, dpi = 96, bg = "white") |>
     draw(text_grob("A fairly long label", rot = 90, key = "t", name = "t"))
   el <- scene_model(s)$elements
@@ -577,7 +576,7 @@ test_that("rotated text has a rotated box everywhere (VR-4)", {
   expect_equal(hit_test(s, 0.5, 0.5 + 0.1), "t") # along the turned label
 })
 
-test_that("a non-regular hexagon's width/height reach the lint box (VR-5)", {
+test_that("a non-regular hexagon's width/height reach the lint box", {
   s <- vl_scene(4, 4, dpi = 96, bg = "white") |>
     draw(hexagon_grob(
       0.5,
@@ -617,7 +616,7 @@ test_that("an invisible mark keeps its geometry (an unpainted hover target)", {
   expect_true(all(is.finite(c(el$x0, el$y0, el$x1, el$y1))))
 })
 
-# FW3: hit-testing / picking.
+# Hit-testing / picking.
 
 test_that("hit_test finds the named grob under a point, NULL when none", {
   s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
@@ -758,10 +757,10 @@ test_that("hit_test reuses one pick compile per scene and misses after an edit",
   expect_equal(length(.pick_cache$.order), 0L)
 })
 
-# F-6: the cached spatial index behind vl_nearest(), vl_brush() and vl_lasso().
+# The cached spatial index behind vl_nearest(), vl_brush() and vl_lasso().
 
-# The full pick-table answer vl_nearest() used to compute per call, kept here
-# as the reference the index must reproduce.
+# The full pick-table scan, kept here as the reference the spatial index
+# behind vl_nearest() must reproduce.
 ref_nearest <- function(s, x, y, n = 1L, max_dist = Inf) {
   b <- .scene_to_backend(s)
   d <- b$dim()

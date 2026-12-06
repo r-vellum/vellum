@@ -1,8 +1,7 @@
 # A leaf grob's own viewport: pushed and popped around the grob, a named one
-# opening a panel (VL-24), and the cleanup surviving early returns and errors
-# (VL-25).
+# opening a panel, and the cleanup surviving early returns and errors.
 
-test_that("a leaf grob with a named viewport compiles (VL-24)", {
+test_that("a leaf grob with a named viewport compiles", {
   vp <- vl_viewport(name = "p", x = 0.75, width = 0.5)
   s <- vl_scene(4, 2) |> draw(points_grob(0.5, 0.5, key = "a", vp = vp))
   svg <- scene_svg(s)
@@ -39,7 +38,7 @@ expect_sibling_clean <- function(g) {
   expect_length(xml2::xml_find_all(node, "ancestor::*[@data-vellum-panel]"), 0L)
 }
 
-test_that("every early return in a text grob still pops its viewport (VL-25)", {
+test_that("every early return in a text grob still pops its viewport", {
   vp <- vl_viewport(name = "p", x = 0.75, width = 0.5, height = 0.5)
   # text path with fewer than two points
   expect_sibling_clean(text_path_grob(
@@ -68,7 +67,7 @@ test_that("every early return in a text grob still pops its viewport (VL-25)", {
   expect_sibling_clean(text_grob("hi", vp = vp, id = "T"))
 })
 
-test_that(".with_vp() cleans up in order on return and on error (VL-25)", {
+test_that(".with_vp() cleans up in order on return and on error", {
   log <- character()
   sc <- new.env()
   sc$set_meta <- function(...) {
@@ -105,7 +104,7 @@ test_that(".with_vp() cleans up in order on return and on error (VL-25)", {
   )
 })
 
-# --- group effects on a leaf's own viewport (VL-31) --------------------------
+# --- group effects on a leaf's own viewport --------------------------
 
 # A leaf drawn with its own viewport must render exactly as the same leaf drawn
 # inside the same viewport pushed around it.
@@ -121,7 +120,7 @@ expect_leaf_as_pushed <- function(g, vp) {
   expect_identical(scene_svg(leaf), scene_svg(pushed))
 }
 
-test_that("a leaf grob's own viewport keeps its group effects (VL-31)", {
+test_that("a leaf grob's own viewport keeps its group effects", {
   g <- rect_grob(gp = vl_gpar(fill = "red", col = NA))
   plain <- vl_scene(4, 2, dpi = 50, bg = "white") |> draw(g)
   half <- vl_scene(4, 2, dpi = 50, bg = "white") |>
@@ -147,7 +146,7 @@ test_that("a leaf grob's own viewport keeps its group effects (VL-31)", {
   )
 })
 
-test_that("a leaf's own viewport without effects takes the plain path (VL-31)", {
+test_that("a leaf's own viewport without effects takes the plain path", {
   log <- character()
   sc <- new.env()
   sc$set_meta <- function(...) log <<- c(log, "meta")
@@ -170,14 +169,14 @@ test_that("a leaf's own viewport without effects takes the plain path (VL-31)", 
   }
 })
 
-test_that("a leaf's own blend viewport stops its parent caching (VL-31)", {
+test_that("a leaf's own blend viewport stops its parent caching", {
   blend_leaf <- rect_grob(vp = vl_viewport(blend = "multiply"))
   expect_true(vellum:::.blend_reaches_out(list(blend_leaf)))
   expect_false(vellum:::.blend_reaches_out(list(rect_grob(vp = vl_viewport()))))
   expect_false(vellum:::.blend_reaches_out(list(rect_grob())))
 })
 
-# --- compile(gtree) cleanup (VL-32) ------------------------------------------
+# --- compile(gtree) cleanup ------------------------------------------
 
 # A mock scene that logs the calls compile(gtree) makes, and fails its `fail`-th
 # rects() call.
@@ -222,7 +221,7 @@ fx_tree <- function() {
   )
 }
 
-test_that("compile(gtree) cleans up in order, on success and on error (VL-32)", {
+test_that("compile(gtree) cleans up in order, on success and on error", {
   ok <- mock_scene()
   vellum:::compile(fx_tree(), ok)
   setup <- c(
@@ -258,7 +257,7 @@ test_that("compile(gtree) cleans up in order, on success and on error (VL-32)", 
   )
 })
 
-test_that("a failing mask restores the debug capture's in-mask count (VL-32)", {
+test_that("a failing mask restores the debug capture's in-mask count", {
   reg <- new.env(parent = emptyenv())
   reg$items <- list()
   old <- vellum:::.debug_state$reg

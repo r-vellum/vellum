@@ -1,4 +1,4 @@
-# --- Phase 3: spread / dynspread ------------------------------------------------
+# --- spread / dynspread ------------------------------------------------
 
 test_that("spread dilates a lone pixel over its neighbourhood", {
   # A 5x5 canvas with a single opaque black pixel at the centre.
@@ -66,4 +66,3 @@ test_that("the spread= convenience arg matches the standalone functions", {
     "spread"
   )
 })
-

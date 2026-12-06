@@ -1,4 +1,4 @@
-# Phase 8a: hatch as a paint kind. It is geometry, not a rasterised tile, and it
+# Hatch as a paint kind. It is geometry, not a rasterised tile, and it
 # is expanded in the scene walk into stroked spans -- so every backend gets it
 # through primitives it already has.
 
@@ -75,9 +75,9 @@ test_that("a per-element fill still beats the shared hatch", {
   expect_equal(inked(s), inked(solid))
 })
 
-test_that("gradients now reach batched marks too", {
-  # Fixed in passing: `gp$fill` never reached hexagons/sectors, so a gradient
-  # there silently drew nothing.
+test_that("gradients reach batched hexagons and sectors", {
+  # `gp$fill` reaches hexagons and sectors, so a gradient there draws rather
+  # than silently drawing nothing.
   g <- vl_scene(2, 2, dpi = 100, bg = "white") |>
     draw(hexagon_grob(
       size = vl_unit(10, "mm"),

@@ -208,8 +208,8 @@ test_that("display() fills the device at any aspect (reflow, no letterbox)", {
       max(img[, 1, 1]) < 0.7 &&
       max(img[, W, 1]) < 0.7 # left, right cols
   }
-  expect_true(edges_filled(500, 500)) # square: previously letterboxed top/bottom
-  expect_true(edges_filled(800, 300)) # wide: previously letterboxed left/right
+  expect_true(edges_filled(500, 500)) # square: no letterbox top/bottom
+  expect_true(edges_filled(800, 300)) # wide: no letterbox left/right
 })
 
 test_that("display() re-renders on resize so round markers stay round", {

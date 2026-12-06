@@ -20,3 +20,4 @@
 ^vignettes/figure$
 ^[.]?air[.]toml$
 ^tools/byte-gate\.R$
+^CLAUDE\.md$

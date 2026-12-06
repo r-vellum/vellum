@@ -1,5 +1,5 @@
-# Visual-regression snapshots. The Rust raster backend is deterministic, so a
-# byte-stable PNG is a tight regression guard. We snapshot only *shape* scenes
+# Visual snapshots. The Rust raster backend is deterministic, so a
+# byte-stable PNG catches any change in drawing. We snapshot only *shape* scenes
 # (no text) so they don't depend on system fonts; text fidelity is covered by the
 # geometry check below and in test-text.R. Skipped on CRAN/CI since pixel-exact
 # PNG bytes aren't guaranteed across platforms/zlib — review locally with

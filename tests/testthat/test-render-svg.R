@@ -223,7 +223,7 @@ test_that("a gradient fill keeps local geometry and the element's matrix", {
   expect_match(svg, "transform=\"matrix(", fixed = TRUE)
 })
 
-test_that("a filled + stroked point is one keyed <circle> carrying both paints (VW-12)", {
+test_that("a filled + stroked point is one keyed <circle> carrying both paints", {
   # vellumwidget's DOM contract: every drawn element of a keyed datum carries
   # its own data-key. A solid fill with an undashed solid stroke is one element
   # (SVG paints fill, then stroke: what the fill + fill="none" twin drew).
@@ -255,7 +255,7 @@ test_that("a filled + stroked point is one keyed <circle> carrying both paints (
   expect_no_match(paste(circles, collapse = ""), "fill-opacity|stroke-opacity")
 })
 
-test_that("a dashed or gradient-stroked point keeps the fill + stroke twin (VW-12)", {
+test_that("a dashed or gradient-stroked point keeps the fill + stroke twin", {
   pts <- function(gp) {
     vl_scene(2, 2, dpi = 100) |>
       draw(points_grob(
@@ -288,7 +288,7 @@ test_that("a dashed or gradient-stroked point keeps the fill + stroke twin (VW-1
   )))
 })
 
-test_that("a filled + stroked rect is one element too (VW-12)", {
+test_that("a filled + stroked rect is one element too", {
   svg <- vl_scene(1, 1, dpi = 100) |>
     draw(rect_grob(
       width = 0.5,
@@ -326,7 +326,7 @@ test_that("translucent paint still writes its opacity", {
 })
 
 test_that("clip on an offset viewport wraps a <g> (clip space stays in device coords)", {
-  # Regression: putting clip-path on the transformed element double-transforms
+  # Putting clip-path on the transformed element would double-transform
   # the clip region; an off-origin clipped viewport must clip via a wrapping <g>.
   s <- vl_scene(1, 1, dpi = 100) |>
     push(vl_viewport(
@@ -350,7 +350,7 @@ test_that("text becomes a <text> element carrying the label and font", {
   expect_match(svg, 'font-weight="bold"')
 })
 
-test_that("text = 'outline' emits glyph outlines instead of <text> (FW5)", {
+test_that("text = 'outline' emits glyph outlines instead of <text>", {
   s <- vl_scene(2, 1, dpi = 100) |>
     draw(text_grob("Ag", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 40)))
   f <- withr::local_tempfile(fileext = ".svg")
@@ -391,7 +391,7 @@ test_that("SVG image colour survives under fully-transparent texels", {
 })
 
 test_that("a compositing group inside a named panel wraps its own content in SVG", {
-  # The group's buffer used to lose to the panel's: its marks were written
+  # The group's buffer must not lose to the panel's, or its marks are written
   # before an empty `<g style="mix-blend-mode:…">` (or opacity / mask group).
   for (pan in c(FALSE, TRUE)) {
     vps <- list(
@@ -443,7 +443,7 @@ test_that("a compositing group inside a named panel wraps its own content in SVG
   )
 })
 
-# SVG ids are deterministic (VP-24): the same scene gives byte-identical SVG on
+# SVG ids are deterministic: the same scene gives byte-identical SVG on
 # every render, while different scenes on one HTML page get distinct ids.
 
 ids_scene <- function(fill = "red", title = "Clipped") {
@@ -469,8 +469,8 @@ test_that("two renders of the same scene give identical SVG", {
 })
 
 test_that("building the same scene twice gives identical SVG", {
-  # ids used to come from a session counter stamped at construction
-  # (vl2-d vs vl208-d), so identical scenes rendered differently
+  # ids do not come from a session counter stamped at construction
+  # (vl2-d vs vl208-d), which would render identical scenes differently
   a <- scene_svg(ids_scene())
   invisible(lapply(1:5, function(i) vl_scene(1, 1)))
   b <- scene_svg(ids_scene())
@@ -567,7 +567,7 @@ test_that("attribute values are XML-escaped", {
 })
 
 test_that("a named colourless text grob keeps following SVG output well-nested", {
-  # Regression: a *named* (metadata) text grob with col = NA is a non-rich
+  # A *named* (metadata) text grob with col = NA is a non-rich
   # label with no shared colour, so the scene walk skipped it -- but it had
   # already opened a metadata <g>. Failing to close that node left the SVG
   # backend's node buffer dangling and mis-nested every following element.

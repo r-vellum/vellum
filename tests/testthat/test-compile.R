@@ -1,4 +1,5 @@
-# Phase 7: resolution-aware path simplification, and stroke -> fillable outline.
+# Compilation of a scene for the backend: resolution-aware path simplification,
+# the glyph sprite cache, and batched marks.
 
 # --- simplification ----------------------------------------------------------
 
@@ -246,7 +247,7 @@ test_that("rs_clear_glyph_cache resets the sprite cache and stats", {
   expect_equal(rs_glyph_sprite_stats(), c(0L, 0L, 0L))
 })
 
-# Batched primitives (P1): one FFI call + one shared vl_gpar for rect/circle/points,
+# Batched primitives: one FFI call + one shared vl_gpar for rect/circle/points,
 # with a raster sprite fast path for large uniform point clouds. Probes go through
 # a compiled backend Scene in-memory.
 
@@ -356,7 +357,7 @@ test_that("the sprite path respects clipping", {
   expect_equal(px(s, 5, 5)[1:3], c(255L, 255L, 255L))
 })
 
-# FW2(a): point marker shapes.
+# Point marker shapes.
 test_that("point markers render distinct shapes; default circle keeps the fast path", {
   shp <- function(shape, gp) {
     vl_scene(1, 1, dpi = 100, bg = "white") |>
@@ -384,7 +385,7 @@ test_that("point markers render distinct shapes; default circle keeps the fast p
   expect_error(points_grob(0.5, 0.5, shape = "hexagon"), "shape")
 })
 
-# VR-16: a large cloud of filled-and-stroked points (vellumplot's default
+# A large cloud of filled-and-stroked points (vellumplot's default
 # point) is stamped from a sprite rasterised at 16x16 sub-pixel phases. It must
 # match the exact per-element render, which a batch below the sprite threshold
 # (10000) still takes, up to antialiasing at a 1/32 px placement step.
@@ -460,8 +461,8 @@ test_that("the stroked-point sprite respects clipping and the keyed layer", {
   expect_true(all(fast[, seq_len(floor(0.19 * w)), 1:3] == 1))
 })
 
-# VR-20: fill-only clouds take the same phased sprite (they used to snap each
-# mark to a whole pixel), so they match the exact render as closely.
+# Fill-only clouds take the same phased sprite rather than snapping each
+# mark to a whole pixel, so they match the exact render as closely.
 test_that("the fill-only point sprite matches the per-element render", {
   skip_if_not_installed("png")
   gps <- list(

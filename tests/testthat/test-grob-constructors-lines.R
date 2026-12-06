@@ -1,7 +1,7 @@
-# Feature A: absolute-length `start_cap`/`end_cap` on segments and lines. The cap
+# Absolute-length `start_cap`/`end_cap` on segments and lines. The cap
 # shortens the drawn geometry inward by a physical (mm/in/pt) amount, resolved in
 # device space at render, so an arrowhead can land on a node boundary rather than
-# under it. See _docs handover in the sibling vellumplot repo.
+# under it.
 px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
 
 # Rightmost inked column on the centre row of a 2x1in @ dpi page (h/2 device y).
@@ -206,9 +206,9 @@ test_that("caps validate: absolute units only, non-negative, numeric = mm", {
   )
 })
 
-# Feature C: `offset =` on segments/lines — a per-element perpendicular shift in
+# `offset =` on segments/lines — a per-element perpendicular shift in
 # absolute units, applied at render in device space (so parallel edges keep a fixed
-# physical spacing that tracks mm nodes at any figure size). See handover-2.
+# physical spacing that tracks mm nodes at any figure size).
 px <- function(scene, x, y) .scene_to_backend(scene)$pixel(x, y)
 
 # Inked rows in a vertical scan of one device column (which y's the segment covers).
@@ -299,7 +299,7 @@ test_that("offset composes with caps and arrow (offset, then cap, then head)", {
   expect_equal(px(s, 150, 89)[1:3], c(255L, 255L, 255L)) # capped short of the end
 })
 
-test_that("NULL/absent offset renders byte-for-byte like before", {
+test_that("a NULL offset renders byte-for-byte like no offset", {
   a <- scene_raster(
     vl_scene(2, 1, dpi = 100, bg = "white") |>
       draw(segments_grob(

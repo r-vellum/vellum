@@ -88,7 +88,7 @@ test_that("a pattern used outside a render context errors clearly", {
   expect_error(.encode_paint(vl_pattern(circle_grob())), "scene")
 })
 
-# VR-7: pattern paint resolves the same on every backend -- as a stroke, and
+# Pattern paint resolves the same on every backend -- as a stroke, and
 # with `extend = "reflect"` (SVG/PDF tiling patterns can only repeat, so a
 # reflected pattern is a 2x2 mirrored tile everywhere).
 pdf_pixel <- function(s, x, y, dpi = 100) {
@@ -181,7 +181,7 @@ test_that("a hatch in col is rejected", {
   )
 })
 
-test_that("vl_pattern() takes vl_unit() cell sizes (VL-18)", {
+test_that("vl_pattern() takes vl_unit() cell sizes", {
   g <- circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA))
   # an absolute size keeps its unit; the centre stays in `units`
   p <- vl_pattern(g, width = vl_unit(5, "mm"), height = vl_unit(5, "mm"))
@@ -207,7 +207,7 @@ test_that("vl_pattern() takes vl_unit() cell sizes (VL-18)", {
   expect_identical(p$x, 72)
 })
 
-test_that("a vl_unit() pattern cell renders at its physical size (VL-18)", {
+test_that("a vl_unit() pattern cell renders at its physical size", {
   tile <- list(
     rect_grob(gp = vl_gpar(fill = "red", col = NA)),
     circle_grob(r = 0.3, gp = vl_gpar(fill = "white", col = NA))
@@ -222,7 +222,7 @@ test_that("a vl_unit() pattern cell renders at its physical size (VL-18)", {
   expect_identical(.scene_to_backend(a)$rgba(), .scene_to_backend(b)$rgba())
 })
 
-test_that("vl_pattern() explains a vl_unit() it can't use (VL-18)", {
+test_that("vl_pattern() explains a vl_unit() it can't use", {
   g <- circle_grob()
   expect_error(
     vl_pattern(g, vl_unit(0.1, "npc"), vl_unit(5, "mm")),

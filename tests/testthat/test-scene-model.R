@@ -121,8 +121,8 @@ test_that("scene_model() keys a multi-box roundrect grob per element", {
   # each keyed box is a row, and an unkeyed grob contributes nothing. This is the
   # backend's own accounting (`Node::RoundRect` is emitted per node under a
   # `key.is_some()` guard); the R walk must agree or `scene_model()` aborts on the
-  # count check. Regression: roundrect used to be classed as a single shape (one
-  # row per grob), which undercounted a 3-box keyed grob 1-against-3 and aborted.
+  # count check. Classing roundrect as a single shape (one row per grob) would
+  # undercount a 3-box keyed grob 1-against-3 and abort.
   keyed <- roundrect_grob(
     x = c(0.2, 0.5, 0.8),
     y = 0.5,
@@ -145,7 +145,7 @@ test_that("scene_model() keys a multi-box roundrect grob per element", {
   expect_equal(nrow(kr), 3L)
   expect_equal(kr$mark, rep("roundrect", 3L))
   expect_equal(kr$key, c("a", "b", "c"))
-  # keys and meta stay aligned per box (the truncate-to-first bug dropped b/c)
+  # keys and meta stay aligned per box (truncating to the first drops b/c)
   expect_equal(
     vapply(kr$meta, function(x) x$tooltip, character(1)),
     c("A", "B", "C")
@@ -159,9 +159,10 @@ test_that("scene_model() of an empty scene has zero elements and panels", {
   expect_equal(nrow(m$panels), 0L)
 })
 
-# Multi-label text_grob(): keys/meta used to be recycled to length(x), so a
-# scalar x with three labels kept one key, and scene_model() aborted with an
-# element-count mismatch (1 from the walk, 3 from the backend).
+# Multi-label text_grob(): keys/meta recycle to the label count, not to
+# length(x). Otherwise a scalar x with three labels keeps one key, and
+# scene_model() aborts with an element-count mismatch (1 from the walk, 3 from
+# the backend).
 
 test_that("scalar x + 3 labels + 3 keys gives 3 keyed text elements", {
   sc <- vl_scene(2, 2) |>
@@ -210,10 +211,10 @@ test_that("incompatible label/x/y lengths fail with a clear error", {
   expect_snapshot(text_grob(c("a", "b", "c"), x = c(0.1, 0.2)), error = TRUE)
 })
 
-# Batched marks with a scalar coordinate and a vector one: `.sm_n()` used to read
-# `length(x)` for every batch but segments and text, so a rect with scalar `x`
-# and three `y`s counted one element against the backend's three and aborted.
-# The constructor, `compile()` and `scene_model()` now share `.batch_n()`.
+# Batched marks with a scalar coordinate and a vector one: reading `length(x)`
+# alone, a rect with scalar `x` and three `y`s would count one element against
+# the backend's three and abort. The constructor, `compile()` and
+# `scene_model()` share `.batch_n()`.
 
 batched_cases <- list(
   rect = function(x, y, key) {
@@ -297,8 +298,8 @@ test_that("incompatible per-element lengths fail up front, naming the args", {
 })
 
 test_that("scene_model() lists a meta-carrying panel that holds no element", {
-  # Lines are not elements, so a panel with only a line (no background rect)
-  # used to be missing from `panels`, and a host lost its geometry + scales.
+  # Lines are not elements, yet a panel with only a line (no background rect)
+  # is in `panels`, so a host keeps its geometry + scales.
   s <- vl_scene(4, 3) |>
     push(vl_viewport(
       width = 0.8,
@@ -324,7 +325,7 @@ test_that("scene_model() lists a meta-carrying panel that holds no element", {
   expect_identical(nrow(scene_model(s2)$panels), 0L)
 })
 
-test_that("scene_model() keeps every panel of a repeated name (VL-23)", {
+test_that("scene_model() keeps every panel of a repeated name", {
   s <- vl_scene(4, 2, dpi = 100) |>
     push(vl_viewport(
       x = 0.25,
@@ -369,7 +370,7 @@ test_that("scene_model() keeps every panel of a repeated name (VL-23)", {
   )
 })
 
-test_that("scene_model() counts a declared panel's repeats (VL-23)", {
+test_that("scene_model() counts a declared panel's repeats", {
   vp <- function(x, hi) {
     vl_viewport(
       x = x,
@@ -392,7 +393,7 @@ test_that("scene_model() counts a declared panel's repeats (VL-23)", {
   expect_true(all(is.na(p$x0)))
 })
 
-test_that("a mask's named viewports are not panel instances (VL-23)", {
+test_that("a mask's named viewports are not panel instances", {
   mk <- vellum:::gtree(
     children = list(rect_grob(gp = vl_gpar(fill = "black"))),
     vp = vl_viewport(name = "p", x = 0.75, width = 0.5)
@@ -418,7 +419,7 @@ test_that("a mask's named viewports are not panel instances (VL-23)", {
   )
 })
 
-test_that("a leaf's own named viewport holds its elements (VL-27)", {
+test_that("a leaf's own named viewport holds its elements", {
   s <- vl_scene(4, 2, dpi = 100) |>
     push(vl_viewport(name = "outer")) |>
     draw(points_grob(0.5, 0.5, key = "a")) |>
@@ -452,7 +453,7 @@ test_that("a leaf's own named viewport holds its elements (VL-27)", {
   expect_identical(near, e$panel)
 })
 
-test_that("viewports inside a pattern tile are not panels (VL-26)", {
+test_that("viewports inside a pattern tile are not panels", {
   tile <- vellum:::gtree(
     children = list(rect_grob(gp = vl_gpar(fill = "red"))),
     vp = vl_viewport(name = "p", width = 0.5)
@@ -473,7 +474,7 @@ test_that("viewports inside a pattern tile are not panels (VL-26)", {
   expect_equal(c(p$xscale_lo, p$xscale_hi), c(0, 10))
 })
 
-test_that("a pattern tile that fails still restores the capture (VL-26, VL-32)", {
+test_that("a pattern tile that fails still restores the capture", {
   reg <- new.env(parent = emptyenv())
   reg$items <- list()
   old <- vellum:::.debug_state$reg
@@ -486,7 +487,7 @@ test_that("a pattern tile that fails still restores the capture (VL-26, VL-32)",
   expect_length(reg$items, 0L)
 })
 
-test_that("measuring a grob records none of its viewports (VL-32)", {
+test_that("measuring a grob records none of its viewports", {
   reg <- new.env(parent = emptyenv())
   reg$items <- list()
   old <- vellum:::.debug_state$reg
@@ -502,7 +503,7 @@ test_that("measuring a grob records none of its viewports (VL-32)", {
   expect_identical(nrow(scene_model(s)$panels), 0L)
 })
 
-# Columnar element meta (VR-19): a grob's `meta` may be a data frame, and
+# Columnar element meta: a grob's `meta` may be a data frame, and
 # `scene_model(meta = "columns")` hands meta on as one column per field.
 
 meta_scene <- function(m, swatch = TRUE) {

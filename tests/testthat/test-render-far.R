@@ -1,7 +1,7 @@
-# Geometry placed far from the origin and brought back onto the page (VR-45).
-# Coordinates used to be narrowed to f32 before the viewport's offset was
-# applied, so a mark 1e7 px into a viewport placed 1e7 px off the page snapped
-# to whole pixels, and at 1e9 px to 64 px.
+# Geometry placed far from the origin and brought back onto the page.
+# Coordinates stay f64 until the viewport's offset is applied. Narrowed to f32
+# first, a mark 1e7 px into a viewport placed 1e7 px off the page would snap to
+# whole pixels, and at 1e9 px to 64 px.
 
 fill <- vl_gpar(fill = "red", col = NA)
 base <- vl_scene(2, 2, dpi = 72)
@@ -22,7 +22,7 @@ first_d <- function(s) {
 }
 ref <- rect_at(base, 50.3, 60.7)
 
-test_that("a mark far inside a far viewport lands where a near one does (VR-45)", {
+test_that("a mark far inside a far viewport lands where a near one does", {
   for (off in c(1e5, 1e7, 1e9)) {
     far <- base |>
       push(vl_viewport(
@@ -43,7 +43,7 @@ test_that("a mark far inside a far viewport lands where a near one does (VR-45)"
   }
 })
 
-test_that("nested viewports cancelling a large offset are composed exactly (VR-45)", {
+test_that("nested viewports cancelling a large offset are composed exactly", {
   for (off in c(123456789.3, 9876543210.7)) {
     nested <- base |>
       push(vl_viewport(
@@ -59,7 +59,7 @@ test_that("nested viewports cancelling a large offset are composed exactly (VR-4
   }
 })
 
-test_that("a far viewport's clip keeps its edge on the page (VR-45)", {
+test_that("a far viewport's clip keeps its edge on the page", {
   # A viewport from -1e9 px to 72 px, clipped: its right edge halves the page.
   off <- 1e9
   s <- base |>
@@ -79,7 +79,7 @@ test_that("a far viewport's clip keeps its edge on the page (VR-45)", {
   expect_true(all(red[1:72]))
 })
 
-test_that("a huge circle or rect with an edge on the page keeps that edge (VR-45)", {
+test_that("a huge circle or rect with an edge on the page keeps that edge", {
   row_ink <- function(s) {
     # red on white: the green channel drops with coverage
     a <- scene_raster(s)
@@ -114,7 +114,7 @@ test_that("a huge circle or rect with an edge on the page keeps that edge (VR-45
   }
 })
 
-test_that("a far clipped viewport keeps a rect clip on every backend (VR-45)", {
+test_that("a far clipped viewport keeps a rect clip on every backend", {
   # The same 72 x 72 pt clipped box, placed near or 1e6 pt off the page: the
   # far one is rebased, but still clips as a rect, so PowerPoint and the
   # display list write exactly what they write for the near one.
@@ -160,7 +160,7 @@ test_that("a far clipped viewport keeps a rect clip on every backend (VR-45)", {
   expect_identical(scene_raster(far), scene_raster(near))
 })
 
-test_that("far markers and sectors keep their edge on the page (VR-47)", {
+test_that("far markers and sectors keep their edge on the page", {
   # Red on white, row 72 of a 144 px page: ink from an edge at 50.3 px.
   row_ink <- function(s) {
     a <- scene_raster(s)
@@ -231,7 +231,7 @@ test_that("far markers and sectors keep their edge on the page (VR-47)", {
   }
 })
 
-test_that("a far edge between two far vertices crosses the page exactly (VR-47)", {
+test_that("a far edge between two far vertices crosses the page exactly", {
   row_ink <- function(s) {
     a <- scene_raster(s)
     sum(255 - a[2, , 72]) / 255
@@ -276,7 +276,7 @@ test_that("a far edge between two far vertices crosses the page exactly (VR-47)"
   }
 })
 
-test_that("a far circle is split finely only over the page (VR-47)", {
+test_that("a far circle is split finely only over the page", {
   # r = 1e5 px crossing the page: a few hundred bytes of SVG, not a path
   # of thousands of 1/32 px chords
   a <- pi / 8
@@ -290,7 +290,7 @@ test_that("a far circle is split finely only over the page (VR-47)", {
   expect_lt(nchar(scene_svg(s)), 10000)
 })
 
-test_that("a far raster image draws the part over the page on every backend (VR-46)", {
+test_that("a far raster image draws the part over the page on every backend", {
   u <- function(v) vl_unit(v, "pt")
   two <- matrix(c("red", "blue"), 1, 2)
   img <- function(w, interpolate = FALSE) {
@@ -361,7 +361,7 @@ test_that("a far raster image draws the part over the page on every backend (VR-
   }
 })
 
-test_that("large in-range circles, sectors and round rects follow their arcs (VR-48)", {
+test_that("large in-range circles, sectors and round rects follow their arcs", {
   row_ink <- function(s) {
     a <- scene_raster(s)
     sum(255 - a[2, , 72]) / 255
@@ -450,7 +450,7 @@ test_that("large in-range circles, sectors and round rects follow their arcs (VR
   expect_lt(nchar(scene_svg(s)), 20000)
 })
 
-test_that("ordinary circles, sectors and round rects keep their bytes (VR-48)", {
+test_that("ordinary circles, sectors and round rects keep their bytes", {
   # Below the thresholds (a scaled unit circle to ~78 px, ~4 degree sector
   # chords to ~410 px, cubic corners to ~920 px) nothing changes: the path
   # is the one main built.
@@ -470,7 +470,7 @@ test_that("ordinary circles, sectors and round rects keep their bytes (VR-48)", 
   expect_match(scene_svg(s), "C")
 })
 
-test_that("far polygons, lines, paths and segments cross the page exactly (VR-50)", {
+test_that("far polygons, lines, paths and segments cross the page exactly", {
   row_ink <- function(s) {
     a <- scene_raster(s)
     sum(255 - a[2, , 72]) / 255
@@ -515,10 +515,10 @@ test_that("far polygons, lines, paths and segments cross the page exactly (VR-50
   expect_lt(abs(row_ink(shapes$polygon(1e9)) - (144.3 - 72.5)), 0.1)
 })
 
-test_that("a far image never reaches the display list (VR-49)", {
+test_that("a far image never reaches the display list", {
   # Images carry no key, so the display list (the widget's exact marks)
   # never lists one; the widget draws them in its base SVG, which fits a far
-  # image to the page (VR-46).
+  # image to the page.
   u <- function(v) vl_unit(v, "pt")
   pt <- points_grob(
     0.3,
@@ -558,7 +558,7 @@ test_that("a far image never reaches the display list (VR-49)", {
   expect_lt(abs(x), 1e4)
 })
 
-test_that("a far line or segment is hit where it is drawn (VR-50)", {
+test_that("a far line or segment is hit where it is drawn", {
   # Both ends 5e8 px away, chosen so their f32 rounding moves the crossing
   # of row 72 by ~25 px: the recorded geometry must follow the drawing.
   u <- function(v) vl_unit(v, "pt")
@@ -595,10 +595,10 @@ test_that("a far line or segment is hit where it is drawn (VR-50)", {
   }
 })
 
-# Clips that cannot be represented (VR-42) and geometry far beyond the page
-# (VR-43). Each scene draws red content; the child process reports how many
-# clearly red pixels every backend puts on the page. The renders run in a child
-# process (`run_vellum_child()`): VR-43 was a tiny-skia panic, and a regression
+# Clips that cannot be represented, and geometry far beyond the page. Each
+# scene draws red content; the child process reports how many clearly red
+# pixels every backend puts on the page. The renders run in a child
+# process (`run_vellum_child()`): a tiny-skia panic there would kill R, and a crash
 # in a panic path must fail the test rather than the test run.
 
 # The child's helpers: red pixel counts per backend, `NA` where no rasteriser
@@ -642,7 +642,7 @@ red_counts <- function(res) {
   })
 }
 
-test_that("a clip that cannot be represented clips everything away, on every backend (VR-42)", {
+test_that("a clip that cannot be represented clips everything away, on every backend", {
   res <- run_vellum_child(c(
     red_counter,
     "base <- vl_scene(2, 2, dpi = 72)",
@@ -693,7 +693,7 @@ test_that("a clip that cannot be represented clips everything away, on every bac
   expect_lt(abs(counts[[4]]$px[["pdf"]] - 72L * 72L), 300L)
 })
 
-test_that("the PDF backend draws nothing under an empty or non-finite clip (VR-42)", {
+test_that("the PDF backend draws nothing under an empty or non-finite clip", {
   # The same page as one with nothing drawn under the clip, byte for byte.
   res <- run_vellum_child(c(
     "bytes <- function(s) { f <- tempfile(fileext = '.pdf'); render(s, f); readBin(f, 'raw', file.size(f)) }",
@@ -706,11 +706,11 @@ test_that("the PDF backend draws nothing under an empty or non-finite clip (VR-4
   expect_identical(trimws(tail(res$output, 1)), "TRUE")
 })
 
-test_that("PNG draws shapes reaching far past the page without a panic (VR-43)", {
+test_that("PNG draws shapes reaching far past the page without a panic", {
   res <- run_vellum_child(c(
     red_counter,
     "base <- vl_scene(2, 2, dpi = 72)",
-    # 1e10 px: tiny-skia panicked from ~2e9 px; these now fill the page
+    # 1e10 px: tiny-skia panics from ~2e9 px; these fill the page
     "count(base |> draw(circle_grob(r = vl_unit(1e10, 'pt'), gp = fill)))",
     "count(base |> draw(points_grob(0.5, 0.5, size = vl_unit(1e10, 'pt'), gp = fill)))",
     "count(base |> draw(rect_grob(width = vl_unit(1e10, 'pt'), height = vl_unit(1e10, 'pt'), gp = fill)))",
@@ -742,10 +742,10 @@ test_that("PNG draws shapes reaching far past the page without a panic (VR-43)",
   expect_identical(png[6], 72L * 144L)
   expect_identical(png[7:8], c(0L, 0L))
   expect_gt(png[9], 0L)
-  # (SVG and PDF are compared with PNG in the VR-44 test below.)
+  # (SVG and PDF are compared with PNG in the far-geometry test below.)
 })
 
-# The far shapes of VR-43 and VR-44, as the child draws them.
+# The far shapes, as the child draws them.
 far_shapes <- c(
   "base <- vl_scene(2, 2, dpi = 72)",
   "count(base |> draw(circle_grob(r = vl_unit(1e10, 'pt'), gp = fill)))",
@@ -765,7 +765,7 @@ far_shapes <- c(
   "  rule = 'evenodd', gp = fill)))"
 )
 
-test_that("SVG and PDF draw the visible part of far geometry, as PNG does (VR-44)", {
+test_that("SVG and PDF draw the visible part of far geometry, as PNG does", {
   res <- run_vellum_child(c(red_counter, far_shapes))
   expect_identical(res$status, 0L)
   counts <- red_counts(res)
@@ -787,7 +787,7 @@ test_that("SVG and PDF draw the visible part of far geometry, as PNG does (VR-44
   }
 })
 
-test_that("SVG writes far geometry and far clips cut to the page (VR-44)", {
+test_that("SVG writes far geometry and far clips cut to the page", {
   # Without a rasteriser: every coordinate the SVG holds is near the page.
   base <- vl_scene(2, 2, dpi = 72)
   fill <- vl_gpar(fill = "red", col = NA)
@@ -825,7 +825,7 @@ test_that("SVG writes far geometry and far clips cut to the page (VR-44)", {
   expect_match(svg, "<circle ", fixed = TRUE)
 })
 
-test_that("PowerPoint cuts a far line to the page instead of bending it (VR-44)", {
+test_that("PowerPoint cuts a far line to the page instead of bending it", {
   # A line from x = -1e12 at the bottom to x = 1e10 at the top crosses the
   # page about 1.4 px below the top. Clamping each end to 1e8 px moved it to
   # mid-height.
@@ -866,7 +866,7 @@ test_that("PowerPoint cuts a far line to the page instead of bending it (VR-44)"
   expect_lt(abs(y_mid - 144 * (1e10 - 72) / (1e12 + 1e10)), 0.5)
 })
 
-test_that("a dashed stroke cut to the page keeps its dash phase (VR-43)", {
+test_that("a dashed stroke cut to the page keeps its dash phase", {
   # A dashed line past the 1e6 px range is cut to the page before tiny-skia
   # sees it; the pattern on the page must still be the one the whole line
   # would give (the length cut off before it counts toward the phase).
@@ -889,7 +889,7 @@ test_that("a dashed stroke cut to the page keeps its dash phase (VR-43)", {
   expect_identical(out[2], "TRUE")
 })
 
-test_that("hit testing sees through a clip reaching far past the page (VR-43)", {
+test_that("hit testing sees through a clip reaching far past the page", {
   for (a in c(1e10, 1e20)) {
     s <- vl_scene(2, 2, dpi = 72) |>
       push(vl_viewport(

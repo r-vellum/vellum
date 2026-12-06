@@ -1,6 +1,6 @@
 # Run `lines` of R code in a fresh R process with this vellum loaded, for code
 # whose failure mode is a crash of the whole process (a Rust abort, a segfault
-# in a font library): a regression then fails the calling test instead of
+# in a font library): such a crash then fails the calling test instead of
 # killing the test run. Under `load_all()` (devtools::test()) the child loads
 # the same source tree without recompiling; under R CMD check it attaches the
 # installed package. Returns the exit status and the combined output.

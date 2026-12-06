@@ -1,4 +1,4 @@
-# VL-6: a bare numeric means "npc" in every constructor, as in grid, and each
+# A bare numeric means "npc" in every constructor, as in grid, and each
 # constructor takes a `default_units` to read bare numbers in some other unit.
 
 # Exported constructors that take bare-numeric positions or sizes. contour_grob()
@@ -106,7 +106,7 @@ test_that("a vl_unit() keeps its own unit whatever default_units says", {
   expect_equal(range(.geom_of(s, "ln")$x), c(80, 320))
 })
 
-test_that("bare numerics in the formerly-npc constructors still mean npc", {
+test_that("bare numerics in rect_grob and points_grob mean npc", {
   s <- .scaled_scene(
     rect_grob(0.5, 0.5, 0.6, 0.2, key = "rc"),
     points_grob(c(0.2, 0.8), c(0.5, 0.5), key = "pts")

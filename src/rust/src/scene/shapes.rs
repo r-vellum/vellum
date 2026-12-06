@@ -787,7 +787,7 @@ mod tests {
     #[test]
     fn a_far_polyline_crosses_the_page_exactly() {
         // x + y = 144.3 between vertices 1e9 px either way, an NA break
-        // after it: the edge crosses the page where it should (VR-50), and
+        // after it: the edge crosses the page where it should, and
         // the break still splits the line.
         let r = 1e9;
         let pts = [

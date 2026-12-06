@@ -1,7 +1,8 @@
-# Inputs that reached an out-of-bounds index, an unbounded loop or an uncapped
-# allocation in the Rust renderer. A panic surfaces as a cryptic R error, but a
-# failed allocation or an R error raised on a render worker thread takes down the
-# whole session, so each case must now either draw or fail with a clear message.
+# Inputs that could reach an out-of-bounds index, an unbounded loop or an
+# uncapped allocation in the Rust renderer. A panic surfaces as a cryptic R
+# error, but a failed allocation or an R error raised on a render worker thread
+# takes down the whole session, so each case must either draw or fail with a
+# clear message.
 
 # --- out-of-bounds indexing -------------------------------------------------
 
@@ -39,9 +40,9 @@ test_that("tweening a regular hexagon into a width/height one does not panic", {
 # --- the sector bbox --------------------------------------------------------
 
 test_that("a sector sweeping many turns is boxed as the full disc", {
-  # Past ~45 turns the capped segment count joined points hundreds of radians
-  # apart, so the outline was a star polygon rather than the disc. The sweep is
-  # now limited to one turn, so the box and the paint are exactly the disc's.
+  # Past ~45 turns a capped segment count would join points hundreds of radians
+  # apart, giving a star polygon rather than the disc. The sweep is limited to
+  # one turn, so the box and the paint are exactly the disc's.
   box <- function(theta1) {
     s <- vl_scene(2, 2, dpi = 100) |>
       draw(sector_grob(r1 = 0.25, theta1 = theta1, key = "s"))
@@ -214,7 +215,7 @@ test_that("a PNG declaring a vast image is refused before allocating", {
 })
 
 test_that("palette and sub-byte PNGs are expanded to their colours", {
-  # Indexed PNGs used to come back as grey palette indices.
+  # Indexed PNGs come back as colours, not grey palette indices.
   f <- .png_file(
     2,
     1,

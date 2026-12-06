@@ -1,7 +1,7 @@
 # Keyframes that cannot be tweened element by element -- a different number of
 # nodes, a line whose vertex count changes, a changed text label -- must still
 # show every keyframe: the frames switch to the right keyframe at the positional
-# midpoint (VR-26, VR-27, VR-28). These tests look at mid-transition frames, not
+# midpoint. These tests look at mid-transition frames, not
 # just the keyframes.
 
 panel_scene <- function(...) {
@@ -79,7 +79,7 @@ test_that("keyframes on different viewport trees cut at the midpoint", {
   expect_identical(p$snapped, NA_integer_)
 })
 
-# --- identity: keyed marks match by key, not by position (VR-32) ------------
+# --- identity: keyed marks match by key, not by position ------------
 
 # A scene of keyed point batches, one per colour (like one node per colour group).
 keyed_scene <- function(groups) {
@@ -208,7 +208,7 @@ test_that("keyed rects and labels slide to their new places", {
   expect_equal(row(0.5), c(0, 100 / 255, 0), tolerance = 0.02)
 })
 
-test_that("a line whose vertex count changes morphs and ends on the later shape (VR-37)", {
+test_that("a line whose vertex count changes morphs and ends on the later shape", {
   skip_if_not_installed("png")
   a <- panel_scene(lines_grob(
     x = c(0.1, 0.5, 0.9),
@@ -239,7 +239,7 @@ test_that("a line whose vertex count changes morphs and ends on the later shape 
   expect_lt(tops[3], tops[1] - 5)
 })
 
-test_that("polygons and paths with different vertex counts morph (VR-37)", {
+test_that("polygons and paths with different vertex counts morph", {
   a <- panel_scene(
     polygon_grob(x = c(0.1, 0.3, 0.2), y = c(0.6, 0.6, 0.9), key = "P"),
     path_grob(x = c(0.1, 0.3, 0.2), y = c(0.1, 0.1, 0.3), key = "Q")
@@ -493,7 +493,7 @@ test_that("an animated SVG carries no data keys", {
   expect_false(grepl("data-key", svg, fixed = TRUE))
 })
 
-test_that("keyed hexagons, sectors and segments match by key, not order (VR-33)", {
+test_that("keyed hexagons, sectors and segments match by key, not order", {
   xs <- c(0.2, 0.5, 0.8)
   k <- c("a", "b", "c")
   build <- function(o) {
@@ -543,7 +543,7 @@ test_that("keyed hexagons, sectors and segments match by key, not order (VR-33)"
   expect_identical(c(p2$snapped, p2$exited), c(0L, 1L))
 })
 
-test_that("overlapping marks swap paint order at the midpoint, not the keyframe (VR-35)", {
+test_that("overlapping marks swap paint order at the midpoint, not the keyframe", {
   sq <- function(key, fill, x) {
     rect_grob(
       x = x,
@@ -588,7 +588,7 @@ test_that("overlapping marks swap paint order at the midpoint, not the keyframe 
   expect_identical(ord1(0.75), c("q", "p"))
 })
 
-test_that("vl_render_frame() draws the animation's frame on its own (VP-96)", {
+test_that("vl_render_frame() draws the animation's frame on its own", {
   skip_if_not_installed("png")
   dot <- function(x, r, lab) {
     panel_scene(

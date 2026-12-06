@@ -1465,7 +1465,7 @@ mod tests {
         b.end_group();
         b.end_group(); // run 7 (normal)
         plain(&mut b, 9, "m"); // exact
-                               // a blend inside plain groups is a root like one on the page (VR-21)
+                               // a blend inside plain groups is a root like one on the page
         b.begin_draw_node(10);
         b.begin_group(None, 1.0, BlendKind::Normal, GroupEffect::default());
         b.begin_group(None, 1.0, BlendKind::Screen, GroupEffect::default());

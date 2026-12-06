@@ -90,9 +90,9 @@ test_that("a 45-degree label has a larger bounding box than upright", {
 })
 
 test_that("a width-constrained text grob measures its wrapped height, not one line", {
-  # Regression: `grobheight()` used to ignore the wrapping `width`, so a track
-  # sized by it reserved a single line for text that draws as several -- and the
-  # wrapped label overran whatever sat above it.
+  # `grobheight()` honours the wrapping `width`. Without it, a track sized by it
+  # would reserve a single line for text that draws as several, and the wrapped
+  # label would overrun whatever sits above it.
   long <- paste(rep("word", 40), collapse = " ")
   g0 <- text_grob(long, gp = vl_gpar(fontsize = 10))
   gw <- text_grob(long, width = vl_unit(60, "mm"), gp = vl_gpar(fontsize = 10))
