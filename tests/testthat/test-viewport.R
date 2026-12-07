@@ -1,7 +1,7 @@
 test_that("deeply nested clips render correctly (clip-mask cache eviction)", {
   # More nested clips than the backend's clip-mask LRU capacity, so the cache
   # evicts and recomputes masks mid-walk; output must stay correct regardless.
-  s <- vl_scene(3, 3, dpi = 100, bg = "white")
+  s <- white_scene(3, 3)
   for (i in seq_len(12)) {
     s <- push(s, vl_viewport(width = 0.92, height = 0.92, clip = TRUE))
   }
@@ -15,7 +15,7 @@ test_that("deeply nested clips render correctly (clip-mask cache eviction)", {
 
 test_that("a nested viewport places drawing in the right region", {
   # child centred in the top-left quadrant (npc y=0.75 is near the top)
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(x = 0.25, y = 0.75, width = 0.5, height = 0.5)) |>
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
   expect_equal(px(s, 25, 25)[1:3], c(255L, 0L, 0L)) # inside child
@@ -23,7 +23,7 @@ test_that("a nested viewport places drawing in the right region", {
 })
 
 test_that("viewport rotation turns a square into a diamond", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(
       x = 0.5,
       y = 0.5,
@@ -38,7 +38,7 @@ test_that("viewport rotation turns a square into a diamond", {
 })
 
 test_that("clip=TRUE confines drawing to the viewport rectangle", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(
       x = 0.5,
       y = 0.5,
@@ -53,7 +53,7 @@ test_that("clip=TRUE confines drawing to the viewport rectangle", {
 })
 
 test_that("nested clips intersect", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(
       x = 0.5,
       y = 0.5,
@@ -76,7 +76,7 @@ test_that("nested clips intersect", {
 })
 
 test_that("vl_gpar fill inherits from the enclosing viewport and can be overridden", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(gp = vl_gpar(fill = "red"))) |>
     draw(rect_grob(x = 0.25, width = 0.4, gp = vl_gpar(col = NA))) |> # inherit -> red
     draw(rect_grob(
@@ -89,7 +89,7 @@ test_that("vl_gpar fill inherits from the enclosing viewport and can be overridd
 })
 
 test_that("alpha multiplies down the viewport tree", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(gp = vl_gpar(alpha = 0.5))) |>
     draw(rect_grob(gp = vl_gpar(fill = "black", col = NA, alpha = 0.5))) # 0.5 * 0.5 = 0.25
   p <- px(s, 50, 50)
@@ -99,7 +99,7 @@ test_that("alpha multiplies down the viewport tree", {
 })
 
 test_that("native positions account for a non-zero / negative scale origin", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(xscale = c(-10, 10), yscale = c(-10, 10))) |>
     # native (0, 0) is the centre of a symmetric scale -> device centre
     draw(rect_grob(
@@ -122,7 +122,7 @@ test_that("native positions account for a non-zero / negative scale origin", {
 })
 
 test_that("a single pushed viewport with native scales draws correctly", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
     draw(rect_grob(
       x = vl_unit(5, "native"),
@@ -161,7 +161,7 @@ test_that("a degenerate or non-finite native scale falls back instead of vanishi
   # The constructor refuses a non-finite scale, so force that in afterwards.
   vp <- vl_viewport(xscale = c(0, 0))
   vp@yscale <- c(NA_real_, 1)
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vp) |>
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA))) |>
     pop()
@@ -171,7 +171,7 @@ test_that("a degenerate or non-finite native scale falls back instead of vanishi
 # Text vectorisation + arbitrary path clipping.
 
 test_that("a multi-label text grob draws each label at its position", {
-  s <- vl_scene(3, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(3, 1) |>
     draw(text_grob(
       c("AAA", "BBB", "CCC"),
       x = c(0.2, 0.5, 0.8),
@@ -191,7 +191,7 @@ test_that("a multi-label text grob draws each label at its position", {
 })
 
 test_that("text recycles a scalar position across labels", {
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     draw(text_grob(
       c("X", "Y"),
       x = 0.5,
@@ -203,7 +203,7 @@ test_that("text recycles a scalar position across labels", {
 
 test_that("a polygon clip restricts drawing to the polygon", {
   tri <- polygon_grob(x = c(0.5, 0.1, 0.9), y = c(0.9, 0.1, 0.1))
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(clip = tri)) |>
     draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
     pop()
@@ -224,7 +224,7 @@ test_that("an even-odd path clip leaves a hole", {
     id = rep(1:2, each = 48),
     rule = "evenodd"
   )
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(clip = clip)) |>
     draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
     pop()
@@ -233,7 +233,7 @@ test_that("an even-odd path clip leaves a hole", {
 })
 
 test_that("rectangular clip still works", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(width = 0.4, height = 0.4, clip = TRUE)) |>
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA))) |>
     pop()
@@ -256,4 +256,41 @@ test_that("an unsupported clip grob errors clearly", {
     push(vl_viewport(clip = circle_grob(r = 0.4))) |>
     draw(rect_grob())
   expect_error(.scene_to_backend(s), "polygon_grob")
+})
+
+test_that("col = NA paints nothing; col = NULL inherits from the viewport", {
+  # NA -> explicit no paint: nothing is drawn
+  s <- white_scene() |>
+    draw(rect_grob(gp = vl_gpar(fill = NA, col = NA)))
+  expect_equal(px(s, 50, 50)[1:3], c(255L, 255L, 255L))
+
+  # NULL (omitted) -> inherit the viewport's stroke colour
+  s2 <- white_scene() |>
+    push(vl_viewport(gp = vl_gpar(col = "red"))) |>
+    draw(lines_grob(
+      vl_unit(c(0.05, 0.95), "npc"),
+      vl_unit(c(0.5, 0.5), "npc"),
+      gp = vl_gpar(lwd = 6)
+    ))
+  p <- px(s2, 50, 50)
+  expect_true(p[1] > 200 && p[2] < 80 && p[3] < 80) # reddish
+})
+
+test_that("page-level scales/gp on vl_scene reach the root viewport", {
+  s <- vl_scene(
+    1,
+    1,
+    dpi = 100,
+    bg = "white",
+    xscale = c(0, 10),
+    yscale = c(0, 10)
+  ) |>
+    draw(rect_grob(
+      x = vl_unit(5, "native"),
+      y = vl_unit(5, "native"),
+      width = vl_unit(4, "native"),
+      height = vl_unit(4, "native"),
+      gp = vl_gpar(fill = "blue", col = NA)
+    ))
+  expect_equal(px(s, 50, 50)[1:3], c(0L, 0L, 255L))
 })

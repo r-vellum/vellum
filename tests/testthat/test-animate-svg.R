@@ -3,7 +3,7 @@
 
 keyframes <- function(n = 3) {
   lapply(seq(0.12, 0.34, length.out = n), function(r) {
-    vl_scene(3, 2, dpi = 96, bg = "white") |>
+    white_scene(3, 2, dpi = 96) |>
       draw(circle_grob(r = r, gp = vl_gpar(fill = "tomato", col = "grey20")))
   })
 }
@@ -11,7 +11,7 @@ keyframes <- function(n = 3) {
 # into <defs> -- the ids that have to stay distinct across frames.
 clipped_keyframes <- function(n = 3) {
   lapply(seq(0.12, 0.34, length.out = n), function(r) {
-    vl_scene(3, 2, dpi = 96, bg = "white") |>
+    white_scene(3, 2, dpi = 96) |>
       push(vl_viewport(width = 0.8, height = 0.8, clip = TRUE)) |>
       draw(circle_grob(r = r, gp = vl_gpar(fill = "tomato", col = "grey20")))
   })
@@ -31,8 +31,7 @@ frame_xpath <- "//*[contains(concat(@class, ' '), '-vf ')]"
 
 test_that("animated SVG emits one group per frame", {
   sc <- schedule()
-  f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(keyframes(), sc$seg, sc$frac, f, format = "svg", fps = 24)
+  f <- animation_file(keyframes(), sc$seg, sc$frac, fps = 24)
   txt <- paste(readLines(f, warn = FALSE), collapse = "")
   expect_equal(
     lengths(regmatches(txt, gregexpr('class="[^"]*-vf[" ]', txt))),
@@ -43,8 +42,7 @@ test_that("animated SVG emits one group per frame", {
 test_that("the animated SVG is well-formed XML with the right page box", {
   skip_if_not_installed("xml2")
   sc <- schedule()
-  f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(keyframes(), sc$seg, sc$frac, f, format = "svg", fps = 24)
+  f <- animation_file(keyframes(), sc$seg, sc$frac, fps = 24)
   x <- xml2::read_xml(f)
   expect_equal(xml2::xml_name(x), "svg")
   expect_equal(xml2::xml_attr(x, "viewBox"), "0 0 288 192") # 3x2in at 96dpi
@@ -54,8 +52,7 @@ test_that("the animated SVG is well-formed XML with the right page box", {
 test_that("frames are staggered so exactly one is visible at a time", {
   skip_if_not_installed("xml2")
   sc <- schedule(per = 5)
-  f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(keyframes(), sc$seg, sc$frac, f, format = "svg", fps = 10)
+  f <- animation_file(keyframes(), sc$seg, sc$frac, fps = 10)
   x <- xml2::read_xml(f)
   styles <- xml2::xml_attr(xml2::xml_find_all(x, frame_xpath), "style")
   delays <- as.numeric(sub(".*animation-delay:(-?[0-9.]+)s.*", "\\1", styles))
@@ -80,15 +77,7 @@ test_that("per-frame defs ids are unique across the document", {
   # <clipPath> child contributes no geometry, so the clip empties and the
   # clipped content vanishes for all but one frame of the cycle.
   sc <- schedule(per = 4)
-  f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(
-    clipped_keyframes(),
-    sc$seg,
-    sc$frac,
-    f,
-    format = "svg",
-    fps = 12
-  )
+  f <- animation_file(clipped_keyframes(), sc$seg, sc$frac, fps = 12)
   x <- xml2::read_xml(f)
   ids <- xml2::xml_attr(xml2::xml_find_all(x, "//*[@id]"), "id")
   expect_gt(length(ids), 0)
@@ -98,15 +87,7 @@ test_that("per-frame defs ids are unique across the document", {
 test_that("every frame's clip references resolve to one shared, visible def", {
   skip_if_not_installed("xml2")
   sc <- schedule(per = 4)
-  f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(
-    clipped_keyframes(),
-    sc$seg,
-    sc$frac,
-    f,
-    format = "svg",
-    fps = 12
-  )
+  f <- animation_file(clipped_keyframes(), sc$seg, sc$frac, fps = 12)
   x <- xml2::read_xml(f)
   # The definitions live in one document-level <defs>, outside the frames'
   # visibility:hidden groups (a hidden <clipPath> clips everything away), and
@@ -137,8 +118,7 @@ test_that("the animation carries accessibility text once, not per frame", {
     title = "Growing circle",
     desc = "A circle that grows and shrinks."
   )
-  f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(kf, sc$seg, sc$frac, f, format = "svg", fps = 24)
+  f <- animation_file(kf, sc$seg, sc$frac, fps = 24)
   x <- xml2::read_xml(f)
   # Exactly one title/desc, at the document level -- repeating them per frame
   # would have a screen reader announce the figure once for every frame.
@@ -148,8 +128,7 @@ test_that("the animation carries accessibility text once, not per frame", {
 
 test_that("reduced motion is honoured", {
   sc <- schedule()
-  f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(keyframes(), sc$seg, sc$frac, f, format = "svg", fps = 24)
+  f <- animation_file(keyframes(), sc$seg, sc$frac, fps = 24)
   txt <- paste(readLines(f, warn = FALSE), collapse = "")
   expect_true(grepl("prefers-reduced-motion", txt, fixed = TRUE))
 })
@@ -158,8 +137,7 @@ test_that("frame content actually differs between frames", {
   # Guards the whole thing against emitting the same frame N times.
   skip_if_not_installed("xml2")
   sc <- schedule(per = 6)
-  f <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(keyframes(), sc$seg, sc$frac, f, format = "svg", fps = 12)
+  f <- animation_file(keyframes(), sc$seg, sc$frac, fps = 12)
   x <- xml2::read_xml(f)
   bodies <- vapply(
     xml2::xml_find_all(x, frame_xpath),
@@ -186,8 +164,7 @@ test_that("an unknown animation format is rejected", {
 test_that("vl_render_animation writes the GIF and APNG formats", {
   sc <- schedule()
   for (fmt in c("gif", "apng")) {
-    f <- withr::local_tempfile(fileext = paste0(".", fmt))
-    vl_render_animation(keyframes(), sc$seg, sc$frac, f, format = fmt, fps = 24)
+    f <- animation_file(keyframes(), sc$seg, sc$frac, fmt, fps = 24)
     expect_gt(file.size(f), 100)
   }
 })

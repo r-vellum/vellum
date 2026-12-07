@@ -3,7 +3,7 @@
 
 test_that("group blend 'multiply' composites against the backdrop", {
   # yellow (255,255,0) * cyan (0,255,255) = green (0,255,0)
-  s <- vl_scene(1, 1, dpi = 50, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 50) |>
     draw(rect_grob(gp = vl_gpar(fill = "yellow", col = NA))) |>
     push(vl_viewport(blend = "multiply")) |>
     draw(rect_grob(gp = vl_gpar(fill = "cyan", col = NA))) |>
@@ -12,7 +12,7 @@ test_that("group blend 'multiply' composites against the backdrop", {
 })
 
 test_that("default (normal) blend just draws the top layer over the backdrop", {
-  s <- vl_scene(1, 1, dpi = 50, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 50) |>
     draw(rect_grob(gp = vl_gpar(fill = "yellow", col = NA))) |>
     push(vl_viewport()) |>
     draw(rect_grob(gp = vl_gpar(fill = "cyan", col = NA))) |>
@@ -25,27 +25,24 @@ test_that("blend is validated", {
 })
 
 test_that("SVG emits mix-blend-mode for a blended group", {
-  s <- vl_scene(1, 1, dpi = 50, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 50) |>
     draw(rect_grob(gp = vl_gpar(fill = "yellow", col = NA))) |>
     push(vl_viewport(blend = "screen")) |>
     draw(rect_grob(gp = vl_gpar(fill = "cyan", col = NA))) |>
     pop()
-  f <- withr::local_tempfile(fileext = ".svg")
-  render(s, f)
-  svg <- paste(readLines(f), collapse = "")
+  svg <- svg_text(s)
   expect_match(svg, "mix-blend-mode:screen", fixed = TRUE)
 })
 
 test_that("PDF applies the blend mode (rasterized check)", {
   skip_if(unname(Sys.which("pdftoppm")) == "", "pdftoppm not available")
   skip_if_not_installed("png")
-  s <- vl_scene(1, 1, dpi = 72, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 72) |>
     draw(rect_grob(gp = vl_gpar(fill = "yellow", col = NA))) |>
     push(vl_viewport(blend = "multiply")) |>
     draw(rect_grob(gp = vl_gpar(fill = "cyan", col = NA))) |>
     pop()
-  f <- withr::local_tempfile(fileext = ".pdf")
-  render(s, f)
+  f <- render_file(s, "pdf")
   stem <- withr::local_tempfile()
   system2("pdftoppm", c("-png", "-r", "72", shQuote(f), shQuote(stem)))
   out <- paste0(stem, "-1.png")
@@ -75,7 +72,7 @@ test_that("PDF blends a group as a unit: overlapping marks inside composite firs
   # two overlapping squares in one multiply group over grey: where they
   # overlap the later one covers the earlier (normal, inside the group), and
   # only that result multiplies with the grey
-  s <- vl_scene(1, 1, dpi = 72, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 72) |>
     draw(rect_grob(gp = vl_gpar(fill = "grey50", col = NA))) |>
     push(vl_viewport(blend = "multiply")) |>
     draw(rect_grob(
@@ -106,7 +103,7 @@ test_that("PDF nests blend groups as PNG does", {
   skip_if_not_installed("png")
   # a multiply group inside a screen group: its yellow multiplies with the
   # screen group's own (transparent) backdrop, not with the page's grey
-  s <- vl_scene(1, 1, dpi = 72, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 72) |>
     draw(rect_grob(gp = vl_gpar(fill = "grey50", col = NA))) |>
     push(vl_viewport(blend = "screen")) |>
     draw(rect_grob(
@@ -136,7 +133,7 @@ test_that("PDF nests blend groups as PNG does", {
 # so overlaps do NOT accumulate (unlike per-element vl_gpar(alpha=)).
 
 test_that("group alpha fades the whole layer and overlaps do not compound", {
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     push(vl_viewport(alpha = 0.5)) |>
     draw(rect_grob(
       x = 0.45,
@@ -160,7 +157,7 @@ test_that("group alpha fades the whole layer and overlaps do not compound", {
 
 test_that("per-element alpha DOES compound on overlap (contrast with group alpha)", {
   # Same geometry, opacity via vl_gpar instead of the viewport: the overlap is darker.
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     draw(rect_grob(
       x = 0.45,
       width = 0.4,

@@ -36,7 +36,7 @@ anchored <- function(n, seed = 1) {
   set.seed(seed)
   x <- runif(n)
   y <- runif(n)
-  vl_scene(5, 3, dpi = 96, bg = "white") |>
+  white_scene(5, 3, dpi = 96) |>
     draw(points_grob(
       x,
       y,
@@ -80,7 +80,7 @@ test_that("repel keeps improving as the page gets crowded", {
 test_that("two labels stacked exactly on each other come apart", {
   # The degenerate case: identical anchors, so there is no separating direction
   # to read off the geometry and the solver has to pick one.
-  s <- vl_scene(4, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 2, dpi = 96) |>
     draw(text_grob(
       c("alpha", "beta"),
       x = c(0.5, 0.5),
@@ -117,7 +117,7 @@ test_that("node boxes are device coordinates, not viewport-local ones", {
   # low-contrast rules looked at the wrong part of the page. It was invisible
   # because tests draw into the default full-page viewport, where the transform
   # is the identity and local == device.
-  s <- vl_scene(7.5, 5, dpi = 150, bg = "white") |>
+  s <- white_scene(7.5, 5, dpi = 150) |>
     push(vl_viewport(
       name = "panel",
       x = 0.53,
@@ -172,7 +172,7 @@ test_that("repel clears markers inside an offset panel", {
   k <- 22
   px <- runif(k) * 10
   py <- 30 + cumsum(rnorm(k, 1.5, 6))
-  s <- vl_scene(7.5, 5, dpi = 150, bg = "white") |>
+  s <- white_scene(7.5, 5, dpi = 150) |>
     push(vl_viewport(
       name = "panel",
       x = 0.53,
@@ -221,7 +221,7 @@ test_that("repel works in a scaled viewport, and in more than one at once", {
     set.seed(2)
     x <- runif(14) * 100
     y <- runif(14) * 0.01
-    vl_scene(6, 3, dpi = 96, bg = "white") |>
+    white_scene(6, 3, dpi = 96) |>
       push(vl_viewport(
         name = "left",
         x = 0.25,
@@ -281,7 +281,7 @@ test_that("a panel background does not defeat the solver", {
   set.seed(3)
   x <- runif(24)
   y <- runif(24)
-  withbg <- vl_scene(5, 3, dpi = 96, bg = "white") |>
+  withbg <- white_scene(5, 3, dpi = 96) |>
     push(vl_viewport(name = "panel", width = 0.9, height = 0.9)) |>
     draw(rect_grob(
       gp = vl_gpar(fill = "grey96", col = "grey80"),
@@ -311,7 +311,7 @@ test_that("a panel background does not defeat the solver", {
 test_that("an obstacle containing a label is not treated as an obstacle", {
   # A label deliberately annotating the inside of a bar must not be pushed out
   # of it -- the same rule that ignores the panel background.
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 3, dpi = 96) |>
     draw(rect_grob(
       x = 0.5,
       y = 0.5,
@@ -400,14 +400,14 @@ test_that("a solve stays valid only for the scene it was solved on", {
 })
 
 test_that("a scene with nothing to place is returned untouched", {
-  s <- vl_scene(3, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(3, 2, dpi = 96) |>
     draw(points_grob(c(0.3, 0.7), c(0.5, 0.5)))
   expect_equal(nrow(vl_place(s)), 0L)
   expect_identical(scene_png(vl_repel(s)), scene_png(s))
 })
 
 test_that("a single label never moves", {
-  s <- vl_scene(3, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(3, 2, dpi = 96) |>
     draw(text_grob("only", name = "lab"))
   sol <- vl_place(s)
   expect_equal(sol$dx, 0)
@@ -421,7 +421,7 @@ test_that("obstacles are per element, not per batch", {
   # solver used that, a scatter would read as one panel-sized obstacle and no
   # label could ever be placed.
   set.seed(4)
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 3, dpi = 96) |>
     draw(points_grob(
       runif(50),
       runif(50),
@@ -439,7 +439,7 @@ test_that("obstacles are per element, not per batch", {
 
 test_that("the empty region finds the free half of a page", {
   set.seed(1)
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 3, dpi = 96) |>
     draw(points_grob(
       runif(60) * 0.45,
       runif(60),
@@ -454,7 +454,7 @@ test_that("the empty region finds the free half of a page", {
 test_that("the empty region never claims occupied space", {
   # Boxes are rounded outward, so the answer is conservative by construction.
   set.seed(5)
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 3, dpi = 96) |>
     draw(points_grob(
       runif(30),
       runif(30),
@@ -476,18 +476,18 @@ test_that("the empty region never claims occupied space", {
 })
 
 test_that("an empty page gives the whole page, a full one gives nothing", {
-  blank <- vl_scene(4, 3, dpi = 96, bg = "white")
+  blank <- white_scene(4, 3, dpi = 96)
   r <- vl_empty_region(blank)
   expect_equal(unname(r), c(0, 0, 1, 1), tolerance = 0.02)
 
-  full <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  full <- white_scene(4, 3, dpi = 96) |>
     draw(rect_grob(gp = vl_gpar(fill = "grey")))
   expect_equal(unname(vl_empty_region(full)), c(0, 0, 0, 0))
 })
 
 test_that("the empty region honours `within` and `avoid`", {
   set.seed(1)
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 3, dpi = 96) |>
     draw(points_grob(
       runif(40),
       runif(40),
@@ -506,7 +506,7 @@ test_that("the empty region honours `within` and `avoid`", {
 })
 
 test_that("empty region can report millimetres", {
-  s <- vl_scene(4, 3, dpi = 96, bg = "white")
+  s <- white_scene(4, 3, dpi = 96)
   mm <- vl_empty_region(s, unit = "mm")
   expect_equal(unname(mm[3]), 4 * 25.4, tolerance = 1)
   expect_equal(unname(mm[4]), 3 * 25.4, tolerance = 1)

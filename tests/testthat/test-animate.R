@@ -77,8 +77,7 @@ test_that("vl_render_animation writes an APNG and a frame directory", {
   seg <- c(1L, 1L, 2L, 2L)
   frac <- c(0, 1, 0, 1)
 
-  apng <- withr::local_tempfile(fileext = ".png")
-  vl_render_animation(keys, seg, frac, apng, format = "apng", fps = 10)
+  apng <- animation_file(keys, seg, frac, "apng", fps = 10, ext = "png")
   expect_true(file.exists(apng))
 
   dir <- withr::local_tempdir()
@@ -281,13 +280,11 @@ test_that("a GIF quantised in parallel keeps its frames in order", {
   # circle's ink centroid moves steadily left to right through every frame.
   s <- anim_scenes()
   n <- 150L
-  out <- withr::local_tempfile(fileext = ".gif")
-  vl_render_animation(
+  out <- animation_file(
     list(s$a, s$b),
     rep(1L, n),
     seq(0, 1, length.out = n),
-    out,
-    format = "gif",
+    "gif",
     fps = 50
   )
   im <- magick::image_read(out)
@@ -318,7 +315,7 @@ test_that("keyed elements enter and exit (per-element fade)", {
   # One point batch, keyed. A has {a, b}; B has {b, c}: `a` exits, `c` enters,
   # `b` is matched (stays put). All steelblue on white (red channel 70 opaque).
   mk <- function(keys, xs) {
-    vl_scene(3, 2, dpi = 96, bg = "white") |>
+    white_scene(3, 2, dpi = 96) |>
       push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "p")) |>
       draw(points_grob(
         x = xs,
@@ -368,7 +365,7 @@ test_that("viewport masks tween (a reveal wipe)", {
   skip_if_not_installed("png")
   # A full blue rect masked to the npc x-range [0, f]; the mask rect grows with f.
   mk <- function(f) {
-    vl_scene(3, 2, dpi = 96, bg = "white") |>
+    white_scene(3, 2, dpi = 96) |>
       push(vl_viewport(
         mask = as_mask(
           rect_grob(
@@ -528,7 +525,7 @@ test_that("alpha eases independently, and drives the enter/exit fade", {
   # Two keyed points: `a` exits, `b` enters. Hold every other class at the
   # midpoint and move only alpha -- the fade must follow it, not `frac`.
   mk <- function(keys, xs) {
-    vl_scene(3, 2, dpi = 96, bg = "white") |>
+    white_scene(3, 2, dpi = 96) |>
       push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "p")) |>
       draw(points_grob(
         x = xs,
@@ -693,13 +690,10 @@ test_that("per-frame text replaces a keyed label's string on every frame", {
   variants <- lapply(labels, function(l) {
     vl_scene(3, 2) |> draw(text_grob(l, key = "vp:title"))
   })
-  out <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(
+  out <- animation_file(
     kf,
     rep(1L, 5),
     fr,
-    out,
-    format = "svg",
     text_variants = variants,
     text_frame = c(1L, 2L, 3L, 0L, 5L)
   )
@@ -752,14 +746,7 @@ test_that("animated SVG frame windows leave no gap between frames", {
   # nearest, three windows add up to 99.999999% and a seek can land in the
   # sliver where no frame is visible.
   s <- anim_scenes()
-  out <- withr::local_tempfile(fileext = ".svg")
-  vl_render_animation(
-    list(s$a, s$b),
-    rep(1L, 3),
-    c(0, 0.5, 1),
-    out,
-    format = "svg"
-  )
+  out <- animation_file(list(s$a, s$b), rep(1L, 3), c(0, 0.5, 1))
   css <- paste(readLines(out, warn = FALSE), collapse = "")
   pct <- as.numeric(sub(
     ".*visible\\}([0-9.]+)%\\{visibility:hidden.*",

@@ -21,14 +21,13 @@ test_that("as_vellum translates core grid grobs (with a viewport) faithfully", {
     vp = grid::viewport(width = 0.8, height = 0.8)
   )
   s <- as_vellum(g, width = 4, height = 4, dpi = 100, bg = "white")
-  px <- function(x, y) .scene_to_backend(s)$pixel(x, y)
   # the 0.8 vp maps page npc 0.1..0.9; child rect at vp-npc(0.3,0.7) -> page ~ (0.34, 0.66)
   expect_equal(
-    px(round(0.34 * 400), round((1 - 0.66) * 400))[1:3],
+    px(s, round(0.34 * 400), round((1 - 0.66) * 400))[1:3],
     c(255L, 0L, 0L)
   )
   expect_equal(
-    px(round(0.66 * 400), round((1 - 0.34) * 400))[1:3],
+    px(s, round(0.66 * 400), round((1 - 0.34) * 400))[1:3],
     c(0L, 0L, 255L)
   )
 })
@@ -42,10 +41,9 @@ test_that("per-element (vector) vl_gpar is split into per-style vellum grobs", {
     gp = grid::gpar(col = c("red", "green", "blue"))
   )
   s <- as_vellum(g, width = 3, height = 1, dpi = 100, bg = "white")
-  px <- function(x, y) .scene_to_backend(s)$pixel(x, y)
-  expect_gt(px(75, 50)[1], 150L) # red point (x=0.25*300)
-  expect_gt(px(150, 50)[2], 100L) # green point
-  expect_gt(px(225, 50)[3], 150L) # blue point
+  expect_gt(px(s, 75, 50)[1], 150L) # red point (x=0.25*300)
+  expect_gt(px(s, 150, 50)[2], 100L) # green point
+  expect_gt(px(s, 225, 50)[3], 150L) # blue point
 })
 
 test_that("near-equal continuous styles are not merged into one group", {

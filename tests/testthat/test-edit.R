@@ -50,7 +50,7 @@ test_that("get_node returns the named grob; missing errors", {
 })
 
 test_that("edit_node changes a property and is reflected in the render", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       x = 0.5,
       y = 0.5,

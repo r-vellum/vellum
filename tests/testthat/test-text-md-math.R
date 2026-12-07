@@ -75,11 +75,11 @@ test_that("labels that share their plain text keep their own look", {
   }
   # Drawn side by side, each is composed on its own.
   px <- function(l) {
-    s <- vl_scene(1, 0.5, dpi = 96, bg = "white") |>
+    s <- white_scene(1, 0.5, dpi = 96) |>
       draw(text_grob(l, gp = vl_gpar(fontsize = 14)))
     scene_raster(s)
   }
-  both <- vl_scene(2, 0.5, dpi = 96, bg = "white") |>
+  both <- white_scene(2, 0.5, dpi = 96) |>
     draw(text_grob(
       list(md("**bold**"), md("bold")),
       x = c(0.25, 0.75),
@@ -228,8 +228,7 @@ test_that("queries see the md source; PDF text has the prose and the math", {
   g <- .label_compose(lab, "", "plain", 12, "black")
   expect_equal(nchar(g$gtext), length(g$gid))
   skip_if(unname(Sys.which("pdftotext")) == "", "pdftotext not available")
-  f <- withr::local_tempfile(fileext = ".pdf")
-  render(s, f)
+  f <- render_file(s, "pdf")
   txt <- paste(
     system2("pdftotext", c(shQuote(f), "-"), stdout = TRUE),
     collapse = ""

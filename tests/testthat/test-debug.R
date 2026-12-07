@@ -28,10 +28,7 @@ test_that("debug overlay labels named viewports in SVG", {
       width = vl_unit(2, "in"),
       height = vl_unit(1, "in")
     ))
-  f <- tempfile(fileext = ".svg")
-  on.exit(unlink(f))
-  render(s, f, debug = TRUE)
-  expect_match(paste(readLines(f, warn = FALSE), collapse = ""), "panel")
+  expect_match(svg_text(s, debug = TRUE), "panel")
 })
 
 test_that("why_size() reports a size-placed viewport's resolved extent", {

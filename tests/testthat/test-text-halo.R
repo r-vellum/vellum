@@ -8,13 +8,10 @@ halo_scene <- function(...) {
 }
 
 test_that("a halo changes the raster output, and its absence does not", {
-  plain <- withr::local_tempfile(fileext = ".png")
-  haloed <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(halo_scene(), plain)
-  vl_clear_render_cache()
-  render(halo_scene(halo_col = "black", halo_width = 2), haloed)
-  expect_false(identical(tools::md5sum(plain)[[1]], tools::md5sum(haloed)[[1]]))
+  expect_false(identical(
+    render_md5(halo_scene()),
+    render_md5(halo_scene(halo_col = "black", halo_width = 2))
+  ))
 })
 
 test_that("a halo is drawn under the fill, not over it", {
@@ -44,20 +41,14 @@ test_that("a halo is drawn under the fill, not over it", {
 })
 
 test_that("halo needs both a colour and a positive width", {
-  base <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(halo_scene(), base)
-  ref <- tools::md5sum(base)[[1]]
+  ref <- render_md5(halo_scene())
   for (gp in list(
     list(halo_col = "black"),
     list(halo_width = 2),
     list(halo_col = "black", halo_width = 0),
     list(halo_col = NA, halo_width = 2)
   )) {
-    f <- withr::local_tempfile(fileext = ".png")
-    vl_clear_render_cache()
-    render(do.call(halo_scene, gp), f)
-    expect_identical(tools::md5sum(f)[[1]], ref)
+    expect_identical(render_md5(do.call(halo_scene, gp)), ref)
   }
 })
 
@@ -74,9 +65,9 @@ test_that("native SVG uses paint-order and outline SVG emits stroked paths", {
 })
 
 test_that("a halo renders in PDF without a degradation warning", {
-  f <- withr::local_tempfile(fileext = ".pdf")
   vl_clear_render_cache()
-  expect_no_warning(render(halo_scene(halo_col = "black", halo_width = 2), f))
+  s <- halo_scene(halo_col = "black", halo_width = 2)
+  f <- expect_no_warning(render_file(s, "pdf"))
   expect_gt(file.size(f), 0)
 })
 
@@ -84,18 +75,11 @@ test_that("the glyph-sprite fast path is bypassed for haloed text", {
   # A sprite bakes the fill only, so haloed text must take the exact outline
   # path even when the bitmap cache is forced on. If it did not, the halo would
   # silently vanish above the glyph threshold.
-  f1 <- withr::local_tempfile(fileext = ".png")
-  f2 <- withr::local_tempfile(fileext = ".png")
   s <- halo_scene(halo_col = "black", halo_width = 2)
-  withr::with_options(list(vellum.glyph_bitmap = "on"), {
-    vl_clear_render_cache()
-    render(s, f1)
-  })
-  withr::with_options(list(vellum.glyph_bitmap = "off"), {
-    vl_clear_render_cache()
-    render(s, f2)
-  })
-  expect_identical(tools::md5sum(f1)[[1]], tools::md5sum(f2)[[1]])
+  expect_identical(
+    withr::with_options(list(vellum.glyph_bitmap = "on"), render_md5(s)),
+    withr::with_options(list(vellum.glyph_bitmap = "off"), render_md5(s))
+  )
 })
 
 test_that("a negative halo_width is rejected", {
@@ -104,15 +88,14 @@ test_that("a negative halo_width is rejected", {
 
 test_that("halo works on rich md() labels and multi-line text", {
   for (lab in list(md("**bold** halo"), "two\nlines")) {
-    f <- withr::local_tempfile(fileext = ".png")
     vl_clear_render_cache()
-    expect_no_error(render(
+    expect_no_error(render_file(
       vl_scene(3, 1.5, dpi = 100) |>
         draw(text_grob(
           lab,
           gp = vl_gpar(fontsize = 20, halo_col = "yellow", halo_width = 1.5)
         )),
-      f
+      "png"
     ))
   }
 })

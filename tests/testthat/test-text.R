@@ -61,7 +61,7 @@ test_that("the shape cache is transparent: cold and warm renders are identical",
     )
   }
   scene <- function() {
-    vl_scene(2, 1, dpi = 100, bg = "white") |>
+    white_scene(2, 1) |>
       draw(text_grob(
         c("Ab", "Ab", "cD"),
         x = c(0.2, 0.5, 0.8),
@@ -80,7 +80,7 @@ test_that("the shape cache keys on size (no cross-size collision)", {
   # includes size (otherwise the second render would reuse the first's glyphs).
   ink_w <- function(sz) {
     red <- scene_raster(
-      vl_scene(3, 1, dpi = 100, bg = "white") |>
+      white_scene(3, 1) |>
         draw(text_grob(
           "WW",
           x = 0.5,
@@ -95,7 +95,7 @@ test_that("the shape cache keys on size (no cross-size collision)", {
 })
 
 test_that("the persistent glyph cache is transparent (cold == warm render)", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     draw(text_grob(
       "Ahoy Ahoy",
       x = 0.5,
@@ -110,7 +110,7 @@ test_that("the persistent glyph cache is transparent (cold == warm render)", {
 
 test_that("a newline produces two stacked lines of text", {
   # "X" over "X": two separated dark bands in the central column.
-  s <- vl_scene(1, 1.5, dpi = 100, bg = "white") |>
+  s <- white_scene(1, 1.5) |>
     draw(text_grob(
       "X\nX",
       x = 0.5,
@@ -232,7 +232,7 @@ test_that("a plain md() label rasterizes identically to plain character text", {
 })
 
 test_that("a coloured span renders in its colour (raster)", {
-  s <- vl_scene(1, 1, dpi = 200, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 200) |>
     draw(text_grob(
       md("[X]{#ff0000}"),
       x = 0.5,
@@ -247,7 +247,7 @@ test_that("a coloured span renders in its colour (raster)", {
 })
 
 test_that("the base gp$col applies to non-span runs while a span keeps its colour", {
-  s <- vl_scene(2, 1, dpi = 150, bg = "white") |>
+  s <- white_scene(2, 1, dpi = 150) |>
     draw(text_grob(
       md("k [r]{#ff0000}"),
       x = 0.5,
@@ -278,7 +278,7 @@ test_that("grobwidth/grobheight of a rich label are positive and finite", {
 })
 
 test_that("rich labels render to SVG and PDF without error", {
-  s <- vl_scene(3, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(3, 1) |>
     draw(text_grob(
       md("a^2^ + **b** + [c]{#ff0000}"),
       x = 0.5,
@@ -346,37 +346,12 @@ test_that("a space before a styled run keeps its width", {
 test_that("PDF draws a superscript run at its own glyph size", {
   # The PDF backend drew every glyph of a rich label at the label's size, at
   # the positions shaped for the smaller superscript, so "x^0.75^" overprinted.
-  pdf_text_sizes <- function(path) {
-    r <- readBin(path, "raw", file.size(path))
-    ends <- grepRaw("endstream", r, fixed = TRUE, all = TRUE)
-    starts <- setdiff(grepRaw("stream", r, fixed = TRUE, all = TRUE), ends + 3L)
-    txt <- vapply(
-      starts,
-      function(s) {
-        b <- s + 6L
-        if (r[b] == as.raw(13L)) {
-          b <- b + 1L
-        }
-        if (r[b] == as.raw(10L)) {
-          b <- b + 1L
-        }
-        e <- ends[ends > b][1] - 1L
-        tryCatch(rawToChar(memDecompress(r[b:e], "gzip")), error = function(e) {
-          ""
-        })
-      },
-      character(1)
-    )
-    # Font programs decompress too; keep the text content streams only.
-    txt <- txt[validUTF8(txt) & grepl(" Tf", txt, useBytes = TRUE)]
-    m <- regmatches(txt, gregexpr("[0-9.]+ Tf", txt))
-    sort(unique(as.numeric(sub(" Tf", "", unlist(m)))))
-  }
   s <- vl_scene(width = 3, height = 1) |>
     draw(text_grob(md("mass^0.75^"), gp = vl_gpar(fontsize = 20)))
-  f <- withr::local_tempfile(fileext = ".pdf")
-  render(s, f)
-  sizes <- pdf_text_sizes(f)
+  # Font programs decompress too; keep the text content streams only.
+  txt <- pdf_content(render_file(s, "pdf"), text_only = TRUE)
+  m <- regmatches(txt, gregexpr("[0-9.]+ Tf", txt))
+  sizes <- sort(unique(as.numeric(sub(" Tf", "", unlist(m)))))
   expect_length(sizes, 2L)
   # the superscript is drawn smaller than the base run, as on the raster
   g <- .md_compose(md("mass^0.75^"), "", "plain", 20, "black")
@@ -385,4 +360,17 @@ test_that("PDF draws a superscript run at its own glyph size", {
     min(g$gsize) / max(g$gsize),
     tolerance = 1e-3
   )
+})
+
+test_that("text colour inherits the enclosing viewport (not forced black)", {
+  red <- white_scene() |>
+    push(vl_viewport(gp = vl_gpar(col = "red"))) |>
+    draw(text_grob("A", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 60)))
+  a <- scene_raster(red)
+  reddish <- a[1, , ] > a[2, , ] + 40 & a[1, , ] > 150
+  expect_true(any(reddish)) # red ink present
+  # default (no viewport col) still renders black
+  blk <- white_scene() |>
+    draw(text_grob("A", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 60)))
+  expect_lt(min(scene_raster(blk)[1, , ]), 80L)
 })

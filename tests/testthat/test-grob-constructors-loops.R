@@ -13,7 +13,7 @@ reach <- function(s, w) {
 }
 
 test_that("a loop is a teardrop through the vertex, not a hollow ring", {
-  s <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  s <- white_scene(3, 3) |>
     draw(loop_grob(
       0.5,
       0.5,
@@ -29,7 +29,7 @@ test_that("a loop is a teardrop through the vertex, not a hollow ring", {
 
 test_that("the teardrop is a fixed physical size (resolution independent)", {
   r1 <- reach(
-    vl_scene(3, 3, dpi = 100, bg = "white") |>
+    white_scene(3, 3) |>
       draw(loop_grob(
         0.5,
         0.5,
@@ -39,7 +39,7 @@ test_that("the teardrop is a fixed physical size (resolution independent)", {
     300
   )
   r2 <- reach(
-    vl_scene(3, 3, dpi = 200, bg = "white") |>
+    white_scene(3, 3, dpi = 200) |>
       draw(loop_grob(
         0.5,
         0.5,
@@ -52,7 +52,7 @@ test_that("the teardrop is a fixed physical size (resolution independent)", {
 })
 
 test_that("angle rotates the loop's outward direction", {
-  right <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  right <- white_scene(3, 3) |>
     draw(loop_grob(
       0.5,
       0.5,
@@ -60,7 +60,7 @@ test_that("angle rotates the loop's outward direction", {
       angle = 0,
       gp = vl_gpar(col = "black", lwd = 2)
     ))
-  left <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  left <- white_scene(3, 3) |>
     draw(loop_grob(
       0.5,
       0.5,
@@ -76,7 +76,7 @@ test_that("angle rotates in the native (y-up) frame: pi/2 bulges up, not down", 
   # angle = pi/2 is native-up. In the y-down device frame that is a smaller row, so
   # the teardrop must occupy the region *above* the vertex and leave below it empty.
   # Guards the same y-down flip as sector_grob (#14): a mirrored loop would bulge down.
-  s <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  s <- white_scene(3, 3) |>
     draw(loop_grob(
       0.5,
       0.5,
@@ -91,14 +91,14 @@ test_that("angle rotates in the native (y-up) frame: pi/2 bulges up, not down", 
 })
 
 test_that("nested loops (growing size) give concentric teardrops", {
-  small <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  small <- white_scene(3, 3) |>
     draw(loop_grob(
       0.5,
       0.5,
       size = vl_unit(15, "mm"),
       gp = vl_gpar(col = "black", lwd = 2)
     ))
-  big <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  big <- white_scene(3, 3) |>
     draw(loop_grob(
       0.5,
       0.5,
@@ -109,7 +109,7 @@ test_that("nested loops (growing size) give concentric teardrops", {
 })
 
 test_that("a batch of loops draws each at its own anchor", {
-  s <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  s <- white_scene(3, 3) |>
     draw(loop_grob(
       x = c(0.25, 0.75),
       y = c(0.5, 0.5),
@@ -123,7 +123,7 @@ test_that("a batch of loops draws each at its own anchor", {
 
 test_that("a directed loop puts an arrowhead near the returning foot", {
   mk <- function(arr, foot) {
-    vl_scene(3, 3, dpi = 100, bg = "white") |>
+    white_scene(3, 3) |>
       draw(loop_grob(
         0.5,
         0.5,
@@ -160,7 +160,7 @@ test_that("a positive foot lifts the feet off the vertex onto the boundary", {
   # foot = 8mm (~31px): the feet sit on the boundary, so the exact vertex pixel is
   # no longer on the curve (with foot = 0 it is).
   at_vertex <- function(foot) {
-    s <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+    s <- white_scene(3, 3) |>
       draw(loop_grob(
         0.5,
         0.5,
@@ -192,7 +192,7 @@ extent <- function(s, w, along) {
 }
 
 test_that("width narrows the petal's waist without shortening it", {
-  full <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  full <- white_scene(3, 3) |>
     draw(loop_grob(
       0.5,
       0.5,
@@ -201,7 +201,7 @@ test_that("width narrows the petal's waist without shortening it", {
       width = 1,
       gp = vl_gpar(col = "black", lwd = 2)
     ))
-  thin <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  thin <- white_scene(3, 3) |>
     draw(loop_grob(
       0.5,
       0.5,
@@ -223,7 +223,7 @@ test_that("width narrows the petal's waist without shortening it", {
 })
 
 test_that("vector width narrows each loop in a batch independently", {
-  s <- vl_scene(3, 3, dpi = 100, bg = "white") |>
+  s <- white_scene(3, 3) |>
     draw(loop_grob(
       x = c(0.25, 0.75),
       y = c(0.5, 0.5),
@@ -247,7 +247,7 @@ test_that("vector width narrows each loop in a batch independently", {
 
 test_that("width = 1 renders byte-for-byte like the default width", {
   a <- scene_raster(
-    vl_scene(3, 3, dpi = 100, bg = "white") |>
+    white_scene(3, 3) |>
       draw(loop_grob(
         0.5,
         0.5,
@@ -258,7 +258,7 @@ test_that("width = 1 renders byte-for-byte like the default width", {
       ))
   )
   b <- scene_raster(
-    vl_scene(3, 3, dpi = 100, bg = "white") |>
+    white_scene(3, 3) |>
       draw(loop_grob(
         0.5,
         0.5,

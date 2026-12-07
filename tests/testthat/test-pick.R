@@ -3,7 +3,7 @@
 # --- keys on the mark families that could not carry them ----------------------
 
 test_that("lines, polygons, paths, roundrects and text can carry a key", {
-  s <- vl_scene(5, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(5, 3, dpi = 96) |>
     draw(lines_grob(c(0.1, 0.9), c(0.2, 0.8), name = "ln", key = "line-1")) |>
     draw(polygon_grob(
       c(0.1, 0.3, 0.2),
@@ -35,7 +35,7 @@ test_that("lines, polygons, paths, roundrects and text can carry a key", {
 })
 
 test_that("keyed marks reach the SVG as data-key", {
-  s <- vl_scene(4, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 2, dpi = 96) |>
     draw(lines_grob(c(0.1, 0.9), c(0.5, 0.5), key = "ln")) |>
     draw(text_grob("hi", x = 0.5, y = 0.8, key = "tx"))
   svg <- scene_svg(s)
@@ -44,7 +44,7 @@ test_that("keyed marks reach the SVG as data-key", {
 })
 
 test_that("a vectorised text grob keys each label separately", {
-  s <- vl_scene(5, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(5, 2, dpi = 96) |>
     draw(text_grob(
       c("a", "b", "c"),
       x = c(0.2, 0.5, 0.8),
@@ -61,7 +61,7 @@ test_that("a vectorised text grob keys each label separately", {
 })
 
 test_that("rich (markdown) labels can be keyed too", {
-  s <- vl_scene(4, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 2, dpi = 96) |>
     draw(text_grob(
       list(md("**a**"), md("*b*")),
       x = c(0.3, 0.7),
@@ -74,7 +74,7 @@ test_that("rich (markdown) labels can be keyed too", {
 test_that("unkeyed marks stay out of the element table", {
   # A plot is full of unkeyed axis text and gridlines; they must not become
   # thousands of phantom elements.
-  s <- vl_scene(4, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 2, dpi = 96) |>
     draw(text_grob("axis label")) |>
     draw(lines_grob(c(0.1, 0.9), c(0.5, 0.5))) |>
     draw(polygon_grob(c(0.1, 0.3, 0.2), c(0.6, 0.6, 0.9)))
@@ -82,7 +82,7 @@ test_that("unkeyed marks stay out of the element table", {
 })
 
 test_that("partially keyed text keeps only the keyed labels", {
-  s <- vl_scene(5, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(5, 2, dpi = 96) |>
     draw(text_grob(
       c("a", "b", "c"),
       x = c(0.2, 0.5, 0.8),
@@ -95,7 +95,7 @@ test_that("partially keyed text keeps only the keyed labels", {
 test_that("adding a key changes nothing that is drawn", {
   # Keys are metadata. The raster must be identical with and without them.
   mk <- function(...) {
-    vl_scene(4, 2, dpi = 96, bg = "white") |>
+    white_scene(4, 2, dpi = 96) |>
       draw(lines_grob(c(0.1, 0.9), c(0.2, 0.8), ...)) |>
       draw(text_grob("hi", x = 0.5, y = 0.9, ...))
   }
@@ -106,7 +106,7 @@ test_that("adding a key changes nothing that is drawn", {
 # --- true-geometry hit-testing ------------------------------------------------
 
 diag_scene <- function() {
-  vl_scene(4, 3, dpi = 96, bg = "white") |>
+  white_scene(4, 3, dpi = 96) |>
     draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
     draw(points_grob(0.8, 0.2, key = "corner")) |>
     draw(polygon_grob(c(0.1, 0.4, 0.25), c(0.6, 0.6, 0.9), key = "tri"))
@@ -143,7 +143,7 @@ test_that("a filled polygon contains its interior", {
 })
 
 test_that("round marks measure to the disc, not the bounding square", {
-  s <- vl_scene(3, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(3, 3, dpi = 96) |>
     draw(points_grob(0.5, 0.5, size = vl_unit(10, "mm"), key = "big"))
   expect_equal(vl_nearest(s, 0.5, 0.5)$dist, 0) # centre
   # A point outside the disc is at (distance to centre - radius).
@@ -167,7 +167,7 @@ test_that("px and npc probes agree", {
 })
 
 test_that("only keyed elements are considered", {
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 3, dpi = 96) |>
     draw(points_grob(0.5, 0.5)) |>
     draw(points_grob(0.9, 0.9, key = "keyed"))
   # The unkeyed point is nearer, but it is not addressable, so reporting it
@@ -176,7 +176,7 @@ test_that("only keyed elements are considered", {
 })
 
 test_that("an empty scene gives an empty answer", {
-  s <- vl_scene(2, 1, dpi = 96, bg = "white")
+  s <- white_scene(2, 1, dpi = 96)
   expect_equal(nrow(vl_nearest(s, 0.5, 0.5)), 0L)
   expect_equal(nrow(element_geometry(s)), 0L)
 })
@@ -229,7 +229,7 @@ test_that("element_geometry agrees with vl_nearest", {
 # A 4x3in scene at 100 dpi (400 x 300 device px) with one 160 x 120 px viewport
 # whose top-left corner is at device (200, 30) -- nothing at the page origin.
 offset_scene <- function() {
-  vl_scene(4, 3, dpi = 100, bg = "white") |>
+  white_scene(4, 3) |>
     push(vl_viewport(x = 0.7, y = 0.7, width = 0.4, height = 0.4)) |>
     draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diag")) |>
     draw(lines_grob(c(0.1, 0.5, 0.9), c(0.2, 0.8, 0.2), key = "ln")) |>
@@ -300,7 +300,7 @@ test_that("vl_nearest measures against device coordinates, offset viewport", {
 })
 
 test_that("geometry covers every keyed mark family", {
-  s <- vl_scene(5, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(5, 3, dpi = 96) |>
     draw(lines_grob(c(0.1, 0.5, 0.9), c(0.2, 0.4, 0.2), key = "ln")) |>
     draw(polygon_grob(c(0.1, 0.3, 0.2), c(0.6, 0.6, 0.9), key = "pg")) |>
     draw(rect_grob(x = 0.8, width = 0.1, height = 0.1, key = "rc")) |>
@@ -324,7 +324,7 @@ test_that("geometry covers every keyed mark family", {
 # A square with a square hole: ring 1 is the 4-vertex outer boundary, ring 2 the
 # 4-vertex inner one, in one keyed path_grob.
 holed_scene <- function() {
-  vl_scene(4, 3, dpi = 100, bg = "white") |>
+  white_scene(4, 3) |>
     draw(path_grob(
       x = c(0.1, 0.9, 0.9, 0.1, 0.4, 0.6, 0.6, 0.4),
       y = c(0.1, 0.1, 0.9, 0.9, 0.4, 0.4, 0.6, 0.6),
@@ -364,7 +364,7 @@ test_that("a single-ring element reports ring 1 throughout", {
 })
 
 test_that("the ring column is present on an empty result", {
-  s <- vl_scene(2, 1, dpi = 96, bg = "white")
+  s <- white_scene(2, 1, dpi = 96)
   g <- element_geometry(s)
   expect_equal(nrow(g), 0L)
   expect_true("ring" %in% names(g))
@@ -460,12 +460,8 @@ test_that("a plain polygon picks by its interior, and open marks carry no rule",
 # --- one geometry source: every query agrees with what is drawn ----------------
 
 test_that("a segment's offset and caps reach its geometry and its distance", {
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
+  s <- white_scene(4, 3, dpi = 96) |>
+    draw(hseg(
       offset = vl_unit(10, "mm"),
       start_cap = vl_unit(20, "mm"),
       key = "e"
@@ -521,7 +517,7 @@ test_that("a line's offset and caps reach its geometry", {
 })
 
 test_that("keyed hexagons and sectors are pickable and have geometry", {
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 3, dpi = 96) |>
     draw(hexagon_grob(0.25, 0.5, size = vl_unit(8, "mm"), key = "hex")) |>
     draw(sector_grob(
       0.75,
@@ -557,7 +553,7 @@ test_that("keyed hexagons and sectors are pickable and have geometry", {
 })
 
 test_that("rotated text has a rotated box everywhere", {
-  s <- vl_scene(4, 4, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 4, dpi = 96) |>
     draw(text_grob("A fairly long label", rot = 90, key = "t", name = "t"))
   el <- scene_model(s)$elements
   # Turned on end: taller than wide.
@@ -577,7 +573,7 @@ test_that("rotated text has a rotated box everywhere", {
 })
 
 test_that("a non-regular hexagon's width/height reach the lint box", {
-  s <- vl_scene(4, 4, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 4, dpi = 96) |>
     draw(hexagon_grob(
       0.5,
       0.5,
@@ -594,14 +590,7 @@ test_that("a non-regular hexagon's width/height reach the lint box", {
 
 test_that("an invisible mark keeps its geometry (an unpainted hover target)", {
   s <- vl_scene(4, 3, dpi = 96) |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
-      gp = vl_gpar(col = NA),
-      key = "ghost"
-    )) |>
+    draw(hseg(gp = vl_gpar(col = NA), key = "ghost")) |>
     draw(rect_grob(
       0.5,
       0.2,
@@ -619,7 +608,7 @@ test_that("an invisible mark keeps its geometry (an unpainted hover target)", {
 # Hit-testing / picking.
 
 test_that("hit_test finds the named grob under a point, NULL when none", {
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     draw(rect_grob(
       x = 0.25,
       y = 0.25,
@@ -652,7 +641,7 @@ test_that("hit_test finds the named grob under a point, NULL when none", {
 })
 
 test_that("hit_test returns the topmost grob on overlap", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA), name = "under")) |>
     draw(rect_grob(
       width = 0.4,
@@ -665,11 +654,11 @@ test_that("hit_test returns the topmost grob on overlap", {
 })
 
 test_that("hit_test reports NA for an unnamed grob, and respects viewports/clips", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
   expect_true(is.na(hit_test(s, 0.5, 0.5)))
 
-  nested <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  nested <- white_scene() |>
     push(vl_viewport(x = 0.75, y = 0.75, width = 0.4, height = 0.4)) |>
     draw(circle_grob(
       r = 0.4,
@@ -680,7 +669,7 @@ test_that("hit_test reports NA for an unnamed grob, and respects viewports/clips
   expect_null(hit_test(nested, 0.25, 0.25))
 
   # a clipped viewport: drawing outside the clip is not hittable
-  clipped <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  clipped <- white_scene() |>
     push(vl_viewport(
       x = 0.5,
       y = 0.5,
@@ -698,7 +687,7 @@ test_that("hit_test reports NA for an unnamed grob, and respects viewports/clips
 })
 
 test_that("hit_test accepts device-pixel coordinates", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |> # 200x100
+  s <- white_scene(2, 1) |> # 200x100
     draw(rect_grob(
       x = 0.25,
       y = 0.5,
@@ -714,7 +703,7 @@ test_that("hit_test accepts device-pixel coordinates", {
 test_that("hit_test reuses one pick compile per scene and misses after an edit", {
   vl_clear_render_cache()
   withr::defer(vl_clear_render_cache())
-  s <- vl_scene(2, 2, dpi = 72, bg = "white") |>
+  s <- white_scene(2, 2, dpi = 72) |>
     draw(rect_grob(name = "bg", gp = vl_gpar(fill = "white", col = NA))) |>
     draw(points_grob(
       0.5,

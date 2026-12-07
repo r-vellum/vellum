@@ -21,6 +21,13 @@ first_d <- function(s) {
   regmatches(svg, regexpr('<path d="[^"]*"', svg))
 }
 ref <- rect_at(base, 50.3, 60.7)
+u <- function(v) vl_unit(v, "pt")
+# Ink along pixel row 72, in pixels: red on white, so the green channel drops
+# with coverage.
+row_ink <- function(s) {
+  a <- scene_raster(s)
+  sum(255 - a[2, , 72]) / 255
+}
 
 test_that("a mark far inside a far viewport lands where a near one does", {
   for (off in c(1e5, 1e7, 1e9)) {
@@ -80,11 +87,6 @@ test_that("a far viewport's clip keeps its edge on the page", {
 })
 
 test_that("a huge circle or rect with an edge on the page keeps that edge", {
-  row_ink <- function(s) {
-    # red on white: the green channel drops with coverage
-    a <- scene_raster(s)
-    sum(255 - a[2, , 72]) / 255
-  }
   for (off in c(1e7, 1e9)) {
     circle <- base |>
       draw(circle_grob(
@@ -118,7 +120,6 @@ test_that("a far clipped viewport keeps a rect clip on every backend", {
   # The same 72 x 72 pt clipped box, placed near or 1e6 pt off the page: the
   # far one is rebased, but still clips as a rect, so PowerPoint and the
   # display list write exactly what they write for the near one.
-  u <- function(v) vl_unit(v, "pt")
   far_vp <- vl_viewport(
     x = u((72 - 1e6) / 2),
     y = u((72 - 1e6) / 2),
@@ -145,14 +146,7 @@ test_that("a far clipped viewport keeps a rect clip on every backend", {
       draw(text_grob("Hi", u(o + 30), u(o + 30), gp = vl_gpar(col = "red"))) |>
       draw(points_grob(u(o + c(20, 50)), u(o + c(20, 50)), key = c("a", "b")))
   }
-  slide <- function(s) {
-    f <- withr::local_tempfile(fileext = ".pptx")
-    expect_no_warning(render(s, f))
-    paste(
-      readLines(unz(f, "ppt/slides/slide1.xml"), warn = FALSE),
-      collapse = ""
-    )
-  }
+  slide <- function(s) expect_no_warning(pptx_slide(s))
   far <- mk(far_vp, 1e6)
   near <- mk(near_vp, 0)
   expect_identical(slide(far), slide(near))
@@ -162,11 +156,6 @@ test_that("a far clipped viewport keeps a rect clip on every backend", {
 
 test_that("far markers and sectors keep their edge on the page", {
   # Red on white, row 72 of a 144 px page: ink from an edge at 50.3 px.
-  row_ink <- function(s) {
-    a <- scene_raster(s)
-    sum(255 - a[2, , 72]) / 255
-  }
-  u <- function(v) vl_unit(v, "pt")
   stroked <- vl_gpar(fill = "red", col = "red", lwd = 0.01)
   marker <- function(off, shape, gp = fill) {
     base |>
@@ -178,26 +167,24 @@ test_that("far markers and sectors keep their edge on the page", {
         gp = gp
       ))
   }
-  # the same glyph built near the origin, as before
-  near <- function(shape, gp = fill) row_ink(marker(1e4, shape, gp))
+  # the unit-shape fast path, and the per-element build
+  cases <- list(
+    square = list("square", fill),
+    diamond = list("diamond", fill),
+    `stroked square` = list("square", stroked)
+  )
   for (off in c(1e5, 1e7, 1e9)) {
     info <- format(off)
-    # the unit-shape fast path, and the per-element build
-    expect_lt(
-      abs(row_ink(marker(off, "square")) - near("square")),
-      0.05,
-      label = paste("square", info)
-    )
-    expect_lt(
-      abs(row_ink(marker(off, "diamond")) - near("diamond")),
-      0.05,
-      label = paste("diamond", info)
-    )
-    expect_lt(
-      abs(row_ink(marker(off, "square", stroked)) - near("square", stroked)),
-      0.05,
-      label = paste("stroked square", info)
-    )
+    for (nm in names(cases)) {
+      shape <- cases[[nm]][[1]]
+      gp <- cases[[nm]][[2]]
+      # against the same glyph built near the origin
+      expect_lt(
+        abs(row_ink(marker(off, shape, gp)) - row_ink(marker(1e4, shape, gp))),
+        0.05,
+        label = paste(nm, info)
+      )
+    }
     # a half disc of radius `off` whose west point is at 50.3 px: drawn
     # with ~4 degree chords, it missed the page by up to 6e5 px
     sector <- base |>
@@ -232,11 +219,6 @@ test_that("far markers and sectors keep their edge on the page", {
 })
 
 test_that("a far edge between two far vertices crosses the page exactly", {
-  row_ink <- function(s) {
-    a <- scene_raster(s)
-    sum(255 - a[2, , 72]) / 255
-  }
-  u <- function(v) vl_unit(v, "pt")
   # a diamond whose upper-left edge crosses the page centre, both of its
   # vertices r / 2 away; a sector whose first radial edge does, its centre
   # r away. Each vertex alone rounds by up to 64 px at 1e9.
@@ -291,7 +273,6 @@ test_that("a far circle is split finely only over the page", {
 })
 
 test_that("a far raster image draws the part over the page on every backend", {
-  u <- function(v) vl_unit(v, "pt")
   two <- matrix(c("red", "blue"), 1, 2)
   img <- function(w, interpolate = FALSE) {
     base |>
@@ -332,27 +313,17 @@ test_that("a far raster image draws the part over the page on every backend", {
       nzchar(Sys.which("rsvg-convert")) &&
         requireNamespace("png", quietly = TRUE)
     ) {
-      f <- withr::local_tempfile(fileext = ".svg")
       o <- withr::local_tempfile(fileext = ".png")
-      render(s, f)
-      system2("rsvg-convert", c("-o", o, f))
+      system2("rsvg-convert", c("-o", o, render_file(s, "svg")))
       seam_ok(png::readPNG(o), paste("svg", w))
     }
     if (requireNamespace("pdftools", quietly = TRUE)) {
-      f <- withr::local_tempfile(fileext = ".pdf")
-      render(s, f)
+      f <- render_file(s, "pdf")
       b <- pdftools::pdf_render_page(f, dpi = 72, numeric = TRUE)
       seam_ok(b, paste("pdf", w))
     }
     # PowerPoint places a picture of the visible part, in EMU range
-    f <- withr::local_tempfile(fileext = ".pptx")
-    render(s, f)
-    d <- withr::local_tempdir()
-    utils::unzip(f, exdir = d)
-    x <- paste(
-      readLines(file.path(d, "ppt/slides/slide1.xml"), warn = FALSE),
-      collapse = ""
-    )
+    x <- pptx_slide(s)
     off <- as.numeric(regmatches(
       x,
       gregexpr('(?<=<a:off x=")-?[0-9]+', x, perl = TRUE)
@@ -362,11 +333,6 @@ test_that("a far raster image draws the part over the page on every backend", {
 })
 
 test_that("large in-range circles, sectors and round rects follow their arcs", {
-  row_ink <- function(s) {
-    a <- scene_raster(s)
-    sum(255 - a[2, , 72]) / 255
-  }
-  u <- function(v) vl_unit(v, "pt")
   # Row 72 spans y in [71, 72] px from the top, so y = 72.5 pt up from the
   # bottom; ink runs from the left edge of the page to the arc.
   crossing <- function(cx, cy, r, sign = 1) {
@@ -471,11 +437,6 @@ test_that("ordinary circles, sectors and round rects keep their bytes", {
 })
 
 test_that("far polygons, lines, paths and segments cross the page exactly", {
-  row_ink <- function(s) {
-    a <- scene_raster(s)
-    sum(255 - a[2, , 72]) / 255
-  }
-  u <- function(v) vl_unit(v, "pt")
   pen <- vl_gpar(col = "red", lwd = 10)
   # The edge x + y = 144.3 through the page centre, between vertices r away
   # either way: each vertex alone rounds by up to 64 px in f32 at 1e9.
@@ -519,7 +480,6 @@ test_that("a far image never reaches the display list", {
   # Images carry no key, so the display list (the widget's exact marks)
   # never lists one; the widget draws them in its base SVG, which fits a far
   # image to the page.
-  u <- function(v) vl_unit(v, "pt")
   pt <- points_grob(
     0.3,
     0.3,
@@ -561,7 +521,6 @@ test_that("a far image never reaches the display list", {
 test_that("a far line or segment is hit where it is drawn", {
   # Both ends 5e8 px away, chosen so their f32 rounding moves the crossing
   # of row 72 by ~25 px: the recorded geometry must follow the drawing.
-  u <- function(v) vl_unit(v, "pt")
   pen <- vl_gpar(col = "red", lwd = 1)
   ds <- c(-5e8 - 1.7, 5e8 + 3 * 1.7)
   px <- 72.3 + ds
@@ -837,12 +796,7 @@ test_that("PowerPoint cuts a far line to the page instead of bending it", {
       1,
       gp = vl_gpar(col = "red", lwd = 1)
     ))
-  f <- withr::local_tempfile(fileext = ".pptx")
-  render(s, f)
-  xml <- paste(
-    readLines(unz(f, "ppt/slides/slide1.xml"), warn = FALSE),
-    collapse = ""
-  )
+  xml <- pptx_slide(s)
   sp <- regmatches(xml, gregexpr("<p:sp>.*?</p:sp>", xml, perl = TRUE))[[1]]
   sp <- sp[grepl("FF0000", sp, fixed = TRUE)]
   expect_length(sp, 1L)

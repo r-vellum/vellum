@@ -1,7 +1,7 @@
 # Stroke fidelity: lty (dashing), lineend, linejoin, linemitre.
 
 hline <- function(gp) {
-  vl_scene(2, 1, dpi = 100, bg = "white") |>
+  white_scene(2, 1) |>
     draw(lines_grob(
       vl_unit(c(0.02, 0.98), "npc"),
       vl_unit(c(0.5, 0.5), "npc"),
@@ -44,7 +44,7 @@ test_that("lty accepts names, integer codes, hex strings, and numeric vectors", 
 })
 
 test_that("lty inherits from the enclosing viewport", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     push(vl_viewport(gp = vl_gpar(lty = "dashed"))) |>
     draw(lines_grob(
       vl_unit(c(0.02, 0.98), "npc"),
@@ -64,7 +64,6 @@ test_that("dash length scales with line width", {
 })
 
 test_that("SVG emits dasharray, linecap, linejoin, and miterlimit", {
-  f <- withr::local_tempfile(fileext = ".svg")
   s <- vl_scene(2, 1, dpi = 100) |>
     draw(lines_grob(
       vl_unit(c(0, 1), "npc"),
@@ -77,8 +76,7 @@ test_that("SVG emits dasharray, linecap, linejoin, and miterlimit", {
         linejoin = "bevel"
       )
     ))
-  render(s, f)
-  svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  svg <- svg_text(s, "\n")
   expect_match(svg, "stroke-dasharray=")
   expect_match(svg, 'stroke-linecap="butt"')
   expect_match(svg, 'stroke-linejoin="bevel"')
@@ -86,37 +84,33 @@ test_that("SVG emits dasharray, linecap, linejoin, and miterlimit", {
 })
 
 test_that("default line cap/join are round (grid convention)", {
-  f <- withr::local_tempfile(fileext = ".svg")
-  render(
+  svg <- svg_text(
     vl_scene(2, 1, dpi = 100) |>
       draw(lines_grob(
         vl_unit(c(0, 1), "npc"),
         vl_unit(c(0.5, 0.5), "npc"),
         gp = vl_gpar(col = "black", lwd = 3)
       )),
-    f
+    "\n"
   )
-  svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
   expect_match(svg, 'stroke-linecap="round"')
   expect_match(svg, 'stroke-linejoin="round"')
 })
 
 test_that("PDF renders dashed strokes without error", {
-  f <- withr::local_tempfile(fileext = ".pdf")
   s <- vl_scene(2, 1, dpi = 100) |>
     draw(lines_grob(
       vl_unit(c(0, 1), "npc"),
       vl_unit(c(0.5, 0.5), "npc"),
       gp = vl_gpar(col = "black", lwd = 3, lty = "dotdash")
     ))
-  expect_no_error(render(s, f))
-  expect_equal(rawToChar(readBin(f, "raw", 5)), "%PDF-")
+  expect_pdf_renders(s)
 })
 
 # Per-segment stroke fast path (opaque, solid, round cap/join).
 test_that("a bent polyline is continuous through the vertex (round join filled)", {
   # Two segments meeting at (0.5, 0.8); the join must not leave a gap.
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(lines_grob(
       vl_unit(c(0.2, 0.5, 0.8), "npc"),
       vl_unit(c(0.2, 0.8, 0.2), "npc"),
@@ -127,7 +121,7 @@ test_that("a bent polyline is continuous through the vertex (round join filled)"
 })
 
 test_that("a segments grob strokes every segment", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(segments_grob(
       c(0.1, 0.1),
       c(0.2, 0.8),
@@ -140,7 +134,7 @@ test_that("a segments grob strokes every segment", {
 })
 
 test_that("a translucent line still renders (fast path falls back)", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     draw(lines_grob(
       vl_unit(c(0.02, 0.98), "npc"),
       vl_unit(c(0.5, 0.5), "npc"),
@@ -159,8 +153,7 @@ test_that("invalid lty is rejected (at compile time)", {
 })
 
 test_that('lty = "blank"/0 suppresses the line but keeps the fill', {
-  pxl <- function(s, x, y) .scene_to_backend(s)$pixel(x, y)
-  blank <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  blank <- white_scene() |>
     draw(rect_grob(
       x = 0.5,
       y = 0.5,
@@ -168,7 +161,7 @@ test_that('lty = "blank"/0 suppresses the line but keeps the fill', {
       height = 0.6,
       gp = vl_gpar(fill = "red", col = "black", lwd = 8, lty = "blank")
     ))
-  solid <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  solid <- white_scene() |>
     draw(rect_grob(
       x = 0.5,
       y = 0.5,
@@ -177,39 +170,15 @@ test_that('lty = "blank"/0 suppresses the line but keeps the fill', {
       gp = vl_gpar(fill = "red", col = "black", lwd = 8)
     ))
   # just outside the rect edge (npc y ~0.82 -> dev ~18): solid paints a border, blank does not
-  expect_equal(pxl(blank, 50, 17)[1:3], c(255L, 255L, 255L)) # no border
-  expect_equal(pxl(solid, 50, 17)[1:3], c(0L, 0L, 0L)) # black border
-  expect_equal(pxl(blank, 50, 50)[1:3], c(255L, 0L, 0L)) # fill still drawn
+  expect_equal(px(blank, 50, 17)[1:3], c(255L, 255L, 255L)) # no border
+  expect_equal(px(solid, 50, 17)[1:3], c(0L, 0L, 0L)) # black border
+  expect_equal(px(blank, 50, 50)[1:3], c(255L, 0L, 0L)) # fill still drawn
   expect_equal(.encode_lty(0), .encode_lty("blank")) # code 0 == "blank"
 })
 
 # An odd-length dash list must draw the same dashes on every backend.
 # tiny-skia rejects an odd array (the PNG drew solid) while SVG and PDF repeat
 # it, so the engine doubles it once for all three.
-pdf_content <- function(path) {
-  r <- readBin(path, "raw", file.size(path))
-  ends <- grepRaw("endstream", r, fixed = TRUE, all = TRUE)
-  starts <- setdiff(grepRaw("stream", r, fixed = TRUE, all = TRUE), ends + 3L)
-  txt <- vapply(
-    starts,
-    function(s) {
-      b <- s + 6L
-      if (r[b] == as.raw(13L)) {
-        b <- b + 1L
-      }
-      if (r[b] == as.raw(10L)) {
-        b <- b + 1L
-      }
-      e <- ends[ends > b][1] - 1L
-      tryCatch(
-        rawToChar(memDecompress(r[b:e], "gzip")),
-        error = function(e) NA_character_
-      )
-    },
-    character(1)
-  )
-  paste(txt[!is.na(txt)], collapse = "\n")
-}
 svg_dash <- function(s) {
   svg <- svg_text(s, "\n")
   m <- regmatches(svg, regexpr('stroke-dasharray="[^"]*"', svg))
@@ -219,12 +188,8 @@ svg_dash <- function(s) {
   as.numeric(strsplit(sub('.*="([^"]*)"', "\\1", m), ",")[[1]])
 }
 pdf_dash <- function(s) {
-  f <- withr::local_tempfile(fileext = ".pdf")
-  render(s, f)
-  m <- regmatches(
-    pdf_content(f),
-    regexpr("\\[[0-9. ]*\\] *[0-9.]+ d", pdf_content(f))
-  )
+  txt <- pdf_content(render_file(s, "pdf"))
+  m <- regmatches(txt, regexpr("\\[[0-9. ]*\\] *[0-9.]+ d", txt))
   if (length(m) == 0L) {
     return(numeric(0))
   }
@@ -278,7 +243,7 @@ test_that("a densely sampled thin line has no beads at its vertices", {
     ylim = c(-3, 3)
   )
   mk <- function(col) {
-    vl_scene(3, 3, dpi = 72, bg = "white") |>
+    white_scene(3, 3, dpi = 72) |>
       push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
       draw(contour_grob(cn, gp = vl_gpar(col = col, lwd = 1))) |>
       pop()
@@ -290,7 +255,7 @@ test_that("a densely sampled thin line has no beads at its vertices", {
   # The same for a straight line through many collinear vertices.
   line <- function(col) {
     n <- 200
-    vl_scene(3, 1, dpi = 72, bg = "white") |>
+    white_scene(3, 1, dpi = 72) |>
       draw(lines_grob(
         seq(0.05, 0.95, length.out = n),
         rep(0.503, n),
@@ -306,7 +271,7 @@ test_that("a densely sampled thin line has no beads at its vertices", {
 test_that("a polyline longer than one stroke run still draws continuously", {
   # More vertices than the fast path strokes at once; no gap at the joints.
   n <- 2000
-  s <- vl_scene(4, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(4, 1) |>
     draw(lines_grob(
       seq(0.02, 0.98, length.out = n),
       rep(0.5, n),
@@ -347,7 +312,7 @@ test_that("joint repair respects the clip and a polyline crossing the joint", {
   x <- cumsum(rnorm(n, sd = 0.01)) + 0.5
   y <- cumsum(rnorm(n, sd = 0.01)) + 0.5
   mk <- function(col) {
-    vl_scene(2, 2, dpi = 72, bg = "white") |>
+    white_scene(2, 2, dpi = 72) |>
       push(vl_viewport(width = 0.6, height = 0.6, clip = TRUE)) |>
       draw(lines_grob(x, y, gp = vl_gpar(col = col, lwd = 1))) |>
       pop()
@@ -368,14 +333,8 @@ test_that("joint repair respects the clip and a polyline crossing the joint", {
 grad <- function() linear_gradient(c("#F97316", "#22C55E"))
 
 test_that("a gradient in col strokes with that gradient", {
-  s <- vl_scene(4, 1, dpi = 150, bg = "white") |>
-    draw(segments_grob(
-      0.05,
-      0.5,
-      0.95,
-      0.5,
-      gp = vl_gpar(col = grad(), lwd = 20)
-    ))
+  s <- white_scene(4, 1, dpi = 150) |>
+    draw(hseg(x0 = 0.05, x1 = 0.95, gp = vl_gpar(col = grad(), lwd = 20)))
   r <- scene_raster(s)
   early <- r[1:3, 120, 75]
   late <- r[1:3, 480, 75]
@@ -386,12 +345,11 @@ test_that("a gradient in col strokes with that gradient", {
 
 test_that("a plain colour strokes with exactly that colour", {
   mk <- function(col) {
-    vl_scene(2, 1, dpi = 100, bg = "white") |>
+    white_scene(2, 1) |>
       draw(segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = col, lwd = 6)))
   }
-  a <- withr::local_tempfile(fileext = ".png")
   vl_clear_render_cache()
-  render(mk("#F97316"), a)
+  render_file(mk("#F97316"), "png")
   r <- scene_raster(mk("#F97316"))
   expect_equal(as.integer(r[1:3, 100, 50]), c(249L, 115L, 22L))
 })
@@ -404,14 +362,13 @@ test_that("gradient strokes reach SVG and PDF as real paint", {
       gp = vl_gpar(col = grad(), lwd = 8)
     ))
   expect_match(scene_svg(s), "stroke=\"url(#", fixed = TRUE)
-  f <- withr::local_tempfile(fileext = ".pdf")
   vl_clear_render_cache()
-  expect_no_warning(render(s, f))
+  f <- expect_no_warning(render_file(s, "pdf"))
   expect_gt(file.size(f), 0)
 })
 
 test_that("a gradient stroke inherits from a viewport", {
-  s <- vl_scene(4, 1, dpi = 150, bg = "white") |>
+  s <- white_scene(4, 1, dpi = 150) |>
     push(vl_viewport(gp = vl_gpar(col = grad(), lwd = 20))) |>
     draw(segments_grob(0.05, 0.5, 0.95, 0.5)) |>
     pop()
@@ -422,7 +379,7 @@ test_that("a gradient stroke inherits from a viewport", {
 test_that("text falls back to the gradient's first stop", {
   # A glyph run has no path to run a ramp along, so it takes one flat colour
   # rather than silently not drawing.
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     draw(text_grob("AAAA", gp = vl_gpar(col = grad(), fontsize = 40)))
   r <- scene_raster(s)
   # Some pixel must be near the first stop (#F97316), i.e. strongly orange.
@@ -437,7 +394,7 @@ test_that("a gradient stroke ramps across a circle outline (not one flat stop)",
   # single stop on it. A gradient col must instead ramp along the outline like
   # it does on rects and polylines.
   g <- linear_gradient(c("#F97316", "#22C55E"), x1 = 0, x2 = 1) # orange -> green
-  s <- vl_scene(4, 4, dpi = 150, bg = "white") |>
+  s <- white_scene(4, 4, dpi = 150) |>
     draw(circle_grob(r = 0.4, gp = vl_gpar(fill = NA, col = g, lwd = 20)))
   r <- scene_raster(s)
   # first inked pixel scanning outward from each side crossing, at mid-height
@@ -477,7 +434,7 @@ test_that("the per-segment stroke fast path is bypassed for a gradient", {
   # A many-segment polyline with a gradient must still ramp end to end.
   n <- 60
   x <- seq(0.05, 0.95, length.out = n)
-  s <- vl_scene(4, 1, dpi = 150, bg = "white") |>
+  s <- white_scene(4, 1, dpi = 150) |>
     draw(lines_grob(x, rep(0.5, n), gp = vl_gpar(col = grad(), lwd = 20)))
   r <- scene_raster(s)
   expect_gt(r[1, 120, 75], r[1, 480, 75])
@@ -486,12 +443,10 @@ test_that("the per-segment stroke fast path is bypassed for a gradient", {
 # --- dash phase --------------------------------------------------------------
 
 dashed <- function(...) {
-  vl_scene(4, 0.6, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.05,
-      0.5,
-      0.95,
-      0.5,
+  white_scene(4, 0.6) |>
+    draw(hseg(
+      x0 = 0.05,
+      x1 = 0.95,
       gp = vl_gpar(col = "black", lwd = 4, lty = "dashed", ...)
     ))
 }
@@ -503,13 +458,7 @@ test_that("dash_phase shifts where the pattern starts", {
 })
 
 test_that("dash_phase defaults to no shift", {
-  f1 <- withr::local_tempfile(fileext = ".png")
-  f2 <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(dashed(), f1)
-  vl_clear_render_cache()
-  render(dashed(dash_phase = 0), f2)
-  expect_identical(tools::md5sum(f1)[[1]], tools::md5sum(f2)[[1]])
+  expect_identical(render_md5(dashed()), render_md5(dashed(dash_phase = 0)))
 })
 
 test_that("dash_phase reaches SVG as stroke-dashoffset", {
@@ -524,43 +473,27 @@ test_that("dash_phase reaches SVG as stroke-dashoffset", {
 test_that("dash_phase is ignored on a solid line", {
   solid <- function(...) {
     vl_scene(2, 0.5, dpi = 100) |>
-      draw(segments_grob(
-        0.1,
-        0.5,
-        0.9,
-        0.5,
-        gp = vl_gpar(col = "black", lwd = 3, ...)
-      ))
+      draw(hseg(gp = vl_gpar(col = "black", lwd = 3, ...)))
   }
-  f1 <- withr::local_tempfile(fileext = ".png")
-  f2 <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(solid(), f1)
-  vl_clear_render_cache()
-  render(solid(dash_phase = 3), f2)
-  expect_identical(tools::md5sum(f1)[[1]], tools::md5sum(f2)[[1]])
+  expect_identical(render_md5(solid()), render_md5(solid(dash_phase = 3)))
 })
 
 test_that("dash_phase scales with lwd, like the nibbles do", {
   # Same phase in lwd-multiples on two widths gives proportionally shifted
   # patterns rather than the same absolute offset.
   wide <- scene_raster(
-    vl_scene(4, 0.6, dpi = 100, bg = "white") |>
-      draw(segments_grob(
-        0.05,
-        0.5,
-        0.95,
-        0.5,
+    white_scene(4, 0.6) |>
+      draw(hseg(
+        x0 = 0.05,
+        x1 = 0.95,
         gp = vl_gpar(col = "black", lwd = 8, lty = "dashed", dash_phase = 1)
       ))
   )
   narrow <- scene_raster(
-    vl_scene(4, 0.6, dpi = 100, bg = "white") |>
-      draw(segments_grob(
-        0.05,
-        0.5,
-        0.95,
-        0.5,
+    white_scene(4, 0.6) |>
+      draw(hseg(
+        x0 = 0.05,
+        x1 = 0.95,
         gp = vl_gpar(col = "black", lwd = 2, lty = "dashed", dash_phase = 1)
       ))
   )
@@ -574,7 +507,7 @@ test_that("dash_phase scales with lwd, like the nibbles do", {
 seg_scene <- function(...) {
   n <- 6
   x <- seq(0.1, 0.9, length.out = n)
-  vl_scene(4, 1, dpi = 100, bg = "white") |>
+  white_scene(4, 1) |>
     draw(segments_grob(
       x,
       0.2,
@@ -608,13 +541,10 @@ test_that("per-segment col varies the drawn colour", {
 })
 
 test_that("NULL per-element style renders byte-identically to absent style", {
-  a <- withr::local_tempfile(fileext = ".png")
-  b <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(seg_scene(), a)
-  vl_clear_render_cache()
-  render(seg_scene(col = NULL, lwd = NULL), b)
-  expect_identical(tools::md5sum(a)[[1]], tools::md5sum(b)[[1]])
+  expect_identical(
+    render_md5(seg_scene()),
+    render_md5(seg_scene(col = NULL, lwd = NULL))
+  )
 })
 
 test_that("per-element style is recycled to the segment count", {
@@ -628,9 +558,9 @@ test_that("one grob with per-element style matches many grobs without", {
   n <- 5
   x <- seq(0.1, 0.9, length.out = n)
   w <- c(2, 4, 6, 8, 10)
-  one <- vl_scene(4, 1, dpi = 100, bg = "white") |>
+  one <- white_scene(4, 1) |>
     draw(segments_grob(x, 0.2, x, 0.8, lwd = w, gp = vl_gpar(col = "black")))
-  many <- vl_scene(4, 1, dpi = 100, bg = "white")
+  many <- white_scene(4, 1)
   for (i in seq_len(n)) {
     many <- draw(
       many,
@@ -643,13 +573,7 @@ test_that("one grob with per-element style matches many grobs without", {
       )
     )
   }
-  a <- withr::local_tempfile(fileext = ".png")
-  b <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(one, a)
-  vl_clear_render_cache()
-  render(many, b)
-  expect_identical(tools::md5sum(a)[[1]], tools::md5sum(b)[[1]])
+  expect_identical(render_md5(one), render_md5(many))
 })
 
 test_that("a per-segment NA colour draws nothing for that segment", {
@@ -674,4 +598,19 @@ test_that("per-element style composes with keys and caps", {
     start_cap = vl_unit(1, "mm"),
     end_cap = vl_unit(1, "mm")
   )))
+})
+
+test_that("lwd inherits from the enclosing viewport", {
+  band <- function(vp_lwd) {
+    s <- white_scene(2, 1) |> # 200 x 100
+      push(vl_viewport(gp = vl_gpar(lwd = vp_lwd))) |>
+      draw(lines_grob(
+        vl_unit(c(0, 1), "npc"),
+        vl_unit(c(0.5, 0.5), "npc"),
+        gp = vl_gpar(col = "black")
+      ))
+    red <- scene_raster(s)[1, , ]
+    sum(red[100, ] < 128) # inked rows in a central column = line thickness
+  }
+  expect_gt(band(10), band(2))
 })

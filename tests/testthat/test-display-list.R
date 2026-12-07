@@ -2,7 +2,7 @@
 # helper-display-list.R and checked against the scene's own element geometry.
 
 .dl_scene <- function() {
-  vl_scene(5, 4, dpi = 96, bg = "white") |>
+  white_scene(5, 4, dpi = 96) |>
     # Unkeyed furniture: never listed.
     draw(rect_grob(gp = vl_gpar(fill = "grey90"))) |>
     draw(text_grob("title", x = 0.5, y = 0.97)) |>
@@ -231,7 +231,7 @@ test_that("keyed batches render byte-identically with and without keys", {
   # The keys travel with a circle batch; raster and PDF ignore them, and SVG
   # only adds a data-key to each circle.
   pts <- function(key = NULL) {
-    vl_scene(3, 3, dpi = 72, bg = "white") |>
+    white_scene(3, 3, dpi = 72) |>
       draw(points_grob(
         x = c(0.2, 0.5, 0.8),
         y = c(0.3, 0.6, 0.4),
@@ -583,7 +583,7 @@ test_that("compact coordinates keep a 200-point cloud within half a step", {
 test_that("a hatched fill is listed as exact geometry, not flagged", {
   h <- vl_hatch(angle = 45, spacing = 4, col = "navy", bg = "lightyellow")
   gp <- vl_gpar(fill = h, col = NA)
-  base <- function() vl_scene(3, 2, dpi = 72, bg = "white")
+  base <- function() white_scene(3, 2, dpi = 72)
   shapes <- list(
     rect = rect_grob(width = 0.5, height = 0.5, key = "k", gp = gp),
     polygon = polygon_grob(

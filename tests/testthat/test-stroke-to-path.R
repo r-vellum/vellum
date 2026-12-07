@@ -22,7 +22,7 @@ test_that("the outline covers roughly the area the stroke inked", {
   # closely (the outline is the region the stroke covered, by construction).
   ink <- function(g) {
     vl_clear_render_cache()
-    r <- scene_raster(vl_scene(3, 2, dpi = 100, bg = "white") |> draw(g))
+    r <- scene_raster(white_scene(3, 2) |> draw(g))
     mean(r[1, , ] < 250)
   }
   a <- ink(zig(col = "steelblue"))
@@ -292,5 +292,5 @@ test_that("stroke_to_path rejects an unusable profile", {
 
 test_that("a tapered outline renders on all three backends", {
   o <- filled(outline(zig(), lwd_profile = c(0.15, 1, 0.15)))
-  expect_renders_everywhere(vl_scene(3, 2, dpi = 100, bg = "white") |> draw(o))
+  expect_renders_everywhere(white_scene(3, 2) |> draw(o))
 })

@@ -22,7 +22,7 @@ test_that("primitives accumulate in the scene", {
 })
 
 test_that("a filled rect paints the centre and leaves the corner as background", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     # centred rect covering the middle half of the page
     draw(rect_grob(
       x = 0.5,
@@ -36,7 +36,7 @@ test_that("a filled rect paints the centre and leaves the corner as background",
 })
 
 test_that("native coordinates map through the viewport scale", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
     # a rect centred at native (5, 5) spanning 4 native units = middle 40%
     draw(rect_grob(
@@ -51,7 +51,7 @@ test_that("native coordinates map through the viewport scale", {
 })
 
 test_that("y axis points up (R convention), not down", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     # small rect near the TOP of the page (npc y = 0.9)
     draw(rect_grob(
       x = 0.5,
@@ -77,8 +77,7 @@ test_that("alpha is applied to fills", {
 test_that("render() writes a PNG file", {
   s <- vl_scene(width = 1, height = 1, dpi = 50, bg = "white") |>
     draw(circle_grob(gp = vl_gpar(fill = "steelblue")))
-  path <- withr::local_tempfile(fileext = ".png")
-  render(s, path)
+  path <- render_file(s, "png")
   expect_true(file.exists(path))
   expect_gt(file.size(path), 0)
   # PNG magic bytes
@@ -90,15 +89,12 @@ test_that("render() writes a PNG file", {
 test_that("scene_png()/scene_pdf() return the same bytes as writing a file", {
   s <- vl_scene(2, 2, dpi = 100) |>
     draw(circle_grob(gp = vl_gpar(fill = "steelblue")))
-  f <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(s, f)
-  expect_identical(scene_png(s), readBin(f, "raw", file.size(f)))
-
-  fp <- withr::local_tempfile(fileext = ".pdf")
-  vl_clear_render_cache()
-  render(s, fp)
-  expect_identical(scene_pdf(s), readBin(fp, "raw", file.size(fp)))
+  for (ext in c("png", "pdf")) {
+    vl_clear_render_cache()
+    f <- render_file(s, ext)
+    bytes <- if (ext == "png") scene_png(s) else scene_pdf(s)
+    expect_identical(bytes, readBin(f, "raw", file.size(f)), label = ext)
+  }
 })
 
 test_that("scene_png()/scene_pdf() return well-formed documents", {
@@ -119,10 +115,8 @@ test_that("render(scale=) multiplies device pixels but not physical size", {
       gp = vl_gpar(fill = "blue", col = NA)
     ))
   blue_frac <- function(scale) {
-    f <- withr::local_tempfile(fileext = ".png")
     vl_clear_render_cache()
-    render(s, f, scale = scale)
-    i <- png::readPNG(f)
+    i <- png::readPNG(render_file(s, "png", scale = scale))
     list(dim = dim(i)[1:2], frac = mean(i[,, 1] < 0.5 & i[,, 3] > 0.5))
   }
   skip_if_not_installed("png")
@@ -152,7 +146,7 @@ test_that("an invalid scale is rejected", {
 # Probe a compiled S7 scene at the pixel level (px() lives in helper-probe.R).
 
 test_that("a filled rect renders via the S7 API", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       x = 0.5,
       y = 0.5,
@@ -178,7 +172,7 @@ test_that("vectorised circle_grob draws N circles", {
 })
 
 test_that("grid_layout places a cell viewport", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(
       layout = grid_layout(
         widths = vl_unit(c(1, 1), "null"),
@@ -192,7 +186,7 @@ test_that("grid_layout places a cell viewport", {
 })
 
 test_that("vl_gpar inherits from an enclosing viewport", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(gp = vl_gpar(fill = "red"))) |>
     draw(rect_grob(
       x = 0.5,

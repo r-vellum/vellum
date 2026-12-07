@@ -12,7 +12,7 @@ test_that("scene_stats reports ink and element counts", {
 })
 
 test_that("an empty scene has no ink", {
-  st <- scene_stats(vl_scene(2, 2, dpi = 50, bg = "white"))
+  st <- scene_stats(white_scene(2, 2, dpi = 50))
   expect_equal(st$ink, 0)
   expect_equal(st$elements, 0L)
 })

@@ -1,5 +1,5 @@
 test_that("a 2x2 null grid places a cell in the right quadrant", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(
       layout = grid_layout(vl_unit(c(1, 1), "null"), vl_unit(c(1, 1), "null"))
     )) |>
@@ -93,7 +93,7 @@ test_that("grid_layout(respect = TRUE) locks the panel aspect from null weights"
 })
 
 test_that("respect centers the grid, keeping the gutter attached to the panel", {
-  s <- vl_scene(4, 4, dpi = 100, bg = "white") |>
+  s <- white_scene(4, 4) |>
     push(vl_viewport(
       layout = grid_layout(
         widths = vl_unit(c(0.5, 2), c("in", "null")),
@@ -265,4 +265,19 @@ test_that("facet panel rows are equal height and the x-axis gutter sits at the b
 
   # bottom rows are the x-label gutter -> background (white), not a panel colour
   expect_equal(r[1:3, xc, H - 2], c(255L, 255L, 255L))
+})
+
+test_that("a layout cell out of range (or with no layout) errors at render", {
+  cell <- function(vp_layout, row, col) {
+    s <- vl_scene(1, 1, dpi = 50)
+    if (!is.null(vp_layout)) {
+      s <- push(s, vl_viewport(layout = vp_layout))
+    }
+    s <- s |> push(vl_viewport(row = row, col = col)) |> draw(rect_grob())
+    .scene_to_backend(s)$pixel(1, 1)
+  }
+  lay <- grid_layout(vl_unit(c(1, 1), "null"), vl_unit(c(1, 1), "null"))
+  expect_error(cell(lay, 5, 1), "out of range")
+  expect_error(cell(NULL, 1, 1), "layout") # row/col without a layout
+  expect_no_error(cell(lay, 2, 2))
 })

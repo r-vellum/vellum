@@ -22,7 +22,7 @@ test_that("a raster image is drawn with correct orientation", {
 })
 
 test_that("an image scales into its cell and leaves the rest as background", {
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     draw(raster_grob(
       quad_img(),
       x = 0.5,
@@ -37,7 +37,7 @@ test_that("an image scales into its cell and leaves the rest as background", {
 })
 
 test_that("interpolate = FALSE keeps hard pixel edges (no blend at a boundary)", {
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     draw(raster_grob(quad_img(), interpolate = FALSE))
   # just left of the vertical midline is pure red; just right pure green
   expect_equal(px(s, 95, 50)[1:3], c(255L, 0L, 0L))
@@ -45,7 +45,7 @@ test_that("interpolate = FALSE keeps hard pixel edges (no blend at a boundary)",
 })
 
 test_that("the image respects clipping", {
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     push(vl_viewport(width = 0.4, height = 0.4, clip = TRUE)) |>
     draw(raster_grob(quad_img(), interpolate = FALSE)) |>
     pop()
@@ -72,8 +72,7 @@ test_that("PDF honours the image interpolate flag", {
         height = 0.8,
         interpolate = interp
       ))
-    f <- withr::local_tempfile(fileext = ".pdf")
-    render(s, f)
+    f <- render_file(s, "pdf")
     readBin(f, "raw", 1e6)
   }
   a <- pdf_bytes(TRUE)
@@ -147,13 +146,10 @@ test_that("a PNG path and an in-memory image render to the same bytes", {
   set.seed(3)
   f <- withr::local_tempfile(fileext = ".png")
   png::writePNG(array(runif(20 * 15 * 3), dim = c(20, 15, 3)), f)
-  out1 <- withr::local_tempfile(fileext = ".png")
-  out2 <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(vl_scene(2, 2) |> draw(raster_grob(f)), out1)
-  vl_clear_render_cache()
-  render(vl_scene(2, 2) |> draw(raster_grob(png::readPNG(f))), out2)
-  expect_identical(tools::md5sum(out1)[[1]], tools::md5sum(out2)[[1]])
+  expect_identical(
+    render_md5(vl_scene(2, 2) |> draw(raster_grob(f))),
+    render_md5(vl_scene(2, 2) |> draw(raster_grob(png::readPNG(f))))
+  )
 })
 
 test_that("a bad image path fails with a clear error", {
