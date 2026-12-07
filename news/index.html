@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.19.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,20 +72,20 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="vellum-development-version">vellum (development version)<a class="anchor" aria-label="anchor" href="#vellum-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.19.0" id="vellum-0190">vellum 0.19.0<a class="anchor" aria-label="anchor" href="#vellum-0190"></a></h2>
 <div class="section level3">
-<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
+<h3 id="breaking-changes-0-19-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-19-0"></a></h3>
 <ul><li>
 <code><a href="../reference/vl_strwidth.html">vl_strheight()</a></code> measures a multi-line string at the spacing it is drawn with, as <code><a href="../reference/grobwidth.html">grobheight()</a></code> does. A new <code>lineheight</code> argument sets the spacing, and a <code>"strheight"</code> unit passes the <code>lineheight</code> in its <code>data</code> on to it. Single lines, widths and <code><a href="../reference/md.html">md()</a></code> labels at the default spacing are unchanged.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<h3 id="new-features-0-19-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-19-0"></a></h3>
 <ul><li>PowerPoint output writes a layer of points as a few editable freeforms instead of one shape per point, keeping the stacking order.</li>
 <li>
 <code><a href="../reference/md.html">md()</a></code> labels are editable text in PowerPoint output, one run per styled span, with raised and lowered runs for superscripts and subscripts. Labels with inline math, <code><a href="../reference/tex.html">tex()</a></code> labels, halos and <code>text = "outline"</code> stay outlines.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="minor-improvements-and-fixes-development-version">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-development-version"></a></h3>
+<h3 id="minor-improvements-and-fixes-0-19-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-19-0"></a></h3>
 <ul><li>Multi-line plain, wrapped and <code><a href="../reference/md.html">md()</a></code> labels draw and measure at their gp’s <code>lineheight</code> (default 1.2), in <code><a href="../reference/grobwidth.html">grobheight()</a></code>, <code>"line"</code> units and PowerPoint output too. <code><a href="../reference/as_vellum.html">as_vellum()</a></code> output of multi-line ggplot2 and grid text changes accordingly, and an invalid <code>lineheight</code> is an error.</li>
 <li>
 <code>"char"</code> and <code>"line"</code> units resolved against a grob use the font size and <code>cex</code> of the grob’s own <code>gp</code>; a font size inherited from an enclosing viewport is not seen.</li>
@@ -115,7 +115,7 @@
 <li>Known issue: on macOS the variable font Skia can crash R inside textshaping once <code><a href="https://systemfonts.r-lib.org/reference/system_fonts.html" class="external-link">systemfonts::system_fonts()</a></code> has run, as a numeric <code>fontweight</code> does. Avoid Skia until this is fixed upstream.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<h3 id="documentation-0-19-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-19-0"></a></h3>
 <ul><li>New articles “Editable PowerPoint output” (<code><a href="../articles/powerpoint.html">vignette("powerpoint")</a></code>) and “Keyframe animation in the engine” (<code><a href="../articles/animation.html">vignette("animation")</a></code>), and a new Animation section in the reference.</li>
 <li>The output-formats matrix gains a PowerPoint column, and the typography, scene-contract, retained-mode, scenes-as-values and coming-from-grid articles cover font weights, split render layers, <code><a href="../reference/vl_brush.html">vl_brush()</a></code>, <code>scene_inset(fit =)</code> and <code>default_units</code>.</li>
 <li>
