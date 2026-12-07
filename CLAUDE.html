@@ -75,7 +75,7 @@
 
 <div class="section level2">
 <h2 id="source-comments">Source comments<a class="anchor" aria-label="anchor" href="#source-comments"></a></h2>
-<ul><li>Comments in <code>R/</code> and <code>src/rust/src</code> explain why the code does what it does, in the present tense. They do not cite tracker ids (VR-, VL-, VP-, VW-, X-, D-, PERF-, F-), sprints, phases or review rounds; those belong in NEWS.md and commit messages.</li>
+<ul><li>Comments in <code>R/</code> and <code>src/rust/src</code> explain why the code does what it does, in the present tense. They do not cite tracker ids (VR-, VL-, VP-, VW-, X-, D-, PERF-, F-), sprints, phases or review rounds; those belong in PR bodies.</li>
 </ul></div>
 <div class="section level2">
 <h2 id="tests">Tests<a class="anchor" aria-label="anchor" href="#tests"></a></h2>
@@ -84,6 +84,26 @@
 <li>Name each test, and write each comment, after the behaviour it checks. No tracker ids (VR-, VL-, VP-, VW-, X-, D-), sprint or review-round numbers, and no “fix”, “audit” or “regression for”. This holds for the Rust <code>#[test]</code> modules in <code>src/rust</code> too. A GitHub issue link (<code>#123</code>) may stay where it explains why a test exists.</li>
 <li>Shared helpers live in <code>tests/testthat/helper-*.R</code>; do not redefine them locally in a test file.</li>
 <li>Snapshots in <code>_snaps/&lt;file&gt;.md</code> follow their test file and test name: renaming either renames the snapshot, and the snapshot content must not change in a rename. Leave no orphaned snapshots or <code>.new.md</code> files.</li>
+</ul></div>
+<div class="section level2">
+<h2 id="commit-messages-and-pr-titles-newsmd-via-fledge">Commit messages and PR titles (NEWS.md via fledge)<a class="anchor" aria-label="anchor" href="#commit-messages-and-pr-titles-newsmd-via-fledge"></a></h2>
+<p>NEWS.md is built by fledge from the squash-merged PR titles, so every PR title becomes one NEWS bullet. Write it for the user who reads NEWS.md later.</p>
+<ul><li>
+<strong>Format:</strong> <code>type: description</code>, one sentence in the present tense, no trailing period (fledge adds the <code>(#123).</code> itself). Example: <code>fix: mark_rule() warns when it drops an NA intercept</code>.</li>
+<li>
+<strong>Types</strong> map to NEWS sections: <code>feat</code> (Features), <code>fix</code> (Bug fixes), <code>docs</code> (Documentation), <code>perf</code> (Performance), <code>refactor</code>, <code>test</code>, <code>ci</code>, <code>build</code>, <code>chore</code>, <code>style</code>. Pick the type honestly: non-user-facing work (<code>test</code>, <code>ci</code>, <code>chore</code>, <code>refactor</code>) is easy to prune from NEWS before a release.</li>
+<li>
+<strong>Breaking changes:</strong> add <code>!</code> before the colon (<code>feat!: ...</code>, <code>fix!: ...</code>); fledge prefixes the bullet with “Breaking change:”. Say what users must change.</li>
+<li>
+<strong>No scopes</strong> (<code>fix(scales): ...</code>): fledge turns a scope into a <code>###</code> heading, which our NEWS style does not use. Name the function in the description instead.</li>
+<li>
+<strong>Say what changed for the user,</strong> with functions and arguments in backticks and <code>()</code> after function names. No tracker ids (VP-, VW-, VL-, VR-, X-, D-, F-), sprint or review references, file names or implementation narrative in the title; those go in the PR body.</li>
+<li>
+<strong>One change per PR.</strong> A PR that bundles unrelated fixes makes a bad bullet; split it, or title it by its main user-visible change.</li>
+<li>
+<strong>Linked issues:</strong> put <code>Closes #123</code> in the PR body; fledge adds the issue to the bullet.</li>
+<li>
+<strong>Direct commits to main</strong> (release and version bumps) are ignored by fledge unless a line of the message starts with <code>-</code>; keep them that way. Commits starting with <code>fledge:</code> are always skipped.</li>
 </ul></div>
 </div>
 
