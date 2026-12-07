@@ -44,13 +44,7 @@ test_that("a scene round-trips through its spec", {
 
 test_that("a round-tripped scene renders byte-identically", {
   s <- rich_scene()
-  a <- withr::local_tempfile(fileext = ".png")
-  b <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(s, a)
-  vl_clear_render_cache()
-  render(from_scene_spec(as_scene_spec(s)), b)
-  expect_identical(tools::md5sum(a)[[1]], tools::md5sum(b)[[1]])
+  expect_identical(render_md5(s), render_md5(from_scene_spec(as_scene_spec(s))))
 })
 
 test_that("both file formats round-trip to identical pixels", {
@@ -60,13 +54,11 @@ test_that("both file formats round-trip to identical pixels", {
     }
     f <- withr::local_tempfile(fileext = paste0(".", ext))
     scene_write(rich_scene(), f)
-    a <- withr::local_tempfile(fileext = ".png")
-    b <- withr::local_tempfile(fileext = ".png")
-    vl_clear_render_cache()
-    render(rich_scene(), a)
-    vl_clear_render_cache()
-    render(scene_read(f), b)
-    expect_identical(tools::md5sum(a)[[1]], tools::md5sum(b)[[1]], label = ext)
+    expect_identical(
+      render_md5(rich_scene()),
+      render_md5(scene_read(f)),
+      label = ext
+    )
   }
 })
 
@@ -165,7 +157,7 @@ test_that("the diff print method summarises", {
 # --- composition -------------------------------------------------------------
 
 test_that("scene_inset grafts a scene into a region", {
-  main <- vl_scene(4, 3, dpi = 100, bg = "white") |>
+  main <- white_scene(4, 3) |>
     draw(rect_grob(gp = vl_gpar(fill = "#eef2f6", col = NA)))
   mini <- vl_scene(1, 1) |>
     draw(circle_grob(r = 0.4, gp = vl_gpar(fill = "tomato", col = NA)))

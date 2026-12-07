@@ -2,7 +2,7 @@
 
 pages3 <- function() {
   lapply(c("tomato", "steelblue", "seagreen"), function(col) {
-    vl_scene(4, 3, dpi = 96, bg = "white") |>
+    white_scene(4, 3, dpi = 96) |>
       draw(circle_grob(r = 0.3, gp = vl_gpar(fill = col)))
   })
 }
@@ -33,8 +33,8 @@ test_that("a one-page document matches a single-page render", {
 
 test_that("pages may differ in size", {
   mixed <- list(
-    vl_scene(4, 3, dpi = 96, bg = "white") |> draw(circle_grob(r = 0.3)),
-    vl_scene(3, 5, dpi = 96, bg = "white") |>
+    white_scene(4, 3, dpi = 96) |> draw(circle_grob(r = 0.3)),
+    white_scene(3, 5, dpi = 96) |>
       draw(rect_grob(width = 0.5, height = 0.5))
   )
   f <- withr::local_tempfile(fileext = ".pdf")
@@ -45,7 +45,7 @@ test_that("pages may differ in size", {
 test_that("per-page tagging survives into a document", {
   marked <- lapply(1:2, function(i) {
     describe(
-      vl_scene(3, 2, dpi = 96, bg = "white") |>
+      white_scene(3, 2, dpi = 96) |>
         draw(points_grob(
           0.5,
           0.5,
@@ -77,7 +77,7 @@ test_that("pdf_pages refuses an empty page list", {
 batch <- function(n) {
   stats::setNames(
     lapply(seq_len(n), function(i) {
-      vl_scene(3, 2, dpi = 96, bg = "white") |>
+      white_scene(3, 2, dpi = 96) |>
         draw(circle_grob(
           r = 0.1 + i / (n * 4),
           gp = vl_gpar(fill = "steelblue")

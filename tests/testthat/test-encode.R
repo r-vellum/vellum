@@ -111,8 +111,8 @@ test_that(".with_vp() cleans up in order on return and on error", {
 expect_leaf_as_pushed <- function(g, vp) {
   g_vp <- g
   g_vp@vp <- vp
-  leaf <- vl_scene(4, 2, dpi = 50, bg = "white") |> draw(g_vp)
-  pushed <- vl_scene(4, 2, dpi = 50, bg = "white") |>
+  leaf <- white_scene(4, 2, dpi = 50) |> draw(g_vp)
+  pushed <- white_scene(4, 2, dpi = 50) |>
     push(vp) |>
     draw(g) |>
     pop()
@@ -122,8 +122,8 @@ expect_leaf_as_pushed <- function(g, vp) {
 
 test_that("a leaf grob's own viewport keeps its group effects", {
   g <- rect_grob(gp = vl_gpar(fill = "red", col = NA))
-  plain <- vl_scene(4, 2, dpi = 50, bg = "white") |> draw(g)
-  half <- vl_scene(4, 2, dpi = 50, bg = "white") |>
+  plain <- white_scene(4, 2, dpi = 50) |> draw(g)
+  half <- white_scene(4, 2, dpi = 50) |>
     draw(rect_grob(
       gp = vl_gpar(fill = "red", col = NA),
       vp = vl_viewport(alpha = 0.5)

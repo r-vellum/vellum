@@ -5,7 +5,7 @@
 # --- CVD simulation ----------------------------------------------------------
 
 swatches <- function() {
-  vl_scene(3, 1, dpi = 100, bg = "white") |>
+  white_scene(3, 1) |>
     draw(rect_grob(
       x = 0.17,
       width = 0.3,
@@ -62,13 +62,8 @@ test_that("a simulation is never written into the render cache", {
 
 test_that("cvd on a vector target warns and leaves the file unsimulated", {
   s <- swatches()
-  f <- withr::local_tempfile(fileext = ".svg")
-  vl_clear_render_cache()
-  expect_warning(render(s, f, cvd = "deuteranopia"), "raster")
-  plain <- withr::local_tempfile(fileext = ".svg")
-  vl_clear_render_cache()
-  render(s, plain)
-  expect_identical(tools::md5sum(f)[[1]], tools::md5sum(plain)[[1]])
+  expect_warning(sim <- render_md5(s, "svg", cvd = "deuteranopia"), "raster")
+  expect_identical(sim, render_md5(s, "svg"))
 })
 
 test_that("an unknown cvd kind is rejected", {
@@ -79,7 +74,7 @@ test_that("an unknown cvd kind is rejected", {
 
 test_that("crisp snaps a fractional axis-parallel rule onto one pixel row", {
   rule <- function(...) {
-    vl_scene(2, 0.6, dpi = 100, bg = "white") |>
+    white_scene(2, 0.6) |>
       draw(segments_grob(
         0.05,
         0.5013,
@@ -101,21 +96,15 @@ test_that("crisp snaps a fractional axis-parallel rule onto one pixel row", {
 
 test_that("crisp leaves diagonals alone", {
   diag <- function(...) {
-    vl_scene(1, 1, dpi = 100, bg = "white") |>
+    white_scene() |>
       draw(segments_grob(0.1, 0.1, 0.9, 0.9, gp = vl_gpar(col = "black", ...)))
   }
-  a <- withr::local_tempfile(fileext = ".png")
-  b <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(diag(), a)
-  vl_clear_render_cache()
-  render(diag(crisp = TRUE), b)
-  expect_identical(tools::md5sum(a)[[1]], tools::md5sum(b)[[1]])
+  expect_identical(render_md5(diag()), render_md5(diag(crisp = TRUE)))
 })
 
 test_that("antialias = FALSE gives hard edges", {
   tri <- function(aa) {
-    vl_scene(1, 1, dpi = 100, bg = "white") |>
+    white_scene() |>
       draw(polygon_grob(
         c(0.1, 0.9, 0.5),
         c(0.1, 0.1, 0.9),
@@ -128,7 +117,7 @@ test_that("antialias = FALSE gives hard edges", {
 })
 
 test_that("antialias inherits from a viewport", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(gp = vl_gpar(antialias = FALSE))) |>
     draw(polygon_grob(
       c(0.1, 0.9, 0.5),
@@ -150,7 +139,7 @@ test_that("a non-logical antialias/crisp is rejected", {
 # --- group effects -----------------------------------------------------------
 
 boxed <- function(...) {
-  vl_scene(2, 2, dpi = 100, bg = "white") |>
+  white_scene(2, 2) |>
     push(vl_viewport(width = 0.4, height = 0.4, ...)) |>
     draw(rect_grob(gp = vl_gpar(fill = "steelblue", col = NA))) |>
     pop()
@@ -178,13 +167,10 @@ test_that("a shadow darkens pixels outside the shape, offset from it", {
 })
 
 test_that("effects are opt-in: no blur and no shadow renders unchanged", {
-  a <- withr::local_tempfile(fileext = ".png")
-  b <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(boxed(), a)
-  vl_clear_render_cache()
-  render(boxed(blur = 0, shadow = NULL), b)
-  expect_identical(tools::md5sum(a)[[1]], tools::md5sum(b)[[1]])
+  expect_identical(
+    render_md5(boxed()),
+    render_md5(boxed(blur = 0, shadow = NULL))
+  )
 })
 
 test_that("SVG emits native filter primitives rather than rasterising", {
@@ -195,9 +181,8 @@ test_that("SVG emits native filter primitives rather than rasterising", {
 })
 
 test_that("PDF reports the effect it cannot honour", {
-  f <- withr::local_tempfile(fileext = ".pdf")
   vl_clear_render_cache()
-  expect_warning(render(boxed(blur = 3), f), "blur/shadow")
+  expect_warning(render_file(boxed(blur = 3), "pdf"), "blur/shadow")
 })
 
 test_that("vl_shadow validates its arguments", {

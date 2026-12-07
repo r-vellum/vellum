@@ -13,7 +13,7 @@ test_that("an alpha mask shows content only where the mask is opaque", {
     circle_grob(r = 0.3, gp = vl_gpar(fill = "white", col = NA)),
     type = "alpha"
   )
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     push(vl_viewport(mask = m)) |>
     draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
     pop()
@@ -25,7 +25,7 @@ test_that("alpha vs luminance read coverage differently", {
   # A solid BLACK mask grob: opaque (alpha 255) but luminance 0.
   black <- rect_grob(gp = vl_gpar(fill = "black", col = NA))
   content <- function(type) {
-    vl_scene(1, 1, dpi = 100, bg = "white") |>
+    white_scene() |>
       push(vl_viewport(mask = as_mask(black, type = type))) |>
       draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
       pop()
@@ -51,7 +51,7 @@ test_that("a soft (gradient) mask gives partial coverage", {
       )
     )
   )
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     push(vl_viewport(mask = as_mask(grad, type = "luminance"))) |>
     draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
     pop()
@@ -64,8 +64,7 @@ test_that("a soft (gradient) mask gives partial coverage", {
 })
 
 test_that("SVG emits a <mask> referenced by the group", {
-  f <- withr::local_tempfile(fileext = ".svg")
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(
       mask = as_mask(circle_grob(
         r = 0.4,
@@ -74,15 +73,13 @@ test_that("SVG emits a <mask> referenced by the group", {
     )) |>
     draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
     pop()
-  render(s, f)
-  svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  svg <- svg_text(s, "\n")
   expect_match(svg, "<mask ")
   expect_match(svg, 'mask="url\\(#')
   expect_match(svg, "data:image/png;base64,")
 })
 
 test_that("PDF renders a masked group (unmasked fallback) without error", {
-  f <- withr::local_tempfile(fileext = ".pdf")
   s <- vl_scene(2, 1, dpi = 100) |>
     push(vl_viewport(
       mask = as_mask(circle_grob(
@@ -92,8 +89,7 @@ test_that("PDF renders a masked group (unmasked fallback) without error", {
     )) |>
     draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
     pop()
-  expect_no_error(render(s, f))
-  expect_equal(rawToChar(readBin(f, "raw", 5)), "%PDF-")
+  expect_pdf_renders(s)
 })
 
 test_that("a mask accepts a list of grobs", {
@@ -101,7 +97,7 @@ test_that("a mask accepts a list of grobs", {
     circle_grob(x = 0.3, r = 0.2, gp = vl_gpar(fill = "white", col = NA)),
     circle_grob(x = 0.7, r = 0.2, gp = vl_gpar(fill = "white", col = NA))
   ))
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     push(vl_viewport(mask = m)) |>
     draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
     pop()

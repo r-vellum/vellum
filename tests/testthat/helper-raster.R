@@ -1,0 +1,28 @@
+# Raster probes over `scene_raster()` output (channels x X x Y, 0-255). `x` is
+# a scene or a raster already taken from one.
+
+# An X x Y mask, TRUE where any of `channels` is darker than `thresh`.
+ink_mask <- function(x, thresh = 200, channels = 1:3) {
+  r <- if (is.array(x)) x else scene_raster(x)
+  m <- r[channels[1], , ] < thresh
+  for (k in channels[-1]) {
+    m <- m | r[k, , ] < thresh
+  }
+  m
+}
+
+# Number of inked pixels: the house idiom for "how much ink did this put down".
+nonwhite <- function(x, thresh = 250, channels = 1:3) {
+  sum(ink_mask(x, thresh, channels))
+}
+
+# Bounding box of the ink in pixels, c(x0, x1, y0, y1); all NA when blank.
+ink_box <- function(x, thresh = 200, channels = 1:3) {
+  m <- ink_mask(x, thresh, channels)
+  cols <- which(apply(m, 1, any))
+  rows <- which(apply(m, 2, any))
+  if (!length(cols)) {
+    return(c(x0 = NA, x1 = NA, y0 = NA, y1 = NA))
+  }
+  c(x0 = min(cols), x1 = max(cols), y0 = min(rows), y1 = max(rows))
+}

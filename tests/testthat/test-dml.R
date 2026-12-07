@@ -1,7 +1,7 @@
 # PowerPoint (DrawingML) output.
 
 dml_scene <- function() {
-  vl_scene(2, 1, dpi = 96, bg = "white") |>
+  white_scene(2, 1, dpi = 96) |>
     draw(rect_grob(
       x = 0.25,
       width = 0.3,
@@ -731,11 +731,8 @@ test_that("render() writes a standalone, deterministic .pptx", {
       width = 0.1,
       height = 0.2
     ))
-  f1 <- withr::local_tempfile(fileext = ".pptx")
-  f2 <- withr::local_tempfile(fileext = ".pptx")
-  render(sc, f1)
-  render(sc, f2)
-  expect_identical(unname(tools::md5sum(f1)), unname(tools::md5sum(f2)))
+  f1 <- render_file(sc, "pptx")
+  expect_identical(unname(tools::md5sum(f1)), render_md5(sc, "pptx"))
   parts <- utils::unzip(f1, list = TRUE)$Name
   expect_identical(parts[1], "[Content_Types].xml")
   expect_true(all(
@@ -822,7 +819,7 @@ test_that("the package's parts validate against the PresentationML schema", {
   skip_if(!nzchar(xsd) || !file.exists(xsd), "VELLUM_PML_XSD not set")
   skip_if(!nzchar(Sys.which("xmllint")), "xmllint not available")
   stripes <- linear_gradient(c("red", "blue"), x1 = 0, y1 = 0, x2 = 1, y2 = 1)
-  sc <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  sc <- white_scene(4, 3, dpi = 96) |>
     push(vl_viewport(name = "panel", clip = TRUE, width = 0.8, height = 0.8)) |>
     draw(rect_grob(
       gp = vl_gpar(fill = stripes, col = "black", lty = "dashed")

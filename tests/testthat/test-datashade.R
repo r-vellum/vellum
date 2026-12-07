@@ -47,7 +47,7 @@ test_that("a dense cluster shades while empty space stays transparent", {
     ylim = c(-4, 4),
     colors = c("#ffffff", "#000000")
   )
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
     draw(g)
   centre <- px(s, 100, 100) # data (0,0) -> device centre: shaded (dark, high density)
@@ -193,7 +193,7 @@ test_that("categorical datashade blends hues by count and is opacity-by-density"
   )
   expect_true(S7::S7_inherits(g, grob))
 
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
     draw(g)
   red <- px(s, 50, 150) # data (-2,-2) -> lower-left cluster: red-dominant

@@ -68,7 +68,7 @@ test_that("disjoint shapes union to two rings and intersect to nothing", {
   empty <- vl_path_op(a, b, "intersect")
   expect_length(empty@x, 0L)
   # And an empty result is drawable -- it just draws nothing.
-  s <- vl_scene(2, 1, dpi = 96, bg = "white") |>
+  s <- white_scene(2, 1, dpi = 96) |>
     draw(empty)
   expect_gt(length(scene_png(s)), 50)
 })
@@ -286,7 +286,7 @@ test_that("contours draw", {
     xlim = c(-3, 3),
     ylim = c(-3, 3)
   )
-  s <- vl_scene(3, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(3, 3, dpi = 96) |>
     push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
     draw(contour_grob(cl, gp = vl_gpar(col = "steelblue", lwd = 2))) |>
     pop()
@@ -365,7 +365,7 @@ test_that("svg_grob flips y, fits the size, and centres", {
 
 test_that("svg_grob draws, and scales without losing shape", {
   ink <- function(mm) {
-    s <- vl_scene(2, 2, dpi = 96, bg = "white") |>
+    s <- white_scene(2, 2, dpi = 96) |>
       draw(svg_grob(
         STAR,
         size = vl_unit(mm, "mm"),
@@ -383,7 +383,7 @@ test_that("svg_grob draws, and scales without losing shape", {
 test_that("an empty path gives a grob that draws nothing", {
   g <- svg_grob("")
   expect_length(g@x, 0L)
-  s <- vl_scene(2, 1, dpi = 96, bg = "white") |> draw(g)
+  s <- white_scene(2, 1, dpi = 96) |> draw(g)
   expect_equal(sum(scene_raster(s)[1, , ] < 250), 0L)
 })
 
@@ -395,7 +395,7 @@ test_that("SVG geometry composes with the rest of the engine", {
     size = vl_unit(30, "mm"),
     gp = vl_gpar(fill = linear_gradient(c("gold", "tomato")))
   )
-  s <- vl_scene(2, 2, dpi = 96, bg = "white") |> draw(g)
+  s <- white_scene(2, 2, dpi = 96) |> draw(g)
   px <- scene_raster(s)
   expect_gt(length(unique(as.vector(px[1, , ]))), 5L) # a ramp, not one flat fill
 

@@ -1,19 +1,14 @@
 # The typography layer -- width-constrained text and text on a path.
 
-# Column indices of inked pixels (anything materially darker than the white
-# page), and the row groups they fall in. Used to assert layout rather than
-# exact glyph rendering, which is font-dependent.
-inked <- function(scene, thresh = 200) {
-  r <- scene_raster(scene)
-  r[1, , ] < thresh
-}
+# Inked pixels (`ink_mask()`) and the row groups they fall in. Used to assert
+# layout rather than exact glyph rendering, which is font-dependent.
 # Row bands occupied by text, as contiguous runs of inked rows.
 #
 # Only good enough for counting bands. Do NOT use it to locate individual lines:
 # a descender can form a band of its own, which made an earlier version of the
 # alignment tests pass on macOS and fail on Linux.
 row_bands <- function(scene) {
-  rows <- which(apply(inked(scene), 2, any))
+  rows <- which(apply(ink_mask(scene), 2, any))
   if (!length(rows)) {
     return(list())
   }
@@ -25,7 +20,7 @@ row_bands <- function(scene) {
 # (descenders can fuse two lines into one band in some alignments and not
 # others, which silently recycles the comparison).
 line_starts <- function(scene, bands = row_bands(scene)) {
-  d <- inked(scene)
+  d <- ink_mask(scene)
   vapply(
     bands,
     function(rr) {
@@ -36,24 +31,15 @@ line_starts <- function(scene, bands = row_bands(scene)) {
     USE.NAMES = FALSE
   )
 }
-ink_box <- function(scene) {
-  d <- inked(scene)
-  cols <- which(apply(d, 1, any))
-  rows <- which(apply(d, 2, any))
-  if (!length(cols)) {
-    return(c(NA, NA, NA, NA))
-  }
-  c(min(cols), max(cols), min(rows), max(rows))
-}
 
 LONG <- "The quick brown fox jumps over the lazy dog and keeps on running"
 wrapped <- function(...) {
-  vl_scene(4, 2, dpi = 96, bg = "white") |>
+  white_scene(4, 2, dpi = 96) |>
     draw(text_grob(LONG, gp = vl_gpar(fontsize = 10), ...))
 }
 
 test_that("width wraps a label onto several lines inside the box", {
-  plain <- vl_scene(4, 2, dpi = 96, bg = "white") |>
+  plain <- white_scene(4, 2, dpi = 96) |>
     draw(text_grob(LONG, gp = vl_gpar(fontsize = 10)))
   w <- wrapped(width = vl_unit(50, "mm"))
 
@@ -71,7 +57,7 @@ test_that("a wrapped label never renders wider than the width it was given", {
   # tendency. Check it across sizes and widths.
   for (mm in c(25, 40, 60)) {
     for (fs in c(8, 12, 18)) {
-      s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+      s <- white_scene(4, 3, dpi = 96) |>
         draw(text_grob(
           LONG,
           gp = vl_gpar(fontsize = fs),
@@ -99,7 +85,7 @@ test_that("align places a line against the right edge of the box", {
   box_mm <- 60
   box_px <- box_mm / 25.4 * 96
   one <- function(align) {
-    s <- vl_scene(4, 1.2, dpi = 96, bg = "white") |>
+    s <- white_scene(4, 1.2, dpi = 96) |>
       draw(text_grob(
         "xx",
         x = 0.5,
@@ -133,7 +119,7 @@ test_that("align is applied per line, not to the block", {
   # locate individual lines in the pixels.
   lab <- "x\nxxxx\nxxxxxxxx"
   mk <- function(align) {
-    vl_scene(4, 1.6, dpi = 96, bg = "white") |>
+    white_scene(4, 1.6, dpi = 96) |>
       draw(text_grob(
         lab,
         width = vl_unit(50, "mm"),
@@ -162,7 +148,7 @@ test_that("justify stretches short lines to the full measure", {
   lab <- "a b\nc d\ne"
   box_mm <- 60
   mk <- function(align) {
-    vl_scene(4, 1.6, dpi = 96, bg = "white") |>
+    white_scene(4, 1.6, dpi = 96) |>
       draw(text_grob(
         lab,
         width = vl_unit(box_mm, "mm"),
@@ -180,7 +166,7 @@ test_that("justify stretches short lines to the full measure", {
 
 test_that("fit shrinks the font until the block fits, and never grows it", {
   box <- list(width = vl_unit(40, "mm"), height = vl_unit(12, "mm"))
-  big <- vl_scene(4, 2, dpi = 96, bg = "white") |>
+  big <- white_scene(4, 2, dpi = 96) |>
     draw(text_grob(
       LONG,
       gp = vl_gpar(fontsize = 20),
@@ -196,7 +182,7 @@ test_that("fit shrinks the font until the block fits, and never grows it", {
   short <- "ok"
   expect_identical(
     scene_png(
-      vl_scene(4, 2, dpi = 96, bg = "white") |>
+      white_scene(4, 2, dpi = 96) |>
         draw(text_grob(
           short,
           gp = vl_gpar(fontsize = 10),
@@ -206,7 +192,7 @@ test_that("fit shrinks the font until the block fits, and never grows it", {
         ))
     ),
     scene_png(
-      vl_scene(4, 2, dpi = 96, bg = "white") |>
+      white_scene(4, 2, dpi = 96) |>
         draw(text_grob(
           short,
           gp = vl_gpar(fontsize = 10),
@@ -220,7 +206,7 @@ test_that("fit shrinks the font until the block fits, and never grows it", {
 test_that("hard newlines survive wrapping, including blank lines", {
   # A blank line is a paragraph break and must not be swallowed -- the same
   # `x[[""]]` trap that bit the multi-line batch path.
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 3, dpi = 96) |>
     draw(text_grob(
       "first\n\nthird",
       gp = vl_gpar(fontsize = 12),
@@ -230,7 +216,7 @@ test_that("hard newlines survive wrapping, including blank lines", {
   # descender can split a band on some fonts, which is why the alignment tests
   # above stopped relying on banding altogether.
   expect_gte(length(line_starts(s)), 2L)
-  gap <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  gap <- white_scene(4, 3, dpi = 96) |>
     draw(text_grob(
       "first\nthird",
       gp = vl_gpar(fontsize = 12),
@@ -241,13 +227,13 @@ test_that("hard newlines survive wrapping, including blank lines", {
 })
 
 test_that("a word wider than the box overflows rather than vanishing", {
-  s <- vl_scene(4, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 2, dpi = 96) |>
     draw(text_grob(
       "Antidisestablishmentarianism",
       gp = vl_gpar(fontsize = 16),
       width = vl_unit(10, "mm")
     ))
-  expect_gt(sum(inked(s)), 100) # it is drawn, not silently dropped
+  expect_gt(sum(ink_mask(s)), 100) # it is drawn, not silently dropped
 })
 
 test_that("relative widths are rejected with an explanation", {
@@ -259,7 +245,7 @@ test_that("relative widths are rejected with an explanation", {
 test_that("text without a width takes the unmodified path", {
   # Guards the whole feature against regressing ordinary labels.
   s <- function() {
-    vl_scene(4, 2, dpi = 96, bg = "white") |>
+    white_scene(4, 2, dpi = 96) |>
       draw(text_grob(
         c("alpha", "beta\ngamma"),
         x = c(0.3, 0.7),
@@ -276,8 +262,8 @@ test_that("a multi-line block is centred on its anchor, whatever its line count"
   # and an n-line block would hang (n-1)*lead/2 too low -- a 6-line block at
   # 12pt by 75px at 150dpi. Every line count must land on the anchor.
   centre <- function(lab) {
-    d <- inked(
-      vl_scene(4, 2, dpi = 150, bg = "white") |>
+    d <- ink_mask(
+      white_scene(4, 2, dpi = 150) |>
         draw(text_grob(lab, gp = vl_gpar(fontsize = 12)))
     )
     mean(range(which(apply(d, 2, any))))
@@ -298,11 +284,11 @@ test_that("SVG keeps multi-line text as one <text> per line", {
   # case; not harmless once wrapping exists.
   ntext <- function(s) lengths(regmatches(s, gregexpr("<text", s)))
   svg1 <- scene_svg(
-    vl_scene(4, 2, dpi = 96, bg = "white") |>
+    white_scene(4, 2, dpi = 96) |>
       draw(text_grob("single", gp = vl_gpar(fontsize = 14)))
   )
   svg3 <- scene_svg(
-    vl_scene(4, 2, dpi = 96, bg = "white") |>
+    white_scene(4, 2, dpi = 96) |>
       draw(text_grob("one\ntwo\nthree", gp = vl_gpar(fontsize = 14)))
   )
   expect_equal(ntext(svg1), 1L)
@@ -311,7 +297,7 @@ test_that("SVG keeps multi-line text as one <text> per line", {
   # A wrapped label reaches SVG as the lines it was broken into, not as the
   # original string -- the label is metadata describing what was drawn.
   svgw <- scene_svg(
-    vl_scene(4, 2, dpi = 96, bg = "white") |>
+    white_scene(4, 2, dpi = 96) |>
       draw(text_grob(
         LONG,
         width = vl_unit(40, "mm"),
@@ -330,7 +316,7 @@ test_that("a blank line falls back to outlines rather than mis-set native text",
   # Blank lines produce no glyphs, so the label split cannot be matched against
   # the glyph baselines. Outlines carry no such assumption.
   svg <- scene_svg(
-    vl_scene(4, 2, dpi = 96, bg = "white") |>
+    white_scene(4, 2, dpi = 96) |>
       draw(text_grob("a\n\nb", gp = vl_gpar(fontsize = 14)))
   )
   expect_equal(lengths(regmatches(svg, gregexpr("<text", svg))), 0L)
@@ -341,8 +327,8 @@ test_that("top and bottom justification anchor the block's outer edge", {
   # Likewise with vjust at an extreme: an n-line block's
   # outer edge should sit where a one-line block's does.
   edge <- function(lab, just, which) {
-    d <- inked(
-      vl_scene(4, 2.6, dpi = 150, bg = "white") |>
+    d <- ink_mask(
+      white_scene(4, 2.6, dpi = 150) |>
         draw(text_grob(
           lab,
           y = 0.5,
@@ -366,7 +352,7 @@ ARC <- local({
   list(x = 0.5 + 0.42 * cos(th), y = 0.15 + 0.7 * sin(th))
 })
 on_path <- function(...) {
-  vl_scene(4, 2.2, dpi = 96, bg = "white") |>
+  white_scene(4, 2.2, dpi = 96) |>
     draw(text_path_grob(
       "following a curve",
       x = ARC$x,
@@ -377,12 +363,12 @@ on_path <- function(...) {
 }
 
 test_that("text on a path draws, and follows the curve rather than a line", {
-  expect_gt(sum(inked(on_path())), 200)
+  expect_gt(sum(ink_mask(on_path())), 200)
   # A straight label occupies a band a line tall. Anchored at the start of this
   # arc the run climbs its steep left flank, so it spans many times that. (Left-
   # anchored on purpose: centred, the run sits on the flat top of the arc and
   # legitimately spans almost as little as flat text does.)
-  flat <- vl_scene(4, 2.2, dpi = 96, bg = "white") |>
+  flat <- white_scene(4, 2.2, dpi = 96) |>
     draw(text_grob("following a curve", gp = vl_gpar(fontsize = 13)))
   expect_gt(
     diff(ink_box(on_path(just = "left"))[3:4]),
@@ -419,7 +405,7 @@ test_that("text on a path reaches every backend", {
 
 test_that("degenerate paths draw nothing instead of erroring", {
   blank <- function(g) {
-    sum(inked(vl_scene(2, 1, dpi = 96, bg = "white") |> draw(g)))
+    sum(ink_mask(white_scene(2, 1, dpi = 96) |> draw(g)))
   }
   expect_equal(blank(text_path_grob("hi", x = 0.5, y = 0.5)), 0) # single point
   expect_equal(blank(text_path_grob("hi", x = c(0.5, 0.5), y = c(0.5, 0.5))), 0) # zero length
@@ -431,7 +417,7 @@ test_that("a straight path reproduces ordinary left-aligned text closely", {
   # same pen positions shaping produced: on a horizontal baseline, on-path text
   # should land where a plain left-justified label lands.
   lab <- "straight"
-  a <- vl_scene(3, 1, dpi = 96, bg = "white") |>
+  a <- white_scene(3, 1, dpi = 96) |>
     draw(text_path_grob(
       lab,
       x = c(0.1, 0.9),
@@ -439,7 +425,7 @@ test_that("a straight path reproduces ordinary left-aligned text closely", {
       just = "left",
       gp = vl_gpar(fontsize = 14)
     ))
-  b <- vl_scene(3, 1, dpi = 96, bg = "white") |>
+  b <- white_scene(3, 1, dpi = 96) |>
     draw(text_grob(
       lab,
       x = 0.1,
@@ -452,7 +438,7 @@ test_that("a straight path reproduces ordinary left-aligned text closely", {
 
 test_that("halo and OpenType features carry through to on-path text", {
   plain <- on_path()
-  haloed <- vl_scene(4, 2.2, dpi = 96, bg = "white") |>
+  haloed <- white_scene(4, 2.2, dpi = 96) |>
     draw(text_path_grob(
       "following a curve",
       x = ARC$x,
@@ -465,7 +451,7 @@ test_that("halo and OpenType features carry through to on-path text", {
       )
     ))
   expect_false(identical(scene_png(plain), scene_png(haloed)))
-  expect_gt(sum(inked(haloed)), 200)
+  expect_gt(sum(ink_mask(haloed)), 200)
 })
 
 test_that("a halo does not eat the neighbouring glyphs on a path", {
@@ -497,7 +483,7 @@ test_that("a halo does not eat the neighbouring glyphs on a path", {
 test_that("an on-path halo still renders", {
   # The on-path halo is drawn: a contrasting halo must add ink.
   mk <- function(...) {
-    vl_scene(5, 1.6, dpi = 96, bg = "white") |>
+    white_scene(5, 1.6, dpi = 96) |>
       draw(text_path_grob(
         "halo here",
         x = seq(0.05, 0.95, length.out = 60),
@@ -506,9 +492,8 @@ test_that("an on-path halo still renders", {
         gp = vl_gpar(fontsize = 15, col = "white", ...)
       ))
   }
-  ink <- function(s) sum(scene_raster(s)[1, , ] < 200)
-  expect_equal(ink(mk()), 0) # white on white draws nothing visible
-  expect_gt(ink(mk(halo_col = "black", halo_width = 3)), 200)
+  expect_equal(nonwhite(mk(), 200), 0) # white on white draws nothing visible
+  expect_gt(nonwhite(mk(halo_col = "black", halo_width = 3), 200), 200)
 })
 
 test_that("text_path_grob takes exactly one label", {

@@ -230,7 +230,7 @@ test_that("invisible catches a fill that is present but fully transparent", {
 })
 
 test_that("invisible_fill catches a mark filled in the background colour", {
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     draw(rect_grob(
       width = 0.4,
       height = 0.4,
@@ -238,7 +238,7 @@ test_that("invisible_fill catches a mark filled in the background colour", {
     ))
   expect_true("invisible_fill" %in% rules_of(vl_lint(s)))
   # An outline saves it: white-on-white with a border is a normal thing to draw.
-  outlined <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  outlined <- white_scene(2, 2) |>
     draw(rect_grob(
       width = 0.4,
       height = 0.4,
@@ -260,11 +260,11 @@ test_that("invisible_fill leaves a background rect alone", {
   # page in the page's own colour is how a theme guarantees an opaque export.
   # Every plot a grammar layer emits draws one, so this exemption is what keeps
   # the rule from firing on every plot in the world.
-  page <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  page <- white_scene(4, 3, dpi = 96) |>
     draw(rect_grob(gp = vl_gpar(fill = "white", col = NA), name = "page_bg"))
   expect_false("invisible_fill" %in% rules_of(vl_lint(page)))
   # The same goes for a panel backdrop filling its own viewport.
-  panel <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  panel <- white_scene(4, 3, dpi = 96) |>
     push(vl_viewport(width = 0.8, height = 0.8)) |>
     draw(rect_grob(
       gp = vl_gpar(fill = "white", col = NA),
@@ -273,7 +273,7 @@ test_that("invisible_fill leaves a background rect alone", {
     pop()
   expect_false("invisible_fill" %in% rules_of(vl_lint(panel)))
   # A mark that merely sits inside the viewport is still reported.
-  mark <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  mark <- white_scene(4, 3, dpi = 96) |>
     push(vl_viewport(width = 0.8, height = 0.8)) |>
     draw(rect_grob(
       width = 0.3,
@@ -328,13 +328,7 @@ test_that("bleed ignores text overhanging its layout strip", {
 
 test_that("hairline catches a stroke thinner than half a pixel", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
-      gp = vl_gpar(col = "black", lwd = 0.3)
-    ))
+    draw(hseg(gp = vl_gpar(col = "black", lwd = 0.3)))
   found <- vl_lint(s)
   expect_true("hairline" %in% rules_of(found))
   expect_match(found$message[found$rule == "hairline"], "0.31 px")
@@ -492,7 +486,7 @@ test_that("occluded does not treat a circle's box as a cover", {
 })
 
 test_that("label_on_mark catches a label swallowing the point it names", {
-  s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  s <- white_scene(4, 3, dpi = 96) |>
     draw(circle_grob(
       x = 0.4,
       y = 0.5,
@@ -505,7 +499,7 @@ test_that("label_on_mark catches a label swallowing the point it names", {
   expect_true("label_on_mark" %in% rules_of(found))
   expect_match(found$message[found$rule == "label_on_mark"], "vl_repel")
   # Offset clear of the marker, it is fine.
-  ok <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  ok <- white_scene(4, 3, dpi = 96) |>
     draw(circle_grob(
       x = 0.4,
       y = 0.5,
@@ -525,7 +519,7 @@ test_that("the cross-node rules stay quiet on an ordinary plot", {
   # fixture whose labels sit a few pixels from the page edge asserts "no
   # findings" on one platform and fails on the next; here the nearest label is
   # more than a text height clear of every edge.
-  s <- vl_scene(5, 3.4, dpi = 96, bg = "white") |>
+  s <- white_scene(5, 3.4, dpi = 96) |>
     draw(rect_grob(
       x = 0.5,
       y = 0.5,
@@ -625,7 +619,7 @@ test_that("the node table counts notdef glyphs per text node", {
 })
 
 bars_of <- function(cols, w = 0.06) {
-  s <- vl_scene(6, 3, dpi = 96, bg = "white")
+  s <- white_scene(6, 3, dpi = 96)
   xs <- seq(0.08, 0.92, length.out = length(cols))
   for (i in seq_along(cols)) {
     s <- draw(
@@ -686,7 +680,7 @@ test_that("cvd_collision caps a self-colliding ramp and says how many it dropped
 test_that("cvd_collision ignores translucent and non-solid fills", {
   # A translucent fill's perceived colour is its composite with the backdrop,
   # which is not the value in the node table, so the rule must not guess.
-  faded <- vl_scene(6, 3, dpi = 96, bg = "white") |>
+  faded <- white_scene(6, 3, dpi = 96) |>
     draw(rect_grob(
       x = 0.3,
       width = 0.2,
@@ -701,7 +695,7 @@ test_that("cvd_collision ignores translucent and non-solid fills", {
     ))
   expect_false("cvd_collision" %in% rules_of(vl_lint(faded)))
   # A gradient has no single colour either.
-  grad <- vl_scene(6, 3, dpi = 96, bg = "white") |>
+  grad <- white_scene(6, 3, dpi = 96) |>
     draw(rect_grob(
       x = 0.3,
       width = 0.2,
@@ -809,7 +803,7 @@ test_that("the overlap sweep handles edges, padding and degenerate input", {
 })
 
 test_that("low_contrast measures text against its actual backdrop", {
-  faint <- vl_scene(3, 2, dpi = 100, bg = "white") |>
+  faint <- white_scene(3, 2) |>
     draw(text_grob("faint", gp = vl_gpar(col = "#EEEEEE", fontsize = 20)))
   expect_true("low_contrast" %in% rules_of(vl_lint(faint)))
   # Same colour, dark page: now it is perfectly readable.
@@ -857,7 +851,7 @@ test_that("ctx$region reads a block of composited pixels", {
     },
     "probe"
   )
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(gp = vl_gpar(fill = "black", col = NA)))
   vl_lint(s, rules = "probe")
   # 3 x 2 pixels, one row each, RGBA columns.
@@ -1152,7 +1146,7 @@ test_that("vl_lint_overlay draws at page level, not inside a pushed viewport", {
 
 test_that("vl_lint_overlay merges findings that share a box and skips geometry-free ones", {
   # One label that is both too small and too faint gets one box naming both.
-  s <- vl_scene(3, 2, dpi = 96, bg = "white") |>
+  s <- white_scene(3, 2, dpi = 96) |>
     draw(text_grob(
       "faint",
       gp = vl_gpar(fontsize = 4, col = "#F4F4F4"),

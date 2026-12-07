@@ -2,14 +2,14 @@
 # 2x1in @ 100dpi = 200x100px; line y=0.5 -> device y=50, x 0.1..0.9 -> 20..180.
 # An 8mm/30deg closed head at the right end fills roughly x in [153,180].
 test_that("a closed arrowhead fills a triangle off the line; open does not", {
-  closed <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  closed <- white_scene(2, 1) |>
     draw(lines_grob(
       c(0.1, 0.9),
       c(0.5, 0.5),
       arrow = vl_arrow(type = "closed", length = vl_unit(8, "mm")),
       gp = vl_gpar(col = "black", lwd = 2)
     ))
-  open <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  open <- white_scene(2, 1) |>
     draw(lines_grob(
       c(0.1, 0.9),
       c(0.5, 0.5),
@@ -23,7 +23,7 @@ test_that("a closed arrowhead fills a triangle off the line; open does not", {
 
 test_that("arrow ends control which end gets a head", {
   head_dark <- function(ends, xq) {
-    s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+    s <- white_scene(2, 1) |>
       draw(lines_grob(
         c(0.1, 0.9),
         c(0.5, 0.5),
@@ -44,7 +44,7 @@ test_that("arrow ends control which end gets a head", {
 
 test_that("a Bezier bows away from the straight chord", {
   # Control points pull the curve up; its midpoint sits well above the chord.
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(bezier_grob(
       c(0.1, 0.5, 0.9),
       c(0.2, 0.9, 0.2),
@@ -58,7 +58,7 @@ test_that("a Bezier bows away from the straight chord", {
 })
 
 test_that("a smooth spline passes through its control points", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(spline_grob(
       c(0.2, 0.5, 0.8),
       c(0.5, 0.5, 0.5),

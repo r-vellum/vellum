@@ -120,7 +120,7 @@ pdf_labels <- function(pdf) {
 }
 
 marked_scene <- function() {
-  vl_scene(4, 3, dpi = 96, bg = "white") |>
+  white_scene(4, 3, dpi = 96) |>
     draw(rect_grob(
       gp = vl_gpar(fill = "grey95"),
       role = "presentation",
@@ -170,7 +170,7 @@ test_that("a scene with no metadata is untagged and unchanged", {
   # The whole point of gating on metadata: an ordinary plot's PDF must be
   # byte-for-byte what it was before tagging existed.
   plain <- function() {
-    vl_scene(4, 3, dpi = 96, bg = "white") |>
+    white_scene(4, 3, dpi = 96) |>
       draw(points_grob(c(0.3, 0.7), c(0.4, 0.6))) |>
       draw(text_grob("hello", y = 0.9))
   }
@@ -183,7 +183,7 @@ test_that("a described but unmarked scene keeps the single-figure tagging", {
   # Per-mark tagging and the whole-content span are mutually exclusive (PDF
   # forbids nesting tagged spans), so this path must still work on its own.
   s <- describe(
-    vl_scene(3, 2, dpi = 96, bg = "white") |> draw(points_grob(0.5, 0.5)),
+    white_scene(3, 2, dpi = 96) |> draw(points_grob(0.5, 0.5)),
     title = "One point",
     desc = "A single point."
   )
@@ -195,7 +195,7 @@ test_that("a described but unmarked scene keeps the single-figure tagging", {
 test_that("decorative marks are artifacts, not structure entries", {
   # A gridline announced by a screen reader is noise. `role = "presentation"`
   # must not contribute an /Alt.
-  deco <- vl_scene(3, 2, dpi = 96, bg = "white") |>
+  deco <- white_scene(3, 2, dpi = 96) |>
     draw(rect_grob(
       gp = vl_gpar(fill = "grey95"),
       role = "presentation",
@@ -216,7 +216,7 @@ test_that("an all-decorative described scene still gets its single figure", {
   # count as per-mark metadata: the page stays one Figure carrying the
   # description, with the marks as its (artifact) content.
   s <- describe(
-    vl_scene(3, 2, dpi = 96, bg = "white") |>
+    white_scene(3, 2, dpi = 96) |>
       draw(points_grob(
         c(0.3, 0.7),
         c(0.5, 0.5),
@@ -246,16 +246,16 @@ test_that("an all-decorative described scene still gets its single figure", {
 test_that("tagging does not disturb the rendered pixels", {
   # Structure is metadata. The raster of a marked scene must equal the raster of
   # the same scene without the marks.
-  marked <- vl_scene(3, 2, dpi = 96, bg = "white") |>
+  marked <- white_scene(3, 2, dpi = 96) |>
     draw(points_grob(c(0.3, 0.7), c(0.5, 0.5), name = "pts", role = "img"))
-  bare <- vl_scene(3, 2, dpi = 96, bg = "white") |>
+  bare <- white_scene(3, 2, dpi = 96) |>
     draw(points_grob(c(0.3, 0.7), c(0.5, 0.5)))
   expect_identical(scene_raster(marked), scene_raster(bare))
   expect_identical(scene_png(marked), scene_png(bare))
 })
 
 test_that("many marks all reach the tree", {
-  s <- vl_scene(4, 3, dpi = 96, bg = "white")
+  s <- white_scene(4, 3, dpi = 96)
   for (i in 1:8) {
     s <- draw(
       s,

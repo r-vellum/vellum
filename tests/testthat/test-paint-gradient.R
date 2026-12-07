@@ -14,7 +14,7 @@ test_that("linear_gradient/radial_gradient validate their inputs", {
 })
 
 test_that("a horizontal linear gradient blends left to right (raster)", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(
         col = NA,
@@ -38,7 +38,7 @@ test_that("a horizontal linear gradient blends left to right (raster)", {
 })
 
 test_that("a radial gradient runs from centre colour to edge colour (raster)", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(
         col = NA,
@@ -59,7 +59,7 @@ test_that("radial gradient radii must be non-negative", {
 test_that("a focal offset moves the radial highlight off-centre (raster)", {
   # White (offset 0) sits at the focal circle; navy (offset 1) at the outer edge.
   # With the focus pushed to the left, the white highlight follows it.
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(
         col = NA,
@@ -81,13 +81,10 @@ test_that("a focal offset moves the radial highlight off-centre (raster)", {
 
 test_that("SVG emits fx/fy/fr only for a focal (non-concentric) radial", {
   svg_of <- function(g) {
-    f <- withr::local_tempfile(fileext = ".svg")
-    render(
-      vl_scene(1, 1, dpi = 100, bg = "white") |>
-        draw(rect_grob(gp = vl_gpar(col = NA, fill = g))),
-      f
+    svg_text(
+      white_scene() |> draw(rect_grob(gp = vl_gpar(col = NA, fill = g))),
+      "\n"
     )
-    paste(readLines(f, warn = FALSE), collapse = "\n")
   }
   focal <- svg_of(radial_gradient(c("white", "navy"), fx = 0.3, fy = 0.4))
   conc <- svg_of(radial_gradient(c("white", "navy"))) # concentric default
@@ -101,7 +98,7 @@ test_that("SVG emits fx/fy/fr only for a focal (non-concentric) radial", {
 })
 
 test_that("vl_gpar alpha fades a gradient's stops (raster)", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(
         col = NA,
@@ -118,7 +115,7 @@ test_that("gradient geometry transforms with a nested, scaled viewport (raster)"
   # In a viewport occupying the left half, a full-width 0..1 npc linear gradient
   # spans only that half: its white end lands at the viewport's right edge
   # (device x ~ 50), not the page's.
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(x = 0.25, y = 0.5, width = 0.5, height = 1)) |>
     draw(rect_grob(
       gp = vl_gpar(
@@ -137,8 +134,7 @@ test_that("gradient geometry transforms with a nested, scaled viewport (raster)"
 })
 
 test_that("SVG emits gradient defs referenced by the fill", {
-  f <- withr::local_tempfile(fileext = ".svg")
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(col = NA, fill = linear_gradient(c("black", "white")))
     )) |>
@@ -146,8 +142,7 @@ test_that("SVG emits gradient defs referenced by the fill", {
       r = 0.3,
       gp = vl_gpar(col = NA, fill = radial_gradient(c("red", "yellow")))
     ))
-  render(s, f)
-  svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  svg <- svg_text(s, "\n")
   expect_match(svg, "<linearGradient")
   expect_match(svg, "<radialGradient")
   expect_match(svg, 'gradientUnits="userSpaceOnUse"')
@@ -156,8 +151,7 @@ test_that("SVG emits gradient defs referenced by the fill", {
 })
 
 test_that("identical gradient fills share a single SVG def", {
-  f <- withr::local_tempfile(fileext = ".svg")
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       x = 0.25,
       width = 0.4,
@@ -168,14 +162,12 @@ test_that("identical gradient fills share a single SVG def", {
       width = 0.4,
       gp = vl_gpar(col = NA, fill = linear_gradient(c("black", "white")))
     ))
-  render(s, f)
-  svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  svg <- svg_text(s, "\n")
   # Two shapes, one shared <linearGradient> def (deduplicated by signature).
   expect_equal(lengths(regmatches(svg, gregexpr("<linearGradient", svg))), 1L)
 })
 
 test_that("PDF with gradient fills renders without error", {
-  f <- withr::local_tempfile(fileext = ".pdf")
   s <- vl_scene(2, 1, dpi = 100) |>
     draw(rect_grob(
       gp = vl_gpar(col = NA, fill = linear_gradient(c("navy", "white")))
@@ -184,8 +176,7 @@ test_that("PDF with gradient fills renders without error", {
       r = 0.3,
       gp = vl_gpar(col = NA, fill = radial_gradient(c("red", "yellow")))
     ))
-  expect_no_error(render(s, f))
-  expect_equal(rawToChar(readBin(f, "raw", 5)), "%PDF-")
+  expect_pdf_renders(s)
 })
 
 # Perceptual (Oklab) gradient interpolation. `interpolation = "oklab"` pre-samples
@@ -194,7 +185,7 @@ test_that("PDF with gradient fills renders without error", {
 
 # A left-to-right ramp between `cols` filling a 100 x 100 px page.
 ramp_scene <- function(interp, cols = c("black", "white")) {
-  vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(
         col = NA,

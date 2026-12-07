@@ -67,6 +67,12 @@ test_that("a position base + an absolute unit makes a compound (native/npc + mm)
     "2native+6mm"
   )
 
+  # unary minus negates both the base and the offset
+  neg <- -(vl_unit(1, "native") + vl_unit(2, "mm"))
+  expect_identical(format(neg), "-1native-2mm")
+  expect_equal(vctrs::field(neg, "offset"), -2)
+  expect_equal(-neg, vl_unit(1, "native") + vl_unit(2, "mm"))
+
   # two *different* position bases still can't be reduced
   expect_error(vl_unit(1, "npc") + vl_unit(1, "native"), "position base")
 })
@@ -195,7 +201,7 @@ test_that(".unit_codes match the documented Rust ABI (Unit::from_code)", {
 
 test_that("per-axis units: x in native, y in npc, render to the right pixel", {
   # centre: native x = 5 -> device x 50; npc y = 0.9 -> near the top, device y 10
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |> # 100 x 100
+  s <- white_scene() |> # 100 x 100
     push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
     draw(rect_grob(
       x = vl_unit(5, "native"),
@@ -212,7 +218,7 @@ test_that("each unit code resolves to the expected length in the backend", {
   # Centre x of a small red band drawn at position `xu`, on a 200px-wide device
   # at 100 dpi. Absolute positions are measured from the left edge.
   band_centre <- function(xu) {
-    s <- vl_scene(2, 1, dpi = 100, bg = "white") |> # 200 x 100
+    s <- white_scene(2, 1) |> # 200 x 100
       draw(rect_grob(
         x = xu,
         y = vl_unit(0.5, "npc"),
@@ -234,7 +240,7 @@ test_that("each unit code resolves to the expected length in the backend", {
 test_that("a compound base + mm unit offsets by an exact device length", {
   # Centre x of a 6pt-wide red band positioned at `xu`, on a 200px@100dpi device.
   band_centre <- function(xu, xscale = NULL) {
-    s <- vl_scene(2, 1, dpi = 100, bg = "white")
+    s <- white_scene(2, 1)
     if (!is.null(xscale)) {
       s <- push(s, vl_viewport(xscale = xscale, yscale = c(0, 1)))
     }
@@ -281,7 +287,7 @@ test_that("a compound base + mm unit offsets by an exact device length", {
 test_that("a compound y offset moves up (R's y-up convention)", {
   # a point at npc y 0.5 (=50px) + 10mm should sit *above* centre (smaller device y)
   yc <- function(yu) {
-    s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+    s <- white_scene() |>
       draw(points_grob(
         vl_unit(0.5, "npc"),
         yu,
@@ -308,7 +314,7 @@ test_that("a compound y offset moves up (R's y-up convention)", {
 
 test_that("per-vertex units within a polyline (mixed axes) work", {
   # a horizontal line at npc y = 0.5 across native x = 2..8
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
     draw(lines_grob(
       x = vl_unit(c(2, 8), "native"),
@@ -317,4 +323,22 @@ test_that("per-vertex units within a polyline (mixed axes) work", {
     ))
   expect_lt(px(s, 50, 50)[1], 100) # ink mid-line
   expect_equal(px(s, 50, 10)[1:3], c(255L, 255L, 255L)) # not near top
+})
+
+test_that("strwidth units recycle a vector label element-wise", {
+  u <- vl_unit(c(1, 1), "strwidth", data = list(label = c("i", "MMMM")))
+  w <- vctrs::field(u, "value")
+  expect_length(w, 2L)
+  expect_gt(w[2], w[1])
+  expect_equal(w[1], vl_strwidth("i", unit = "mm"))
+  # A scalar label still applies to every value.
+  u1 <- vl_unit(1:2, "strwidth", data = list(label = "ab"))
+  expect_equal(vctrs::field(u1, "value")[2], 2 * vctrs::field(u1, "value")[1])
+  # Mixed with a core unit, the label lines up with the original positions.
+  u2 <- vl_unit(c(5, 1), c("mm", "strheight"), data = list(label = c("x", "y")))
+  expect_equal(vctrs::field(u2, "value")[1], 5)
+  expect_error(
+    vl_unit(1:3, "strwidth", data = list(label = c("a", "b"))),
+    "length 1 or 3"
+  )
 })

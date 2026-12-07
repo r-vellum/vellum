@@ -1,5 +1,5 @@
 test_that("render() writes an SVG with the expected shape elements", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       x = 0.5,
       y = 0.5,
@@ -16,7 +16,7 @@ test_that("render() writes an SVG with the expected shape elements", {
 })
 
 test_that("scene_svg() returns the SVG as a string, matching render()", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       x = 0.5,
       y = 0.5,
@@ -347,9 +347,7 @@ test_that("text becomes a <text> element carrying the label and font", {
 test_that("text = 'outline' emits glyph outlines instead of <text>", {
   s <- vl_scene(2, 1, dpi = 100) |>
     draw(text_grob("Ag", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 40)))
-  f <- withr::local_tempfile(fileext = ".svg")
-  render(s, f, text = "outline")
-  svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  svg <- svg_text(s, "\n", text = "outline")
   expect_no_match(svg, "<text")
   expect_match(svg, "<path d=\"M") # filled glyph outlines
 })
@@ -370,9 +368,7 @@ test_that("SVG image colour survives under fully-transparent texels", {
   skip_if_not_installed("png")
   skip_if_not_installed("base64enc")
   img <- matrix("#FF000000", 2, 2) # red, alpha 0
-  f <- withr::local_tempfile(fileext = ".svg")
-  render(vl_scene(1, 1, dpi = 50, bg = "white") |> draw(raster_grob(img)), f)
-  svg <- paste(readLines(f), collapse = "")
+  svg <- svg_text(white_scene(1, 1, dpi = 50) |> draw(raster_grob(img)))
   b64 <- sub(
     "^base64,",
     "",
@@ -469,11 +465,7 @@ test_that("building the same scene twice gives identical SVG", {
   invisible(lapply(1:5, function(i) vl_scene(1, 1)))
   b <- scene_svg(ids_scene())
   expect_identical(a, b)
-  f1 <- withr::local_tempfile(fileext = ".svg")
-  f2 <- withr::local_tempfile(fileext = ".svg")
-  render(ids_scene(), f1)
-  render(ids_scene(), f2)
-  expect_identical(readLines(f1), readLines(f2))
+  expect_identical(svg_lines(ids_scene()), svg_lines(ids_scene()))
 })
 
 test_that("every id shares one per-document prefix, distinct across scenes", {

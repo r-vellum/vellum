@@ -59,13 +59,10 @@ test_that("cex scales char and line units", {
 
 test_that("cex renders identically to the equivalent fontsize", {
   mk <- function(gp) vl_scene(2, 1, dpi = 100) |> draw(text_grob("Wg", gp = gp))
-  f1 <- withr::local_tempfile(fileext = ".png")
-  f2 <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(mk(vl_gpar(fontsize = 10, cex = 1.5)), f1)
-  vl_clear_render_cache()
-  render(mk(vl_gpar(fontsize = 15)), f2)
-  expect_identical(tools::md5sum(f1)[[1]], tools::md5sum(f2)[[1]])
+  expect_identical(
+    render_md5(mk(vl_gpar(fontsize = 10, cex = 1.5))),
+    render_md5(mk(vl_gpar(fontsize = 15)))
+  )
 })
 
 test_that("an absent cex leaves output unchanged", {

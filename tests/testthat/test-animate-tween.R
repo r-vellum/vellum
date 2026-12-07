@@ -5,7 +5,7 @@
 # just the keyframes.
 
 panel_scene <- function(...) {
-  s <- vl_scene(2, 1.5, dpi = 60, bg = "white") |>
+  s <- white_scene(2, 1.5, dpi = 60) |>
     push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel"))
   for (g in list(...)) {
     s <- draw(s, g)
@@ -64,7 +64,7 @@ test_that("keyframes on different viewport trees cut at the midpoint", {
     gp = vl_gpar(fill = "steelblue", col = NA)
   )
   a <- panel_scene(dot)
-  b <- vl_scene(2, 1.5, dpi = 60, bg = "white") |>
+  b <- white_scene(2, 1.5, dpi = 60) |>
     push(vl_viewport(width = 0.5, xscale = c(0, 1), name = "left")) |>
     draw(dot) |>
     pop() |>
@@ -83,7 +83,7 @@ test_that("keyframes on different viewport trees cut at the midpoint", {
 
 # A scene of keyed point batches, one per colour (like one node per colour group).
 keyed_scene <- function(groups) {
-  s <- vl_scene(2, 1.5, dpi = 60, bg = "white") |>
+  s <- white_scene(2, 1.5, dpi = 60) |>
     push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel"))
   for (g in groups) {
     s <- draw(
@@ -171,7 +171,7 @@ test_that("a keyed group appearing fades in instead of cutting", {
 test_that("keyed rects and labels slide to their new places", {
   skip_if_not_installed("png")
   bars <- function(order) {
-    s <- vl_scene(2, 1.5, dpi = 60, bg = "white") |>
+    s <- white_scene(2, 1.5, dpi = 60) |>
       push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel"))
     for (k in seq_along(order)) {
       s <- s |>
@@ -320,8 +320,7 @@ test_that("easing overshoot never draws a negative size or out-of-range alpha", 
 # --- the animated SVG ---------------------------------------------------------
 
 anim_svg <- function(keys, seg, frac, fps = 10) {
-  f <- withr::local_tempfile(fileext = ".svg", .local_envir = parent.frame())
-  vl_render_animation(keys, seg, frac, f, format = "svg", fps = fps)
+  f <- animation_file(keys, seg, frac, fps = fps)
   paste(readLines(f, warn = FALSE), collapse = "\n")
 }
 

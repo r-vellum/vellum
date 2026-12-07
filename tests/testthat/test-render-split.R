@@ -8,7 +8,7 @@
 .split_scene <- function() {
   set.seed(42)
   n <- 300
-  vl_scene(4, 3, dpi = 96, bg = "white") |>
+  white_scene(4, 3, dpi = 96) |>
     draw(rect_grob(
       x = 0.55,
       y = 0.5,
@@ -126,7 +126,7 @@ test_that("a layer render never poisons the memoised full render", {
 
 test_that("an unkeyed scene has an empty keyed layer and a full unkeyed one", {
   skip_if_not_installed("png")
-  s <- vl_scene(2, 2, dpi = 72, bg = "white") |>
+  s <- white_scene(2, 2, dpi = 72) |>
     draw(circle_grob(gp = vl_gpar(fill = "tomato")))
   expect_true(all(.png_arr(scene_png(s, layer = "keyed"))[,, 4] == 0))
   expect_identical(scene_png(s, layer = "unkeyed"), scene_png(s))
@@ -184,7 +184,7 @@ test_that("layer is validated", {
 test_that("panels narrows the mark layer to keyed marks in those panels", {
   skip_if_not_installed("png")
   # Two named panels, each with a keyed batch: "data" and "legend".
-  s <- vl_scene(4, 2, dpi = 72, bg = "white") |>
+  s <- white_scene(4, 2, dpi = 72) |>
     push(vl_viewport(x = 0.25, width = 0.5, name = "data")) |>
     draw(points_grob(
       0.5,
@@ -226,7 +226,7 @@ test_that("panels narrows the mark layer to keyed marks in those panels", {
 
 # Paint-order split of the unkeyed layer.
 .order_scene <- function() {
-  vl_scene(4, 2, dpi = 72, bg = "white") |>
+  white_scene(4, 2, dpi = 72) |>
     push(vl_viewport(x = 0.25, width = 0.5, name = "p1", clip = TRUE)) |>
     draw(rect_grob(gp = vl_gpar(fill = "grey90", col = NA))) |>
     draw(points_grob(
@@ -336,7 +336,7 @@ test_that("panels changes which marks set the paint-order threshold", {
 
 test_that("an unkeyed scene is all below", {
   skip_if_not_installed("png")
-  s <- vl_scene(2, 2, dpi = 72, bg = "white") |>
+  s <- white_scene(2, 2, dpi = 72) |>
     draw(circle_grob(gp = vl_gpar(fill = "tomato")))
   expect_identical(scene_png(s, layer = "unkeyed_below"), scene_png(s))
   expect_true(all(.png_arr(scene_png(s, layer = "unkeyed_above"))[,, 4] == 0))
@@ -347,7 +347,7 @@ test_that("an unkeyed scene is all below", {
 # between them in paint order; a keyed label is flagged too, after `c`.
 .flag_scene <- function(keys = c("a", "b", "c", "t")) {
   k <- function(x) if (x %in% keys) x else NULL
-  vl_scene(4, 3, dpi = 72, bg = "white") |>
+  white_scene(4, 3, dpi = 72) |>
     draw(rect_grob(gp = vl_gpar(fill = "grey95", col = NA))) |>
     draw(circle_grob(
       x = 0.3,
@@ -443,7 +443,7 @@ test_that("compositing the runs between the exact marks keeps the paint order", 
 .blend_scene <- function(keys = c("a", "b", "d", "c"), blend = TRUE) {
   k <- function(x) if (x %in% keys) x else NULL
   bl <- function(m) if (blend) m else NULL
-  vl_scene(4, 3, dpi = 72, bg = "white") |>
+  white_scene(4, 3, dpi = 72) |>
     draw(circle_grob(
       0.3,
       0.5,
@@ -609,7 +609,7 @@ test_that("a plain group isolates nothing: a blend inside it blends with the pag
 test_that("a nested blend inside plain groups renders as without them", {
   skip_if_not_installed("png")
   nested <- function() {
-    vl_scene(3, 2, dpi = 72, bg = "white") |>
+    white_scene(3, 2, dpi = 72) |>
       draw(rect_grob(gp = vl_gpar(fill = "grey50", col = NA))) |>
       push(vl_viewport(blend = "screen")) |>
       draw(circle_grob(

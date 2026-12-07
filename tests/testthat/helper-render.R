@@ -1,14 +1,21 @@
-# Render helpers. `svg_lines()` and `svg_text()` give the SVG a scene renders
-# to through `render()` and a file, as lines or as one string joined by
-# `collapse`.
-svg_lines <- function(scene) {
-  f <- withr::local_tempfile(fileext = ".svg")
-  render(scene, f)
-  readLines(f, warn = FALSE)
+# Render helpers.
+
+# Render `scene` through `render()` to a temporary `.ext` file and return its
+# path. The file lives until the calling test (or function) exits.
+render_file <- function(scene, ext, ..., .env = parent.frame()) {
+  f <- withr::local_tempfile(fileext = paste0(".", ext), .local_envir = .env)
+  render(scene, f, ...)
+  f
 }
 
-svg_text <- function(scene, collapse = "") {
-  paste(svg_lines(scene), collapse = collapse)
+# The SVG a scene renders to through `render(scene, file, ...)`, as lines or as
+# one string joined by `collapse`.
+svg_lines <- function(scene, ...) {
+  readLines(render_file(scene, "svg", ...), warn = FALSE)
+}
+
+svg_text <- function(scene, collapse = "", ...) {
+  paste(svg_lines(scene, ...), collapse = collapse)
 }
 
 # Render `scene` to a PDF file, which must start with the PDF header.
@@ -21,8 +28,77 @@ expect_pdf_renders <- function(scene) {
 # Render `scene` to a PNG, an SVG and a PDF file; each must be non-empty.
 expect_renders_everywhere <- function(scene) {
   for (ext in c("png", "svg", "pdf")) {
-    f <- withr::local_tempfile(fileext = paste0(".", ext))
-    render(scene, f)
-    expect_gt(file.size(f), 0)
+    expect_gt(file.size(render_file(scene, ext)), 0)
   }
+}
+
+# The md5 of the `.ext` file `scene` renders to from a cold render cache, for
+# byte-identity checks.
+render_md5 <- function(scene, ext = "png", ...) {
+  vl_clear_render_cache()
+  tools::md5sum(render_file(scene, ext, ...))[[1]]
+}
+
+# The decompressed content streams of the PDF at `path`, joined by newlines.
+# Streams that do not decompress (or, with `text_only`, are not valid UTF-8
+# text, such as embedded font programs) are dropped.
+pdf_content <- function(path, text_only = FALSE) {
+  r <- readBin(path, "raw", file.size(path))
+  ends <- grepRaw("endstream", r, fixed = TRUE, all = TRUE)
+  starts <- setdiff(grepRaw("stream", r, fixed = TRUE, all = TRUE), ends + 3L)
+  txt <- vapply(
+    starts,
+    function(s) {
+      b <- s + 6L
+      if (r[b] == as.raw(13L)) {
+        b <- b + 1L
+      }
+      if (r[b] == as.raw(10L)) {
+        b <- b + 1L
+      }
+      e <- ends[ends > b][1] - 1L
+      tryCatch(
+        rawToChar(memDecompress(r[b:e], "gzip")),
+        error = function(e) NA_character_
+      )
+    },
+    character(1)
+  )
+  keep <- !is.na(txt)
+  if (text_only) {
+    keep <- keep & validUTF8(txt)
+  }
+  paste(txt[keep], collapse = "\n")
+}
+
+# Draw `scene` with `display()` into a fresh `grDevices::png(f, ...)` device
+# and return the PNG's path; the file lives until the caller exits.
+display_png <- function(scene, ..., .env = parent.frame()) {
+  f <- withr::local_tempfile(fileext = ".png", .local_envir = .env)
+  grDevices::png(f, ...)
+  on.exit(grDevices::dev.off())
+  display(scene)
+  f
+}
+
+# Render an animation with `vl_render_animation()` to a temporary `.ext` file
+# and return its path; the file lives until the caller exits.
+animation_file <- function(
+  keys,
+  seg,
+  frac,
+  format = "svg",
+  ...,
+  ext = format,
+  .env = parent.frame()
+) {
+  f <- withr::local_tempfile(fileext = paste0(".", ext), .local_envir = .env)
+  vl_render_animation(keys, seg, frac, f, format = format, ...)
+  f
+}
+
+# The first slide's XML of the PowerPoint file `scene` renders to, as one string.
+pptx_slide <- function(scene) {
+  f <- render_file(scene, "pptx")
+  paste(readLines(unz(f, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "")
 }

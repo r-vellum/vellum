@@ -15,8 +15,7 @@ render_all <- function(scene) {
   scene_raster(scene)
   scene_svg(scene)
   scene_model(scene)
-  f <- withr::local_tempfile(fileext = ".png")
-  render(scene, f)
+  f <- render_file(scene, "png")
   invisible(TRUE)
 }
 
@@ -63,7 +62,7 @@ test_that("non-finite coordinates render gracefully across batched primitives", 
       )
     )
     for (nm in names(prims)) {
-      sc <- vl_scene(2, 2, dpi = 50, bg = "white") |> draw(prims[[nm]])
+      sc <- white_scene(2, 2, dpi = 50) |> draw(prims[[nm]])
       expect_no_error(render_all(sc))
     }
   }
@@ -111,7 +110,7 @@ test_that("a large point cloud renders without crashing the session", {
   n <- 5e4
   x <- stats::runif(n)
   y <- stats::runif(n)
-  sc <- vl_scene(3, 3, dpi = 72, bg = "white") |>
+  sc <- white_scene(3, 3, dpi = 72) |>
     draw(points_grob(
       x,
       y,
@@ -124,6 +123,6 @@ test_that("a large point cloud renders without crashing the session", {
 test_that("datashade aggregation drops non-finite points instead of crashing", {
   # rs_aggregate_2d is the most defensive FFI entry: it skips non-finite inputs.
   g <- datashade(c(1, NaN, 3, Inf), c(1, 2, NaN, 4), width = 32, height = 32)
-  sc <- vl_scene(2, 2, dpi = 50, bg = "white") |> draw(g)
+  sc <- white_scene(2, 2, dpi = 50) |> draw(g)
   expect_no_error(scene_raster(sc))
 })

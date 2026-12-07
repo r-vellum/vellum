@@ -14,20 +14,10 @@ first_ink_x <- function(s, y, w) {
 
 test_that("end_cap shortens a segment inward from its geometric end", {
   # 2x1in @ 100dpi = 200x100; native x 0.1..0.9 -> device 20..180, y=0.5 -> 50.
-  base <- vl_scene(2, 1, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
-      gp = vl_gpar(col = "black", lwd = 4)
-    ))
-  capped <- vl_scene(2, 1, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
+  base <- white_scene(2, 1) |>
+    draw(hseg(gp = vl_gpar(col = "black", lwd = 4)))
+  capped <- white_scene(2, 1) |>
+    draw(hseg(
       end_cap = vl_unit(20, "mm"),
       gp = vl_gpar(col = "black", lwd = 4)
     ))
@@ -40,12 +30,8 @@ test_that("end_cap shortens a segment inward from its geometric end", {
 })
 
 test_that("start_cap shortens a segment inward from its start", {
-  capped <- vl_scene(2, 1, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
+  capped <- white_scene(2, 1) |>
+    draw(hseg(
       start_cap = vl_unit(20, "mm"),
       gp = vl_gpar(col = "black", lwd = 4)
     ))
@@ -61,11 +47,7 @@ test_that("the cap gap is an absolute physical length (resolution independent)",
   cap_at <- function(dpi) {
     w <- as.integer(2 * dpi)
     s <- vl_scene(2, 1, dpi = dpi, bg = "white") |>
-      draw(segments_grob(
-        0.1,
-        0.5,
-        0.9,
-        0.5,
+      draw(hseg(
         end_cap = vl_unit(20, "mm"),
         gp = vl_gpar(col = "black", lwd = 4)
       ))
@@ -80,12 +62,8 @@ test_that("the cap gap is an absolute physical length (resolution independent)",
 })
 
 test_that("an arrowhead lands on the capped end, not the geometric end", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
+  s <- white_scene(2, 1) |>
+    draw(hseg(
       arrow = vl_arrow(type = "closed", length = vl_unit(6, "mm")),
       end_cap = vl_unit(20, "mm"),
       gp = vl_gpar(col = "black", lwd = 3)
@@ -99,7 +77,7 @@ test_that("an arrowhead lands on the capped end, not the geometric end", {
 })
 
 test_that("per-element caps shorten each segment independently", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     draw(segments_grob(
       x0 = c(0.1, 0.1),
       y0 = c(0.3, 0.7),
@@ -116,18 +94,14 @@ test_that("per-element caps shorten each segment independently", {
 
 test_that("degenerate caps do not error and draw nothing beyond bounds", {
   # A cap longer than the segment consumes it entirely (no ink), no error.
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
+  s <- white_scene(2, 1) |>
+    draw(hseg(
       end_cap = vl_unit(500, "mm"),
       gp = vl_gpar(col = "black", lwd = 4)
     ))
   expect_true(is.na(last_ink_x(s, 50, 200)))
   # A zero-length segment with a cap: skipped, no divide-by-zero.
-  s2 <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s2 <- white_scene(2, 1) |>
     draw(segments_grob(
       0.5,
       0.5,
@@ -141,23 +115,15 @@ test_that("degenerate caps do not error and draw nothing beyond bounds", {
 
 test_that("NULL caps render byte-for-byte like no caps at all", {
   a <- scene_raster(
-    vl_scene(2, 1, dpi = 100, bg = "white") |>
-      draw(segments_grob(
-        0.1,
-        0.5,
-        0.9,
-        0.5,
+    white_scene(2, 1) |>
+      draw(hseg(
         arrow = vl_arrow(type = "closed"),
         gp = vl_gpar(col = "black", lwd = 3)
       ))
   )
   b <- scene_raster(
-    vl_scene(2, 1, dpi = 100, bg = "white") |>
-      draw(segments_grob(
-        0.1,
-        0.5,
-        0.9,
-        0.5,
+    white_scene(2, 1) |>
+      draw(hseg(
         arrow = vl_arrow(type = "closed"),
         start_cap = NULL,
         end_cap = NULL,
@@ -168,7 +134,7 @@ test_that("NULL caps render byte-for-byte like no caps at all", {
 })
 
 test_that("lines_grob caps trim the whole-path ends", {
-  capped <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  capped <- white_scene(2, 1) |>
     draw(lines_grob(
       c(0.1, 0.5, 0.9),
       c(0.5, 0.5, 0.5),
@@ -215,21 +181,10 @@ inked_rows <- function(s, x, h) {
 test_that("offset shifts a segment perpendicular; sign picks the side", {
   # 2x1in @ 100dpi = 200x100; horizontal segment native y=0.5 -> device y=50.
   # +10mm (~39px): left normal of a +x segment is (0,1) in y-down -> shifts down.
-  pos <- vl_scene(2, 1, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
-      offset = vl_unit(10, "mm"),
-      gp = vl_gpar(col = "black", lwd = 4)
-    ))
-  neg <- vl_scene(2, 1, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
+  pos <- white_scene(2, 1) |>
+    draw(hseg(offset = vl_unit(10, "mm"), gp = vl_gpar(col = "black", lwd = 4)))
+  neg <- white_scene(2, 1) |>
+    draw(hseg(
       offset = vl_unit(-10, "mm"),
       gp = vl_gpar(col = "black", lwd = 4)
     ))
@@ -243,11 +198,7 @@ test_that("the offset is an absolute physical distance (resolution independent)"
   band_mid <- function(dpi) {
     h <- as.integer(dpi)
     s <- vl_scene(2, 1, dpi = dpi, bg = "white") |>
-      draw(segments_grob(
-        0.1,
-        0.5,
-        0.9,
-        0.5,
+      draw(hseg(
         offset = vl_unit(10, "mm"),
         gp = vl_gpar(col = "black", lwd = 3)
       ))
@@ -261,7 +212,7 @@ test_that("the offset is an absolute physical distance (resolution independent)"
 })
 
 test_that("per-element offset shifts each segment by its own amount", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     draw(segments_grob(
       x0 = c(0.1, 0.1),
       y0 = c(0.5, 0.5),
@@ -277,12 +228,8 @@ test_that("per-element offset shifts each segment by its own amount", {
 })
 
 test_that("offset composes with caps and arrow (offset, then cap, then head)", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
+  s <- white_scene(2, 1) |>
+    draw(hseg(
       offset = vl_unit(10, "mm"),
       end_cap = vl_unit(20, "mm"),
       arrow = vl_arrow(type = "closed", length = vl_unit(6, "mm")),
@@ -297,31 +244,18 @@ test_that("offset composes with caps and arrow (offset, then cap, then head)", {
 
 test_that("a NULL offset renders byte-for-byte like no offset", {
   a <- scene_raster(
-    vl_scene(2, 1, dpi = 100, bg = "white") |>
-      draw(segments_grob(
-        0.1,
-        0.5,
-        0.9,
-        0.5,
-        gp = vl_gpar(col = "black", lwd = 3)
-      ))
+    white_scene(2, 1) |>
+      draw(hseg(gp = vl_gpar(col = "black", lwd = 3)))
   )
   b <- scene_raster(
-    vl_scene(2, 1, dpi = 100, bg = "white") |>
-      draw(segments_grob(
-        0.1,
-        0.5,
-        0.9,
-        0.5,
-        offset = NULL,
-        gp = vl_gpar(col = "black", lwd = 3)
-      ))
+    white_scene(2, 1) |>
+      draw(hseg(offset = NULL, gp = vl_gpar(col = "black", lwd = 3)))
   )
   expect_identical(a, b)
 })
 
 test_that("lines_grob offset rigidly translates the whole polyline", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     draw(lines_grob(
       c(0.1, 0.5, 0.9),
       c(0.5, 0.5, 0.5),
@@ -360,12 +294,6 @@ test_that("offset validates: absolute units only, negatives allowed, numeric = m
 # profile resolves inside its viewport at render rather than being baked against
 # a page size the caller had to know.
 
-# Non-white pixel count: the house idiom for "how much ink did this put down".
-nonwhite <- function(scene) {
-  r <- scene_raster(scene)
-  sum(apply(r, c(2, 3), function(px) any(px < 250)))
-}
-
 zig <- function(...) {
   lines_grob(
     c(0.1, 0.4, 0.7, 0.9),
@@ -374,7 +302,7 @@ zig <- function(...) {
     ...
   )
 }
-sc <- function(g) draw(vl_scene(4, 3, dpi = 96, bg = "white"), g)
+sc <- function(g) draw(white_scene(4, 3, dpi = 96), g)
 
 test_that("lwd_profile validates its input", {
   expect_error(zig(lwd_profile = c(1, 2)), "one value per vertex")
@@ -422,7 +350,7 @@ test_that("a wider profile puts down more ink, a taper less", {
 test_that("the profile scales the resolved lwd, including an inherited one", {
   # `lwd` may come from the enclosing gpar stack, so the multiplier has to be
   # applied to the RESOLVED width at render -- not folded in at construction.
-  inherited <- vl_scene(4, 3, dpi = 96, bg = "white") |>
+  inherited <- white_scene(4, 3, dpi = 96) |>
     push(vl_viewport(gp = vl_gpar(lwd = 8))) |>
     draw(lines_grob(
       c(0.1, 0.4, 0.7, 0.9),
@@ -440,8 +368,8 @@ test_that("the taper keeps its physical width at any figure size", {
   # Ink is length x width, so the ratio is ~2, not ~4 -- and a ~4 here would mean
   # the width had been baked into the coordinates instead of resolved.
   g <- zig(lwd_profile = c(1, 2, 1, 0))
-  small <- nonwhite(draw(vl_scene(4, 3, dpi = 96, bg = "white"), g))
-  big <- nonwhite(draw(vl_scene(8, 6, dpi = 96, bg = "white"), g))
+  small <- nonwhite(draw(white_scene(4, 3, dpi = 96), g))
+  big <- nonwhite(draw(white_scene(8, 6, dpi = 96), g))
   expect_equal(big / small, 2, tolerance = 0.05)
 })
 
@@ -449,8 +377,8 @@ test_that("the taper scales with dpi, as a physical width must", {
   # The complement of the test above: same page, twice the dpi => twice the
   # linear size in px in BOTH directions, so ~4x the ink.
   g <- zig(lwd_profile = c(1, 2, 1, 0))
-  lo <- nonwhite(draw(vl_scene(4, 3, dpi = 96, bg = "white"), g))
-  hi <- nonwhite(draw(vl_scene(4, 3, dpi = 192, bg = "white"), g))
+  lo <- nonwhite(draw(white_scene(4, 3, dpi = 96), g))
+  hi <- nonwhite(draw(white_scene(4, 3, dpi = 192), g))
   expect_equal(hi / lo, 4, tolerance = 0.1)
 })
 

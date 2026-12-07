@@ -34,7 +34,7 @@ test_that("shape rendering is byte-stable", {
   skip_on_cran()
 
   snap(
-    vl_scene(2.7, 1.2, dpi = 90, bg = "white") |>
+    white_scene(2.7, 1.2, dpi = 90) |>
       draw(points_grob(
         vl_unit(c(1:8) / 9, "npc"),
         vl_unit(0.5, "npc"),
@@ -55,7 +55,7 @@ test_that("shape rendering is byte-stable", {
   )
 
   snap(
-    vl_scene(2, 2, dpi = 90, bg = "white") |>
+    white_scene(2, 2, dpi = 90) |>
       draw(rect_grob(
         width = 0.9,
         height = 0.45,
@@ -72,7 +72,7 @@ test_that("shape rendering is byte-stable", {
   # Oklab-interpolated gradients (perceptual): a blue->yellow linear ramp with no
   # muddy grey dead-zone, and a red->green radial that stays vivid through the middle.
   snap(
-    vl_scene(2, 2, dpi = 90, bg = "white") |>
+    white_scene(2, 2, dpi = 90) |>
       draw(rect_grob(
         width = 0.9,
         height = 0.45,
@@ -97,7 +97,7 @@ test_that("shape rendering is byte-stable", {
     circle_grob(r = 0.3, gp = vl_gpar(fill = "white", col = NA))
   )
   snap(
-    vl_scene(2, 2, dpi = 90, bg = "white") |>
+    white_scene(2, 2, dpi = 90) |>
       draw(rect_grob(
         gp = vl_gpar(
           col = NA,
@@ -122,7 +122,7 @@ test_that("shape rendering is byte-stable", {
 
   tri <- polygon_grob(c(0.5, 0.1, 0.9), c(0.9, 0.1, 0.1))
   snap(
-    vl_scene(2, 2, dpi = 90, bg = "white") |>
+    white_scene(2, 2, dpi = 90) |>
       push(vl_viewport(clip = tri)) |>
       draw(circle_grob(r = 0.9, gp = vl_gpar(fill = "blue", col = NA))) |>
       pop(),
@@ -130,7 +130,7 @@ test_that("shape rendering is byte-stable", {
   )
 
   snap(
-    vl_scene(3, 2, dpi = 90, bg = "white") |>
+    white_scene(3, 2, dpi = 90) |>
       draw(bezier_grob(
         c(0.1, 0.3, 0.6, 0.9),
         c(0.2, 0.9, 0.1, 0.8),
@@ -166,7 +166,7 @@ test_that("stroke outlines are byte-stable", {
   fill <- vl_gpar(fill = "steelblue", col = NA)
 
   snap(
-    vl_scene(3, 1.4, dpi = 90, bg = "white") |>
+    white_scene(3, 1.4, dpi = 90) |>
       draw(S7::set_props(
         stroke_to_path(zig, width = 3, height = 1.4),
         gp = fill
@@ -175,7 +175,7 @@ test_that("stroke outlines are byte-stable", {
   )
 
   snap(
-    vl_scene(3, 1.4, dpi = 90, bg = "white") |>
+    white_scene(3, 1.4, dpi = 90) |>
       draw(S7::set_props(
         stroke_to_path(
           zig,
@@ -194,7 +194,7 @@ test_that("drawn text width matches the shaped (textshaping) width", {
   # rendered ink's horizontal extent should match the shaped advance width.
   fs <- 40
   label <- "Width"
-  s <- vl_scene(3, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(3, 1) |>
     draw(text_grob(
       label,
       x = 0.5,

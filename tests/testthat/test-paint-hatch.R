@@ -23,25 +23,24 @@ hatched <- function(shape = "rect", ...) {
       gp = vl_gpar(fill = vl_hatch(...), col = NA)
     )
   )
-  vl_scene(2, 2, dpi = 100, bg = "white") |> draw(g)
+  white_scene(2, 2) |> draw(g)
 }
-inked <- function(s) sum(scene_raster(s)[1, , ] < 250)
 
 test_that("a hatch inks part of the shape, not all of it", {
-  solid <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  solid <- white_scene(2, 2) |>
     draw(rect_grob(
       width = 0.8,
       height = 0.8,
       gp = vl_gpar(fill = "black", col = NA)
     ))
-  h <- inked(hatched("rect", angle = 0, spacing = 4))
+  h <- nonwhite(hatched("rect", angle = 0, spacing = 4))
   expect_gt(h, 0)
-  expect_lt(h, inked(solid) * 0.6) # ruled, not filled
+  expect_lt(h, nonwhite(solid) * 0.6) # ruled, not filled
 })
 
 test_that("spacing controls density", {
-  fine <- inked(hatched("rect", angle = 0, spacing = 2))
-  coarse <- inked(hatched("rect", angle = 0, spacing = 8))
+  fine <- nonwhite(hatched("rect", angle = 0, spacing = 2))
+  coarse <- nonwhite(hatched("rect", angle = 0, spacing = 8))
   expect_gt(fine, coarse * 1.5)
 })
 
@@ -55,30 +54,34 @@ test_that("hatch works on curved and batched shapes", {
   # Curves exercise the path flattening; hexagon/sector exercise the shared-paint
   # fallback on marks that normally carry a per-element fill colour.
   for (shape in c("circle", "hexagon", "sector")) {
-    expect_gt(inked(hatched(shape, angle = 45, spacing = 3)), 0, label = shape)
+    expect_gt(
+      nonwhite(hatched(shape, angle = 45, spacing = 3)),
+      0,
+      label = shape
+    )
   }
 })
 
 test_that("a per-element fill still beats the shared hatch", {
-  s <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 2) |>
     draw(hexagon_grob(
       size = vl_unit(10, "mm"),
       fill = "black",
       gp = vl_gpar(fill = vl_hatch(0, 3), col = NA)
     ))
-  solid <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  solid <- white_scene(2, 2) |>
     draw(hexagon_grob(
       size = vl_unit(10, "mm"),
       fill = "black",
       gp = vl_gpar(col = NA)
     ))
-  expect_equal(inked(s), inked(solid))
+  expect_equal(nonwhite(s), nonwhite(solid))
 })
 
 test_that("gradients reach batched hexagons and sectors", {
   # `gp$fill` reaches hexagons and sectors, so a gradient there draws rather
   # than silently drawing nothing.
-  g <- vl_scene(2, 2, dpi = 100, bg = "white") |>
+  g <- white_scene(2, 2) |>
     draw(hexagon_grob(
       size = vl_unit(10, "mm"),
       gp = vl_gpar(fill = linear_gradient(c("red", "blue")), col = NA)
@@ -87,8 +90,8 @@ test_that("gradients reach batched hexagons and sectors", {
 })
 
 test_that("bg paints behind the rules", {
-  none <- inked(hatched("rect", angle = 0, spacing = 6))
-  with_bg <- inked(hatched("rect", angle = 0, spacing = 6, bg = "grey80"))
+  none <- nonwhite(hatched("rect", angle = 0, spacing = 6))
+  with_bg <- nonwhite(hatched("rect", angle = 0, spacing = 6, bg = "grey80"))
   expect_gt(with_bg, none)
 })
 

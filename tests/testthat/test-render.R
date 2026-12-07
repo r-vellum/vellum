@@ -2,7 +2,7 @@
 # method (grDevices raster).
 
 test_that("scene_raster() returns a c(4, w, h) integer array with correct pixels", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
   r <- scene_raster(s)
   expect_equal(dim(r), c(4L, 200L, 100L)) # channels, x, y
@@ -23,7 +23,7 @@ test_that("as.raster() renders correctly via grid (no shear/tiling)", {
   # An ASYMMETRIC scene (one corner marked) so a transpose/shear/stride bug in the
   # raster layout would change the output, not just a symmetric blob. We render the
   # raster back through grid::grid.raster() — the real consumer — and check pixels.
-  s <- vl_scene(4, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(4, 2) |>
     draw(rect_grob(
       x = 0.1,
       y = 0.85,
@@ -67,11 +67,10 @@ test_that("render() dispatches an arbitrary object through as_vellum_scene()", {
   # generic for this test-local class; harmless to leave registered.)
   Spec <- S7::new_class("Spec", properties = list(fill = S7::class_character))
   S7::method(as_vellum_scene, Spec) <- function(x, ...) {
-    vl_scene(2, 1, dpi = 80, bg = "white") |>
+    white_scene(2, 1, dpi = 80) |>
       draw(rect_grob(gp = vl_gpar(fill = x@fill, col = NA)))
   }
-  f <- withr::local_tempfile(fileext = ".png")
-  expect_no_error(render(Spec(fill = "blue"), f))
+  f <- expect_no_error(render_file(Spec(fill = "blue"), "png"))
   px <- png::readPNG(f)
   expect_gt(px[40, 80, 3], 0.8) # centre is blue: high blue...
   expect_lt(px[40, 80, 1], 0.2) # ...low red
@@ -83,7 +82,7 @@ test_that("hit_test() and the node functions coerce through as_vellum_scene()", 
     properties = list(fill = S7::class_character)
   )
   S7::method(as_vellum_scene, SpecNodes) <- function(x, ...) {
-    vl_scene(2, 1, dpi = 80, bg = "white") |>
+    white_scene(2, 1, dpi = 80) |>
       draw(rect_grob(name = "bg", gp = vl_gpar(fill = "white", col = NA))) |>
       draw(points_grob(
         0.5,
@@ -128,9 +127,7 @@ test_that("a render that the backend can fully honour emits no degradation warni
   s <- vl_scene(2, 2) |>
     draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "blue", col = NA)))
   for (ext in c("png", "svg", "pdf")) {
-    f <- tempfile(fileext = paste0(".", ext))
-    expect_no_warning(render(s, f))
-    unlink(f)
+    expect_no_warning(render_file(s, ext))
   }
 })
 
@@ -172,8 +169,6 @@ test_that("backend identity is wired up", {
 
 test_that("display() draws the scene into the active device (asymmetric, no shear)", {
   skip_if_not_installed("png")
-  f <- withr::local_tempfile(fileext = ".png")
-  grDevices::png(f, width = 300, height = 150)
   # A top-left red block: an asymmetric target so a transpose/shear/stride bug in
   # the draw path changes the output (a centred blob would not catch it).
   s <- vl_scene(4, 2, bg = "white") |>
@@ -184,9 +179,7 @@ test_that("display() draws the scene into the active device (asymmetric, no shea
       height = 0.28,
       gp = vl_gpar(fill = "red", col = NA)
     ))
-  display(s)
-  grDevices::dev.off()
-  img <- png::readPNG(f) # [150, 300, c]
+  img <- png::readPNG(display_png(s, width = 300, height = 150)) # [150, 300, c]
   expect_gt(img[25, 35, 1], 0.8) # top-left red
   expect_lt(img[25, 35, 3], 0.2)
   expect_gt(min(img[125, 270, 1:3]), 0.8) # bottom-right white
@@ -198,11 +191,7 @@ test_that("display() fills the device at any aspect (reflow, no letterbox)", {
   s <- vl_scene(6, 4, bg = "white") |> # 6:4 authored aspect
     draw(rect_grob(gp = vl_gpar(fill = "steelblue", col = NA)))
   edges_filled <- function(W, H) {
-    f <- tempfile(fileext = ".png")
-    grDevices::png(f, W, H)
-    display(s)
-    grDevices::dev.off()
-    img <- png::readPNG(f) # [H, W, c]; steelblue has low red, white is high red
+    img <- png::readPNG(display_png(s, W, H)) # [H, W, c]; steelblue has low red, white is high red
     max(img[1, , 1]) < 0.7 &&
       max(img[H, , 1]) < 0.7 && # top, bottom rows
       max(img[, 1, 1]) < 0.7 &&
@@ -291,11 +280,8 @@ test_that("display() honors the authored dpi on a device that misreports px size
   lo <- S7::set_props(s, dpi = 72)
   hi <- S7::set_props(s, dpi = 200)
   render_sharp <- function(scene) {
-    f <- withr::local_tempfile(fileext = ".png")
-    grDevices::png(f, 7, 5, "in", res = 200) # emits 1400x1000 regardless of content dpi
-    display(scene)
-    grDevices::dev.off()
-    .sharpness(f)
+    # emits 1400x1000 regardless of content dpi
+    .sharpness(display_png(scene, 7, 5, "in", res = 200))
   }
   # Same emitted pixel size; the dpi=200 scene carries genuinely more detail.
   expect_gt(render_sharp(hi), render_sharp(lo) * 3)
@@ -320,19 +306,11 @@ test_that("display() lets the knitr chunk dpi win when knitting", {
     }),
     .package = "knitr"
   )
-  f_knit <- withr::local_tempfile(fileext = ".png")
-  grDevices::png(f_knit, 7, 5, "in", res = 200)
-  display(s)
-  grDevices::dev.off()
-  sharp_knit <- .sharpness(f_knit)
+  sharp_knit <- .sharpness(display_png(s, 7, 5, "in", res = 200))
 
   # Same scene, no knit context: falls back to the authored dpi (72) -> softer.
   withr::local_options(knitr.in.progress = NULL)
-  f_plain <- withr::local_tempfile(fileext = ".png")
-  grDevices::png(f_plain, 7, 5, "in", res = 200)
-  display(s)
-  grDevices::dev.off()
-  expect_gt(sharp_knit, .sharpness(f_plain) * 3)
+  expect_gt(sharp_knit, .sharpness(display_png(s, 7, 5, "in", res = 200)) * 3)
 })
 
 test_that("display() accepts an integer knitr chunk dpi", {
@@ -345,12 +323,9 @@ test_that("display() accepts an integer knitr chunk dpi", {
     }),
     .package = "knitr"
   )
-  f <- withr::local_tempfile(fileext = ".png")
-  grDevices::png(f, 4, 3, "in", res = 150)
-  on.exit(grDevices::dev.off(), add = TRUE)
   s <- vl_scene(4, 3, bg = "white") |>
     draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
-  expect_no_error(display(s))
+  expect_no_error(display_png(s, 4, 3, "in", res = 150))
 })
 
 test_that("print() and plot() dispatch to display()", {
@@ -369,10 +344,7 @@ test_that("display() coerces through as_vellum_scene()", {
     vl_scene(1, 1, bg = "white") |>
       draw(rect_grob(gp = vl_gpar(fill = "green", col = NA)))
   }
-  f <- withr::local_tempfile(fileext = ".png")
-  grDevices::png(f)
-  expect_no_error(display(Spec3()))
-  grDevices::dev.off()
+  expect_no_error(display_png(Spec3()))
 })
 
 test_that("display() is a no-op with no device in a non-interactive session", {

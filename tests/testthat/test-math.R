@@ -1,14 +1,6 @@
 # tex(): math labels typeset by the native engine over the font's MATH table
 #, drawn and measured through the same rich-label plumbing as md().
 
-# Ink rows/columns of a raster (any channel darker than near-white).
-ink_box <- function(r) {
-  ink <- r[1, , ] < 200 | r[2, , ] < 200 | r[3, , ] < 200
-  rows <- which(apply(ink, 2, any)) # r is [channel, x, y]
-  cols <- which(apply(ink, 1, any))
-  c(x0 = min(cols), x1 = max(cols), y0 = min(rows), y1 = max(rows))
-}
-
 test_that("tex() builds a tex label; vectors give a list", {
   lab <- tex("E = mc^2")
   expect_s3_class(lab, "vellum::vellum_tex_label")
@@ -56,7 +48,7 @@ test_that("the measured box is the drawn box and holds all the ink", {
       just = c(0, 0),
       gp = vl_gpar(fontsize = 20)
     ))
-  b <- ink_box(scene_raster(s))
+  b <- ink_box(s)
   px <- dpi / 72
   h_ink <- (b[["y1"]] - b[["y0"]] + 1) / px
   expect_lt(abs(h_ink - g$h), 1)
@@ -87,14 +79,14 @@ test_that("ordinary tex labels share the baseline and box of plain/md labels", {
     bottoms <- vapply(
       list(tex("a"), tex("b"), md("a"), tex("x")),
       function(l) {
-        s <- vl_scene(1, 1, dpi = 200, bg = "white") |>
+        s <- white_scene(1, 1, dpi = 200) |>
           draw(text_grob(
             l,
             y = 0.5,
             just = c(0.5, vj),
             gp = vl_gpar(fontsize = 40)
           ))
-        ink_box(scene_raster(s))[["y1"]]
+        ink_box(s)[["y1"]]
       },
       numeric(1)
     )
@@ -123,8 +115,7 @@ test_that("tex labels render to png, svg and pdf, rules included", {
     col = "navy"
   )
   for (ext in c("png", "svg", "pdf")) {
-    f <- withr::local_tempfile(fileext = paste0(".", ext))
-    expect_no_error(render(s, f))
+    f <- expect_no_error(render_file(s, ext))
     expect_gt(file.size(f), 100)
   }
   # One rule per bar, in the SVG, in the label colour.
@@ -154,10 +145,8 @@ test_that("labels made only of rules draw in every backend", {
     expect_equal(svg_rect_paths(svg_text(s)), 1L, info = src)
     # PDF: the rule is drawn (rasterised when poppler is around; else the
     # file must at least differ from the same label without its rule).
-    f <- withr::local_tempfile(fileext = ".pdf")
-    render(s, f)
-    g <- withr::local_tempfile(fileext = ".pdf")
-    render(one(tex("\\quad")), g)
+    f <- render_file(s, "pdf")
+    g <- render_file(one(tex("\\quad")), "pdf")
     expect_false(
       identical(readBin(f, "raw", 1e6), readBin(g, "raw", 1e6)),
       info = src
@@ -173,7 +162,7 @@ test_that("labels made only of rules draw in every backend", {
 
 test_that("a fraction bar is drawn in the raster", {
   # \frac{}{} of two dots: the bar is the only wide, thin ink.
-  s <- vl_scene(1, 1, dpi = 200, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 200) |>
     draw(text_grob(tex("\\frac{\\cdot}{\\cdot}"), gp = vl_gpar(fontsize = 60)))
   r <- scene_raster(s)
   ink <- r[1, , ] < 128
@@ -183,15 +172,15 @@ test_that("a fraction bar is drawn in the raster", {
 
 test_that("a rotated tex label rotates glyphs and rules together", {
   mk <- function(rot) {
-    vl_scene(1.5, 1.5, dpi = 150, bg = "white") |>
+    white_scene(1.5, 1.5, dpi = 150) |>
       draw(text_grob(
         tex("\\frac{a}{b}"),
         rot = rot,
         gp = vl_gpar(fontsize = 48)
       ))
   }
-  b0 <- ink_box(scene_raster(mk(0)))
-  b90 <- ink_box(scene_raster(mk(90)))
+  b0 <- ink_box(mk(0))
+  b90 <- ink_box(mk(90))
   w0 <- b0[["x1"]] - b0[["x0"]]
   h0 <- b0[["y1"]] - b0[["y0"]]
   w90 <- b90[["x1"]] - b90[["x0"]]
@@ -231,8 +220,7 @@ test_that("a haloed tex label strokes its rules too", {
   bar_px <- g$rw * 150 / 72
   expect_gt(diff(range(cols)), bar_px)
   # PDF: the same, rasterised when poppler is around.
-  f <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(render(s, f))
+  f <- expect_no_error(render_file(s, "pdf"))
   if (nzchar(Sys.which("pdftoppm"))) {
     png <- withr::local_tempfile()
     system2("pdftoppm", c("-r", "150", "-png", "-singlefile", f, png))
@@ -247,7 +235,7 @@ test_that("options(vellum.math_font) with a non-math font fails clearly", {
   .math_font_reset()
   s <- vl_scene(1, 1) |> draw(text_grob(tex("x")))
   expect_error(
-    render(s, withr::local_tempfile(fileext = ".png")),
+    render_file(s, "png"),
     class = "vellum_math_font_error"
   )
   expect_error(vl_strwidth(tex("x")), "MATH table")

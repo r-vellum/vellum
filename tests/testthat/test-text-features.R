@@ -47,13 +47,7 @@ test_that("features reach drawing", {
         gp = vl_gpar(fontfamily = KERN_FAM, fontsize = 30, features = f)
       ))
   }
-  a <- withr::local_tempfile(fileext = ".png")
-  b <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(mk(NULL), a)
-  vl_clear_render_cache()
-  render(mk(c(kern = 0)), b)
-  expect_false(identical(tools::md5sum(a)[[1]], tools::md5sum(b)[[1]]))
+  expect_false(identical(render_md5(mk(NULL)), render_md5(mk(c(kern = 0)))))
 })
 
 test_that("the shape cache is keyed on the feature set", {
@@ -93,13 +87,7 @@ test_that("no features leaves output unchanged", {
     vl_scene(2, 1, dpi = 100) |>
       draw(text_grob("Text 123", gp = vl_gpar(fontsize = 14, features = f)))
   }
-  a <- withr::local_tempfile(fileext = ".png")
-  b <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(mk(NULL), a)
-  vl_clear_render_cache()
-  render(mk(character(0)), b)
-  expect_identical(tools::md5sum(a)[[1]], tools::md5sum(b)[[1]])
+  expect_identical(render_md5(mk(NULL)), render_md5(mk(character(0))))
 })
 
 test_that("malformed feature specs are rejected", {
@@ -120,13 +108,7 @@ test_that("features apply to rich md() labels too", {
         gp = vl_gpar(fontfamily = KERN_FAM, fontsize = 30, features = f)
       ))
   }
-  a <- withr::local_tempfile(fileext = ".png")
-  b <- withr::local_tempfile(fileext = ".png")
-  vl_clear_render_cache()
-  render(mk(NULL), a)
-  vl_clear_render_cache()
-  render(mk(c(kern = 0)), b)
-  expect_false(identical(tools::md5sum(a)[[1]], tools::md5sum(b)[[1]]))
+  expect_false(identical(render_md5(mk(NULL)), render_md5(mk(c(kern = 0)))))
 })
 
 # A tag that is a prefix of one of systemfonts::font_feature()'s named formals

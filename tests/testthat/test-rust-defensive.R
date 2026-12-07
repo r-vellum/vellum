@@ -9,7 +9,7 @@
 test_that("a sketched sector with a gradient fill draws instead of panicking", {
   # The sketch path indexed the per-wedge colour vector, which is empty when one
   # shared gradient/pattern paints every wedge.
-  s <- vl_scene(1, 1, dpi = 50, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 50) |>
     draw(sector_grob(
       r1 = 0.4,
       theta1 = pi,
@@ -25,7 +25,7 @@ test_that("tweening a regular hexagon into a width/height one does not panic", {
   # size/width/height and their unit codes. A tween frame past the halfway point
   # takes B's width with A's (empty) width unit codes.
   hex <- function(...) {
-    vl_scene(1, 1, dpi = 40, bg = "white") |>
+    white_scene(1, 1, dpi = 40) |>
       draw(hexagon_grob(c(0.3, 0.7), 0.5, ..., gp = vl_gpar(fill = "grey")))
   }
   a <- hex(size = vl_unit(3, "mm"))
@@ -56,7 +56,7 @@ test_that("a sector sweeping many turns is boxed as the full disc", {
   # ...and painted as the full disc: the star polygon left pinholes.
   ink <- function(theta1) {
     a <- scene_raster(
-      vl_scene(2, 2, dpi = 100, bg = "white") |>
+      white_scene(2, 2) |>
         draw(sector_grob(
           r1 = 0.25,
           theta1 = theta1,
@@ -134,7 +134,7 @@ test_that("a negative keyframe index is an error, not a wrapped index", {
 test_that("a raster render over the pixel cap errors; vector output still works", {
   # 20000 x 20000 px passes the 30000 px per-side cap, but each raster layer is
   # 1.6 GB, and a failed allocation aborts the session.
-  s <- vl_scene(200, 200, dpi = 100, bg = "white") |> draw(rect_grob())
+  s <- white_scene(200, 200) |> draw(rect_grob())
   expect_error(scene_raster(s), "raster too large")
   expect_error(
     render(s, withr::local_tempfile(fileext = ".png")),
@@ -240,7 +240,7 @@ test_that("a hachure fill on a huge sketched shape stays bounded", {
   # The scanline count was extent / gap with no cap: ~1e9 lines here (and, past
   # 2^53 gaps, a loop that never ended).
   for (style in c("hachure", "zigzag", "dots")) {
-    s <- vl_scene(1, 1, dpi = 30, bg = "white") |>
+    s <- white_scene(1, 1, dpi = 30) |>
       draw(circle_grob(
         r = vl_unit(5e7, "in"),
         sketch = sketch(fill_style = style),
@@ -254,7 +254,7 @@ test_that("a hachure fill on a huge sketched shape stays bounded", {
 test_that("an enormous blur radius is clamped to the image", {
   # box_blur looped `radius` times per row; `blur = Inf` overflowed the window.
   for (b in c(1e9, Inf)) {
-    s <- vl_scene(1, 1, dpi = 30, bg = "white") |>
+    s <- white_scene(1, 1, dpi = 30) |>
       push(vl_viewport(blur = b)) |>
       draw(rect_grob(width = 0.5, gp = vl_gpar(fill = "black"))) |>
       pop()

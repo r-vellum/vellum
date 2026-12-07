@@ -169,7 +169,7 @@ test_that("text in a rotated viewport falls back to the exact path", {
   reset()
   mk <- function() {
     set.seed(2)
-    vl_scene(6, 6, dpi = 100, bg = "white") |>
+    white_scene(6, 6) |>
       push(vl_viewport(angle = 30)) |>
       draw(text_grob(
         format(1:800),
@@ -224,7 +224,7 @@ test_that("dense sprite render is deterministic and close to the exact fill", {
 
 test_that("descenders and caps place correctly under the y-flip", {
   reset()
-  s <- vl_scene(3, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(3, 1) |>
     draw(text_grob(
       "gjpqyTHE",
       x = 0.5,
@@ -252,7 +252,7 @@ test_that("rs_clear_glyph_cache resets the sprite cache and stats", {
 # a compiled backend Scene in-memory.
 
 test_that("a multi-element rect grob draws every rectangle", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       x = vl_unit(c(0.25, 0.75), "npc"),
       y = vl_unit(c(0.25, 0.75), "npc"),
@@ -266,7 +266,7 @@ test_that("a multi-element rect grob draws every rectangle", {
 })
 
 test_that("a multi-element circle grob draws every circle", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(circle_grob(
       x = vl_unit(c(0.3, 0.7), "npc"),
       y = vl_unit(c(0.5, 0.5), "npc"),
@@ -279,7 +279,7 @@ test_that("a multi-element circle grob draws every circle", {
 })
 
 test_that("batched rects with a stroke render fill and border", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       x = 0.5,
       y = 0.5,
@@ -298,7 +298,7 @@ test_that("a large uniform point cloud renders via the sprite path", {
     x = seq(0.2, 0.8, length.out = 110),
     y = seq(0.2, 0.8, length.out = 110)
   )
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(points_grob(
       vl_unit(g$x, "npc"),
       vl_unit(g$y, "npc"),
@@ -315,7 +315,7 @@ test_that("points with a stroke fall back to per-element drawing", {
     x = seq(0.2, 0.8, length.out = 110),
     y = seq(0.2, 0.8, length.out = 110)
   )
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(points_grob(
       vl_unit(g$x, "npc"),
       vl_unit(g$y, "npc"),
@@ -326,7 +326,7 @@ test_that("points with a stroke fall back to per-element drawing", {
 })
 
 test_that("a gradient-filled circle batch uses the per-element path", {
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(circle_grob(
       x = 0.5,
       y = 0.5,
@@ -342,7 +342,7 @@ test_that("the sprite path respects clipping", {
     x = seq(0.05, 0.95, length.out = 110),
     y = seq(0.05, 0.95, length.out = 110)
   )
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     push(vl_viewport(width = 0.4, height = 0.4, clip = TRUE)) |>
     draw(points_grob(
       vl_unit(g$x, "npc"),
@@ -358,7 +358,7 @@ test_that("the sprite path respects clipping", {
 # Point marker shapes.
 test_that("point markers render distinct shapes; default circle keeps the fast path", {
   shp <- function(shape, gp) {
-    vl_scene(1, 1, dpi = 100, bg = "white") |>
+    white_scene() |>
       draw(points_grob(
         vl_unit(0.5, "npc"),
         vl_unit(0.5, "npc"),
@@ -391,7 +391,7 @@ test_that("point markers render distinct shapes; default circle keeps the fast p
   set.seed(7)
   x <- runif(n, 0.05, 0.95)
   y <- runif(n, 0.05, 0.95)
-  s <- vl_scene(4, 3, dpi = 96, bg = "white")
+  s <- white_scene(4, 3, dpi = 96)
   if (clip) {
     s <- push(s, vl_viewport(width = 0.6, height = 0.6, clip = TRUE))
   }

@@ -57,9 +57,8 @@ test_that("grobwidth without a grob errors clearly", {
 })
 
 test_that("a viewport sized by grobwidth holds a box matching the label", {
-  px <- function(s, x, y) .scene_to_backend(s)$pixel(x, y)
   lab <- text_grob("MMMM", gp = vl_gpar(fontsize = 30))
-  s <- vl_scene(4, 2, dpi = 100, bg = "white") |>
+  s <- white_scene(4, 2) |>
     push(vl_viewport(
       x = 0.5,
       y = 0.5,

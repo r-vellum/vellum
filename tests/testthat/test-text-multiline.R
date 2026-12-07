@@ -40,8 +40,7 @@ test_that("multi-line plain and per-datum rich labels render without error", {
   s <- vl_scene(3, 2, bg = "white") |>
     draw(text_grob("a\nb\nc", 0.5, 0.6)) |>
     draw(text_grob(md(c("*x*", "**y**")), c(0.3, 0.7), 0.3))
-  f <- withr::local_tempfile(fileext = ".png")
-  expect_no_error(render(s, f))
+  f <- expect_no_error(render_file(s, "png"))
 })
 
 # --- batched shaping ----------------------------------------------

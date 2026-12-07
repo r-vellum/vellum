@@ -14,7 +14,7 @@ test_that("a pattern tiles its grob across the fill (raster)", {
     rect_grob(gp = vl_gpar(fill = "red", col = NA)),
     circle_grob(r = 0.3, gp = vl_gpar(fill = "white", col = NA))
   )
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(col = NA, fill = vl_pattern(tile, width = 0.2, height = 0.2))
     ))
@@ -27,7 +27,7 @@ test_that("a pattern tiles its grob across the fill (raster)", {
 })
 
 test_that("pattern alpha fades the tile (raster)", {
-  s <- vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(
         col = NA,
@@ -46,8 +46,7 @@ test_that("pattern alpha fades the tile (raster)", {
 })
 
 test_that("SVG emits a <pattern> with an embedded image", {
-  f <- withr::local_tempfile(fileext = ".svg")
-  s <- vl_scene(1, 1, dpi = 100, bg = "white") |>
+  s <- white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(
         col = NA,
@@ -58,8 +57,7 @@ test_that("SVG emits a <pattern> with an embedded image", {
         )
       )
     ))
-  render(s, f)
-  svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  svg <- svg_text(s, "\n")
   expect_match(svg, "<pattern ")
   expect_match(svg, 'patternUnits="userSpaceOnUse"')
   expect_match(svg, "<image ")
@@ -68,7 +66,6 @@ test_that("SVG emits a <pattern> with an embedded image", {
 })
 
 test_that("PDF renders a pattern fill (average-colour fallback)", {
-  f <- withr::local_tempfile(fileext = ".pdf")
   s <- vl_scene(2, 1, dpi = 100) |>
     draw(rect_grob(
       gp = vl_gpar(
@@ -80,8 +77,7 @@ test_that("PDF renders a pattern fill (average-colour fallback)", {
         )
       )
     ))
-  expect_no_error(render(s, f))
-  expect_equal(rawToChar(readBin(f, "raw", 5)), "%PDF-")
+  expect_pdf_renders(s)
 })
 
 test_that("a pattern used outside a render context errors clearly", {
@@ -93,8 +89,7 @@ test_that("a pattern used outside a render context errors clearly", {
 # reflected pattern is a 2x2 mirrored tile everywhere).
 pdf_pixel <- function(s, x, y, dpi = 100) {
   skip_if(unname(Sys.which("pdftoppm")) == "", "pdftoppm not available")
-  f <- withr::local_tempfile(fileext = ".pdf")
-  render(s, f)
+  f <- render_file(s, "pdf")
   stem <- withr::local_tempfile()
   system2(
     "pdftoppm",
@@ -110,7 +105,7 @@ halves <- function() {
   )
 }
 halves_scene <- function(extend) {
-  vl_scene(1, 1, dpi = 100, bg = "white") |>
+  white_scene() |>
     draw(rect_grob(
       gp = vl_gpar(
         col = NA,
@@ -141,7 +136,7 @@ test_that('extend = "pad" is rejected for patterns', {
 })
 
 stroke_scene <- function(col) {
-  vl_scene(2, 1, dpi = 100, bg = "white") |>
+  white_scene(2, 1) |>
     draw(segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = col, lwd = 20)))
 }
 red_tile <- function() {
@@ -161,14 +156,8 @@ test_that("a pattern in col strokes with the pattern on every backend", {
 })
 
 test_that("a faded pattern stroke carries its opacity into SVG", {
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
-    draw(segments_grob(
-      0.1,
-      0.5,
-      0.9,
-      0.5,
-      gp = vl_gpar(col = red_tile(), lwd = 20, alpha = 0.5)
-    ))
+  s <- white_scene(2, 1) |>
+    draw(hseg(gp = vl_gpar(col = red_tile(), lwd = 20, alpha = 0.5)))
   expect_match(scene_svg(s), 'stroke-opacity="0.5"', fixed = TRUE)
   p <- px(s, 100, 50)
   expect_true(p[1] > 240L && abs(p[2] - 127L) < 12L)
@@ -213,7 +202,7 @@ test_that("a vl_unit() pattern cell renders at its physical size", {
     circle_grob(r = 0.3, gp = vl_gpar(fill = "white", col = NA))
   )
   scene <- function(fill) {
-    vl_scene(width = 1, height = 1, dpi = 100, bg = "white") |>
+    white_scene() |>
       draw(rect_grob(gp = vl_gpar(col = NA, fill = fill)))
   }
   # on a 1 in page, 0.2 in cells are 0.2 npc cells

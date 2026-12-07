@@ -207,7 +207,7 @@ test_that("vl_clear_render_cache empties the cache", {
 # A scene with two boundaries overlapping in the middle, so the transparency test
 # also exercises source-over associativity (capture-then-composite == inline).
 two_boundaries <- function(cache, fg = "blue") {
-  vl_scene(2, 1, dpi = 100, bg = "white") |>
+  white_scene(2, 1) |>
     push(vl_viewport(cache = cache, name = "bg")) |>
     draw(circle_grob(
       x = 0.45,
@@ -264,7 +264,7 @@ test_that("reused output is correct: cached partial redraw == a fresh uncached r
 
 test_that("a boundary with a non-normal blend is not cached (rendered inline)", {
   vl_clear_render_cache()
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     push(vl_viewport(cache = TRUE, blend = "multiply")) |>
     draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA))) |>
     pop()
@@ -275,7 +275,7 @@ test_that("a boundary with a non-normal blend is not cached (rendered inline)", 
 # A boundary over a grey page holding a multiply group of a yellow square,
 # optionally inside a `mid` viewport.
 nested_blend <- function(cache, mid = NULL) {
-  s <- vl_scene(1, 1, dpi = 72, bg = "white") |>
+  s <- white_scene(1, 1, dpi = 72) |>
     draw(rect_grob(gp = vl_gpar(fill = "grey50", col = NA))) |>
     push(vl_viewport(cache = cache))
   if (!is.null(mid)) {
@@ -326,19 +326,18 @@ test_that("a boundary whose blend sits inside its own isolated group still cache
 
 test_that("vector backends ignore the boundary and record no sub-raster activity", {
   vl_clear_render_cache()
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     push(vl_viewport(cache = TRUE)) |>
     draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA))) |>
     pop()
-  svg <- withr::local_tempfile(fileext = ".svg")
-  render(s, svg)
+  svg <- render_file(s, "svg")
   expect_equal(rs_subraster_stats()[1:2], c(0L, 0L))
   expect_true(file.exists(svg))
 })
 
 test_that("vl_clear_render_cache empties the sub-raster cache", {
   vl_clear_render_cache()
-  s <- vl_scene(2, 1, dpi = 100, bg = "white") |>
+  s <- white_scene(2, 1) |>
     push(vl_viewport(cache = TRUE)) |>
     draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA))) |>
     pop()
@@ -361,7 +360,7 @@ test_that("the sub-raster cache retains multiple generations (no full wipe at ca
   # cached boundaries and a per-generation cap of 32, all 50 stay resident; the
   # old clear()-at-32 policy would leave only ~18.
   vl_clear_render_cache()
-  s <- vl_scene(4, 4, dpi = 50, bg = "white")
+  s <- white_scene(4, 4, dpi = 50)
   n <- 50L
   for (i in seq_len(n)) {
     s <- s |>
@@ -386,7 +385,7 @@ test_that("a cached boundary that inherits gpar renders byte-identical to uncach
   # The sub-raster key includes the gpar fingerprint: a boundary
   # whose descendants inherit an ancestor's fill must still be pixel-correct.
   mk <- function(cache) {
-    vl_scene(2, 1, dpi = 100, bg = "white") |>
+    white_scene(2, 1) |>
       push(vl_viewport(name = "outer", gp = vl_gpar(fill = "darkorange"))) |>
       push(vl_viewport(cache = cache, name = "inner")) |>
       draw(rect_grob(width = 0.5, height = 0.8, gp = vl_gpar(col = NA))) |>
