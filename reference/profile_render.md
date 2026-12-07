@@ -62,9 +62,9 @@ profile_render(s)
 #> Phases (median of the timed reps):
 #> • build 0.001 s (constructing the R value)
 #> • compile 0.002 s (R -> Rust replay, incl. text shaping)
-#> • raster 0.038 s (drawing)
+#> • raster 0.024 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • circle - 2000 elem 0.0079 s 99.6%
-#> • text - 1 elem 0.0000 s 0.4%
+#> • circle - 2000 elem 0.0049 s 99.4%
+#> • text - 1 elem 0.0000 s 0.6%
 ```
