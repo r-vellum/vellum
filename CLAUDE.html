@@ -103,8 +103,19 @@
 <li>
 <strong>Linked issues:</strong> put <code>Closes #123</code> in the PR body; fledge adds the issue to the bullet.</li>
 <li>
-<strong>Direct commits to main</strong> (release and version bumps) are ignored by fledge unless a line of the message starts with <code>-</code>; keep them that way. Commits starting with <code>fledge:</code> are always skipped.</li>
-</ul></div>
+<strong>NEWS.md is written by fledge.</strong> Do not edit it in a PR; the PR title is the entry.</li>
+<li>
+<strong>Direct commits to main</strong> (releases and version bumps) start with <code>fledge:</code>. fledge skips those, but reads any other conventional message on main as a NEWS entry.</li>
+</ul><div class="section level3">
+<h3 id="releases">Releases<a class="anchor" aria-label="anchor" href="#releases"></a></h3>
+<p>Run on an up-to-date <code>main</code> with <code>GITHUB_PAT</code> set (fledge reads PR titles from the GitHub API).</p>
+<ol style="list-style-type: decimal"><li>
+<code>fledge::bump_version("minor")</code> (or <code>"patch"</code>, <code>"major"</code>) collects the PR titles since the last tag into a new NEWS section, sets the version and commits <code>fledge: Bump version to X.Y.Z</code>.</li>
+<li>Edit that NEWS section for users: drop <code>test</code>, <code>ci</code>, <code>chore</code> and <code>refactor</code> bullets nobody needs, merge related bullets. Then <code>fledge::finalize_version(push = TRUE)</code> amends the commit, tags <code>vX.Y.Z</code> and pushes both.</li>
+<li>Once CI passes, <code>gh release create vX.Y.Z --title "vellum X.Y.Z"</code> with the NEWS section as notes.</li>
+<li>Set <code>Version: X.Y.Z.9000</code>, add <code># vellum (development version)</code> below the NEWS preamble and commit as <code>fledge: Bump to development version X.Y.Z.9000</code>.</li>
+</ol></div>
+</div>
 </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

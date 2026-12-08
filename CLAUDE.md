@@ -54,6 +54,26 @@ later.
   bullet; split it, or title it by its main user-visible change.
 - **Linked issues:** put `Closes #123` in the PR body; fledge adds the
   issue to the bullet.
-- **Direct commits to main** (release and version bumps) are ignored by
-  fledge unless a line of the message starts with `-`; keep them that
-  way. Commits starting with `fledge:` are always skipped.
+- **NEWS.md is written by fledge.** Do not edit it in a PR; the PR title
+  is the entry.
+- **Direct commits to main** (releases and version bumps) start with
+  `fledge:`. fledge skips those, but reads any other conventional
+  message on main as a NEWS entry.
+
+### Releases
+
+Run on an up-to-date `main` with `GITHUB_PAT` set (fledge reads PR
+titles from the GitHub API).
+
+1.  `fledge::bump_version("minor")` (or `"patch"`, `"major"`) collects
+    the PR titles since the last tag into a new NEWS section, sets the
+    version and commits `fledge: Bump version to X.Y.Z`.
+2.  Edit that NEWS section for users: drop `test`, `ci`, `chore` and
+    `refactor` bullets nobody needs, merge related bullets. Then
+    `fledge::finalize_version(push = TRUE)` amends the commit, tags
+    `vX.Y.Z` and pushes both.
+3.  Once CI passes, `gh release create vX.Y.Z --title "vellum X.Y.Z"`
+    with the NEWS section as notes.
+4.  Set `Version: X.Y.Z.9000`, add `# vellum (development version)`
+    below the NEWS preamble and commit as
+    `fledge: Bump to development version X.Y.Z.9000`.
