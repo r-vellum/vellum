@@ -77,8 +77,8 @@ pub fn flatten_rings(path: &Path) -> Vec<Vec<(f32, f32)>> {
 /// viewport id, so an ad-hoc clip would collide with it), whereas this emits only
 /// the spans that are actually drawn -- which is also far less SVG.
 ///
-/// `angle` is in degrees counter-clockwise, `spacing` in device px. Spans are
-/// paired even-odd, the standard rule for hatching.
+/// `angle` is in degrees counter-clockwise on the page, `spacing` in device px.
+/// Spans are paired even-odd, the standard rule for hatching.
 pub fn hatch_path(path: &Path, angle: f64, spacing: f64) -> Option<Path> {
     if !(spacing > 0.0) {
         return None;
@@ -88,7 +88,9 @@ pub fn hatch_path(path: &Path, angle: f64, spacing: f64) -> Option<Path> {
         return None;
     }
     // Rotate into a frame where the hatch lines are horizontal, scan, rotate back.
-    let th = -(angle.to_radians()) as f32;
+    // Device y points down, so a rule counter-clockwise on the page is turned
+    // back to horizontal by a positive rotation in device coordinates.
+    let th = angle.to_radians() as f32;
     let (c, s) = (th.cos(), th.sin());
     let fwd = |p: (f32, f32)| (p.0 * c - p.1 * s, p.0 * s + p.1 * c);
     let inv = |p: (f32, f32)| (p.0 * c + p.1 * s, -p.0 * s + p.1 * c);

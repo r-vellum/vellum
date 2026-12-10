@@ -95,6 +95,24 @@ test_that("bg paints behind the rules", {
   expect_gt(with_bg, none)
 })
 
+test_that("the angle turns the rules counter-clockwise from horizontal", {
+  # the on-page slope (y up) of the first rule: the hatch is the one path
+  # made of several move-line segments
+  slope <- function(angle) {
+    svg <- scene_svg(hatched("rect", angle = angle, spacing = 4))
+    num <- "(-?[0-9.]+)"
+    m <- regmatches(
+      svg,
+      regexec(paste0("M", num, " ", num, " L", num, " ", num, " M"), svg)
+    )[[1]]
+    xy <- as.numeric(m[-1])
+    -(xy[4] - xy[2]) / (xy[3] - xy[1])
+  }
+  expect_equal(slope(45), 1, tolerance = 0.02)
+  expect_equal(slope(135), -1, tolerance = 0.02)
+  expect_equal(slope(30), tan(pi / 6), tolerance = 0.02)
+})
+
 test_that("the hatch is real geometry in SVG, not an embedded image", {
   svg <- scene_svg(hatched("rect", angle = 45, spacing = 4))
   expect_false(grepl("<image", svg, fixed = TRUE))
