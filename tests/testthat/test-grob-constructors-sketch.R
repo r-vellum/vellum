@@ -189,3 +189,70 @@ test_that("a tiny hachure_gap is floored, not walked scanline-by-scanline", {
   expect_lt(el, 5)
   expect_gt(nonwhite(s, thresh = 255), 0) # the fill still renders
 })
+
+# Six vertical segments, red/thin on the left and blue/thick on the right, with
+# a shared grey `gp` the per-element style must override.
+sketched_styled_segments <- function(sk = sketch(seed = 1)) {
+  x <- seq(0.1, 0.9, length.out = 6)
+  white_scene(4, 1) |>
+    draw(segments_grob(
+      x,
+      0.2,
+      x,
+      0.8,
+      col = rep(c("red", "blue"), each = 3),
+      lwd = rep(c(1, 8), each = 3),
+      gp = vl_gpar(col = "grey20", lwd = 4),
+      sketch = sk
+    ))
+}
+
+test_that("sketched segments keep their per-element colour and width in PNG", {
+  r <- scene_raster(sketched_styled_segments())
+  # The raster is channel x column x row.
+  half <- dim(r)[2] / 2
+  left <- seq_len(half)
+  right <- seq(half + 1, dim(r)[2])
+  red <- r[1, , ] > 200 & r[2, , ] < 80 & r[3, , ] < 80
+  blue <- r[3, , ] > 200 & r[1, , ] < 80 & r[2, , ] < 80
+  ink <- r[1, , ] < 200 | r[3, , ] < 200
+
+  expect_gt(sum(red[left, ]), 0)
+  expect_equal(sum(red[right, ]), 0)
+  expect_gt(sum(blue[right, ]), 0)
+  expect_equal(sum(blue[left, ]), 0)
+  # Width 8 against width 1: the right half carries several times the ink.
+  expect_gt(sum(ink[right, ]), 3 * sum(ink[left, ]))
+})
+
+test_that("sketched segments keep their per-element colour and width in SVG", {
+  svg <- svg_text(sketched_styled_segments())
+  paths <- regmatches(svg, gregexpr("<path [^>]*>", svg))[[1]]
+  strokes <- sub('.*stroke="([^"]+)".*', "\\1", paths)
+  widths <- as.numeric(sub('.*stroke-width="([^"]+)".*', "\\1", paths))
+
+  expect_setequal(unique(strokes), c("#ff0000", "#0000ff"))
+  expect_true(all(widths[strokes == "#ff0000"] < widths[strokes == "#0000ff"]))
+})
+
+test_that("sketched and crisp segments take the same per-element styles", {
+  styles <- function(sk) {
+    svg <- svg_text(sketched_styled_segments(sk))
+    paths <- regmatches(svg, gregexpr("<path [^>]*>", svg))[[1]]
+    unique(sub('.*(stroke="[^"]+" stroke-width="[^"]+").*', "\\1", paths))
+  }
+  expect_setequal(styles(sketch(seed = 1)), styles(NULL))
+})
+
+test_that("sketched segments keep their per-element colour and width in PDF and PowerPoint", {
+  s <- sketched_styled_segments()
+  pdf <- pdf_content(render_file(s, "pdf"))
+  expect_match(pdf, "1 0 0 RG")
+  expect_match(pdf, "0 0 1 RG")
+  expect_no_match(pdf, "0.2 0.2 0.2 RG")
+
+  slide <- pptx_slide(s)
+  expect_match(slide, 'srgbClr val="FF0000"')
+  expect_match(slide, 'srgbClr val="0000FF"')
+  expect_no_match(slide, 'srgbClr val="333333"')
+})
