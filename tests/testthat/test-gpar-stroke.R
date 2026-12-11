@@ -587,6 +587,87 @@ test_that("a per-segment NA colour draws nothing for that segment", {
   expect_equal(at(2), 0)
 })
 
+# Three vertical segments with arrowheads, red/green/blue at widths 1/3/5,
+# over a shared black `gp` the per-element style must override.
+arrow_segs <- function(arrow = vl_arrow(), col = c("red", "green", "blue")) {
+  x <- c(0.2, 0.5, 0.8)
+  white_scene(3, 1) |>
+    draw(segments_grob(
+      x,
+      0.2,
+      x,
+      0.8,
+      col = col,
+      lwd = c(1, 3, 5),
+      arrow = arrow,
+      gp = vl_gpar(col = "black")
+    ))
+}
+
+# The stroke (and fill) attributes of each `<path>` in a scene's SVG.
+svg_path_pens <- function(scene) {
+  svg <- svg_text(scene)
+  paths <- regmatches(svg, gregexpr("<path [^>]*>", svg))[[1]]
+  data.frame(
+    stroke = sub('.*stroke="([^"]+)".*', "\\1", paths),
+    width = sub('.*stroke-width="([^"]+)".*', "\\1", paths),
+    fill = ifelse(
+      grepl(' fill="#', paths),
+      sub('.* fill="(#[^"]+)".*', "\\1", paths),
+      NA
+    )
+  )
+}
+
+test_that("arrowheads take their segment's per-element colour and width", {
+  pens <- svg_path_pens(arrow_segs())
+  expect_false("#000000" %in% pens$stroke)
+  # Each colour strokes a shaft and a head, both at the segment's width.
+  for (col in c("#ff0000", "#00ff00", "#0000ff")) {
+    expect_equal(sum(pens$stroke == col), 2)
+    expect_length(unique(pens$width[pens$stroke == col]), 1)
+  }
+})
+
+test_that("closed arrowheads are filled in their segment's colour", {
+  pens <- svg_path_pens(arrow_segs(vl_arrow(type = "closed")))
+  expect_setequal(
+    stats::na.omit(pens$fill),
+    c("#ff0000", "#00ff00", "#0000ff")
+  )
+  expect_false("#000000" %in% c(pens$stroke, pens$fill))
+})
+
+test_that("a segment with an NA per-element colour draws no arrowhead", {
+  pens <- svg_path_pens(arrow_segs(col = c("red", NA, "blue")))
+  expect_false(any(c("#000000", "#00ff00") %in% pens$stroke))
+  expect_equal(sum(pens$stroke == "#ff0000"), 2)
+})
+
+test_that("arrowed segments with per-element style match one grob per segment", {
+  x <- c(0.2, 0.5, 0.8)
+  cols <- c("red", "green", "blue")
+  w <- c(1, 3, 5)
+  many <- white_scene(3, 1)
+  for (i in 1:3) {
+    many <- draw(
+      many,
+      segments_grob(
+        x[i],
+        0.2,
+        x[i],
+        0.8,
+        arrow = vl_arrow(type = "closed"),
+        gp = vl_gpar(col = cols[i], lwd = w[i])
+      )
+    )
+  }
+  expect_identical(
+    render_md5(arrow_segs(vl_arrow(type = "closed"))),
+    render_md5(many)
+  )
+})
+
 test_that("per-element style composes with keys and caps", {
   expect_no_error(scene_raster(seg_scene(
     col = c("red", "blue"),
