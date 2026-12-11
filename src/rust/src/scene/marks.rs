@@ -1203,6 +1203,32 @@ pub(super) fn draw_text<B: RenderBackend>(
     }
 }
 
+/// The colour and stroke style of segment `i`: its own `cols`/`lwds` entry where
+/// the grob carries per-element style, else the shared `col`/`style`.
+fn segment_pen(
+    cols: &[Rgba],
+    lwds: &[f64],
+    i: usize,
+    col: Rgba,
+    style: &StrokeStyle,
+    vp: &Vp,
+) -> (Rgba, StrokeStyle) {
+    let c = cols.get(i).copied().unwrap_or(col);
+    let mut st = style.clone();
+    if let Some(w) = lwds.get(i) {
+        st.width = (w * vp.dpi / 96.0) as f32;
+        // Dash nibbles scale with the width (grid's rule), so rescale them
+        // from the shared style's width.
+        if !st.dash.is_empty() && style.width > 0.0 {
+            let k = st.width / style.width;
+            for d in st.dash.iter_mut() {
+                *d *= k;
+            }
+        }
+    }
+    (c, st)
+}
+
 /// Draw a [`Node::Segments`].
 pub(super) fn draw_segments<B: RenderBackend>(
     b: &mut B,
@@ -1271,40 +1297,45 @@ pub(super) fn draw_segments<B: RenderBackend>(
         }
         if let Some(col) = gp.col {
             let style = stroke_style(gp, vp);
-            if style.width > 0.0 {
-                let n = [
-                    x0.len(),
-                    y0.len(),
-                    x1.len(),
-                    y1.len(),
-                    x0u.len(),
-                    y0u.len(),
-                    x1u.len(),
-                    y1u.len(),
-                ]
-                .into_iter()
-                .min()
-                .unwrap_or(0);
-                let o = resolve_sketch(sk, gp, vp.dpi);
-                for i in 0..n {
-                    b.set_element_key(key_at(keys, i));
-                    let a = (vp.x_pos(x0[i], x0u[i]), vp.y_pos(y0[i], y0u[i]));
-                    let bpt = (vp.x_pos(x1[i], x1u[i]), vp.y_pos(y1[i], y1u[i]));
-                    if !(a.0.is_finite()
-                        && a.1.is_finite()
-                        && bpt.0.is_finite()
-                        && bpt.1.is_finite())
-                    {
-                        continue;
-                    }
-                    let mut oi = o.clone();
-                    oi.seed = o.seed.wrapping_add(i as u64);
-                    let s = crate::sketch::polyline(&[a, bpt], &oi);
-                    for p in &s.stroke {
-                        b.stroke_path(p, t, col, &style, clip);
-                    }
+            let n = [
+                x0.len(),
+                y0.len(),
+                x1.len(),
+                y1.len(),
+                x0u.len(),
+                y0u.len(),
+                x1u.len(),
+                y1u.len(),
+            ]
+            .into_iter()
+            .min()
+            .unwrap_or(0);
+            let o = resolve_sketch(sk, gp, vp.dpi);
+            let per_el = !cols.is_empty() || !lwds.is_empty();
+            for i in 0..n {
+                // Each segment takes the colour and width it has crisp, so a
+                // mapped colour or width survives the hand-drawn look.
+                let (c, st) = segment_pen(cols, lwds, i, col, &style, vp);
+                // A transparent shared colour still strokes: it is the invisible
+                // hit target a keyed batch relies on. Only a per-element colour
+                // that is transparent (an `NA` entry) drops its segment.
+                if st.width <= 0.0 || (per_el && c.a == 0) {
+                    continue;
+                }
+                let a = (vp.x_pos(x0[i], x0u[i]), vp.y_pos(y0[i], y0u[i]));
+                let bpt = (vp.x_pos(x1[i], x1u[i]), vp.y_pos(y1[i], y1u[i]));
+                if !(a.0.is_finite() && a.1.is_finite() && bpt.0.is_finite() && bpt.1.is_finite()) {
+                    continue;
+                }
+                b.set_element_key(key_at(keys, i));
+                let mut oi = o.clone();
+                oi.seed = o.seed.wrapping_add(i as u64);
+                let s = crate::sketch::polyline(&[a, bpt], &oi);
+                for p in &s.stroke {
+                    b.stroke_path(p, t, c, &st, clip);
                 }
             }
+            b.set_element_key(None);
         }
         return;
     }
@@ -1427,19 +1458,7 @@ pub(super) fn draw_segments<B: RenderBackend>(
         let per_el = !cols.is_empty() || !lwds.is_empty();
         if per_el {
             for (k, &(_, _, _, _, gi)) in segs.iter().enumerate() {
-                let c = cols.get(gi).copied().unwrap_or(col);
-                let mut st = style.clone();
-                if let Some(w) = lwds.get(gi) {
-                    st.width = (w * vp.dpi / 96.0) as f32;
-                    // Dash nibbles scale with the width (grid's rule),
-                    // so rescale them from the shared style's width.
-                    if !st.dash.is_empty() && style.width > 0.0 {
-                        let k = st.width / style.width;
-                        for d in st.dash.iter_mut() {
-                            *d *= k;
-                        }
-                    }
-                }
+                let (c, st) = segment_pen(cols, lwds, gi, col, &style, vp);
                 if st.width <= 0.0 || c.a == 0 {
                     continue;
                 }
