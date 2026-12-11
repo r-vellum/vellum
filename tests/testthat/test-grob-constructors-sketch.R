@@ -256,3 +256,58 @@ test_that("sketched segments keep their per-element colour and width in PDF and 
   expect_match(slide, 'srgbClr val="0000FF"')
   expect_no_match(slide, 'srgbClr val="333333"')
 })
+
+test_that("a sketched transparent segment still draws as a keyed hit target", {
+  x <- seq(0.1, 0.9, length.out = 4)
+  s <- white_scene(3, 1) |>
+    draw(segments_grob(
+      x,
+      0.2,
+      x,
+      0.8,
+      key = letters[1:4],
+      gp = vl_gpar(col = "transparent", lwd = 3),
+      sketch = sketch(seed = 1)
+    ))
+  expect_equal(scene_display_list(s)$n, 4)
+  svg <- svg_text(s)
+  keys <- regmatches(svg, gregexpr('data-key="[a-d]"', svg))[[1]]
+  expect_setequal(unique(keys), sprintf('data-key="%s"', letters[1:4]))
+})
+
+test_that("a sketched segment with an NA per-element colour is dropped", {
+  x <- seq(0.1, 0.9, length.out = 4)
+  s <- white_scene(3, 1) |>
+    draw(segments_grob(
+      x,
+      0.2,
+      x,
+      0.8,
+      col = c("red", NA, "red", NA),
+      key = letters[1:4],
+      gp = vl_gpar(col = "black", lwd = 3),
+      sketch = sketch(seed = 1)
+    ))
+  svg <- svg_text(s)
+  keys <- unique(regmatches(svg, gregexpr('data-key="[a-d]"', svg))[[1]])
+  expect_setequal(keys, c('data-key="a"', 'data-key="c"'))
+})
+
+test_that("a sketched per-element lwd draws when the shared lwd is 0", {
+  x <- seq(0.1, 0.9, length.out = 3)
+  s <- white_scene(3, 1) |>
+    draw(segments_grob(
+      x,
+      0.2,
+      x,
+      0.8,
+      lwd = 3,
+      gp = vl_gpar(col = "black", lwd = 0),
+      sketch = sketch(seed = 1)
+    ))
+  svg <- svg_text(s)
+  paths <- regmatches(svg, gregexpr('<path [^>]*stroke="#000000"[^>]*>', svg))[[
+    1
+  ]]
+  expect_gt(length(paths), 0)
+})

@@ -1311,11 +1311,15 @@ pub(super) fn draw_segments<B: RenderBackend>(
             .min()
             .unwrap_or(0);
             let o = resolve_sketch(sk, gp, vp.dpi);
+            let per_el = !cols.is_empty() || !lwds.is_empty();
             for i in 0..n {
                 // Each segment takes the colour and width it has crisp, so a
                 // mapped colour or width survives the hand-drawn look.
                 let (c, st) = segment_pen(cols, lwds, i, col, &style, vp);
-                if st.width <= 0.0 || c.a == 0 {
+                // A transparent shared colour still strokes: it is the invisible
+                // hit target a keyed batch relies on. Only a per-element colour
+                // that is transparent (an `NA` entry) drops its segment.
+                if st.width <= 0.0 || (per_el && c.a == 0) {
                     continue;
                 }
                 let a = (vp.x_pos(x0[i], x0u[i]), vp.y_pos(y0[i], y0u[i]));
