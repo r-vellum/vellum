@@ -1497,16 +1497,33 @@ pub(super) fn draw_segments<B: RenderBackend>(
             }
         }
         if let Some(a) = arrow {
-            let mut ends = Vec::new();
-            for &(sx, sy, ex, ey, _) in &segs {
+            let heads = |sx: f32, sy: f32, ex: f32, ey: f32, ends: &mut Vec<_>| {
                 if a.ends & 2 != 0 {
                     ends.push((ex, ey, (ex - sx) as f64, (ey - sy) as f64));
                 }
                 if a.ends & 1 != 0 {
                     ends.push((sx, sy, (sx - ex) as f64, (sy - ey) as f64));
                 }
+            };
+            if per_el {
+                // A head is drawn in its own segment's pen, and goes with a
+                // segment that is not drawn.
+                for &(sx, sy, ex, ey, gi) in &segs {
+                    let (c, st) = segment_pen(cols, lwds, gi, col, &style, vp);
+                    if st.width <= 0.0 || c.a == 0 {
+                        continue;
+                    }
+                    let mut ends = Vec::new();
+                    heads(sx, sy, ex, ey, &mut ends);
+                    draw_arrows(b, a, &ends, c, &st, t, clip, vp.dpi);
+                }
+            } else {
+                let mut ends = Vec::new();
+                for &(sx, sy, ex, ey, _) in &segs {
+                    heads(sx, sy, ex, ey, &mut ends);
+                }
+                draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
             }
-            draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
         }
     }
 }
