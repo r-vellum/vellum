@@ -1,6 +1,15 @@
 # Changelog
 
-## vellum (development version)
+## vellum 0.20.0
+
+### Breaking changes
+
+- [`vl_hatch()`](https://r-vellum.github.io/vellum/reference/vl_hatch.md)
+  turns its rules counter-clockwise from horizontal, as documented, so
+  `angle = 45` draws rules rising to the right. Earlier versions turned
+  them clockwise; hatches drawn with an angle other than 0 or 90 now
+  point the other way. Use `angle = -angle` to keep the old look
+  ([\#138](https://github.com/r-vellum/vellum/issues/138)).
 
 ## vellum 0.19.0
 
