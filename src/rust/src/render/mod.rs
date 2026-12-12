@@ -1014,6 +1014,62 @@ fn pixmap_from_straight(tile: &[u8], tw: u32, th: u32) -> Option<Pixmap> {
     Some(pm)
 }
 
+/// The PNG `pHYs` density for `dpi`: pixels per metre, the only physical unit
+/// PNG has. Word, PowerPoint and LaTeX size a placed picture from it, so without
+/// it a 300-dpi, 2-inch figure is placed at the 96-dpi default, 6.25 in wide.
+pub(crate) fn png_pixel_dims(dpi: f64) -> Option<png::PixelDimensions> {
+    let ppm = (dpi / 0.0254).round();
+    (1.0..=u32::MAX as f64)
+        .contains(&ppm)
+        .then_some(png::PixelDimensions {
+            xppu: ppm as u32,
+            yppu: ppm as u32,
+            unit: png::Unit::Meter,
+        })
+}
+
+/// A `Pixmap`'s straight (demultiplied) RGBA bytes, row-major top-left, the
+/// form the PNG, APNG and GIF encoders take (tiny-skia stores premultiplied).
+pub(crate) fn straight_rgba(pm: &Pixmap) -> Vec<u8> {
+    let mut out = Vec::with_capacity((pm.width() as usize) * (pm.height() as usize) * 4);
+    for p in pm.pixels() {
+        let c = p.demultiply();
+        out.push(c.red());
+        out.push(c.green());
+        out.push(c.blue());
+        out.push(c.alpha());
+    }
+    out
+}
+
+/// Encode a finished page raster as PNG, declaring `dpi` in a `pHYs` chunk (see
+/// [`png_pixel_dims`]). Every PNG a render writes -- `render()`, `scene_png()`
+/// and the frames of an animation -- goes through here.
+pub(crate) fn encode_png(pm: &Pixmap, dpi: f64) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, pm.width(), pm.height());
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        enc.set_pixel_dims(png_pixel_dims(dpi));
+        let mut writer = enc.write_header().map_err(|e| e.to_string())?;
+        writer
+            .write_image_data(&straight_rgba(pm))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(out)
+}
+
+/// [`encode_png`] written to `path`.
+pub(crate) fn save_png(
+    pm: &Pixmap,
+    dpi: f64,
+    path: impl AsRef<std::path::Path>,
+) -> Result<(), String> {
+    let bytes = encode_png(pm, dpi)?;
+    std::fs::write(path, bytes).map_err(|e| e.to_string())
+}
+
 /// Encode straight (un-premultiplied) RGBA to PNG. Unlike round-tripping through a
 /// premultiplied `Pixmap` (which zeroes RGB wherever alpha is 0), this preserves
 /// the colour under fully-transparent texels — so the SVG `<image>` shows no

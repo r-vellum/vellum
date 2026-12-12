@@ -1645,7 +1645,7 @@ impl Scene {
         // the memo. On a hit the warnings were already surfaced by the cold call.
         if self.raster_cache.borrow().is_some() {
             let out = self.output_pixmap();
-            if let Err(e) = out.save_png(path) {
+            if let Err(e) = crate::render::save_png(&out, self.dpi, path) {
                 throw_r_error(format!("failed to write PNG: {e}"));
             }
             return Vec::new();
@@ -1657,7 +1657,7 @@ impl Scene {
         let pm = b.into_pixmap();
         // Cache the clean raster, write the (possibly simulated) one.
         let out = self.simulate(pm.clone());
-        if let Err(e) = out.save_png(path) {
+        if let Err(e) = crate::render::save_png(&out, self.dpi, path) {
             throw_r_error(format!("failed to write PNG: {e}"));
         }
         *self.raster_cache.borrow_mut() = Some(pm);
@@ -1696,7 +1696,7 @@ impl Scene {
             (pm, warnings)
         };
         let pm = self.simulate(pm);
-        let bytes = match pm.encode_png() {
+        let bytes = match crate::render::encode_png(&pm, self.dpi) {
             Ok(b) => b,
             Err(e) => throw_r_error(format!("failed to encode PNG: {e}")),
         };

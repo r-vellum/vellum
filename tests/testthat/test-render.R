@@ -356,3 +356,16 @@ test_that("display() is a no-op with no device in a non-interactive session", {
   expect_no_error(display(s)) # must not error or spawn Rplots.pdf
   expect_equal(unname(grDevices::dev.cur()), 1L) # still the null device
 })
+
+test_that("a PNG declares the scene's resolution in a pHYs chunk", {
+  # 300 dpi = 11811 px per metre, which Word, PowerPoint and LaTeX read to place
+  # a 2-inch figure at 2 inches.
+  s <- vl_scene(2, 1, dpi = 300) |> draw(rect_grob())
+  expect_identical(png_phys(render_file(s, "png")), c(11811, 11811, 1))
+  expect_identical(png_phys(scene_png(s)), c(11811, 11811, 1))
+  # A cached raster is written with the same chunk.
+  expect_identical(png_phys(render_file(s, "png")), c(11811, 11811, 1))
+  # `scale` multiplies the dpi, so the physical size stays the same.
+  expect_identical(png_phys(scene_png(s, scale = 2)), c(23622, 23622, 1))
+  expect_identical(png_phys(scene_png(s, layer = "keyed")), c(11811, 11811, 1))
+})
