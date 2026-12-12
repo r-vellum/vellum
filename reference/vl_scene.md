@@ -19,7 +19,8 @@ vl_scene(
   yscale = c(0, 1),
   clip = FALSE,
   title = NULL,
-  desc = NULL
+  desc = NULL,
+  id_prefix = NULL
 )
 
 push(scene, vp)
@@ -80,6 +81,12 @@ render(
   markup, so output is unchanged. See
   [`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
   to set them on an existing scene.
+
+- id_prefix:
+
+  A prefix for the ids of the scene's SVG (see
+  [`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)),
+  or `NULL` (default) to derive one from the content.
 
 - scene:
 

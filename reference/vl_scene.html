@@ -97,7 +97,8 @@ modify). <code>render()</code> compiles the scene and writes the output.</p>
 <span>  yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  clip <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  title <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  desc <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  desc <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  id_prefix <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">push</span><span class="op">(</span><span class="va">scene</span>, <span class="va">vp</span><span class="op">)</span></span>
@@ -153,6 +154,11 @@ backend emits <code>role="img"</code> + <code>&lt;title&gt;</code>/<code>&lt;des
 <code>aria-labelledby</code>) and the PDF backend tags the page as a Figure with the
 description as Alt text. <code>NULL</code> (default) emits no accessibility markup, so
 output is unchanged. See <code><a href="describe.html">describe()</a></code> to set them on an existing scene.</p></dd>
+
+
+<dt id="arg-id-prefix">id_prefix<a class="anchor" aria-label="anchor" href="#arg-id-prefix"></a></dt>
+<dd><p>A prefix for the ids of the scene's SVG (see <code><a href="describe.html">describe()</a></code>),
+or <code>NULL</code> (default) to derive one from the content.</p></dd>
 
 
 <dt id="arg-scene">scene<a class="anchor" aria-label="anchor" href="#arg-scene"></a></dt>
