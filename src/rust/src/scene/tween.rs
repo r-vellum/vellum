@@ -1928,7 +1928,13 @@ fn tween_masks(a: &[MaskDef], b: &[MaskDef], fr: &Fracs) -> Vec<MaskDef> {
 /// positional midpoint, `b` from it on.
 fn tween_scene(a: &Scene, b: &Scene, plan: Option<&Plan>, fr: &Fracs) -> Scene {
     match plan {
-        Some(p) => apply_plan(p, a, b, fr),
+        Some(p) => {
+            let mut sc = apply_plan(p, a, b, fr);
+            settle_boundaries(&mut sc, a, b);
+            sc
+        }
+        // A copy of one keyframe whole: its boundaries hold exactly the
+        // content their `nid` names.
         None => {
             let s = snap(a, b, fr.pos);
             frame_scene(
@@ -1940,6 +1946,88 @@ fn tween_scene(a: &Scene, b: &Scene, plan: Option<&Plan>, fr: &Fracs) -> Scene {
             )
         }
     }
+}
+
+/// The repaint boundaries (`vl_viewport(cache = TRUE)`) of a node list, as
+/// `(start, end, nid)`: the indices of each `SubrasterStart` and its matching
+/// `SubrasterEnd`. An unclosed start is left out.
+fn boundary_spans(nodes: &[(usize, Node)]) -> Vec<(usize, usize, f64)> {
+    let mut open = Vec::new();
+    let mut spans = Vec::new();
+    for (i, (_, node)) in nodes.iter().enumerate() {
+        match node {
+            Node::SubrasterStart { nid } => open.push((i, *nid)),
+            Node::SubrasterEnd => {
+                if let Some((s, nid)) = open.pop() {
+                    spans.push((s, i, nid));
+                }
+            }
+            _ => {}
+        }
+    }
+    spans
+}
+
+/// Make a tweened frame's repaint boundaries safe to cache.
+///
+/// The sub-raster cache keys a boundary on its `nid`, R's identity token for
+/// the subtree's content. A frame copies a keyframe's `SubrasterStart` while
+/// the nodes inside are interpolated, so its content no longer matches the
+/// `nid` it carries, and a cached keyframe raster would be composited in its
+/// place. A boundary whose `nid` both keyframes share holds the same content in
+/// both, so it stays, with the keyframe's nodes copied in verbatim (an
+/// interpolated colour can come back off by a rounding step, which would make
+/// the frame differ from the cached raster). Every other boundary is dropped,
+/// and its subtree draws inline. Paired keyframes share their viewport tree,
+/// so the copied nodes' viewport ids hold in the frame.
+fn settle_boundaries(sc: &mut Scene, a: &Scene, b: &Scene) {
+    let spans = boundary_spans(&sc.nodes);
+    if spans.is_empty() {
+        return;
+    }
+    let shared: HashMap<u64, (usize, usize)> = {
+        let in_b: HashSet<u64> = boundary_spans(&b.nodes)
+            .into_iter()
+            .map(|(_, _, nid)| nid.to_bits())
+            .collect();
+        boundary_spans(&a.nodes)
+            .into_iter()
+            .filter(|(_, _, nid)| in_b.contains(&nid.to_bits()))
+            .map(|(s, e, nid)| (nid.to_bits(), (s, e)))
+            .collect()
+    };
+    let mut drop = vec![false; sc.nodes.len()];
+    for (s, e, nid) in spans {
+        match shared.get(&nid.to_bits()) {
+            Some(&(sa, ea)) if ea - sa == e - s => {
+                sc.nodes[s..=e].clone_from_slice(&a.nodes[sa..=ea]);
+            }
+            _ => {
+                drop[s] = true;
+                drop[e] = true;
+            }
+        }
+    }
+    if !drop.iter().any(|&d| d) {
+        return;
+    }
+    // Picks and metadata are parallel to the nodes when present at all.
+    if sc.picks.len() == drop.len() {
+        retain_unmarked(&mut sc.picks, &drop);
+    }
+    if sc.meta.len() == drop.len() {
+        retain_unmarked(&mut sc.meta, &drop);
+    }
+    retain_unmarked(&mut sc.nodes, &drop);
+}
+
+/// Remove the entries of `v` whose index is marked in `drop`.
+fn retain_unmarked<T>(v: &mut Vec<T>, drop: &[bool]) {
+    let mut i = 0;
+    v.retain(|_| {
+        i += 1;
+        !drop[i - 1]
+    });
 }
 
 /// The plan of every keyframe pair `(k, k + 1)` the schedule uses, computed
