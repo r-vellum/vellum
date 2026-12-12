@@ -2665,6 +2665,8 @@ fn open_gif(path: &str, w: u16, h: u16) -> EncResult<gif::Encoder<BufWriter<File
 ///   holding keyed text nodes, and per frame the 1-based variant whose text
 ///   replaces the frame's same-keyed text nodes (0 = none). An empty
 ///   `text_frame` means no per-frame text.
+/// * `threads` — how many threads rasterise frames, at least 1 (default 1).
+///   `vl_render_animation()` passes `options(vellum.threads)` or `.cores()`.
 ///
 /// Returns any renderer degradation warnings (currently none for the raster path).
 ///
@@ -2685,6 +2687,7 @@ fn render_animation(
     frac_alpha: &[f64],
     text_variants: List,
     text_frame: &[i32],
+    #[extendr(default = "1L")] threads: i32,
 ) -> Vec<String> {
     let k = keyframes.len();
     if k < 2 {
@@ -2844,11 +2847,28 @@ fn render_animation(
         )),
     };
 
+    // A pool of the threads R asked for, rather than rayon's global pool (one
+    // thread per logical core): `R CMD check` and `options(mc.cores)` limit
+    // the cores a package may use. The pool lives for this call only, so the
+    // per-thread caches its workers fill (glyphs, sub-rasters, each up to
+    // page-sized pixmaps) are freed with it rather than kept for the process.
+    let threads = threads.max(1) as usize;
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .build()
+        .unwrap_or_else(|e| {
+            throw_r_error(format!(
+                "render_animation(): cannot start {threads} threads: {e}"
+            ))
+        });
+
     // Chunk the frames so at most one chunk of pixmaps is resident: tween each
-    // chunk's frames (cheap, sequential), rasterize them across cores, then feed
-    // the encoder in order. Bounded memory + parallel render + streaming encode.
+    // chunk's frames (cheap, sequential), rasterize them across the pool, then
+    // feed the encoder in order. Two frames per thread keep every thread busy
+    // while a slow frame finishes; more would only hold more page-sized
+    // pixmaps waiting for the encoder.
     let plans = plans_for(&kf, seg);
-    let chunk = (rayon::current_num_threads() * 8).max(1);
+    let chunk = threads * 2;
     for start in (0..n).step_by(chunk) {
         let end = (start + chunk).min(n);
         let scenes: Vec<Scene> = (start..end)
@@ -2875,10 +2895,12 @@ fn render_animation(
             // they run on the workers too, each frame independently; only the
             // LZW write stays sequential, in frame order.
             let (w, h, speed, dither) = (*w, *h, *speed, *dither);
-            let frames: Vec<gif::Frame<'static>> = scenes
-                .into_par_iter()
-                .map(|s| gif_frame(&straight_rgba(&render_frame(&s)), w, h, speed, dither))
-                .collect();
+            let frames: Vec<gif::Frame<'static>> = pool.install(|| {
+                scenes
+                    .into_par_iter()
+                    .map(|s| gif_frame(&straight_rgba(&render_frame(&s)), w, h, speed, dither))
+                    .collect()
+            });
             for mut frame in frames {
                 frame.delay = *delay_cs;
                 encoder
@@ -2887,7 +2909,8 @@ fn render_animation(
             }
             continue;
         }
-        let pixmaps: Vec<Pixmap> = scenes.into_par_iter().map(|s| render_frame(&s)).collect();
+        let pixmaps: Vec<Pixmap> =
+            pool.install(|| scenes.into_par_iter().map(|s| render_frame(&s)).collect());
         for pm in &pixmaps {
             sink.consume(pm).unwrap_or_else(|e| throw_r_error(e));
         }

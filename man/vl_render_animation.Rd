@@ -106,6 +106,17 @@ formats; it is still several times slower than APNG (a 1200 x 800, 150-frame
 scatter: about 3 s against 2 s for APNG at the default \code{gif_speed}, 13 s at
 \code{gif_speed = 1}).
 }
+\section{Threads}{
+The frames are rasterised on \code{options(vellum.threads)} threads when that is
+set (a positive whole number, capped at the machine's cores). Otherwise the count follows the same rule as
+\code{\link[=render_all]{render_all()}}: 2 under \verb{R CMD check} (\verb{_R_CHECK_LIMIT_CORES_}), else
+\code{options(mc.cores)}, else the physical cores. Each thread holds about two
+page-sized frames at a time, so fewer threads also means less memory on a
+large page. A \code{vl_viewport(cache = TRUE)} subtree also keeps its cached
+layers per thread, about 128 MiB per cache generation (a few full-page
+layers at 300 dpi).
+}
+
 \section{Choosing a format}{
 \code{"svg"} emits every frame as vector markup, shown in turn by a CSS step
 animation. It is resolution-independent, which no raster format is — the same

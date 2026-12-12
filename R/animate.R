@@ -72,6 +72,17 @@
 #' scatter: about 3 s against 2 s for APNG at the default `gif_speed`, 13 s at
 #' `gif_speed = 1`).
 #'
+#' # Threads
+#'
+#' The frames are rasterised on `options(vellum.threads)` threads when that is
+#' set (a positive whole number, capped at the machine's cores). Otherwise the count follows the same rule as
+#' [render_all()]: 2 under `R CMD check` (`_R_CHECK_LIMIT_CORES_`), else
+#' `options(mc.cores)`, else the physical cores. Each thread holds about two
+#' page-sized frames at a time, so fewer threads also means less memory on a
+#' large page. A `vl_viewport(cache = TRUE)` subtree also keeps its cached
+#' layers per thread, about 128 MiB per cache generation (a few full-page
+#' layers at 300 dpi).
+#'
 #' # Choosing a format
 #'
 #' `"svg"` emits every frame as vector markup, shown in turn by a CSS step
@@ -275,7 +286,8 @@ vl_render_animation <- function(
     frac_size = frac_size,
     frac_alpha = frac_alpha,
     text_variants = text$variants,
-    text_frame = text$frame
+    text_frame = text$frame,
+    threads = .render_threads()
   )
   .emit_degrade_warnings(warns)
   # An animated SVG emits every frame in full, so a dense scene times a long
@@ -517,4 +529,27 @@ vl_render_frame <- function(
   )
   .emit_degrade_warnings(warns)
   invisible(path)
+}
+
+# Threads for rasterising animation frames: `options(vellum.threads)` when set,
+# else `.cores()`, which respects `R CMD check` and `options(mc.cores)`.
+.render_threads <- function() {
+  n <- getOption("vellum.threads")
+  if (is.null(n)) {
+    return(.cores())
+  }
+  if (
+    !is.numeric(n) || length(n) != 1L || !is.finite(n) || n < 1 || n != round(n)
+  ) {
+    cli::cli_abort(
+      "{.code options(vellum.threads)} must be a single positive whole number."
+    )
+  }
+  # More threads than cores only adds page-sized frames in flight; a huge
+  # value would also spend seconds starting threads before failing.
+  cores <- tryCatch(parallel::detectCores(), error = function(e) NA_integer_)
+  if (!is.na(cores) && cores >= 1L) {
+    n <- min(n, cores)
+  }
+  as.integer(n)
 }

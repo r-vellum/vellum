@@ -773,3 +773,52 @@ test_that("animation PNGs declare the keyframes' resolution in a pHYs chunk", {
   vl_render_frame(keys, 1L, 0.5, out)
   expect_identical(png_phys(out), c(5906, 5906, 1))
 })
+
+test_that("animation threads follow R CMD check's core limit and options(mc.cores)", {
+  withr::local_options(vellum.threads = NULL, mc.cores = 3L)
+  withr::with_envvar(c("_R_CHECK_LIMIT_CORES_" = "TRUE"), {
+    expect_identical(.render_threads(), 2L)
+  })
+  withr::with_envvar(c("_R_CHECK_LIMIT_CORES_" = ""), {
+    expect_identical(.render_threads(), 3L)
+  })
+})
+
+test_that("options(vellum.threads) sets the animation thread count", {
+  for (bad in list(0, 1.5, "2", c(1, 2), NA, Inf, -Inf, NaN)) {
+    withr::with_options(list(vellum.threads = bad), {
+      expect_error(.render_threads(), "vellum.threads")
+    })
+  }
+  # The option wins over R CMD check's limit of 2 (up to the machine's cores).
+  n <- parallel::detectCores()
+  skip_if(is.na(n) || n < 3L, "fewer than 3 cores")
+  withr::local_options(vellum.threads = 3)
+  withr::with_envvar(c("_R_CHECK_LIMIT_CORES_" = "TRUE"), {
+    expect_identical(.render_threads(), 3L)
+  })
+})
+
+test_that("options(vellum.threads) is capped at the machine's cores", {
+  withr::local_options(vellum.threads = 1e5)
+  n <- parallel::detectCores()
+  skip_if(is.na(n), "core count unknown")
+  expect_identical(.render_threads(), as.integer(n))
+})
+
+test_that("animation frames do not depend on the thread count", {
+  keys <- anim_keys()
+  frames <- function(n) {
+    withr::local_options(vellum.threads = n)
+    dir <- withr::local_tempdir()
+    vl_render_animation(
+      keys,
+      rep(1:2, each = 5),
+      rep(seq(0, 0.8, length.out = 5), 2),
+      dir,
+      format = "frames"
+    )
+    unname(tools::md5sum(sort(list.files(dir, full.names = TRUE))))
+  }
+  expect_identical(frames(1), frames(3))
+})

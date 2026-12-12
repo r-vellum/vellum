@@ -7,6 +7,10 @@
 //! cold and the previous cold is dropped, so at most ~`2*cap` entries stay
 //! resident and any working set that fits in `cap` keeps a ~100% hit rate.
 //!
+//! A cache of large values (page-sized pixmaps, font files) also bounds the
+//! bytes a generation holds ([`TwoGenCache::with_budget`]): a count alone lets
+//! 32 entries of a 4000 x 3000 page hold 1.5 GB per generation, per thread.
+//!
 //! Callers follow a get-then-insert-on-miss protocol (look up, and only insert a
 //! freshly-computed value after a miss), which guarantees a key is never resident
 //! in both generations at once.
@@ -18,14 +22,30 @@ pub struct TwoGenCache<K, V> {
     hot: HashMap<K, V>,
     cold: HashMap<K, V>,
     cap: usize,
+    /// Most bytes the hot generation holds before it ages (`usize::MAX`: no
+    /// byte bound), as `weigh` measures an entry.
+    budget: usize,
+    hot_bytes: usize,
+    weigh: fn(&V) -> usize,
 }
 
 impl<K: Eq + Hash + Clone, V: Clone> TwoGenCache<K, V> {
     pub fn new(cap: usize) -> Self {
+        Self::with_budget(cap, usize::MAX, |_| 0)
+    }
+
+    /// A cache whose hot generation ages at `cap` entries or `budget` bytes,
+    /// whichever comes first, so at most about `2 * budget` bytes stay
+    /// resident. An entry larger than `budget` is still cached; the next insert
+    /// ages it.
+    pub fn with_budget(cap: usize, budget: usize, weigh: fn(&V) -> usize) -> Self {
         TwoGenCache {
             hot: HashMap::new(),
             cold: HashMap::new(),
             cap: cap.max(1),
+            budget,
+            hot_bytes: 0,
+            weigh,
         }
     }
 
@@ -44,19 +64,68 @@ impl<K: Eq + Hash + Clone, V: Clone> TwoGenCache<K, V> {
     }
 
     pub fn insert(&mut self, k: K, v: V) {
-        if self.hot.len() >= self.cap {
+        let w = (self.weigh)(&v);
+        let full = self.hot.len() >= self.cap
+            || (!self.hot.is_empty() && self.hot_bytes.saturating_add(w) > self.budget);
+        if full {
             // Age the hot generation; the previous cold is dropped here.
             self.cold = std::mem::take(&mut self.hot);
+            self.hot_bytes = 0;
         }
-        self.hot.insert(k, v);
+        if let Some(old) = self.hot.insert(k, v) {
+            self.hot_bytes -= (self.weigh)(&old);
+        }
+        self.hot_bytes += w;
     }
 
     pub fn clear(&mut self) {
         self.hot.clear();
         self.cold.clear();
+        self.hot_bytes = 0;
     }
 
     pub fn len(&self) -> usize {
         self.hot.len() + self.cold.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_byte_budget_ages_the_hot_generation_before_the_count_cap() {
+        let mut c: TwoGenCache<u32, Vec<u8>> = TwoGenCache::with_budget(100, 10, |v| v.len());
+        for k in 0..3 {
+            c.insert(k, vec![0; 4]);
+        }
+        // 4 + 4 fit the budget of 10, a third entry ages them: 1 hot, 2 cold.
+        assert_eq!(c.len(), 3);
+        c.insert(3, vec![0; 4]);
+        c.insert(4, vec![0; 4]);
+        // The second ageing drops the first cold generation.
+        assert_eq!(c.len(), 3);
+        assert!(c.get(&0).is_none());
+        assert!(c.get(&4).is_some());
+    }
+
+    #[test]
+    fn an_entry_over_the_budget_is_cached_until_the_next_insert() {
+        let mut c: TwoGenCache<u32, Vec<u8>> = TwoGenCache::with_budget(100, 10, |v| v.len());
+        c.insert(0, vec![0; 50]);
+        assert!(c.get(&0).is_some());
+        c.insert(1, vec![0; 1]);
+        c.insert(2, vec![0; 50]);
+        assert!(c.get(&0).is_none());
+    }
+
+    #[test]
+    fn the_count_cap_still_applies_without_a_budget() {
+        let mut c: TwoGenCache<u32, u32> = TwoGenCache::new(2);
+        for k in 0..5 {
+            c.insert(k, k);
+        }
+        assert!(c.len() <= 4);
+        assert!(c.get(&0).is_none());
     }
 }
