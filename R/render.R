@@ -43,9 +43,8 @@ render <- function(
   text <- match.arg(text)
   scene <- .apply_scale(as_vellum_scene(scene), scale)
   ext <- tolower(tools::file_ext(path))
-  on.exit(.set_cvd("none"), add = TRUE)
-  .set_cvd(cvd, format = ext)
-  s <- .scene_to_backend(scene, debug = debug)
+  cvd <- .check_cvd(cvd, format = ext)
+  s <- .scene_to_backend(scene, debug = debug, cvd = cvd)
   warns <- switch(
     ext,
     png = s$render_png(path),
@@ -290,9 +289,8 @@ scene_pdf <- function(scene) {
   run = 0L
 ) {
   scene <- .apply_scale(as_vellum_scene(scene), scale)
-  on.exit(.set_cvd("none"), add = TRUE)
-  .set_cvd(cvd, format = kind)
-  s <- .scene_to_backend(scene)
+  cvd <- .check_cvd(cvd, format = kind)
+  s <- .scene_to_backend(scene, cvd = cvd)
   res <- if (identical(kind, "png")) {
     s$render_png_raw(.layer_code(layer), panels, run)
   } else {
@@ -316,11 +314,12 @@ scene_pdf <- function(scene) {
   "achromatopsia"
 )
 
-# Push the CVD mode for the coming render (a thread-local on the Rust side, like
-# the glyph-bitmap mode). Warns rather than errors for a vector target: asking for
-# a simulation and silently getting an unsimulated file is the bad outcome, but so
-# is refusing to render at all.
-.set_cvd <- function(cvd, format = NULL) {
+# Validate `cvd` for the coming render and return the simulation to apply, which
+# the caller hands to `.scene_to_backend()`. Warns rather than errors for a
+# vector target (and returns "none"): asking for a simulation and silently
+# getting an unsimulated file is the bad outcome, but so is refusing to render
+# at all.
+.check_cvd <- function(cvd, format = NULL) {
   if (length(cvd) != 1L || is.na(cvd) || !is.character(cvd)) {
     cli::cli_abort("{.arg cvd} must be one of {.or {.val {.CVD_KINDS}}}.")
   }
@@ -332,8 +331,7 @@ scene_pdf <- function(scene) {
     ))
     cvd <- "none"
   }
-  rs_set_cvd_mode(if (identical(cvd, "none")) "" else cvd)
-  invisible(cvd)
+  cvd
 }
 
 .apply_scale <- function(scene, scale) {
@@ -384,9 +382,8 @@ scene_pdf <- function(scene) {
 #' @importFrom grDevices as.raster
 #' @export
 scene_raster <- function(scene, cvd = "none") {
-  on.exit(.set_cvd("none"), add = TRUE)
-  .set_cvd(cvd)
-  s <- .scene_to_backend(as_vellum_scene(scene))
+  cvd <- .check_cvd(cvd)
+  s <- .scene_to_backend(as_vellum_scene(scene), cvd = cvd)
   d <- s$dim()
   array(s$rgba(), dim = c(4L, d[1], d[2]))
 }
@@ -545,7 +542,8 @@ rm(print, plot)
 # prior-size, animation replay) reuses the compiled backend `Scene` — while a
 # single render pays only an O(1) key lookup, not an O(grobs) content hash on
 # every call. Two memos:
-#   * `.render_cache`  key = (cid, w_in, h_in, dpi, bg)  -> compiled Scene (LRU)
+#   * `.render_cache`  key = (cid, size, dpi, bg, a11y, render options; see
+#                      `.render_key()`)                  -> compiled Scene (LRU)
 #   * `.mtl_cache`     key = cid                          -> materialised gtree
 # The materialise memo is device-independent, so a genuine resize (new size ->
 # compiled-Scene miss) still skips the build->gtree walk. Both are transparent (a
@@ -566,21 +564,36 @@ rm(print, plot)
   if (is.na(cap) || cap < 1L) 8L else cap
 }
 
-.render_key <- function(cid, w_in, h_in, dpi, bg, title = NULL, desc = NULL) {
+# Everything besides the content (`cid`) that changes what a compiled `Scene`
+# draws: the device size, dpi and background, the accessibility metadata the
+# vector backends emit, and the render options (`.render_opts()`).
+# The free-text parts are length-prefixed, so a "|" inside a title cannot make
+# two different (title, desc) pairs produce one key.
+.render_key <- function(cid, scene, opts) {
+  text <- function(x) {
+    x <- x %||% ""
+    paste0(nchar(x, type = "bytes"), ":", x)
+  }
   paste0(
     cid,
     "|",
-    w_in,
+    .to_inches(scene@width),
     "x",
-    h_in,
+    .to_inches(scene@height, "height"),
     "@",
-    dpi,
+    scene@dpi,
     "|",
-    paste(bg, collapse = ","),
+    paste(.rs_col(scene@bg) %||% c(255L, 255L, 255L, 0L), collapse = ","),
     "|a11y:",
-    title %||% "",
+    text(scene@title),
     "|",
-    desc %||% ""
+    text(scene@desc),
+    "|",
+    text(scene@a11y_prefix),
+    "|opts:",
+    opts$simplify,
+    ",",
+    opts$glyph_bitmap
   )
 }
 

@@ -41,14 +41,6 @@ fn rs_clear_subraster_cache() {
     scene::clear_subraster_cache();
 }
 
-/// Set the glyph-bitmap cache mode.
-/// @param mode Integer: 0 = off, 1 = auto (threshold), 2 = on.
-/// @keywords internal
-#[extendr]
-fn rs_set_glyph_bitmap_mode(mode: i32) {
-    font::set_glyph_bitmap_mode(mode);
-}
-
 /// Glyph sprite cache stats: `c(hits, misses, resident)` (tests/diagnostics).
 /// @keywords internal
 #[extendr]
@@ -65,24 +57,6 @@ fn rs_subraster_stats() -> Vec<i32> {
         .into_iter()
         .map(|v| v as i32)
         .collect()
-}
-
-/// Set colour-vision-deficiency simulation for subsequent renders.
-///
-/// @param kind One of "protanopia", "deuteranopia", "tritanopia",
-///   "achromatopsia", or "" to disable.
-/// @keywords internal
-#[extendr]
-fn rs_set_cvd_mode(kind: &str) {
-    let mode = if kind.is_empty() {
-        None
-    } else {
-        match crate::cvd::Cvd::from_name(kind) {
-            Some(k) => Some(k),
-            None => throw_r_error(format!("unknown cvd kind '{kind}'")),
-        }
-    };
-    scene::set_cvd_mode(mode);
 }
 
 /// Packed `0xRRGGBBAA` colours to Oklab, optionally as a viewer with a
@@ -139,14 +113,6 @@ fn rs_set_profiling(on: bool) {
 #[extendr]
 fn rs_take_node_times() -> Vec<f64> {
     scene::take_node_times()
-}
-
-/// Set the path-simplification tolerance in device pixels (0 disables).
-/// @param tol Tolerance in device px.
-/// @keywords internal
-#[extendr]
-fn rs_set_simplify_tol(tol: f64) {
-    scene::set_simplify_tol(tol);
 }
 
 /// Expand a stroked polyline into the outline of the stroke, as a fillable path.
@@ -597,12 +563,9 @@ extendr_module! {
     fn rs_clear_glyph_cache;
     fn rs_clear_subraster_cache;
     fn rs_subraster_stats;
-    fn rs_set_glyph_bitmap_mode;
     fn rs_glyph_sprite_stats;
     fn rs_read_png;
-    fn rs_set_cvd_mode;
     fn rs_cvd_oklab;
-    fn rs_set_simplify_tol;
     fn rs_stroke_to_path;
     fn rs_stroke_to_path_var;
     fn rs_set_profiling;

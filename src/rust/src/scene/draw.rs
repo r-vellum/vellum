@@ -64,10 +64,18 @@ impl Scene {
     }
 
     pub(super) fn simulate(&self, mut pm: Pixmap) -> Pixmap {
-        if let Some(kind) = cvd_mode() {
+        if let Some(kind) = self.opts.cvd {
             crate::cvd::apply(&mut pm, kind);
         }
         pm
+    }
+
+    /// The render options a cached sub-raster was drawn under: the
+    /// simplification tolerance and whether glyphs were drawn as bitmaps (the
+    /// mode resolved against this scene's glyph count, which is what the
+    /// backend actually used).
+    fn subraster_opts(&self) -> u64 {
+        ((self.opts.simplify_tol.to_bits() as u64) << 1) | self.want_bitmap_text() as u64
     }
 
     pub(super) fn cached_pixmap(&self) -> Ref<'_, Pixmap> {
@@ -269,6 +277,7 @@ impl Scene {
                                 self.w_px,
                                 self.h_px,
                                 self.dpi,
+                                self.subraster_opts(),
                             )
                         } else {
                             None
@@ -415,9 +424,8 @@ impl Scene {
                 None => continue,
             };
             let gp = rv.gp_acc.apply(node_gp).resolve();
-            // Push this node's anti-aliasing to the backend before any draw call
-            // (see `render::set_antialias` for why it is a thread-local).
-            crate::render::set_antialias(gp.antialias);
+            // Push this node's anti-aliasing to the backend before any draw call.
+            b.set_antialias(gp.antialias);
             let t = vp.transform;
             let clip = Clip {
                 id: *vp_id,
@@ -436,8 +444,12 @@ impl Scene {
             match node {
                 Node::Rect { .. } => draw_rect(b, node, &gp, vp, t, &clip),
                 Node::RoundRect { .. } => draw_round_rect(b, node, &gp, vp, t, &clip),
-                Node::Lines { .. } => draw_lines(b, node, &gp, vp, t, &clip),
-                Node::Polygon { .. } => draw_polygon(b, node, &gp, vp, t, &clip),
+                Node::Lines { .. } => {
+                    draw_lines(b, node, &gp, vp, t, &clip, self.opts.simplify_tol)
+                }
+                Node::Polygon { .. } => {
+                    draw_polygon(b, node, &gp, vp, t, &clip, self.opts.simplify_tol)
+                }
                 Node::Circle { .. } => draw_circle(b, node, &gp, vp, t, &clip),
                 Node::Rects { .. } => draw_rects(b, node, &gp, vp, t, &clip),
                 Node::Circles { .. } => draw_circles(b, node, &gp, vp, t, &clip),

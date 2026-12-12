@@ -219,9 +219,10 @@ pub(super) fn build_far_poly(
     pts: &[(f64, f64)],
     close: bool,
     win: &FarWin,
+    tol: f32,
 ) -> Option<tiny_skia::Path> {
     let mut pb = PathBuilder::new();
-    let tol = simplify_tol() as f64;
+    let tol = tol as f64;
     let finite = |p: &(f64, f64)| p.0.is_finite() && p.1.is_finite();
     for run in pts.split(|p| !finite(p)).filter(|r| !r.is_empty()) {
         let simplified;
@@ -302,6 +303,7 @@ pub(super) fn roundrect_ring(x0: f64, y0: f64, w: f64, h: f64, r: f64) -> Vec<(f
     ring
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn build_poly(
     x: &[f64],
     y: &[f64],
@@ -310,6 +312,7 @@ pub(super) fn build_poly(
     vp: &Vp,
     close: bool,
     win: &FarWin,
+    tol: f32,
 ) -> Option<tiny_skia::Path> {
     let n = x.len().min(y.len()).min(xu.len()).min(yu.len());
     if n < 2 {
@@ -319,25 +322,10 @@ pub(super) fn build_poly(
         .map(|i| (vp.x_pos(x[i], xu[i]), vp.y_pos(y[i], yu[i])))
         .collect();
     if any_far(&pts) {
-        return build_far_poly(&pts, close, win);
+        return build_far_poly(&pts, close, win, tol);
     }
     let pts: Vec<(f32, f32)> = pts.iter().map(|p| (p.0 as f32, p.1 as f32)).collect();
-    build_poly_px(&pts, close)
-}
-
-thread_local! {
-    /// Douglas-Peucker tolerance in device px for polyline/polygon simplification,
-    /// set from R per render. `0` disables it.
-    static SIMPLIFY_TOL: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
-}
-
-/// Set the path-simplification tolerance (device px) for subsequent renders.
-pub fn set_simplify_tol(tol: f64) {
-    SIMPLIFY_TOL.with(|c| c.set(tol.max(0.0) as f32));
-}
-
-fn simplify_tol() -> f32 {
-    SIMPLIFY_TOL.with(|c| c.get())
+    build_poly_px(&pts, close, tol)
 }
 
 /// Below this many points a path is passed through untouched.
@@ -484,8 +472,7 @@ fn simplify_runs(pts: &[(f32, f32)], tol: f32) -> Vec<(f32, f32)> {
 /// A non-finite point (an R `NA`/`NaN`) breaks the line, matching grid: the
 /// polyline splits into independent sub-paths, and for a polygon each run of
 /// finite points becomes its own closed sub-polygon.
-pub(super) fn build_poly_px(pts: &[(f32, f32)], close: bool) -> Option<tiny_skia::Path> {
-    let tol = simplify_tol();
+pub(super) fn build_poly_px(pts: &[(f32, f32)], close: bool, tol: f32) -> Option<tiny_skia::Path> {
     let simplified;
     let pts = if tol > 0.0 && pts.len() >= SIMPLIFY_MIN_PTS {
         simplified = simplify_runs(pts, tol);
@@ -798,7 +785,7 @@ mod tests {
             (20.0, 10.0),
         ];
         let win = FarWin::for_page(Transform::identity(), 144, 144);
-        let p = build_far_poly(&pts, false, &win).unwrap();
+        let p = build_far_poly(&pts, false, &win, 0.0).unwrap();
         for y in [0.0, 72.0, 144.0] {
             let x = crossings(&p, y);
             assert!(

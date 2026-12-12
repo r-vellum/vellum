@@ -386,7 +386,7 @@ print.vellum_pattern <- function(x, ...) {
   su <- p$size_units %||% p$units
   tw <- max(1L, as.integer(round(.paint_len_px(p$width, su, ref, dpi))))
   th <- max(1L, as.integer(round(.paint_len_px(p$height, su, ref, dpi))))
-  tile <- Scene$new(tw / dpi, th / dpi, dpi, c(0L, 0L, 0L, 0L))
+  tile <- .new_backend(tw / dpi, th / dpi, dpi, c(0L, 0L, 0L, 0L))
   # The tile is its own throwaway scene: suspend any viewport capture
   # (`scene_model()`, a debug render) while compiling it, so a tile viewport is
   # not recorded as one of the page's viewports. Otherwise a tile viewport named

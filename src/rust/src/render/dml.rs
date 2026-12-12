@@ -2755,6 +2755,17 @@ impl RenderBackend for DmlBackend {
     fn exact_circles(&self) -> bool {
         true
     }
+    /// The vector shapes leave anti-aliasing to the viewer, but the page
+    /// mirror and an open capture rasterise, and must draw the node as the
+    /// raster backend would.
+    fn set_antialias(&mut self, on: bool) {
+        if let Some(m) = self.mirror.as_mut() {
+            m.set_antialias(on);
+        }
+        if let Some(c) = self.capture.as_mut() {
+            c.rb.set_antialias(on);
+        }
+    }
     fn fill_path(
         &mut self,
         path: &Path,

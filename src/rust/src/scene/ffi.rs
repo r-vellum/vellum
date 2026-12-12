@@ -116,6 +116,7 @@ impl Scene {
             a11y_title: String::new(),
             a11y_desc: String::new(),
             a11y_prefix: String::new(),
+            opts: RenderOpts::default(),
         }
     }
 
@@ -128,11 +129,43 @@ impl Scene {
         self.a11y_prefix = prefix.to_string();
     }
 
+    /// Set the render options R resolved for this render: the path
+    /// simplification tolerance in device px (`0` disables it), the glyph-bitmap
+    /// mode (0 off, 1 auto, 2 on) and the CVD simulation (`""` for none).
+    /// Changing the tolerance or the glyph mode drops the memoised raster and
+    /// geometry, which were drawn under the old values; the CVD simulation is a
+    /// post-pass over the memo, so it never invalidates it.
+    fn set_render_opts(&mut self, simplify_tol: f64, glyph_bitmap: i32, cvd: &str) {
+        let cvd = if cvd.is_empty() {
+            None
+        } else {
+            match crate::cvd::Cvd::from_name(cvd) {
+                Some(k) => Some(k),
+                None => throw_r_error(format!("unknown cvd kind '{cvd}'")),
+            }
+        };
+        let opts = RenderOpts {
+            simplify_tol: if simplify_tol.is_finite() {
+                simplify_tol.max(0.0) as f32
+            } else {
+                0.0
+            },
+            glyph_bitmap,
+            cvd,
+        };
+        if opts.fingerprint() != self.opts.fingerprint() {
+            *self.raster_cache.borrow_mut() = None;
+            *self.geom_cache.borrow_mut() = None;
+            *self.spatial_cache.borrow_mut() = None;
+        }
+        self.opts = opts;
+    }
+
     /// Whether the page backend should enable the glyph-bitmap fast path for this
     /// render: mode 2 (on) always, mode 1 (auto) above the glyph threshold, mode 0
-    /// (off) never. Read from the thread-local mode set by R per render.
+    /// (off) never, as this scene's render options say.
     pub(super) fn want_bitmap_text(&self) -> bool {
-        match crate::font::glyph_bitmap_mode() {
+        match self.opts.glyph_bitmap {
             2 => true,
             1 => self.text_glyphs >= GLYPH_BITMAP_MIN,
             _ => false,

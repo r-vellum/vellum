@@ -21,11 +21,6 @@ rs_clear_subraster_cache <- function() .Call(wrap__rs_clear_subraster_cache)
 #' @keywords internal
 rs_subraster_stats <- function() .Call(wrap__rs_subraster_stats)
 
-#' Set the glyph-bitmap cache mode.
-#' @param mode Integer: 0 = off, 1 = auto (threshold), 2 = on.
-#' @keywords internal
-rs_set_glyph_bitmap_mode <- function(mode) .Call(wrap__rs_set_glyph_bitmap_mode, mode)
-
 #' Glyph sprite cache stats: `c(hits, misses, resident)` (tests/diagnostics).
 #' @keywords internal
 rs_glyph_sprite_stats <- function() .Call(wrap__rs_glyph_sprite_stats)
@@ -41,13 +36,6 @@ rs_glyph_sprite_stats <- function() .Call(wrap__rs_glyph_sprite_stats)
 #' @keywords internal
 rs_read_png <- function(path) .Call(wrap__rs_read_png, path)
 
-#' Set colour-vision-deficiency simulation for subsequent renders.
-#'
-#' @param kind One of "protanopia", "deuteranopia", "tritanopia",
-#'   "achromatopsia", or "" to disable.
-#' @keywords internal
-rs_set_cvd_mode <- function(kind) .Call(wrap__rs_set_cvd_mode, kind)
-
 #' Packed `0xRRGGBBAA` colours to Oklab, optionally as a viewer with a
 #' colour-vision deficiency would see them.
 #'
@@ -62,11 +50,6 @@ rs_set_cvd_mode <- function(kind) .Call(wrap__rs_set_cvd_mode, kind)
 #' @return Flattened `L, a, b` triples, three doubles per colour.
 #' @keywords internal
 rs_cvd_oklab <- function(cols, kind) .Call(wrap__rs_cvd_oklab, cols, kind)
-
-#' Set the path-simplification tolerance in device pixels (0 disables).
-#' @param tol Tolerance in device px.
-#' @keywords internal
-rs_set_simplify_tol <- function(tol) .Call(wrap__rs_set_simplify_tol, tol)
 
 #' Expand a stroked polyline into the outline of the stroke, as a fillable path.
 #'
@@ -291,10 +274,19 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'`prefix` uniquifies the SVG `<title>`/`<desc>` ids across a page.
 #'}
 #'
+#'\subsection{Method `set_render_opts`}{
+#'Set the render options R resolved for this render: the path
+#'simplification tolerance in device px (`0` disables it), the glyph-bitmap
+#'mode (0 off, 1 auto, 2 on) and the CVD simulation (`""` for none).
+#'Changing the tolerance or the glyph mode drops the memoised raster and
+#'geometry, which were drawn under the old values; the CVD simulation is a
+#'post-pass over the memo, so it never invalidates it.
+#'}
+#'
 #'\subsection{Method `want_bitmap_text`}{
 #'Whether the page backend should enable the glyph-bitmap fast path for this
 #'render: mode 2 (on) always, mode 1 (auto) above the glyph threshold, mode 0
-#'(off) never. Read from the thread-local mode set by R per render.
+#'(off) never, as this scene's render options say.
 #'}
 #'
 #'\subsection{Method `set_pick`}{
@@ -658,6 +650,8 @@ Scene <- new.env(parent = emptyenv())
 Scene$new <- function(width, height, dpi, bg) .Call(wrap__Scene__new, width, height, dpi, bg)
 
 Scene$set_a11y <- function(title, desc, prefix) .Call(wrap__Scene__set_a11y, self, title, desc, prefix)
+
+Scene$set_render_opts <- function(simplify_tol, glyph_bitmap, cvd) .Call(wrap__Scene__set_render_opts, self, simplify_tol, glyph_bitmap, cvd)
 
 Scene$want_bitmap_text <- function() .Call(wrap__Scene__want_bitmap_text, self)
 

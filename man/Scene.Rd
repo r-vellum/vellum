@@ -25,10 +25,19 @@ SVG backend (\code{role="img"} + \verb{<title>}/\verb{<desc>}) and the tagged-PD
 \code{prefix} uniquifies the SVG \verb{<title>}/\verb{<desc>} ids across a page.
 }
 
+\subsection{Method \code{set_render_opts}}{
+Set the render options R resolved for this render: the path
+simplification tolerance in device px (\code{0} disables it), the glyph-bitmap
+mode (0 off, 1 auto, 2 on) and the CVD simulation (\code{""} for none).
+Changing the tolerance or the glyph mode drops the memoised raster and
+geometry, which were drawn under the old values; the CVD simulation is a
+post-pass over the memo, so it never invalidates it.
+}
+
 \subsection{Method \code{want_bitmap_text}}{
 Whether the page backend should enable the glyph-bitmap fast path for this
 render: mode 2 (on) always, mode 1 (auto) above the glyph threshold, mode 0
-(off) never. Read from the thread-local mode set by R per render.
+(off) never, as this scene's render options say.
 }
 
 \subsection{Method \code{set_pick}}{

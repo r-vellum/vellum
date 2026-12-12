@@ -101,15 +101,7 @@ test_that("scene_model() warms the render cache so a following render need not r
   skip_if(is.null(cid), "scene carries no cache id")
   vl_clear_render_cache()
   invisible(scene_model(sc))
-  key <- .render_key(
-    cid,
-    .to_inches(sc@width),
-    .to_inches(sc@height),
-    sc@dpi,
-    .rs_col(sc@bg) %||% c(255L, 255L, 255L, 0L),
-    sc@title,
-    sc@desc
-  )
+  key <- .render_key(cid, sc, .render_opts())
   expect_false(is.null(.render_cache_get(key)))
 })
 

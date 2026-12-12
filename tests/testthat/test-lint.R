@@ -723,11 +723,8 @@ test_that("cvd simulation in the linter matches what render() draws", {
   # resulting pixel through the same path.
   s <- vl_scene(1, 1, dpi = 32, bg = hex)
   px <- .scene_to_backend(s)$rgba()
-  rs_set_cvd_mode("deuteranopia")
-  on.exit(rs_set_cvd_mode(""), add = TRUE)
   s2 <- vl_scene(1, 1, dpi = 32, bg = hex)
-  px2 <- .scene_to_backend(s2)$rgba()[1:4]
-  rs_set_cvd_mode("")
+  px2 <- scene_raster(s2, cvd = "deuteranopia")[1:4]
   drawn <- px2[1] * 2^24 + px2[2] * 2^16 + px2[3] * 2^8 + 255
   expect_equal(rs_cvd_oklab(drawn, ""), lab, tolerance = 1e-6)
   expect_false(identical(px[1:4], px2))

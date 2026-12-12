@@ -19,7 +19,6 @@ NULL
   }
 }
 
-# Map `options(vellum.glyph_bitmap)` to the Rust mode code (0 off / 1 auto / 2 on).
 # Resolve `options(vellum.simplify)` to a tolerance in device px.
 .simplify_tol <- function() {
   v <- getOption("vellum.simplify", 0.1)
@@ -31,6 +30,7 @@ NULL
   as.numeric(v)
 }
 
+# Map `options(vellum.glyph_bitmap)` to the Rust mode code (0 off / 1 auto / 2 on).
 .glyph_bitmap_code <- function() {
   switch(
     as.character(getOption("vellum.glyph_bitmap", "auto")),
@@ -41,46 +41,69 @@ NULL
   )
 }
 
-.scene_to_backend <- function(scene, debug = FALSE) {
-  # Push the glyph-bitmap mode for this render (a thread-local read by the raster
-  # backend when it rasterises). Cheap, so set it every call. A cached raster is
-  # returned as-is without re-reading the mode; that is fine because the mode is a
-  # perf-only fast path with output identical to the vector text path.
-  rs_set_glyph_bitmap_mode(.glyph_bitmap_code())
-  # Path simplification tolerance (device px). Sub-pixel by default, so it can
-  # only drop vertices that could not have changed a pixel; 0 disables it.
-  rs_set_simplify_tol(.simplify_tol())
+# The options that change what a render draws, read once per render. They
+# travel with the compiled `Scene` (`set_render_opts`), not as global state on
+# the Rust side, so animation frames rasterised on worker threads draw with
+# them too, and they are part of the render-cache key.
+#  * `simplify`: path simplification tolerance (device px). Sub-pixel by
+#    default, so it can only drop vertices that could not have changed a
+#    pixel; 0 disables it.
+#  * `glyph_bitmap`: the glyph-bitmap mode code (see `.glyph_bitmap_code()`).
+.render_opts <- function() {
+  list(simplify = .simplify_tol(), glyph_bitmap = .glyph_bitmap_code())
+}
+
+# A fresh backend `Scene` carrying the render options in effect.
+.new_backend <- function(w_in, h_in, dpi, bg, opts = .render_opts()) {
+  s <- Scene$new(w_in, h_in, dpi, bg)
+  s$set_render_opts(opts$simplify, opts$glyph_bitmap, "")
+  s
+}
+
+# `cvd` is a validated simulation name (see `.check_cvd()`), or "none". It is set
+# on the backend for every call, cache hit or not: the simulation is applied
+# to the finished raster and is not part of the cache key.
+.scene_to_backend <- function(scene, debug = FALSE, cvd = "none") {
+  opts <- .render_opts()
+  s <- .scene_backend(scene, debug, opts)
+  s$set_render_opts(
+    opts$simplify,
+    opts$glyph_bitmap,
+    if (identical(cvd, "none")) "" else cvd
+  )
+  s
+}
+
+.scene_backend <- function(scene, debug, opts) {
   cid <- .scene_cid(scene)
   # Bypass for debug overlays, when disabled, or when the scene carries no id
   # (foreign-built / raw `set_props`) — compute fresh rather than risk a stale
   # hit. Absent id => never cached (fail-safe), so it can only under-hit.
   if (debug || is.null(cid) || !isTRUE(getOption("vellum.cache", TRUE))) {
-    return(.compile_backend(scene, debug = debug, cid = NULL))
+    return(.compile_backend(scene, debug = debug, cid = NULL, opts = opts))
   }
-  key <- .render_key(
-    cid,
-    .to_inches(scene@width),
-    .to_inches(scene@height, "height"),
-    scene@dpi,
-    .rs_col(scene@bg) %||% c(255L, 255L, 255L, 0L),
-    scene@title,
-    scene@desc
-  )
+  key <- .render_key(cid, scene, opts)
   hit <- .render_cache_get(key)
   if (!is.null(hit)) {
     return(hit)
   }
-  s <- .compile_backend(scene, cid = cid)
+  s <- .compile_backend(scene, cid = cid, opts = opts)
   .render_cache_put(key, s)
   s
 }
 
-.compile_backend <- function(scene, debug = FALSE, cid = NULL) {
-  s <- Scene$new(
+.compile_backend <- function(
+  scene,
+  debug = FALSE,
+  cid = NULL,
+  opts = .render_opts()
+) {
+  s <- .new_backend(
     .to_inches(scene@width),
     .to_inches(scene@height, "height"),
     scene@dpi,
-    .rs_col(scene@bg) %||% c(255L, 255L, 255L, 0L)
+    .rs_col(scene@bg) %||% c(255L, 255L, 255L, 0L),
+    opts
   )
   # Scene-level accessibility (name/description), emitted by the SVG/PDF
   # backends, and an explicit SVG id prefix if the scene carries one (otherwise

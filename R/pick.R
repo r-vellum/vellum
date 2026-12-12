@@ -365,8 +365,8 @@ hit_test <- function(scene, x, y, units = c("npc", "px")) {
 }
 
 # The pick-compiled backend for a scene plus its id -> name map, memoised like
-# the render cache (`.scene_to_backend()`): keyed on the scene's content id and
-# device size, so N `hit_test()` calls on one scene cost one compile, and the
+# the render cache (`.scene_to_backend()`): keyed on the scene's content id,
+# device size and render options, so N `hit_test()` calls on one scene cost one compile, and the
 # backend's own memoised pick recording is reused across them. An edit gives the
 # scene a new content id, so it misses; a scene with no id (foreign-built / raw
 # `set_props`) or `options(vellum.cache = FALSE)` compiles fresh every time.
@@ -376,25 +376,21 @@ hit_test <- function(scene, x, y, units = c("npc", "px")) {
   cid <- .scene_cid(scene)
   bg <- .rs_col(scene@bg) %||% c(255L, 255L, 255L, 0L)
   cacheable <- !is.null(cid) && isTRUE(getOption("vellum.cache", TRUE))
+  opts <- .render_opts()
   if (cacheable) {
-    key <- .render_key(
-      cid,
-      .to_inches(scene@width),
-      .to_inches(scene@height, "height"),
-      scene@dpi,
-      bg
-    )
+    key <- .render_key(cid, scene, opts)
     hit <- .pick_cache[[key]]
     if (!is.null(hit)) {
       .pick_cache$.order <- c(setdiff(.pick_cache$.order, key), key)
       return(hit)
     }
   }
-  s <- Scene$new(
+  s <- .new_backend(
     .to_inches(scene@width),
     .to_inches(scene@height, "height"),
     scene@dpi,
-    bg
+    bg,
+    opts
   )
   reg <- new.env(parent = emptyenv())
   reg$n <- 0L

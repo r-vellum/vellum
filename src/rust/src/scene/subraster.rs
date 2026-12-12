@@ -8,7 +8,7 @@ use super::*;
 // viewport's rasterised subtree, keyed on the subtree content-identity token
 // (`nid`, from R) plus everything else that determines the produced pixels given
 // fixed subtree content: the boundary's resolved device transform, a fingerprint
-// of its (rectangular) clip chain, the page size, and the dpi. Mirrors the glyph
+// of its (rectangular) clip chain, the page size, the dpi and the render options. Mirrors the glyph
 // cache (font.rs). A captured layer is page-sized (position baked), so a moved
 // boundary keys differently and re-renders, while an unchanged, unmoved boundary
 // hits across renders — what makes highlight/animation partial redraw cheap.
@@ -25,6 +25,10 @@ pub(super) struct SubKey {
     w: u32,
     h: u32,
     dpi: u64,
+    /// The scene's render options that change pixels (simplification
+    /// tolerance, glyph bitmaps on or off). They are not in `nid` either, and
+    /// the cache outlives any one scene.
+    opts: u64,
 }
 
 thread_local! {
@@ -71,6 +75,7 @@ fn rect_clip_fingerprint(shapes: &[ClipShape]) -> Option<u64> {
     Some(hasher.finish())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn subraster_key(
     nid: f64,
     t: &Transform,
@@ -79,6 +84,7 @@ pub(super) fn subraster_key(
     w: u32,
     h: u32,
     dpi: f64,
+    opts: u64,
 ) -> Option<SubKey> {
     Some(SubKey {
         nid: nid.to_bits(),
@@ -95,6 +101,7 @@ pub(super) fn subraster_key(
         w,
         h,
         dpi: dpi.to_bits(),
+        opts,
     })
 }
 

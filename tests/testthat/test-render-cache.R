@@ -395,3 +395,91 @@ test_that("a cached boundary that inherits gpar renders byte-identical to uncach
   vl_clear_render_cache()
   expect_identical(scene_raster(mk(TRUE)), scene_raster(mk(FALSE)))
 })
+
+# --- render options ------------------------------------------------------------
+# `options(vellum.simplify)` and `options(vellum.glyph_bitmap)` change the drawn
+# pixels, so a render after either changes must not reuse a compiled Scene, its
+# raster memo or a sub-raster drawn under the old value.
+
+dense_wave <- function(cache = FALSE) {
+  t <- seq(0, 1, length.out = 3000)
+  vl_scene(4, 3, dpi = 100, bg = "white") |>
+    push(vl_viewport(cache = cache)) |>
+    draw(lines_grob(t, 0.5 + 0.3 * sin(300 * t))) |>
+    pop()
+}
+
+test_that("a cached render follows a change of options(vellum.simplify)", {
+  reset_cache()
+  s <- dense_wave()
+  exact <- withr::with_options(list(vellum.simplify = 0), scene_png(s))
+  coarse <- withr::with_options(list(vellum.simplify = 20), scene_png(s))
+  expect_false(identical(exact, coarse))
+  fresh <- withr::with_options(
+    list(vellum.simplify = 20, vellum.cache = FALSE),
+    scene_png(s)
+  )
+  expect_identical(coarse, fresh)
+  # Back to the first value: the first entry is still a valid hit.
+  expect_identical(
+    withr::with_options(list(vellum.simplify = 0), scene_png(s)),
+    exact
+  )
+})
+
+test_that("a cached repaint boundary follows a change of options(vellum.simplify)", {
+  reset_cache()
+  s <- dense_wave(cache = TRUE)
+  withr::with_options(list(vellum.simplify = 0), scene_png(s))
+  coarse <- withr::with_options(list(vellum.simplify = 20), scene_png(s))
+  fresh <- withr::with_options(
+    list(vellum.simplify = 20),
+    scene_png(dense_wave(cache = FALSE))
+  )
+  expect_identical(coarse, fresh)
+})
+
+test_that("a cached render follows a change of options(vellum.glyph_bitmap)", {
+  reset_cache()
+  set.seed(1)
+  s <- vl_scene(4, 4, dpi = 100, bg = "white") |>
+    draw(text_grob(
+      format(1:600),
+      x = runif(600),
+      y = runif(600),
+      gp = vl_gpar(fontsize = 9)
+    ))
+  on <- withr::with_options(list(vellum.glyph_bitmap = "on"), scene_png(s))
+  off <- withr::with_options(list(vellum.glyph_bitmap = "off"), scene_png(s))
+  fresh_off <- withr::with_options(
+    list(vellum.glyph_bitmap = "off", vellum.cache = FALSE),
+    scene_png(s)
+  )
+  expect_identical(off, fresh_off)
+  expect_false(identical(on, off))
+})
+
+test_that("a cached SVG follows a new a11y_prefix", {
+  reset_cache()
+  s <- demo_scene() |> describe(title = "A dot")
+  expect_match(scene_svg(s), 'aria-labelledby="', fixed = TRUE)
+  s@a11y_prefix <- "zz"
+  expect_match(scene_svg(s), 'aria-labelledby="zz-t"', fixed = TRUE)
+})
+
+test_that("a cvd render does not leak into the next plain render", {
+  reset_cache()
+  s <- demo_scene()
+  plain <- scene_raster(s)
+  sim <- scene_raster(s, cvd = "deuteranopia")
+  expect_false(identical(plain, sim))
+  expect_identical(scene_raster(s), plain)
+})
+
+test_that("a title or desc containing the key separator cannot collide", {
+  s <- demo_scene()
+  a <- S7::set_props(s, title = "a|b", desc = "c")
+  b <- S7::set_props(s, title = "a", desc = "b|c")
+  opts <- .render_opts()
+  expect_false(identical(.render_key("x", a, opts), .render_key("x", b, opts)))
+})

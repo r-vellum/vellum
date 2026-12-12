@@ -378,6 +378,9 @@ pub struct RasterBackend {
     /// mask/measurement backends — a colour-baked sprite would corrupt what a
     /// luminance mask reads). See `draw_text`.
     bitmap_text: bool,
+    /// Anti-aliasing for the primitive being drawn, set by the scene walk from
+    /// the node's folded gpar before each draw (see `RenderBackend::set_antialias`).
+    antialias: bool,
 }
 
 /// Max page-sized clip masks kept resident at once (see `clip_cache`).
@@ -579,6 +582,7 @@ impl RasterBackend {
             w,
             h,
             bitmap_text: false,
+            antialias: true,
         }
     }
 
@@ -642,10 +646,10 @@ impl RasterBackend {
     }
 }
 
-fn solid_paint(color: Rgba) -> Paint<'static> {
+fn solid_paint(color: Rgba, aa: bool) -> Paint<'static> {
     let mut paint = Paint::default();
     paint.set_color(color.to_skia());
-    paint.anti_alias = antialias();
+    paint.anti_alias = aa;
     paint
 }
 
@@ -669,7 +673,7 @@ fn skia_stops(stops: &[Stop]) -> Vec<tiny_skia::GradientStop> {
 /// Run `f` with the tiny-skia paint for `paint`, including a tiled pattern,
 /// whose shader borrows a tile `Pixmap` and so cannot come out of `paint_for`.
 /// `None` when the paint has nothing to draw (a hatch, a degenerate tile).
-fn with_paint<R>(paint: &ResolvedPaint, f: impl FnOnce(&Paint) -> R) -> Option<R> {
+fn with_paint<R>(paint: &ResolvedPaint, aa: bool, f: impl FnOnce(&Paint) -> R) -> Option<R> {
     if let ResolvedPaint::Pattern {
         tile,
         tw,
@@ -692,15 +696,15 @@ fn with_paint<R>(paint: &ResolvedPaint, f: impl FnOnce(&Paint) -> R) -> Option<R
             *opacity,
             t,
         );
-        p.anti_alias = antialias();
+        p.anti_alias = aa;
         return Some(f(&p));
     }
-    paint_for(paint).map(|p| f(&p))
+    paint_for(paint, aa).map(|p| f(&p))
 }
 
-fn paint_for(paint: &ResolvedPaint) -> Option<Paint<'static>> {
+fn paint_for(paint: &ResolvedPaint, aa: bool) -> Option<Paint<'static>> {
     let shader = match paint {
-        ResolvedPaint::Solid(c) => return Some(solid_paint(*c)),
+        ResolvedPaint::Solid(c) => return Some(solid_paint(*c, aa)),
         ResolvedPaint::Linear {
             x1,
             y1,
@@ -743,11 +747,15 @@ fn paint_for(paint: &ResolvedPaint) -> Option<Paint<'static>> {
     }?;
     let mut p = Paint::default();
     p.shader = shader;
-    p.anti_alias = antialias();
+    p.anti_alias = aa;
     Some(p)
 }
 
 impl RenderBackend for RasterBackend {
+    fn set_antialias(&mut self, on: bool) {
+        self.antialias = on;
+    }
+
     fn far_window(&self, transform: Transform) -> FarWin {
         let (w, h) = fit::dims(self.targets.last().expect("at least the page target"));
         FarWin::for_page(transform, w, h)
@@ -761,7 +769,8 @@ impl RenderBackend for RasterBackend {
         clip: &Clip,
     ) {
         let mask = self.mask_for(clip);
-        with_paint(paint, |p| {
+        let aa = self.antialias;
+        with_paint(paint, aa, |p| {
             fill_fit(self.target(), path, p, rule, transform, mask.as_deref())
         });
     }
@@ -784,7 +793,7 @@ impl RenderBackend for RasterBackend {
         // to the stroked region instead of the enclosed one.
         match &stroke.paint {
             Some(paint) => {
-                with_paint(paint, |p| {
+                with_paint(paint, self.antialias, |p| {
                     stroke_fit(
                         self.target(),
                         path,
@@ -797,7 +806,7 @@ impl RenderBackend for RasterBackend {
                 });
             }
             None => {
-                let p = solid_paint(color);
+                let p = solid_paint(color, self.antialias);
                 stroke_fit(
                     self.target(),
                     path,
@@ -849,7 +858,7 @@ impl RenderBackend for RasterBackend {
         }
         let mask = self.mask_for(clip);
         let sk = skia_stroke(stroke);
-        let paint = solid_paint(color); // fast path: no stroke paint
+        let paint = solid_paint(color, self.antialias); // fast path: no stroke paint
         let target = self.targets.last_mut().expect("at least the page target");
         use tiny_skia::PathSegment;
         // The current subpath's vertices, stroked when the next one starts.
@@ -916,7 +925,7 @@ impl RenderBackend for RasterBackend {
 
     fn draw_text(&mut self, run: &TextRun, transform: Transform, clip: &Clip) {
         let mask = self.mask_for(clip);
-        let paint = solid_paint(run.color);
+        let paint = solid_paint(run.color, self.antialias);
         let base = if run.rot != 0.0 {
             transform.pre_concat(rotation_about(run.rot, run.ax, run.ay))
         } else {
@@ -949,7 +958,7 @@ impl RenderBackend for RasterBackend {
         // on one glyph cannot paint over the neighbour that was already filled --
         // the same reason SVG needs `paint-order: stroke fill`.
         if let Some((hcol, hw)) = run.halo {
-            let hpaint = solid_paint(hcol);
+            let hpaint = solid_paint(hcol, self.antialias);
             // Stroke is centred on the outline, so half of it lands inside the
             // glyph and is then covered by the fill. Double the width so `hw` is
             // the visible outer thickness, which is what a caller means by it.
@@ -1056,7 +1065,7 @@ impl RenderBackend for RasterBackend {
             let place = Transform::from_row(1.0, 0.0, 0.0, -1.0, ox as f32, oy as f32);
             // Per-glyph colour for rich labels; otherwise the one shared paint.
             let glyph_paint = match run.gcolor.get(i) {
-                Some(&c) => solid_paint(c),
+                Some(&c) => solid_paint(c, self.antialias),
                 None => paint.clone(),
             };
             fill_fit(
@@ -1075,7 +1084,7 @@ impl RenderBackend for RasterBackend {
                 fill_fit(
                     self.targets.last_mut().expect("at least the page target"),
                     &p,
-                    &solid_paint(r.col),
+                    &solid_paint(r.col, self.antialias),
                     FillRule::Winding,
                     base,
                     mask.as_deref(),
@@ -1279,7 +1288,7 @@ impl RenderBackend for RasterBackend {
         if let Some((fc, pen)) = paint {
             let uniform = n >= SPRITE_MIN
                 && unit_scale
-                && antialias()
+                && self.antialias
                 && r[0] > 0.0
                 && r[0] <= SPRITE_MAX_R
                 && r[..n].iter().all(|&v| (v - r[0]).abs() < 1e-9);
