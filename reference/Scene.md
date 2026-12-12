@@ -27,12 +27,20 @@ Set the scene-level accessible name / description (a11y). Emitted by the
 SVG backend (`role="img"` + `<title>`/`<desc>`) and the tagged-PDF path.
 `prefix` uniquifies the SVG `<title>`/`<desc>` ids across a page.
 
+### Method `set_render_opts`
+
+Set the render options R resolved for this render: the path
+simplification tolerance in device px (`0` disables it), the
+glyph-bitmap mode (0 off, 1 auto, 2 on) and the CVD simulation (`""` for
+none). Changing the tolerance or the glyph mode drops the memoised
+raster and geometry, which were drawn under the old values; the CVD
+simulation is a post-pass over the memo, so it never invalidates it.
+
 ### Method `want_bitmap_text`
 
 Whether the page backend should enable the glyph-bitmap fast path for
 this render: mode 2 (on) always, mode 1 (auto) above the glyph
-threshold, mode 0 (off) never. Read from the thread-local mode set by R
-per render.
+threshold, mode 0 (off) never, as this scene's render options say.
 
 ### Method `set_pick`
 
