@@ -214,6 +214,17 @@ scatter: about 3 s against 2 s for APNG at the default <code>gif_speed</code>, 1
 <code>gif_speed = 1</code>).</p>
     </div>
     <div class="section level2">
+    <h2 id="threads">Threads<a class="anchor" aria-label="anchor" href="#threads"></a></h2>
+    <p>The frames are rasterised on <code>options(vellum.threads)</code> threads when that is
+set (a positive whole number, capped at the machine's cores). Otherwise the count follows the same rule as
+<code><a href="render_all.html">render_all()</a></code>: 2 under <code>R CMD check</code> (<code>_R_CHECK_LIMIT_CORES_</code>), else
+<code>options(mc.cores)</code>, else the physical cores. Each thread holds about two
+page-sized frames at a time, so fewer threads also means less memory on a
+large page. A <code>vl_viewport(cache = TRUE)</code> subtree also keeps its cached
+layers per thread, about 128 MiB per cache generation (a few full-page
+layers at 300 dpi).</p>
+    </div>
+    <div class="section level2">
     <h2 id="choosing-a-format">Choosing a format<a class="anchor" aria-label="anchor" href="#choosing-a-format"></a></h2>
     <p><code>"svg"</code> emits every frame as vector markup, shown in turn by a CSS step
 animation. It is resolution-independent, which no raster format is — the same

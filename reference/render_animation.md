@@ -47,7 +47,8 @@ render_animation(
   frac_size,
   frac_alpha,
   text_variants,
-  text_frame
+  text_frame,
+  threads = 1L
 )
 ```
 
@@ -57,6 +58,10 @@ render_animation(
   scenes holding keyed text nodes, and per frame the 1-based variant
   whose text replaces the frame's same-keyed text nodes (0 = none). An
   empty `text_frame` means no per-frame text.
+
+- `threads` — how many threads rasterise frames, at least 1 (default 1).
+  [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md)
+  passes `options(vellum.threads)` or `.cores()`.
 
 Returns any renderer degradation warnings (currently none for the raster
 path).

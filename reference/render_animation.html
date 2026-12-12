@@ -152,7 +152,8 @@ single animated PNG at <code>path</code>), or <code>"gif"</code> (a looping anim
 <span>  <span class="va">frac_size</span>,</span>
 <span>  <span class="va">frac_alpha</span>,</span>
 <span>  <span class="va">text_variants</span>,</span>
-<span>  <span class="va">text_frame</span></span>
+<span>  <span class="va">text_frame</span>,</span>
+<span>  threads <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -163,6 +164,8 @@ single animated PNG at <code>path</code>), or <code>"gif"</code> (a looping anim
 holding keyed text nodes, and per frame the 1-based variant whose text
 replaces the frame's same-keyed text nodes (0 = none). An empty
 <code>text_frame</code> means no per-frame text.</p></li>
+<li><p><code>threads</code> — how many threads rasterise frames, at least 1 (default 1).
+<code><a href="vl_render_animation.html">vl_render_animation()</a></code> passes <code>options(vellum.threads)</code> or <code>.cores()</code>.</p></li>
 </ul><p>Returns any renderer degradation warnings (currently none for the raster path).</p>
     </div>
 
