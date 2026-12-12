@@ -102,3 +102,20 @@ pptx_slide <- function(scene) {
   f <- render_file(scene, "pptx")
   paste(readLines(unz(f, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "")
 }
+
+# The `pHYs` chunk of a PNG (a path or raw bytes): `c(x, y, unit)` in pixels per
+# unit (unit 1 = metre), or NULL when the file has none.
+png_phys <- function(png) {
+  bytes <- if (is.raw(png)) png else readBin(png, "raw", file.size(png))
+  u32 <- function(at) sum(as.numeric(bytes[at:(at + 3L)]) * 256^(3:0))
+  at <- 9L # past the signature
+  while (at + 8L <= length(bytes)) {
+    len <- u32(at)
+    type <- rawToChar(bytes[(at + 4L):(at + 7L)])
+    if (identical(type, "pHYs")) {
+      return(c(u32(at + 8L), u32(at + 12L), as.integer(bytes[at + 16L])))
+    }
+    at <- at + 12L + len
+  }
+  NULL
+}

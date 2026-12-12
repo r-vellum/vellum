@@ -756,3 +756,20 @@ test_that("animated SVG frame windows leave no gap between frames", {
   expect_gte(pct * 3, 100)
   expect_lt(pct * 3, 100 + 1e-5)
 })
+
+test_that("animation PNGs declare the keyframes' resolution in a pHYs chunk", {
+  keys <- lapply(c(0.2, 0.8), function(x) {
+    vl_scene(2, 1, dpi = 150, bg = "white") |>
+      draw(circle_grob(x = x, r = 0.2))
+  })
+  apng <- animation_file(keys, c(1L, 1L), c(0, 1), "apng", ext = "png")
+  expect_identical(png_phys(apng), c(5906, 5906, 1))
+  dir <- withr::local_tempdir()
+  vl_render_animation(keys, c(1L, 1L), c(0, 1), dir, format = "frames")
+  for (f in list.files(dir, full.names = TRUE)) {
+    expect_identical(png_phys(f), c(5906, 5906, 1))
+  }
+  out <- withr::local_tempfile(fileext = ".png")
+  vl_render_frame(keys, 1L, 0.5, out)
+  expect_identical(png_phys(out), c(5906, 5906, 1))
+})

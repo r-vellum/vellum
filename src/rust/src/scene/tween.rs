@@ -35,7 +35,7 @@ use tiny_skia::Pixmap;
 use super::{MaskDef, Node, Scene};
 use crate::color::{Inh, Paint, PartialGpar, Rgba};
 use crate::oklab::{oklab_to_rgba, rgba_to_oklab};
-use crate::render::RasterBackend;
+use crate::render::{png_pixel_dims, save_png, straight_rgba, RasterBackend};
 
 // --- per-aesthetic fractions -------------------------------------------------
 
@@ -2446,20 +2446,6 @@ fn render_frame(s: &Scene) -> Pixmap {
     b.into_pixmap()
 }
 
-/// A `Pixmap`'s straight (demultiplied) RGBA bytes, row-major top-left — the form
-/// PNG/APNG encoders expect (tiny-skia stores premultiplied).
-fn straight_rgba(pm: &Pixmap) -> Vec<u8> {
-    let mut out = Vec::with_capacity((pm.width() as usize) * (pm.height() as usize) * 4);
-    for p in pm.pixels() {
-        let c = p.demultiply();
-        out.push(c.red());
-        out.push(c.green());
-        out.push(c.blue());
-        out.push(c.alpha());
-    }
-    out
-}
-
 // --- streaming encoders -----------------------------------------------------
 
 /// Where rendered frames are written, chosen by `format`. Each variant consumes
@@ -2470,7 +2456,7 @@ type EncResult<T> = std::result::Result<T, String>;
 
 enum Sink {
     /// One PNG per frame: `<dir>/frame00001.png`, ...
-    Frames { dir: String, next: usize },
+    Frames { dir: String, next: usize, dpi: f64 },
     /// A single animated PNG at `path`, frames appended to an open writer.
     Apng {
         writer: png::Writer<BufWriter<File>>,
@@ -2493,10 +2479,10 @@ enum Sink {
 impl Sink {
     fn consume(&mut self, pm: &Pixmap) -> EncResult<()> {
         match self {
-            Sink::Frames { dir, next } => {
+            Sink::Frames { dir, next, dpi } => {
                 let path = Path::new(dir).join(format!("frame{:05}.png", *next + 1));
                 *next += 1;
-                pm.save_png(&path)
+                save_png(pm, *dpi, &path)
                     .map_err(|e| format!("failed to write {}: {e}", path.display()))
             }
             Sink::Apng { writer } => writer
@@ -2531,12 +2517,13 @@ impl Sink {
     }
 }
 
-/// Open an APNG writer for `n` frames of `w`x`h`, looping forever, each shown for
-/// `delay_num/delay_den` seconds.
+/// Open an APNG writer for `n` frames of `w`x`h` at `dpi`, looping forever, each
+/// shown for `delay_num/delay_den` seconds.
 fn open_apng(
     path: &str,
     w: u32,
     h: u32,
+    dpi: f64,
     n: u32,
     delay_num: u16,
     delay_den: u16,
@@ -2545,6 +2532,7 @@ fn open_apng(
     let mut enc = png::Encoder::new(BufWriter::new(file), w, h);
     enc.set_color(png::ColorType::Rgba);
     enc.set_depth(png::BitDepth::Eight);
+    enc.set_pixel_dims(png_pixel_dims(dpi));
     enc.set_animated(n, 0)
         .map_err(|e| format!("APNG header failed: {e}"))?;
     enc.set_frame_delay(delay_num, delay_den)
@@ -2824,12 +2812,13 @@ fn render_animation(
         "frames" => {
             std::fs::create_dir_all(path)
                 .unwrap_or_else(|e| throw_r_error(&format!("cannot create frame directory {path}: {e}")));
-            Sink::Frames { dir: path.to_string(), next: 0 }
+            Sink::Frames { dir: path.to_string(), next: 0, dpi: kf[0].dpi }
         }
         "apng" => {
             let dn = delay_num.clamp(0, u16::MAX as i32) as u16;
             let dd = delay_den.clamp(1, u16::MAX as i32) as u16;
-            let writer = open_apng(path, w, h, n as u32, dn, dd).unwrap_or_else(|e| throw_r_error(e));
+            let writer = open_apng(path, w, h, kf[0].dpi, n as u32, dn, dd)
+                .unwrap_or_else(|e| throw_r_error(e));
             Sink::Apng { writer }
         }
         "gif" => {
