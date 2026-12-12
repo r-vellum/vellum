@@ -785,15 +785,18 @@ test_that("animation threads follow R CMD check's core limit and options(mc.core
 })
 
 test_that("options(vellum.threads) sets the animation thread count", {
-  withr::local_options(vellum.threads = 5)
-  withr::with_envvar(c("_R_CHECK_LIMIT_CORES_" = "TRUE"), {
-    expect_identical(.render_threads(), 5L)
-  })
   for (bad in list(0, 1.5, "2", c(1, 2), NA, Inf, -Inf, NaN)) {
     withr::with_options(list(vellum.threads = bad), {
       expect_error(.render_threads(), "vellum.threads")
     })
   }
+  # The option wins over R CMD check's limit of 2 (up to the machine's cores).
+  n <- parallel::detectCores()
+  skip_if(is.na(n) || n < 3L, "fewer than 3 cores")
+  withr::local_options(vellum.threads = 3)
+  withr::with_envvar(c("_R_CHECK_LIMIT_CORES_" = "TRUE"), {
+    expect_identical(.render_threads(), 3L)
+  })
 })
 
 test_that("options(vellum.threads) is capped at the machine's cores", {
