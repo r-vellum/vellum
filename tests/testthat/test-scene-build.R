@@ -197,3 +197,51 @@ test_that("vl_gpar inherits from an enclosing viewport", {
     )) # fill NULL -> inherit red
   expect_equal(px(s, 50, 50)[1:3], c(255L, 0L, 0L))
 })
+
+test_that("describe() sets the SVG id prefix with id_prefix", {
+  s <- vl_scene(2, 2) |> draw(rect_grob(gp = vl_gpar(fill = "red")))
+  svg <- scene_svg(describe(s, title = "T", desc = "D", id_prefix = "fig1"))
+  expect_match(svg, 'aria-labelledby="fig1-t fig1-d"', fixed = TRUE)
+  expect_match(svg, '<title id="fig1-t">T</title>', fixed = TRUE)
+  # Without one, the prefix comes from the content and is stable.
+  plain <- describe(s, title = "T")
+  expect_identical(scene_svg(plain), scene_svg(plain))
+  expect_no_match(scene_svg(plain), "fig1", fixed = TRUE)
+  # Describing a rendered scene again with a new prefix renders the new one.
+  expect_match(
+    scene_svg(describe(plain, title = "T", id_prefix = "fig2")),
+    'aria-labelledby="fig2-t"',
+    fixed = TRUE
+  )
+})
+
+test_that("an id_prefix that is not a valid id start is rejected", {
+  s <- vl_scene(1, 1)
+  for (bad in list("", "a b", "1abc", "fig.1", c("a", "b"), 1, NA_character_)) {
+    expect_error(describe(s, id_prefix = bad), "id_prefix")
+    expect_error(vl_scene(1, 1, id_prefix = bad), "id_prefix")
+  }
+  expect_no_error(describe(s, id_prefix = "_fig-1"))
+})
+
+test_that("describe() keeps the fields it is not given", {
+  s <- vl_scene(2, 2, title = "Keep", desc = "Also kept") |>
+    describe(id_prefix = "fig1")
+  expect_identical(s@title, "Keep")
+  expect_identical(s@desc, "Also kept")
+  expect_match(scene_svg(s), '<title id="fig1-t">Keep</title>', fixed = TRUE)
+  s <- describe(s, title = "New")
+  expect_identical(s@a11y_prefix, "fig1")
+  expect_identical(s@desc, "Also kept")
+  # NULL removes a field.
+  expect_null(describe(s, desc = NULL)@desc)
+})
+
+test_that("vl_scene() sets the SVG id prefix with id_prefix", {
+  s <- vl_scene(2, 2, title = "T", id_prefix = "fig1")
+  expect_match(scene_svg(s), 'aria-labelledby="fig1-t"', fixed = TRUE)
+  expect_identical(
+    scene_svg(s),
+    scene_svg(vl_scene(2, 2) |> describe(title = "T", id_prefix = "fig1"))
+  )
+})

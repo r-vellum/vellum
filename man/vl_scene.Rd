@@ -18,7 +18,8 @@ vl_scene(
   yscale = c(0, 1),
   clip = FALSE,
   title = NULL,
-  desc = NULL
+  desc = NULL,
+  id_prefix = NULL
 )
 
 push(scene, vp)
@@ -57,6 +58,9 @@ backend emits \code{role="img"} + \verb{<title>}/\verb{<desc>} (referenced by
 \code{aria-labelledby}) and the PDF backend tags the page as a Figure with the
 description as Alt text. \code{NULL} (default) emits no accessibility markup, so
 output is unchanged. See \code{\link[=describe]{describe()}} to set them on an existing scene.}
+
+\item{id_prefix}{A prefix for the ids of the scene's SVG (see \code{\link[=describe]{describe()}}),
+or \code{NULL} (default) to derive one from the content.}
 
 \item{scene}{A \code{\link[=vl_scene]{vl_scene()}}.}
 
