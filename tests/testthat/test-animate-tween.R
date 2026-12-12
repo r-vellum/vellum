@@ -713,3 +713,54 @@ test_that("a repaint boundary unchanged between keyframes stays cached in the fr
   vl_render_frame(k, 1L, 0.5, out)
   expect_equal(rs_subraster_stats()[1:2], c(1L, 1L))
 })
+
+test_that("per-frame text inside a shared repaint boundary is drawn", {
+  skip_if_not_installed("png")
+  page <- function() white_scene(2, 1.5, dpi = 60)
+  keys <- function(cache) {
+    a <- page() |>
+      push(vl_viewport(cache = cache, name = "lab")) |>
+      draw(text_grob(
+        "1990",
+        key = "yr",
+        name = "yr",
+        gp = vl_gpar(fontsize = 30)
+      )) |>
+      pop() |>
+      push(vl_viewport(name = "fg")) |>
+      draw(circle_grob(
+        x = 0.2,
+        r = 0.1,
+        name = "dot",
+        gp = vl_gpar(fill = "red")
+      )) |>
+      pop()
+    list(a, edit_node(a, "dot", gp = vl_gpar(fill = "gold")))
+  }
+  variant <- page() |>
+    draw(text_grob(
+      "2024",
+      key = "yr",
+      name = "yr",
+      gp = vl_gpar(fontsize = 30)
+    ))
+  frame <- function(keys, tv = NULL) {
+    out <- withr::local_tempfile(fileext = ".png")
+    vl_render_frame(keys, 1L, 0.5, out, text_variant = tv)
+    png::readPNG(out)
+  }
+  vl_clear_render_cache()
+  cached <- keys(TRUE)
+  plain <- frame(cached) # caches the label's boundary with "1990"
+  expect_identical(frame(cached, variant), frame(keys(FALSE), variant))
+  expect_false(identical(frame(cached, variant), plain))
+  frames <- function(keys) {
+    tween_frames(
+      keys,
+      c(0, 0.5, 1),
+      text_variants = list(variant),
+      text_frame = c(1L, 1L, 1L)
+    )
+  }
+  expect_identical(frames(cached), frames(keys(FALSE)))
+})

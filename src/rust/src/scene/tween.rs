@@ -1926,26 +1926,34 @@ fn tween_masks(a: &[MaskDef], b: &[MaskDef], fr: &Fracs) -> Vec<MaskDef> {
 /// Keyframes that do not pair at all (different viewport trees, so no plan)
 /// cannot be matched, so the frame shows one keyframe whole: `a` before the
 /// positional midpoint, `b` from it on.
-fn tween_scene(a: &Scene, b: &Scene, plan: Option<&Plan>, fr: &Fracs) -> Scene {
-    match plan {
-        Some(p) => {
-            let mut sc = apply_plan(p, a, b, fr);
-            settle_boundaries(&mut sc, a, b);
-            sc
-        }
-        // A copy of one keyframe whole: its boundaries hold exactly the
-        // content their `nid` names.
+///
+/// `text` is the frame's per-frame text variant, if any (see [`patch_text`]).
+/// It is applied here, before the repaint boundaries are settled, so a boundary
+/// holding a replaced label is never served the keyframe's cached raster.
+fn tween_scene(
+    a: &Scene,
+    b: &Scene,
+    plan: Option<&Plan>,
+    fr: &Fracs,
+    text: Option<&TextVariant>,
+) -> Scene {
+    let (mut sc, paired) = match plan {
+        Some(p) => (apply_plan(p, a, b, fr), true),
         None => {
             let s = snap(a, b, fr.pos);
-            frame_scene(
+            let sc = frame_scene(
                 s,
                 s.nodes.clone(),
                 s.picks.clone(),
                 s.meta.clone(),
                 s.masks.clone(),
-            )
+            );
+            (sc, false)
         }
-    }
+    };
+    let patched = text.map_or_else(Vec::new, |v| patch_text(&mut sc.nodes, v));
+    settle_boundaries(&mut sc, a, b, paired, &patched);
+    sc
 }
 
 /// The repaint boundaries (`vl_viewport(cache = TRUE)`) of a node list, as
@@ -1980,7 +1988,12 @@ fn boundary_spans(nodes: &[(usize, Node)]) -> Vec<(usize, usize, f64)> {
 /// the frame differ from the cached raster). Every other boundary is dropped,
 /// and its subtree draws inline. Paired keyframes share their viewport tree,
 /// so the copied nodes' viewport ids hold in the frame.
-fn settle_boundaries(sc: &mut Scene, a: &Scene, b: &Scene) {
+///
+/// An unpaired frame (`paired` false) is a copy of one keyframe whole, so its
+/// boundaries hold exactly the content their `nid` names. In either case a
+/// boundary holding a node of `patched` (text swapped for a per-frame variant)
+/// no longer does, and is dropped.
+fn settle_boundaries(sc: &mut Scene, a: &Scene, b: &Scene, paired: bool, patched: &[usize]) {
     let spans = boundary_spans(&sc.nodes);
     if spans.is_empty() {
         return;
@@ -1998,6 +2011,14 @@ fn settle_boundaries(sc: &mut Scene, a: &Scene, b: &Scene) {
     };
     let mut drop = vec![false; sc.nodes.len()];
     for (s, e, nid) in spans {
+        if patched.iter().any(|&i| s < i && i < e) {
+            drop[s] = true;
+            drop[e] = true;
+            continue;
+        }
+        if !paired {
+            continue;
+        }
         match shared.get(&nid.to_bits()) {
             Some(&(sa, ea)) if ea - sa == e - s => {
                 sc.nodes[s..=e].clone_from_slice(&a.nodes[sa..=ea]);
@@ -2108,12 +2129,13 @@ fn text_variants_of(scenes: &[Scene]) -> Vec<TextVariant> {
 /// tween left them. This is how a label that changes on every frame (a
 /// `{frame_time}` title) is drawn without a keyframe per frame: the R caller
 /// shapes each distinct string once, in a small scene keyed like the node it
-/// replaces.
-fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) {
+/// replaces. Returns the indices of the nodes it replaced.
+fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) -> Vec<usize> {
+    let mut patched = Vec::new();
     if variant.is_empty() {
-        return;
+        return patched;
     }
-    for (_, n) in nodes.iter_mut() {
+    for (i, (_, n)) in nodes.iter_mut().enumerate() {
         let Node::Text {
             key: Some(k),
             w,
@@ -2178,7 +2200,9 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) {
         *face = vface.clone();
         *size = *vsize;
         *lineheight = *vlineheight;
+        patched.push(i);
     }
+    patched
 }
 
 /// The text variant frame `frame` uses, if any (`text_frame` is 1-based, 0 =
@@ -2236,10 +2260,13 @@ fn animated_svg(
     let bodies: Vec<String> = (0..n)
         .map(|frame| {
             let s = seg[frame] as usize;
-            let mut sc = tween_scene(&kf[s], &kf[s + 1], plans[s].as_ref(), &frac[frame]);
-            if let Some(v) = frame_variant(texts, text_frame, frame) {
-                patch_text(&mut sc.nodes, v);
-            }
+            let mut sc = tween_scene(
+                &kf[s],
+                &kf[s + 1],
+                plans[s].as_ref(),
+                &frac[frame],
+                frame_variant(texts, text_frame, frame),
+            );
             // The title/desc belong to the document, not to each of its frames:
             // repeating them would have a screen reader announce the figure once
             // per frame.
@@ -2942,11 +2969,13 @@ fn render_animation(
         let scenes: Vec<Scene> = (start..end)
             .map(|frame| {
                 let s = seg[frame] as usize;
-                let mut sc = tween_scene(&kf[s], &kf[s + 1], plans[s].as_ref(), &frac[frame]);
-                if let Some(v) = frame_variant(&texts, text_frame, frame) {
-                    patch_text(&mut sc.nodes, v);
-                }
-                sc
+                tween_scene(
+                    &kf[s],
+                    &kf[s + 1],
+                    plans[s].as_ref(),
+                    &frac[frame],
+                    frame_variant(&texts, text_frame, frame),
+                )
             })
             .collect();
         if let Sink::Gif {
@@ -3071,15 +3100,14 @@ fn tween_frame(
         size: frac_size,
         alpha: frac_alpha,
     };
-    let mut sc = tween_scene(a, b, plan.as_ref(), &fr);
-    if !text_variant.is_null() {
+    let variant = if text_variant.is_null() {
+        None
+    } else {
         let v = get(text_variant);
         let v: &Scene = &v;
-        if let Some(t) = text_variants_of(std::slice::from_ref(v)).first() {
-            patch_text(&mut sc.nodes, t);
-        }
-    }
-    sc
+        text_variants_of(std::slice::from_ref(v)).into_iter().next()
+    };
+    tween_scene(a, b, plan.as_ref(), &fr, variant.as_ref())
 }
 extendr_module! {
     mod tween;
