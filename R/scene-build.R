@@ -369,13 +369,20 @@ describe <- function(scene, title = NULL, desc = NULL, id_prefix = NULL) {
       "{.arg id_prefix} must be a non-empty string or {.code NULL}."
     )
   }
-  # A new content-identity so the render cache recompiles with the new metadata.
+  # A new content-identity so the render cache recompiles with the new
+  # metadata. A scene still being built carries its identity in `bstate`
+  # (see `.scene_cid()`), so that is where it changes.
+  bs <- scene@bstate
+  if (!is.null(bs)) {
+    bs$cid <- .new_scene_id()
+  }
   S7::set_props(
     scene,
     title = title,
     desc = desc,
     a11y_prefix = id_prefix,
-    cid = .new_scene_id()
+    bstate = bs,
+    cid = if (is.null(bs)) .new_scene_id()
   )
 }
 
