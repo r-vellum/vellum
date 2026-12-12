@@ -628,3 +628,139 @@ test_that("vl_render_frame() draws the animation's frame on its own", {
   expect_error(vl_render_frame(list(a, b), 2, 0.5, s), "seg")
   expect_error(vl_render_frame(list(a, b), 1, 0.5, "x.gif"), "Unsupported")
 })
+
+# --- repaint boundaries -------------------------------------------------------
+# A `vl_viewport(cache = TRUE)` subtree is cached on R's identity token for its
+# content. A tweened frame interpolates the content, so it must not be served
+# a keyframe's cached raster.
+
+cached_circle <- function(r, cache = TRUE) {
+  white_scene(2, 1.5, dpi = 60) |>
+    push(vl_viewport(cache = cache)) |>
+    draw(circle_grob(r = r, gp = vl_gpar(fill = "steelblue", col = NA))) |>
+    pop()
+}
+
+test_that("a tweened repaint boundary draws every frame of its subtree", {
+  skip_if_not_installed("png")
+  vl_clear_render_cache()
+  frac <- seq(0, 1, length.out = 12)
+  keys <- list(cached_circle(0.1), cached_circle(0.45))
+  cached <- tween_frames(keys, frac)
+  inline <- tween_frames(
+    list(cached_circle(0.1, FALSE), cached_circle(0.45, FALSE)),
+    frac
+  )
+  expect_identical(cached, inline)
+  expect_length(unique(cached), length(frac))
+})
+
+test_that("vl_render_frame() draws a tweened repaint boundary at its fraction", {
+  skip_if_not_installed("png")
+  vl_clear_render_cache()
+  keys <- list(cached_circle(0.1), cached_circle(0.45))
+  inline <- list(cached_circle(0.1, FALSE), cached_circle(0.45, FALSE))
+  frame <- function(keys, frac) {
+    out <- withr::local_tempfile(fileext = ".png")
+    vl_render_frame(keys, 1L, frac, out)
+    png::readPNG(out)
+  }
+  for (f in c(0, 0.25, 0.45, 1)) {
+    expect_identical(frame(keys, f), frame(inline, f))
+  }
+  expect_false(identical(frame(keys, 0.25), frame(keys, 0)))
+})
+
+test_that("a repaint boundary unchanged between keyframes stays cached in the frames", {
+  skip_if_not_installed("png")
+  two <- function(fg_cache) {
+    white_scene(2, 1, dpi = 60) |>
+      push(vl_viewport(cache = TRUE, name = "bg")) |>
+      draw(circle_grob(
+        x = 0.3,
+        r = 0.3,
+        gp = vl_gpar(fill = "tomato", col = NA)
+      )) |>
+      pop() |>
+      push(vl_viewport(cache = fg_cache, name = "fg")) |>
+      draw(circle_grob(
+        x = 0.7,
+        r = 0.3,
+        gp = vl_gpar(fill = "blue", col = NA),
+        name = "dot"
+      )) |>
+      pop()
+  }
+  # Editing the foreground keeps the background's identity, so both keyframes
+  # share its boundary; the foreground's changes.
+  keys <- function(fg_cache) {
+    a <- two(fg_cache)
+    list(a, edit_node(a, "dot", gp = vl_gpar(fill = "gold", col = NA)))
+  }
+  frac <- seq(0, 1, length.out = 6)
+  vl_clear_render_cache()
+  expect_identical(
+    tween_frames(keys(TRUE), frac),
+    tween_frames(keys(FALSE), frac)
+  )
+
+  # Two frames drawn on this thread: the background is drawn once and reused,
+  # the tweened foreground is drawn inline and never enters the cache.
+  vl_clear_render_cache()
+  k <- keys(TRUE)
+  out <- withr::local_tempfile(fileext = ".png")
+  vl_render_frame(k, 1L, 0.25, out)
+  vl_render_frame(k, 1L, 0.5, out)
+  expect_equal(rs_subraster_stats()[1:2], c(1L, 1L))
+})
+
+test_that("per-frame text inside a shared repaint boundary is drawn", {
+  skip_if_not_installed("png")
+  page <- function() white_scene(2, 1.5, dpi = 60)
+  keys <- function(cache) {
+    a <- page() |>
+      push(vl_viewport(cache = cache, name = "lab")) |>
+      draw(text_grob(
+        "1990",
+        key = "yr",
+        name = "yr",
+        gp = vl_gpar(fontsize = 30)
+      )) |>
+      pop() |>
+      push(vl_viewport(name = "fg")) |>
+      draw(circle_grob(
+        x = 0.2,
+        r = 0.1,
+        name = "dot",
+        gp = vl_gpar(fill = "red")
+      )) |>
+      pop()
+    list(a, edit_node(a, "dot", gp = vl_gpar(fill = "gold")))
+  }
+  variant <- page() |>
+    draw(text_grob(
+      "2024",
+      key = "yr",
+      name = "yr",
+      gp = vl_gpar(fontsize = 30)
+    ))
+  frame <- function(keys, tv = NULL) {
+    out <- withr::local_tempfile(fileext = ".png")
+    vl_render_frame(keys, 1L, 0.5, out, text_variant = tv)
+    png::readPNG(out)
+  }
+  vl_clear_render_cache()
+  cached <- keys(TRUE)
+  plain <- frame(cached) # caches the label's boundary with "1990"
+  expect_identical(frame(cached, variant), frame(keys(FALSE), variant))
+  expect_false(identical(frame(cached, variant), plain))
+  frames <- function(keys) {
+    tween_frames(
+      keys,
+      c(0, 0.5, 1),
+      text_variants = list(variant),
+      text_frame = c(1L, 1L, 1L)
+    )
+  }
+  expect_identical(frames(cached), frames(keys(FALSE)))
+})
