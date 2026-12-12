@@ -59,13 +59,21 @@ const SPRITE_CAP: usize = 16_384;
 /// Never cache an absurdly large sprite (defensive; the R/size gate already keeps
 /// sprited glyphs small). A glyph this big falls back to the outline-fill path.
 const SPRITE_MAX_DIM: i64 = 512;
+/// Per-generation byte budgets. A sprite is up to `SPRITE_MAX_DIM` squared RGBA,
+/// so 16,384 of them could reach gigabytes; a font file can be tens of MB.
+const SPRITE_BUDGET: usize = 32 << 20;
+const FILES_BUDGET: usize = 256 << 20;
 
 impl Default for FontCache {
     fn default() -> Self {
         FontCache {
-            files: TwoGenCache::new(FILES_CAP),
+            files: TwoGenCache::with_budget(FILES_CAP, FILES_BUDGET, |f| {
+                f.as_ref().map_or(0, |b| b.len())
+            }),
             outlines: TwoGenCache::new(OUTLINE_CAP),
-            sprites: TwoGenCache::new(SPRITE_CAP),
+            sprites: TwoGenCache::with_budget(SPRITE_CAP, SPRITE_BUDGET, |s| {
+                s.as_ref().map_or(0, |s| s.pixmap.data().len())
+            }),
             sprite_hits: 0,
             sprite_misses: 0,
         }

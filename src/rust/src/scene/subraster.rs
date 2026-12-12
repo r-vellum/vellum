@@ -28,12 +28,18 @@ pub(super) struct SubKey {
 }
 
 thread_local! {
-    static SUBRASTER_CACHE: RefCell<TwoGenCache<SubKey, Pixmap>> = RefCell::new(TwoGenCache::new(SUBRASTER_CAP));
+    static SUBRASTER_CACHE: RefCell<TwoGenCache<SubKey, Pixmap>> = RefCell::new(
+        TwoGenCache::with_budget(SUBRASTER_CAP, SUBRASTER_BUDGET, |pm| pm.data().len())
+    );
     static SUBRASTER_STATS: RefCell<(i64, i64)> = const { RefCell::new((0, 0)) }; // (hits, misses)
 }
 /// Per-generation cap for the sub-raster cache; each entry is a page-sized RGBA
 /// layer. Two-generation eviction keeps up to ~2x this resident (see `cache.rs`).
 const SUBRASTER_CAP: usize = 32;
+/// Per-generation byte budget for the sub-raster cache: 128 MiB, about 15
+/// layers of a 1920 x 1080 page, so a large page cannot hold 64 of them. The
+/// cache is per thread, and an animation's workers each have one.
+const SUBRASTER_BUDGET: usize = 128 << 20;
 
 // Exact fingerprint of a rectangular clip chain, or `None` if the chain contains
 // an arbitrary *path* clip. A path-clipped boundary is left uncached (rendered

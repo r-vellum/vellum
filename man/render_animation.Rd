@@ -18,7 +18,8 @@ render_animation(
   frac_size,
   frac_alpha,
   text_variants,
-  text_frame
+  text_frame,
+  threads = 1L
 )
 }
 \description{
@@ -49,6 +50,8 @@ single animated PNG at \code{path}), or \code{"gif"} (a looping animated GIF).
 holding keyed text nodes, and per frame the 1-based variant whose text
 replaces the frame's same-keyed text nodes (0 = none). An empty
 \code{text_frame} means no per-frame text.
+\item \code{threads} — how many threads rasterise frames, at least 1 (default 1).
+\code{vl_render_animation()} passes \code{options(vellum.threads)} or \code{.cores()}.
 }
 
 Returns any renderer degradation warnings (currently none for the raster path).
