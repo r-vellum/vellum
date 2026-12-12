@@ -4,17 +4,19 @@
 \alias{describe}
 \title{Set a scene's accessibility name and description}
 \usage{
-describe(scene, title = NULL, desc = NULL, id_prefix = NULL)
+describe(scene, title, desc, id_prefix)
 }
 \arguments{
 \item{scene}{A \code{\link[=vl_scene]{vl_scene()}}.}
 
-\item{title}{An accessible name (short), or \code{NULL} to leave unset.}
+\item{title}{An accessible name (short), or \code{NULL} to remove it.}
 
-\item{desc}{A long description / alt text, or \code{NULL} to leave unset.}
+\item{desc}{A long description / alt text, or \code{NULL} to remove it.}
 
-\item{id_prefix}{A prefix for the SVG's ids (a single non-empty string), or
-\code{NULL} to derive one from the content.}
+\item{id_prefix}{A prefix for the SVG's ids, or \code{NULL} to derive one from
+the content. It must start with a letter or \verb{_} and contain only letters,
+digits, \verb{_} and \code{-} (it starts every id, and ids are listed space-separated
+in \code{aria-labelledby}).}
 }
 \value{
 The scene, with the accessibility fields set (a new value).
@@ -24,7 +26,9 @@ Attach (or replace) an accessible \strong{name} (\code{title}) and long \strong{
 (\code{desc}, the alt text) on an existing scene. The SVG backend then emits
 \code{role="img"} + \verb{<title>}/\verb{<desc>}, and the PDF backend tags the page as a
 Figure with the description as Alt text — meeting WCAG 1.1.1 (text
-alternative). Equivalent to passing \code{title}/\code{desc} to \code{\link[=vl_scene]{vl_scene()}}.
+alternative). Equivalent to passing \code{title}/\code{desc}/\code{id_prefix} to
+\code{\link[=vl_scene]{vl_scene()}}. An argument left out keeps the scene's current value; pass
+\code{NULL} to remove it.
 }
 \details{
 \code{id_prefix} names the ids an SVG of the scene carries: the \verb{<title>} and

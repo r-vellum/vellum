@@ -273,6 +273,8 @@ vellum_scene <- S7::new_class(
 #'   `aria-labelledby`) and the PDF backend tags the page as a Figure with the
 #'   description as Alt text. `NULL` (default) emits no accessibility markup, so
 #'   output is unchanged. See [describe()] to set them on an existing scene.
+#' @param id_prefix A prefix for the ids of the scene's SVG (see [describe()]),
+#'   or `NULL` (default) to derive one from the content.
 #' @return `vl_scene()`, `push()`, `draw()`, `pop()`: a `vellum_scene`.
 #' @examples
 #' s <- vl_scene(width = 4, height = 3) |>
@@ -291,7 +293,8 @@ vl_scene <- function(
   yscale = c(0, 1),
   clip = FALSE,
   title = NULL,
-  desc = NULL
+  desc = NULL,
+  id_prefix = NULL
 ) {
   width <- .as_size(width)
   height <- .as_size(height)
@@ -307,6 +310,7 @@ vl_scene <- function(
   .check_scalar(clip, "clip", "logical")
   .check_string(title, "title")
   .check_string(desc, "desc")
+  .check_id_prefix(id_prefix)
   root <- .bnode(
     vp = vl_viewport(
       name = "root",
@@ -324,8 +328,28 @@ vl_scene <- function(
     root = NULL,
     bstate = .bstate_new(root, list(root), 0L, 0),
     title = title,
-    desc = desc
+    desc = desc,
+    a11y_prefix = id_prefix
   )
+}
+
+# An SVG id prefix: it starts every id and `aria-labelledby` lists ids
+# separated by spaces, so it must be a valid XML name without spaces or dots.
+.check_id_prefix <- function(id_prefix, call = parent.frame()) {
+  .check_string(id_prefix, "id_prefix", call = call)
+  if (
+    !is.null(id_prefix) &&
+      (is.na(id_prefix) || !grepl("^[A-Za-z_][A-Za-z0-9_-]*$", id_prefix))
+  ) {
+    cli::cli_abort(
+      c(
+        "{.arg id_prefix} must start with a letter or {.code _} and contain only letters, digits, {.code _} and {.code -}.",
+        x = "Got {.val {id_prefix}}."
+      ),
+      call = call
+    )
+  }
+  invisible(id_prefix)
 }
 
 #' Set a scene's accessibility name and description
@@ -334,7 +358,9 @@ vl_scene <- function(
 #' (`desc`, the alt text) on an existing scene. The SVG backend then emits
 #' `role="img"` + `<title>`/`<desc>`, and the PDF backend tags the page as a
 #' Figure with the description as Alt text — meeting WCAG 1.1.1 (text
-#' alternative). Equivalent to passing `title`/`desc` to [vl_scene()].
+#' alternative). Equivalent to passing `title`/`desc`/`id_prefix` to
+#' [vl_scene()]. An argument left out keeps the scene's current value; pass
+#' `NULL` to remove it.
 #'
 #' `id_prefix` names the ids an SVG of the scene carries: the `<title>` and
 #' `<desc>` ids `aria-labelledby` points at, every `<defs>` entry (gradients,
@@ -344,10 +370,12 @@ vl_scene <- function(
 #' a figure ids a page's CSS or script can name.
 #'
 #' @param scene A [vl_scene()].
-#' @param title An accessible name (short), or `NULL` to leave unset.
-#' @param desc A long description / alt text, or `NULL` to leave unset.
-#' @param id_prefix A prefix for the SVG's ids (a single non-empty string), or
-#'   `NULL` to derive one from the content.
+#' @param title An accessible name (short), or `NULL` to remove it.
+#' @param desc A long description / alt text, or `NULL` to remove it.
+#' @param id_prefix A prefix for the SVG's ids, or `NULL` to derive one from
+#'   the content. It must start with a letter or `_` and contain only letters,
+#'   digits, `_` and `-` (it starts every id, and ids are listed space-separated
+#'   in `aria-labelledby`).
 #' @return The scene, with the accessibility fields set (a new value).
 #' @examples
 #' vl_scene(2, 2) |>
@@ -359,16 +387,20 @@ vl_scene <- function(
 #'   describe(title = "An empty figure", id_prefix = "fig1") |>
 #'   scene_svg()
 #' @export
-describe <- function(scene, title = NULL, desc = NULL, id_prefix = NULL) {
+describe <- function(scene, title, desc, id_prefix) {
   scene <- as_vellum_scene(scene)
+  if (missing(title)) {
+    title <- scene@title
+  }
+  if (missing(desc)) {
+    desc <- scene@desc
+  }
+  if (missing(id_prefix)) {
+    id_prefix <- scene@a11y_prefix
+  }
   .check_string(title, "title")
   .check_string(desc, "desc")
-  .check_string(id_prefix, "id_prefix")
-  if (!is.null(id_prefix) && !nzchar(id_prefix)) {
-    cli::cli_abort(
-      "{.arg id_prefix} must be a non-empty string or {.code NULL}."
-    )
-  }
+  .check_id_prefix(id_prefix)
   # A new content-identity so the render cache recompiles with the new
   # metadata. A scene still being built carries its identity in `bstate`
   # (see `.scene_cid()`), so that is where it changes.

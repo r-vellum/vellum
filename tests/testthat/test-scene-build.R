@@ -215,9 +215,33 @@ test_that("describe() sets the SVG id prefix with id_prefix", {
   )
 })
 
-test_that("describe() rejects an id_prefix that is not one non-empty string", {
+test_that("an id_prefix that is not a valid id start is rejected", {
   s <- vl_scene(1, 1)
-  expect_error(describe(s, id_prefix = ""), "id_prefix")
-  expect_error(describe(s, id_prefix = c("a", "b")), "id_prefix")
-  expect_error(describe(s, id_prefix = 1), "id_prefix")
+  for (bad in list("", "a b", "1abc", "fig.1", c("a", "b"), 1, NA_character_)) {
+    expect_error(describe(s, id_prefix = bad), "id_prefix")
+    expect_error(vl_scene(1, 1, id_prefix = bad), "id_prefix")
+  }
+  expect_no_error(describe(s, id_prefix = "_fig-1"))
+})
+
+test_that("describe() keeps the fields it is not given", {
+  s <- vl_scene(2, 2, title = "Keep", desc = "Also kept") |>
+    describe(id_prefix = "fig1")
+  expect_identical(s@title, "Keep")
+  expect_identical(s@desc, "Also kept")
+  expect_match(scene_svg(s), '<title id="fig1-t">Keep</title>', fixed = TRUE)
+  s <- describe(s, title = "New")
+  expect_identical(s@a11y_prefix, "fig1")
+  expect_identical(s@desc, "Also kept")
+  # NULL removes a field.
+  expect_null(describe(s, desc = NULL)@desc)
+})
+
+test_that("vl_scene() sets the SVG id prefix with id_prefix", {
+  s <- vl_scene(2, 2, title = "T", id_prefix = "fig1")
+  expect_match(scene_svg(s), 'aria-labelledby="fig1-t"', fixed = TRUE)
+  expect_identical(
+    scene_svg(s),
+    scene_svg(vl_scene(2, 2) |> describe(title = "T", id_prefix = "fig1"))
+  )
 })
