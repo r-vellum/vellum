@@ -475,3 +475,11 @@ test_that("a cvd render does not leak into the next plain render", {
   expect_false(identical(plain, sim))
   expect_identical(scene_raster(s), plain)
 })
+
+test_that("a title or desc containing the key separator cannot collide", {
+  s <- demo_scene()
+  a <- S7::set_props(s, title = "a|b", desc = "c")
+  b <- S7::set_props(s, title = "a", desc = "b|c")
+  opts <- .render_opts()
+  expect_false(identical(.render_key("x", a, opts), .render_key("x", b, opts)))
+})

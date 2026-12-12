@@ -87,14 +87,17 @@ pub struct Scene {
     /// before compiling each grob; emitted by vector backends as `data-*`/`role`.
     meta: Vec<NodeMeta>,
     cur_meta: NodeMeta,
-    /// Lazy full-page raster memo (see `cached_pixmap`). A compiled `Scene` is
-    /// immutable after building — every method below is `&self` and none mutate
-    /// the drawn content — so this needs no invalidation. The R side keys a
-    /// compiled `Scene` on an object-identity token and reuses it across renders,
-    /// so this memo makes a repeated rasterisation (a `display()` redraw at the
-    /// same size, an animation frame replayed) free. INVARIANT: do not add a
-    /// method that mutates `nodes`/`viewports`/`masks` after compilation without
-    /// clearing this cache first.
+    /// Lazy full-page raster memo (see `cached_pixmap`). The R side keys a
+    /// compiled `Scene` on an object-identity token plus the render options and
+    /// reuses it across renders, so this memo makes a repeated rasterisation (a
+    /// `display()` redraw at the same size, an animation frame replayed) free.
+    /// The drawn content does not change after compilation, but the render
+    /// options do: `set_render_opts` drops this memo (with `geom_cache` and
+    /// `spatial_cache`) when the simplification tolerance or glyph-bitmap mode
+    /// changes. The CVD simulation is applied to a copy on output, so it never
+    /// touches the memo. INVARIANT: any other method that changes what is drawn
+    /// (`nodes`/`viewports`/`masks`, or an input to the walk) after compilation
+    /// must clear this cache first.
     raster_cache: RefCell<Option<Pixmap>>,
     /// Lazy memo of the recorded element geometry every query reads (see
     /// `recording` and `geom.rs`). Same invariant as `raster_cache`, and

@@ -856,3 +856,30 @@ test_that("the package's parts validate against the PresentationML schema", {
   ))
   expect_identical(out[!grepl(" validates$", out)], character())
 })
+
+test_that("a mark with antialias = FALSE inside a mask is rasterised without anti-aliasing", {
+  skip_if_not_installed("png")
+  # A masked group goes to PowerPoint as a picture drawn by the raster backend;
+  # the mark inside it keeps its own anti-aliasing setting.
+  edge_pixels <- function(aa) {
+    s <- vl_scene(2, 2, dpi = 72, bg = "white") |>
+      push(vl_viewport(mask = rect_grob(gp = vl_gpar(fill = "black")))) |>
+      draw(polygon_grob(
+        c(0.1, 0.9, 0.5),
+        c(0.1, 0.2, 0.9),
+        gp = vl_gpar(fill = "blue", col = NA, antialias = aa)
+      )) |>
+      pop()
+    f <- withr::local_tempfile(fileext = ".pptx")
+    render(s, f)
+    dir <- withr::local_tempdir()
+    utils::unzip(f, exdir = dir)
+    media <- list.files(dir, "[.]png$", recursive = TRUE, full.names = TRUE)
+    expect_length(media, 1L)
+    img <- png::readPNG(media[[1]])
+    alpha <- img[,, dim(img)[3]]
+    sum(alpha > 0 & alpha < 1)
+  }
+  expect_identical(edge_pixels(FALSE), 0L)
+  expect_gt(edge_pixels(TRUE), 0L)
+})

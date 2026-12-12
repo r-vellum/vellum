@@ -567,7 +567,13 @@ rm(print, plot)
 # Everything besides the content (`cid`) that changes what a compiled `Scene`
 # draws: the device size, dpi and background, the accessibility metadata the
 # vector backends emit, and the render options (`.render_opts()`).
+# The free-text parts are length-prefixed, so a "|" inside a title cannot make
+# two different (title, desc) pairs produce one key.
 .render_key <- function(cid, scene, opts) {
+  text <- function(x) {
+    x <- x %||% ""
+    paste0(nchar(x, type = "bytes"), ":", x)
+  }
   paste0(
     cid,
     "|",
@@ -579,11 +585,11 @@ rm(print, plot)
     "|",
     paste(.rs_col(scene@bg) %||% c(255L, 255L, 255L, 0L), collapse = ","),
     "|a11y:",
-    scene@title %||% "",
+    text(scene@title),
     "|",
-    scene@desc %||% "",
+    text(scene@desc),
     "|",
-    scene@a11y_prefix %||% "",
+    text(scene@a11y_prefix),
     "|opts:",
     opts$simplify,
     ",",
