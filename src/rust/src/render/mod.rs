@@ -86,25 +86,6 @@ pub fn normalize_dash(dash: &[f32]) -> Vec<f32> {
     out
 }
 
-thread_local! {
-    /// Anti-aliasing for the primitive currently being drawn, set by the scene
-    /// walk from the folded gpar. A thread-local rather than a parameter on every
-    /// backend method: `ResolvedPaint` is an enum, so threading a flag through it
-    /// would touch every variant and every call site. The walk is single-threaded
-    /// per render (rayon parallelises across animation *frames*, each with its own
-    /// thread-local), which is the same assumption the glyph-bitmap mode makes.
-    static ANTIALIAS: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
-}
-
-/// Set anti-aliasing for subsequent draws on this thread.
-pub fn set_antialias(on: bool) {
-    ANTIALIAS.with(|c| c.set(on));
-}
-
-fn antialias() -> bool {
-    ANTIALIAS.with(|c| c.get())
-}
-
 /// A fill paint with geometry resolved to viewport-local pixels (the backend's
 /// own draw transform then maps it to device space, exactly like the path).
 #[derive(Clone, Debug)]
@@ -815,6 +796,13 @@ pub trait RenderBackend {
     /// fine unit circle instead.
     fn exact_circles(&self) -> bool {
         false
+    }
+
+    /// Anti-alias the primitives drawn from now on (the folded gpar's
+    /// `antialias`), set by the walk before each node. Only the raster backend
+    /// draws coverage; the vector backends leave it to the viewer.
+    fn set_antialias(&mut self, on: bool) {
+        let _ = on;
     }
 }
 

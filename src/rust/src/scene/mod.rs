@@ -54,7 +54,6 @@ use subraster::*;
 pub use draw::{set_profiling, take_node_times};
 pub use ffi::get_scene_metadata;
 pub use node::NodeMeta;
-pub use shapes::set_simplify_tol;
 pub use subraster::{clear_subraster_cache, subraster_stats};
 
 // Non-reactive keyframe animation: interpolate between compiled scenes and render
@@ -116,28 +115,55 @@ pub struct Scene {
     a11y_title: String,
     a11y_desc: String,
     a11y_prefix: String,
+    /// The R options that shape this scene's output (see [`RenderOpts`]). Set
+    /// from R through `set_render_opts` and copied into every tweened frame, so
+    /// a frame rasterised on a worker thread draws exactly as the main thread
+    /// would.
+    opts: RenderOpts,
+}
+
+/// The render options R resolves from `getOption()` for one render, carried on
+/// the `Scene` rather than in thread-locals: an animation rasterises its frames
+/// on rayon workers, which never see a value set on the R thread.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RenderOpts {
+    /// Douglas-Peucker tolerance in device px for polyline/polygon
+    /// simplification (`options(vellum.simplify)`). `0` disables it.
+    pub simplify_tol: f32,
+    /// Glyph-bitmap mode (`options(vellum.glyph_bitmap)`): 0 = off (always
+    /// exact outline fill), 1 = auto (sprites above [`GLYPH_BITMAP_MIN`]
+    /// glyphs), 2 = on.
+    pub glyph_bitmap: i32,
+    /// Colour-vision-deficiency simulation applied to the finished raster
+    /// (`render(cvd = )`). A post-pass over the pixmap, so it never changes
+    /// the memoised raster and is not part of any cache key.
+    pub cvd: Option<crate::cvd::Cvd>,
+}
+
+impl Default for RenderOpts {
+    /// A scene that R never configured draws every vertex, picks glyph
+    /// bitmaps by size and simulates nothing.
+    fn default() -> Self {
+        RenderOpts {
+            simplify_tol: 0.0,
+            glyph_bitmap: 1,
+            cvd: None,
+        }
+    }
+}
+
+impl RenderOpts {
+    /// The options that change the drawn pixels, as one comparable value.
+    /// `cvd` is left out: it is applied to the finished raster, after the walk.
+    pub(super) fn fingerprint(&self) -> u64 {
+        ((self.simplify_tol.to_bits() as u64) << 8) | (self.glyph_bitmap as u8 as u64)
+    }
 }
 
 // Declared after `Scene` on purpose: extendr collects the struct's doc comment
 // when `#[extendr] struct Scene` expands and attaches it to the R wrappers when
 // the `#[extendr] impl` in `ffi.rs` expands, so the struct must come first.
 mod ffi;
-
-thread_local! {
-    /// CVD simulation for the current render, set from R per call (see
-    /// `rs_set_cvd_mode`). A post-pass over the finished pixmap, so it is off the
-    /// drawing path entirely and costs nothing when unset.
-    static CVD_MODE: std::cell::Cell<Option<crate::cvd::Cvd>> = const { std::cell::Cell::new(None) };
-}
-
-/// Set the CVD simulation for subsequent renders on this thread.
-pub fn set_cvd_mode(kind: Option<crate::cvd::Cvd>) {
-    CVD_MODE.with(|c| c.set(kind));
-}
-
-fn cvd_mode() -> Option<crate::cvd::Cvd> {
-    CVD_MODE.with(|c| c.get())
-}
 
 /// Enable the glyph-bitmap fast path once a render draws at least this many
 /// glyphs (auto mode): the per-glyph sprite cache pays off for dense text and is

@@ -2099,6 +2099,7 @@ fn frame_scene(
         a11y_title: base.a11y_title.clone(),
         a11y_desc: base.a11y_desc.clone(),
         a11y_prefix: base.a11y_prefix.clone(),
+        opts: base.opts,
     }
 }
 

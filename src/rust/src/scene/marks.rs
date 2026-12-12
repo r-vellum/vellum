@@ -94,6 +94,9 @@ pub(super) fn draw_round_rect<B: RenderBackend>(
 }
 
 /// Draw a [`Node::Lines`].
+///
+/// `tol` is the scene's path-simplification tolerance in device px (see
+/// [`RenderOpts::simplify_tol`]).
 pub(super) fn draw_lines<B: RenderBackend>(
     b: &mut B,
     node: &Node,
@@ -101,6 +104,7 @@ pub(super) fn draw_lines<B: RenderBackend>(
     vp: &Vp,
     t: Transform,
     clip: &Clip,
+    tol: f32,
 ) {
     let Node::Lines {
         x,
@@ -196,9 +200,9 @@ pub(super) fn draw_lines<B: RenderBackend>(
             };
             let style = stroke_style(gp, vp);
             let path = if far {
-                build_far_poly(&p64, false, &b.far_window(t))
+                build_far_poly(&p64, false, &b.far_window(t), tol)
             } else {
-                build_poly_px(&pts, false)
+                build_poly_px(&pts, false, tol)
             };
             if let Some(path) = path {
                 if style.width > 0.0 {
@@ -233,6 +237,9 @@ pub(super) fn draw_lines<B: RenderBackend>(
 }
 
 /// Draw a [`Node::Polygon`].
+///
+/// `tol` is the scene's path-simplification tolerance in device px (see
+/// [`RenderOpts::simplify_tol`]).
 pub(super) fn draw_polygon<B: RenderBackend>(
     b: &mut B,
     node: &Node,
@@ -240,6 +247,7 @@ pub(super) fn draw_polygon<B: RenderBackend>(
     vp: &Vp,
     t: Transform,
     clip: &Clip,
+    tol: f32,
 ) {
     let Node::Polygon {
         x,
@@ -268,7 +276,7 @@ pub(super) fn draw_polygon<B: RenderBackend>(
         if ring.len() >= 2 {
             draw_sketch_rings(b, &[ring], gp, sk, t, clip, vp);
         }
-    } else if let Some(path) = build_poly(x, y, xu, yu, vp, true, &b.far_window(t)) {
+    } else if let Some(path) = build_poly(x, y, xu, yu, vp, true, &b.far_window(t), tol) {
         fill_then_stroke(b, &path, gp, t, clip, vp, FillRule::Winding);
     }
 }

@@ -822,3 +822,72 @@ test_that("animation frames do not depend on the thread count", {
   }
   expect_identical(frames(1), frames(3))
 })
+
+# A dense line, so `options(vellum.simplify)` visibly changes the pixels, and
+# dense text, so `options(vellum.glyph_bitmap)` does.
+option_keyframes <- function() {
+  n <- 6000
+  t <- seq(0, 1, length.out = n)
+  mk <- function(shift) {
+    vl_scene(3, 2, dpi = 72, bg = "white") |>
+      draw(lines_grob(
+        t,
+        0.5 + 0.3 * sin(300 * t) + shift,
+        gp = vl_gpar(col = "black")
+      )) |>
+      draw(text_grob(
+        rep("vellum", 400),
+        x = rep(seq(0.05, 0.95, length.out = 20), 20),
+        y = rep(seq(0.05, 0.95, length.out = 20), each = 20),
+        gp = vl_gpar(fontsize = 7)
+      ))
+  }
+  list(mk(0), mk(0.05))
+}
+
+animation_frame_md5 <- function(keys, nframes = 4L) {
+  dir <- withr::local_tempdir()
+  vl_render_animation(
+    keys,
+    rep(1L, nframes),
+    rep(0.5, nframes),
+    dir,
+    format = "frames"
+  )
+  unname(tools::md5sum(sort(list.files(dir, full.names = TRUE))))
+}
+
+single_frame_md5 <- function(keys) {
+  out <- withr::local_tempfile(fileext = ".png")
+  vl_render_frame(keys, 1L, 0.5, out)
+  unname(tools::md5sum(out))
+}
+
+test_that("animation frames are drawn with options(vellum.simplify)", {
+  keys <- option_keyframes()
+  for (tol in c(0, 3)) {
+    withr::with_options(list(vellum.simplify = tol), {
+      frames <- animation_frame_md5(keys)
+      expect_identical(frames, rep(single_frame_md5(keys), length(frames)))
+    })
+  }
+  exact <- withr::with_options(
+    list(vellum.simplify = 0),
+    single_frame_md5(keys)
+  )
+  coarse <- withr::with_options(
+    list(vellum.simplify = 3),
+    single_frame_md5(keys)
+  )
+  expect_false(identical(exact, coarse))
+})
+
+test_that("animation frames are drawn with options(vellum.glyph_bitmap)", {
+  keys <- option_keyframes()
+  for (mode in c("on", "off")) {
+    withr::with_options(list(vellum.glyph_bitmap = mode), {
+      frames <- animation_frame_md5(keys)
+      expect_identical(frames, rep(single_frame_md5(keys), length(frames)))
+    })
+  }
+})

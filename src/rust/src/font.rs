@@ -7,7 +7,7 @@
 //! requested size, and returns it as a tiny-skia path in glyph-local pixels
 //! (y-up, origin at the glyph's baseline pen position).
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -333,23 +333,6 @@ pub fn clear_glyph_cache() {
         b.sprite_hits = 0;
         b.sprite_misses = 0;
     });
-}
-
-thread_local! {
-    /// Glyph-bitmap mode: 0 = off (always exact outline fill), 1 = auto (sprite
-    /// only above the per-render glyph threshold), 2 = on. Set from R per render
-    /// from `getOption("vellum.glyph_bitmap")`. Default auto.
-    static GLYPH_BITMAP_MODE: Cell<i32> = const { Cell::new(1) };
-}
-
-/// Set the glyph-bitmap mode (see `GLYPH_BITMAP_MODE`).
-pub fn set_glyph_bitmap_mode(mode: i32) {
-    GLYPH_BITMAP_MODE.with(|c| c.set(mode));
-}
-
-/// Read the glyph-bitmap mode.
-pub fn glyph_bitmap_mode() -> i32 {
-    GLYPH_BITMAP_MODE.with(|c| c.get())
 }
 
 #[derive(Default)]
