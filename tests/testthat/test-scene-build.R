@@ -197,3 +197,27 @@ test_that("vl_gpar inherits from an enclosing viewport", {
     )) # fill NULL -> inherit red
   expect_equal(px(s, 50, 50)[1:3], c(255L, 0L, 0L))
 })
+
+test_that("describe() sets the SVG id prefix with id_prefix", {
+  s <- vl_scene(2, 2) |> draw(rect_grob(gp = vl_gpar(fill = "red")))
+  svg <- scene_svg(describe(s, title = "T", desc = "D", id_prefix = "fig1"))
+  expect_match(svg, 'aria-labelledby="fig1-t fig1-d"', fixed = TRUE)
+  expect_match(svg, '<title id="fig1-t">T</title>', fixed = TRUE)
+  # Without one, the prefix comes from the content and is stable.
+  plain <- describe(s, title = "T")
+  expect_identical(scene_svg(plain), scene_svg(plain))
+  expect_no_match(scene_svg(plain), "fig1", fixed = TRUE)
+  # Describing a rendered scene again with a new prefix renders the new one.
+  expect_match(
+    scene_svg(describe(plain, title = "T", id_prefix = "fig2")),
+    'aria-labelledby="fig2-t"',
+    fixed = TRUE
+  )
+})
+
+test_that("describe() rejects an id_prefix that is not one non-empty string", {
+  s <- vl_scene(1, 1)
+  expect_error(describe(s, id_prefix = ""), "id_prefix")
+  expect_error(describe(s, id_prefix = c("a", "b")), "id_prefix")
+  expect_error(describe(s, id_prefix = 1), "id_prefix")
+})

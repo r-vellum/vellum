@@ -336,24 +336,45 @@ vl_scene <- function(
 #' Figure with the description as Alt text — meeting WCAG 1.1.1 (text
 #' alternative). Equivalent to passing `title`/`desc` to [vl_scene()].
 #'
+#' `id_prefix` names the ids an SVG of the scene carries: the `<title>` and
+#' `<desc>` ids `aria-labelledby` points at, every `<defs>` entry (gradients,
+#' clips, masks) and the CSS names of an animated SVG. By default the prefix is
+#' derived from the SVG's own content, so different scenes inlined into one HTML
+#' page never clash and the same scene always gets the same ids. Set it to give
+#' a figure ids a page's CSS or script can name.
+#'
 #' @param scene A [vl_scene()].
 #' @param title An accessible name (short), or `NULL` to leave unset.
 #' @param desc A long description / alt text, or `NULL` to leave unset.
+#' @param id_prefix A prefix for the SVG's ids (a single non-empty string), or
+#'   `NULL` to derive one from the content.
 #' @return The scene, with the accessibility fields set (a new value).
 #' @examples
 #' vl_scene(2, 2) |>
 #'   draw(points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red"))) |>
 #'   describe(title = "Two red dots", desc = "Two red points on a white field.")
+#'
+#' # Fixed ids: <title id="fig1-t">, aria-labelledby="fig1-t"
+#' vl_scene(2, 2) |>
+#'   describe(title = "An empty figure", id_prefix = "fig1") |>
+#'   scene_svg()
 #' @export
-describe <- function(scene, title = NULL, desc = NULL) {
+describe <- function(scene, title = NULL, desc = NULL, id_prefix = NULL) {
   scene <- as_vellum_scene(scene)
   .check_string(title, "title")
   .check_string(desc, "desc")
+  .check_string(id_prefix, "id_prefix")
+  if (!is.null(id_prefix) && !nzchar(id_prefix)) {
+    cli::cli_abort(
+      "{.arg id_prefix} must be a non-empty string or {.code NULL}."
+    )
+  }
   # A new content-identity so the render cache recompiles with the new metadata.
   S7::set_props(
     scene,
     title = title,
     desc = desc,
+    a11y_prefix = id_prefix,
     cid = .new_scene_id()
   )
 }

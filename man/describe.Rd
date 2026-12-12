@@ -4,7 +4,7 @@
 \alias{describe}
 \title{Set a scene's accessibility name and description}
 \usage{
-describe(scene, title = NULL, desc = NULL)
+describe(scene, title = NULL, desc = NULL, id_prefix = NULL)
 }
 \arguments{
 \item{scene}{A \code{\link[=vl_scene]{vl_scene()}}.}
@@ -12,6 +12,9 @@ describe(scene, title = NULL, desc = NULL)
 \item{title}{An accessible name (short), or \code{NULL} to leave unset.}
 
 \item{desc}{A long description / alt text, or \code{NULL} to leave unset.}
+
+\item{id_prefix}{A prefix for the SVG's ids (a single non-empty string), or
+\code{NULL} to derive one from the content.}
 }
 \value{
 The scene, with the accessibility fields set (a new value).
@@ -23,8 +26,21 @@ Attach (or replace) an accessible \strong{name} (\code{title}) and long \strong{
 Figure with the description as Alt text — meeting WCAG 1.1.1 (text
 alternative). Equivalent to passing \code{title}/\code{desc} to \code{\link[=vl_scene]{vl_scene()}}.
 }
+\details{
+\code{id_prefix} names the ids an SVG of the scene carries: the \verb{<title>} and
+\verb{<desc>} ids \code{aria-labelledby} points at, every \verb{<defs>} entry (gradients,
+clips, masks) and the CSS names of an animated SVG. By default the prefix is
+derived from the SVG's own content, so different scenes inlined into one HTML
+page never clash and the same scene always gets the same ids. Set it to give
+a figure ids a page's CSS or script can name.
+}
 \examples{
 vl_scene(2, 2) |>
   draw(points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red"))) |>
   describe(title = "Two red dots", desc = "Two red points on a white field.")
+
+# Fixed ids: <title id="fig1-t">, aria-labelledby="fig1-t"
+vl_scene(2, 2) |>
+  describe(title = "An empty figure", id_prefix = "fig1") |>
+  scene_svg()
 }
