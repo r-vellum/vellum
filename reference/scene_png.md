@@ -94,7 +94,7 @@ reports it exactly as writing a file would.
 s <- vl_scene(2, 2) |> draw(circle_grob(gp = vl_gpar(fill = "steelblue")))
 png_bytes <- scene_png(s)
 length(png_bytes)
-#> [1] 3349
+#> [1] 3370
 rawToChar(png_bytes[2:4]) # "PNG"
 #> [1] "PNG"
 ```
