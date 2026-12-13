@@ -72,6 +72,12 @@ jobs:
         env:
           RUSTFLAGS: "-D warnings"
 
+      # R/extendr-wrappers.R is committed rather than regenerated on every
+      # install, so check that it matches the crate's exported functions.
+      - name: Check R/extendr-wrappers.R is current
+        if: runner.os == 'Linux'
+        run: tools/wrappers.sh --check
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
