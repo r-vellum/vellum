@@ -9,7 +9,7 @@ vl_render_animation(
   seg,
   frac,
   path,
-  format = c("gif", "apng", "svg", "frames"),
+  format = NULL,
   fps = 25,
   gif_speed = 10,
   gif_dither = TRUE,
@@ -37,7 +37,9 @@ directory (created if needed) for \code{"frames"}.}
 
 \item{format}{\code{"gif"} (looping animated GIF), \code{"apng"} (animated PNG),
 \code{"svg"} (a single animated SVG), or \code{"frames"} (one \code{frameNNNNN.png} per
-frame into \code{path}).}
+frame into \code{path}). By default it follows the extension of \code{path}, as in
+\code{\link[=render]{render()}}: \code{.gif}, \code{.png} or \code{.apng}, \code{.svg}, and an existing directory
+for \code{"frames"}. A \code{format} that contradicts the extension is an error.}
 
 \item{fps}{Frames per second (sets each frame's on-screen duration). Need
 not be whole: \code{12.5} or \code{0.5} (a two-second slideshow frame) are kept
