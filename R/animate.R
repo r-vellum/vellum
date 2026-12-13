@@ -252,7 +252,7 @@ vl_render_animation <- function(
   backends <- lapply(keyframes, function(s) {
     .scene_to_backend(as_vellum_scene(s))
   })
-  .check_keyframe_sizes(backends)
+  .check_keyframe_sizes(lapply(backends, function(b) b$dim()))
   text <- .frame_text(text_variants, text_frame, length(seg))
 
   # Frame duration = 1 / fps seconds, passed as an exact numerator/denominator so
@@ -429,8 +429,8 @@ vl_tween_pairing <- function(keyframes) {
 # Every keyframe of an animation must have the same pixel size: a frame is
 # drawn at its left keyframe's size, but the output is sized from the first.
 # `vl_render_frame()` applies the same rule so a still matches the animation.
-.check_keyframe_sizes <- function(backends, call = rlang::caller_env()) {
-  dims <- lapply(backends, function(b) b$dim())
+# `dims` holds one `c(width, height)` in pixels per keyframe.
+.check_keyframe_sizes <- function(dims, call = rlang::caller_env()) {
   w <- dims[[1L]]
   for (i in seq_along(dims)[-1L]) {
     d <- dims[[i]]
@@ -445,6 +445,16 @@ vl_tween_pairing <- function(keyframes) {
     }
   }
   invisible()
+}
+
+# A scene's page size in pixels, as the backend computes it (`px_dim()` in
+# `scene/ffi.rs`): width x dpi rounded half away from zero, at least 1.
+.scene_px_dim <- function(scene) {
+  px <- function(inches) max(floor(inches * scene@dpi + 0.5), 1)
+  c(
+    px(.to_inches(scene@width)),
+    px(.to_inches(scene@height, "height"))
+  )
 }
 
 # The frame duration 1 / fps seconds as an exact (or, for an irrational-looking
@@ -607,11 +617,15 @@ vl_render_frame <- function(
   backend <- function(s) {
     .scene_to_backend(.apply_scale(as_vellum_scene(s), scale))
   }
-  backends <- lapply(keyframes, backend)
-  .check_keyframe_sizes(backends)
+  scenes <- lapply(keyframes, function(k) {
+    .apply_scale(as_vellum_scene(k), scale)
+  })
+  # Sized from the scene values, so the check compiles no keyframe beyond the
+  # pair it draws.
+  .check_keyframe_sizes(lapply(scenes, .scene_px_dim))
   s <- tween_frame(
-    backends[[seg]],
-    backends[[seg + 1L]],
+    .scene_to_backend(scenes[[seg]]),
+    .scene_to_backend(scenes[[seg + 1L]]),
     frac,
     frac_col,
     frac_size,

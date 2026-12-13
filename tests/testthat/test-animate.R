@@ -966,3 +966,15 @@ test_that("animation frames are drawn with options(vellum.glyph_bitmap)", {
     })
   }
 })
+
+test_that("a scene's pixel size is computed as the backend computes it", {
+  for (w in c(1, 1.005, 2.5, 3.333, 0.001)) {
+    for (dpi in c(30, 72, 96.5, 300)) {
+      s <- vl_scene(w, vl_unit(2.5, "cm"), dpi = dpi)
+      expect_identical(
+        as.integer(.scene_px_dim(s)),
+        .scene_to_backend(s)$dim()
+      )
+    }
+  }
+})
