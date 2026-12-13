@@ -285,3 +285,15 @@ test_that("vl_clear_render_cache() empties the colour memo", {
   vl_clear_render_cache()
   expect_identical(length(.col_cache), 0L)
 })
+
+test_that("a palette index follows the current palette", {
+  old <- grDevices::palette()
+  withr::defer(grDevices::palette(old))
+  grDevices::palette(c("black", "red"))
+  expect_identical(.col2rgba(2L), c(255L, 0L, 0L, 255L))
+  expect_identical(.col2rgba("2"), c(255L, 0L, 0L, 255L))
+  grDevices::palette(c("black", "orange"))
+  expect_identical(.col2rgba(2L), c(255L, 165L, 0L, 255L))
+  expect_identical(.col2rgba(2), c(255L, 165L, 0L, 255L))
+  expect_identical(.col2rgba("2"), c(255L, 165L, 0L, 255L))
+})

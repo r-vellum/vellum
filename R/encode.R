@@ -17,6 +17,11 @@
 .col_cache <- new.env(parent = emptyenv())
 .col_cache_cap <- 4096L
 .col2rgba <- function(x) {
+  # A number, or a string of digits, indexes the current `palette()`, which the
+  # user can change at any time, so its colour is looked up every time.
+  if (!is.character(x) || grepl("^[0-9]", x)) {
+    return(as.integer(grDevices::col2rgb(x, alpha = TRUE)[, 1L]))
+  }
   key <- paste0(typeof(x), as.character(x))
   v <- .col_cache[[key]]
   if (is.null(v)) {
