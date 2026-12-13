@@ -101,7 +101,7 @@ every frame.</p>
 <span>  <span class="va">seg</span>,</span>
 <span>  <span class="va">frac</span>,</span>
 <span>  <span class="va">path</span>,</span>
-<span>  format <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gif"</span>, <span class="st">"apng"</span>, <span class="st">"svg"</span>, <span class="st">"frames"</span><span class="op">)</span>,</span>
+<span>  format <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fps <span class="op">=</span> <span class="fl">25</span>,</span>
 <span>  gif_speed <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  gif_dither <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -142,7 +142,9 @@ directory (created if needed) for <code>"frames"</code>.</p></dd>
 <dt id="arg-format">format<a class="anchor" aria-label="anchor" href="#arg-format"></a></dt>
 <dd><p><code>"gif"</code> (looping animated GIF), <code>"apng"</code> (animated PNG),
 <code>"svg"</code> (a single animated SVG), or <code>"frames"</code> (one <code>frameNNNNN.png</code> per
-frame into <code>path</code>).</p></dd>
+frame into <code>path</code>). By default it follows the extension of <code>path</code>, as in
+<code><a href="vl_scene.html">render()</a></code>: <code>.gif</code>, <code>.png</code> or <code>.apng</code>, <code>.svg</code>, and an existing directory
+for <code>"frames"</code>. A <code>format</code> that contradicts the extension is an error.</p></dd>
 
 
 <dt id="arg-fps">fps<a class="anchor" aria-label="anchor" href="#arg-fps"></a></dt>

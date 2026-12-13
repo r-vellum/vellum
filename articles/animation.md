@@ -107,12 +107,15 @@ file.size(gif)
 #> [1] 47460
 ```
 
-The frames are rendered and encoded in parallel in the Rust backend.
-`format` can be `"gif"`, `"apng"`, `"svg"` (an animated SVG) or
-`"frames"` (a directory of PNG files);
+The frames are rendered and encoded in parallel in the Rust backend. The
+format follows the extension of the path, as in
+[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md):
+`.gif`, `.png` (an animated PNG), `.svg` (an animated SVG), or an
+existing directory for one PNG file per frame. `format = "frames"`
+writes the frames into a directory that does not exist yet;
 [`vignette("output-formats")`](https://r-vellum.github.io/vellum/articles/output-formats.md)
-compares them. `fps` need not be a whole number: `12.5` or `0.5` are
-kept exactly.
+compares the formats. `fps` need not be a whole number: `12.5` or `0.5`
+are kept exactly.
 
 ## One frame as a still
 

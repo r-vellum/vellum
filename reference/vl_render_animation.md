@@ -16,7 +16,7 @@ vl_render_animation(
   seg,
   frac,
   path,
-  format = c("gif", "apng", "svg", "frames"),
+  format = NULL,
   fps = 25,
   gif_speed = 10,
   gif_dither = TRUE,
@@ -60,7 +60,10 @@ vl_render_animation(
 
   `"gif"` (looping animated GIF), `"apng"` (animated PNG), `"svg"` (a
   single animated SVG), or `"frames"` (one `frameNNNNN.png` per frame
-  into `path`).
+  into `path`). By default it follows the extension of `path`, as in
+  [`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md):
+  `.gif`, `.png` or `.apng`, `.svg`, and an existing directory for
+  `"frames"`. A `format` that contradicts the extension is an error.
 
 - fps:
 

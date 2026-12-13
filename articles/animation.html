@@ -202,11 +202,14 @@ the last keyframe.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/file.info.html" class="external-link">file.size</a></span><span class="op">(</span><span class="va">gif</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 47460</span></span></code></pre></div>
 <p>The frames are rendered and encoded in parallel in the Rust backend.
-<code>format</code> can be <code>"gif"</code>, <code>"apng"</code>,
-<code>"svg"</code> (an animated SVG) or <code>"frames"</code> (a
-directory of PNG files); <code><a href="../articles/output-formats.html">vignette("output-formats")</a></code>
-compares them. <code>fps</code> need not be a whole number:
-<code>12.5</code> or <code>0.5</code> are kept exactly.</p>
+The format follows the extension of the path, as in
+<code><a href="../reference/vl_scene.html">render()</a></code>: <code>.gif</code>, <code>.png</code> (an animated
+PNG), <code>.svg</code> (an animated SVG), or an existing directory for
+one PNG file per frame. <code>format = "frames"</code> writes the frames
+into a directory that does not exist yet;
+<code><a href="../articles/output-formats.html">vignette("output-formats")</a></code> compares the formats.
+<code>fps</code> need not be a whole number: <code>12.5</code> or
+<code>0.5</code> are kept exactly.</p>
 </div>
 <div class="section level2">
 <h2 id="one-frame-as-a-still">One frame as a still<a class="anchor" aria-label="anchor" href="#one-frame-as-a-still"></a>
