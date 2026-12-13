@@ -20,6 +20,16 @@ mod spatial;
 mod svgpath;
 mod units;
 
+/// The error an `#[extendr]` function returns for R to raise. Returning it in a
+/// `Result`, rather than calling `throw_r_error()`, lets the Rust frames unwind:
+/// `Rf_error` longjmps straight back to R and skips the destructors of whatever
+/// those frames own (page-sized pixmaps, strings, `RefCell` borrows, a thread
+/// pool, the protection of the `Robj` arguments), while a returned error drops
+/// them all before extendr raises it.
+pub(crate) fn r_error(msg: impl Into<String>) -> Error {
+    Error::Other(msg.into())
+}
+
 /// Backend identity and build info (internal diagnostic).
 /// @keywords internal
 #[extendr]
@@ -73,13 +83,13 @@ fn rs_subraster_stats() -> Vec<i32> {
 /// @return Flattened `L, a, b` triples, three doubles per colour.
 /// @keywords internal
 #[extendr]
-fn rs_cvd_oklab(cols: Vec<f64>, kind: &str) -> Vec<f64> {
+fn rs_cvd_oklab(cols: Vec<f64>, kind: &str) -> extendr_api::Result<Vec<f64>> {
     let sim = if kind.is_empty() || kind == "none" {
         None
     } else {
         match crate::cvd::Cvd::from_name(kind) {
             Some(k) => Some(k),
-            None => throw_r_error(format!("unknown cvd kind '{kind}'")),
+            None => return Err(r_error(format!("unknown cvd kind '{kind}'"))),
         }
     };
     let mut out = Vec::with_capacity(cols.len() * 3);
@@ -97,7 +107,7 @@ fn rs_cvd_oklab(cols: Vec<f64>, kind: &str) -> Vec<f64> {
         let (lab, _) = crate::oklab::rgba_to_oklab(c);
         out.extend(lab.iter().map(|v| *v as f64));
     }
-    out
+    Ok(out)
 }
 
 /// Arm or disarm per-node render timing on this thread.
@@ -337,10 +347,10 @@ fn curve_steps(a: (f64, f64), b: (f64, f64)) -> usize {
 /// @param path Path to a PNG file.
 /// @keywords internal
 #[extendr]
-fn rs_read_png(path: &str) -> Vec<i32> {
+fn rs_read_png(path: &str) -> extendr_api::Result<Vec<i32>> {
     let file = match std::fs::File::open(path) {
         Ok(f) => f,
-        Err(e) => throw_r_error(format!("cannot open '{path}': {e}")),
+        Err(e) => return Err(r_error(format!("cannot open '{path}': {e}"))),
     };
     let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
     // Expand palette and sub-byte images to 8-bit samples (and a tRNS chunk to
@@ -349,7 +359,7 @@ fn rs_read_png(path: &str) -> Vec<i32> {
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = match decoder.read_info() {
         Ok(r) => r,
-        Err(e) => throw_r_error(format!("not a readable PNG: {e}")),
+        Err(e) => return Err(r_error(format!("not a readable PNG: {e}"))),
     };
     // The RGBA result is 16 bytes a pixel (four i32s), sized from the header
     // before any pixel is decoded, so a small file declaring a vast image would
@@ -357,14 +367,14 @@ fn rs_read_png(path: &str) -> Vec<i32> {
     const MAX_PNG_PX: u64 = 1 << 27;
     let (hw, hh) = (reader.info().width, reader.info().height);
     if hw as u64 * hh as u64 > MAX_PNG_PX {
-        throw_r_error(format!(
+        return Err(r_error(format!(
             "PNG too large: {hw} x {hh} px exceeds the {MAX_PNG_PX} px limit"
-        ));
+        )));
     }
     let mut buf = vec![0u8; reader.output_buffer_size().unwrap_or(0)];
     let info = match reader.next_frame(&mut buf) {
         Ok(i) => i,
-        Err(e) => throw_r_error(format!("cannot decode PNG: {e}")),
+        Err(e) => return Err(r_error(format!("cannot decode PNG: {e}"))),
     };
 
     let (w, h) = (info.width as usize, info.height as usize);
@@ -382,7 +392,7 @@ fn rs_read_png(path: &str) -> Vec<i32> {
     for px in 0..(w * h) {
         let at = px * chans * step;
         if at + (chans - 1) * step >= src.len() {
-            throw_r_error("truncated PNG pixel data");
+            return Err(r_error("truncated PNG pixel data"));
         }
         let s = |c: usize| src[at + c * step] as i32;
         let (r, g, b, a) = match chans {
@@ -393,7 +403,7 @@ fn rs_read_png(path: &str) -> Vec<i32> {
         };
         out.extend_from_slice(&[r, g, b, a]);
     }
-    out
+    Ok(out)
 }
 
 // Macro to generate exports.
@@ -407,9 +417,14 @@ fn rs_read_png(path: &str) -> Vec<i32> {
 /// @return Numeric `c(x0, y0, x1, y1)`, all zero if there is no room.
 /// @keywords internal
 #[extendr]
-fn rs_largest_empty_rect(boxes: &[f64], region: &[f64], nx: i32, ny: i32) -> Vec<f64> {
+fn rs_largest_empty_rect(
+    boxes: &[f64],
+    region: &[f64],
+    nx: i32,
+    ny: i32,
+) -> extendr_api::Result<Vec<f64>> {
     if region.len() < 4 {
-        return vec![0.0; 4];
+        return Ok(vec![0.0; 4]);
     }
     let r = [region[0], region[1], region[2], region[3]];
     let (nx, ny) = (nx.max(1) as usize, ny.max(1) as usize);
@@ -417,11 +432,11 @@ fn rs_largest_empty_rect(boxes: &[f64], region: &[f64], nx: i32, ny: i32) -> Vec
     // passes the resolution through, so a huge grid would abort the session.
     const MAX_CELLS: usize = 1 << 24;
     if nx.saturating_mul(ny) > MAX_CELLS {
-        throw_r_error(format!(
+        return Err(r_error(format!(
             "empty-region grid too large: {nx} x {ny} cells exceeds the {MAX_CELLS} cell limit"
-        ));
+        )));
     }
-    place::largest_empty_rect(boxes, r, nx, ny).to_vec()
+    Ok(place::largest_empty_rect(boxes, r, nx, ny).to_vec())
 }
 
 /// Every overlapping pair among `boxes`, as flat 1-based index pairs.
@@ -529,8 +544,8 @@ fn rs_svg_path(d: &str) -> List {
 /// @return Degradation warnings, de-duplicated across pages.
 /// @keywords internal
 #[extendr]
-fn rs_pdf_pages(scenes: List, path: &str) -> Vec<String> {
-    scene::pdf_pages(scenes, Some(path)).0
+fn rs_pdf_pages(scenes: List, path: &str) -> extendr_api::Result<Vec<String>> {
+    Ok(scene::pdf_pages(scenes, Some(path))?.0)
 }
 
 /// Several scenes as the pages of one PDF, returned as raw bytes.
@@ -539,9 +554,9 @@ fn rs_pdf_pages(scenes: List, path: &str) -> Vec<String> {
 /// @return A list of `bytes` and `warnings`.
 /// @keywords internal
 #[extendr]
-fn rs_pdf_pages_raw(scenes: List) -> List {
-    let (warnings, bytes) = scene::pdf_pages(scenes, None);
-    list!(bytes = bytes, warnings = warnings)
+fn rs_pdf_pages_raw(scenes: List) -> extendr_api::Result<List> {
+    let (warnings, bytes) = scene::pdf_pages(scenes, None)?;
+    Ok(list!(bytes = bytes, warnings = warnings))
 }
 
 /// Several scenes as the slides of one PowerPoint file.
@@ -552,9 +567,9 @@ fn rs_pdf_pages_raw(scenes: List) -> List {
 /// @return A list of `bytes` and `warnings`.
 /// @keywords internal
 #[extendr]
-fn rs_pptx_pages(scenes: List, outline_text: bool, title: &str) -> List {
-    let (warnings, bytes) = scene::pptx_pages(scenes, outline_text, title);
-    list!(bytes = Raw::from_bytes(&bytes), warnings = warnings)
+fn rs_pptx_pages(scenes: List, outline_text: bool, title: &str) -> extendr_api::Result<List> {
+    let (warnings, bytes) = scene::pptx_pages(scenes, outline_text, title)?;
+    Ok(list!(bytes = Raw::from_bytes(&bytes), warnings = warnings))
 }
 
 extendr_module! {

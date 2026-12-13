@@ -291,8 +291,8 @@ pub(super) fn dev_bbox(vp: &Vp, lx0: f64, ly0: f64, lx1: f64, ly1: f64) -> (f64,
 
 impl Scene {
     /// Body of the `content_bbox` R method (see the `#[extendr]` impl in `ffi.rs`).
-    pub(super) fn build_content_bbox(&self) -> Vec<i32> {
-        let pm = self.cached_pixmap();
+    pub(super) fn build_content_bbox(&self) -> extendr_api::Result<Vec<i32>> {
+        let pm = self.cached_pixmap()?;
         let w = self.w_px as usize;
         let (mut minx, mut miny, mut maxx, mut maxy) = (usize::MAX, usize::MAX, 0usize, 0usize);
         let mut any = false;
@@ -306,11 +306,11 @@ impl Scene {
                 maxy = maxy.max(y);
             }
         }
-        if any {
+        Ok(if any {
             vec![minx as i32, miny as i32, maxx as i32, maxy as i32]
         } else {
             Vec::new()
-        }
+        })
     }
 
     /// Body of the `resolved_geometry` R method (see the `#[extendr]` impl in `ffi.rs`).

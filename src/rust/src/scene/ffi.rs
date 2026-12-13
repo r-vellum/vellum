@@ -64,60 +64,8 @@ impl Scene {
     /// Create a scene `width` x `height` inches at `dpi`, with background `bg`
     /// (a length-4 integer RGBA vector). A root viewport covering the whole page
     /// (npc == native) is created as viewport 0.
-    fn new(width: f64, height: f64, dpi: f64, bg: Robj) -> Self {
-        if !(width.is_finite() && height.is_finite() && dpi.is_finite())
-            || width <= 0.0
-            || height <= 0.0
-            || dpi <= 0.0
-        {
-            throw_r_error("scene width, height, and dpi must be finite and positive");
-        }
-        let w_px = px_dim(width * dpi);
-        let h_px = px_dim(height * dpi);
-        let root = ViewportNode {
-            parent: None,
-            children: Vec::new(),
-            placement: Placement::Absolute {
-                cx: 0.5,
-                cy: 0.5,
-                w: 1.0,
-                h: 1.0,
-                cxu: Unit::plain(UnitKind::Npc),
-                cyu: Unit::plain(UnitKind::Npc),
-                wu: Unit::plain(UnitKind::Npc),
-                hu: Unit::plain(UnitKind::Npc),
-            },
-            xscale: (0.0, 1.0),
-            yscale: (0.0, 1.0),
-            angle: 0.0,
-            clip: false,
-            clip_path: None,
-            gp: PartialGpar::from_robj(&rnull(), &rnull(), &rnull(), &rnull(), &rnull()),
-            layout: None,
-        };
-        Scene {
-            w_px,
-            h_px,
-            dpi,
-            bg: opt_color(&bg).unwrap_or(Rgba::WHITE),
-            viewports: vec![root],
-            current: 0,
-            nodes: Vec::new(),
-            masks: Vec::new(),
-            mask_target: Vec::new(),
-            picks: Vec::new(),
-            cur_pick: -1,
-            meta: Vec::new(),
-            cur_meta: NodeMeta::default(),
-            raster_cache: RefCell::new(None),
-            geom_cache: RefCell::new(None),
-            spatial_cache: RefCell::new(None),
-            text_glyphs: 0,
-            a11y_title: String::new(),
-            a11y_desc: String::new(),
-            a11y_prefix: String::new(),
-            opts: RenderOpts::default(),
-        }
+    fn new(width: f64, height: f64, dpi: f64, bg: Robj) -> extendr_api::Result<Self> {
+        Scene::blank(width, height, dpi, opt_color(&bg).unwrap_or(Rgba::WHITE))
     }
 
     /// Set the scene-level accessible name / description (a11y). Emitted by the
@@ -135,13 +83,18 @@ impl Scene {
     /// Changing the tolerance or the glyph mode drops the memoised raster and
     /// geometry, which were drawn under the old values; the CVD simulation is a
     /// post-pass over the memo, so it never invalidates it.
-    fn set_render_opts(&mut self, simplify_tol: f64, glyph_bitmap: i32, cvd: &str) {
+    fn set_render_opts(
+        &mut self,
+        simplify_tol: f64,
+        glyph_bitmap: i32,
+        cvd: &str,
+    ) -> extendr_api::Result<()> {
         let cvd = if cvd.is_empty() {
             None
         } else {
             match crate::cvd::Cvd::from_name(cvd) {
                 Some(k) => Some(k),
-                None => throw_r_error(format!("unknown cvd kind '{cvd}'")),
+                None => return Err(crate::r_error(format!("unknown cvd kind '{cvd}'"))),
             }
         };
         let opts = RenderOpts {
@@ -159,6 +112,7 @@ impl Scene {
             *self.spatial_cache.borrow_mut() = None;
         }
         self.opts = opts;
+        Ok(())
     }
 
     /// Whether the page backend should enable the glyph-bitmap fast path for this
@@ -220,17 +174,21 @@ impl Scene {
         lwd: Robj,
         alpha: Robj,
         stroke: Robj,
-    ) -> i32 {
+    ) -> extendr_api::Result<i32> {
         let placement = if lrow >= 0 && lcol >= 0 {
             // Check the cell against the parent's layout here, on the R thread.
             // Placement is resolved lazily at render time, which for an animation
             // runs on worker threads where raising an R error is not safe.
             match self.viewports[self.current].layout.as_ref() {
-                None => throw_r_error(
-                    "a viewport placed by row/col must be inside a viewport that has a layout",
-                ),
+                None => {
+                    return Err(crate::r_error(
+                        "a viewport placed by row/col must be inside a viewport that has a layout",
+                    ))
+                }
                 Some(l) if lrow as usize >= l.heights.len() || lcol as usize >= l.widths.len() => {
-                    throw_r_error("layout row/col is out of range for the parent layout's tracks")
+                    return Err(crate::r_error(
+                        "layout row/col is out of range for the parent layout's tracks",
+                    ))
                 }
                 Some(_) => {}
             }
@@ -267,7 +225,7 @@ impl Scene {
         });
         self.viewports[self.current].children.push(id);
         self.current = id;
-        id as i32
+        Ok(id as i32)
     }
 
     /// Attach an arbitrary clip path (in the current viewport's coordinates) to
@@ -1672,29 +1630,27 @@ impl Scene {
 
     /// Render the scene to a PNG file. Returns any degradation warnings (none for
     /// the raster backend today; uniform with the SVG/PDF signatures).
-    fn render_png(&self, path: &str) -> Vec<String> {
+    fn render_png(&self, path: &str) -> extendr_api::Result<Vec<String>> {
         // Reuse the memoised pixmap when present (a repeat render of a cached
         // Scene); otherwise rasterise — capturing degradation warnings — and fill
         // the memo. On a hit the warnings were already surfaced by the cold call.
         if self.raster_cache.borrow().is_some() {
-            let out = self.output_pixmap();
-            if let Err(e) = crate::render::save_png(&out, self.dpi, path) {
-                throw_r_error(format!("failed to write PNG: {e}"));
-            }
-            return Vec::new();
+            let out = self.output_pixmap()?;
+            crate::render::save_png(&out, self.dpi, path)
+                .map_err(|e| crate::r_error(format!("failed to write PNG: {e}")))?;
+            return Ok(Vec::new());
         }
-        check_raster_area(self.w_px, self.h_px);
+        check_raster_area(self.w_px, self.h_px)?;
         let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
         b.set_bitmap_text(self.want_bitmap_text());
         let warnings = self.render_to(&mut b);
         let pm = b.into_pixmap();
         // Cache the clean raster, write the (possibly simulated) one.
         let out = self.simulate(pm.clone());
-        if let Err(e) = crate::render::save_png(&out, self.dpi, path) {
-            throw_r_error(format!("failed to write PNG: {e}"));
-        }
+        crate::render::save_png(&out, self.dpi, path)
+            .map_err(|e| crate::r_error(format!("failed to write PNG: {e}")))?;
         *self.raster_cache.borrow_mut() = Some(pm);
-        warnings
+        Ok(warnings)
     }
 
     /// Render the scene and return the PNG bytes rather than writing a file.
@@ -1705,10 +1661,10 @@ impl Scene {
     /// the split render; a layer render bypasses the memo, and the keyed layer
     /// has a transparent page. `run` picks one run of the `keyed_flagged`
     /// layer (0 = every run).
-    fn render_png_raw(&self, layer: i32, panels: Robj, run: i32) -> List {
+    fn render_png_raw(&self, layer: i32, panels: Robj, run: i32) -> extendr_api::Result<List> {
         let layer = layer_filter(layer, &panels, run);
         let (pm, warnings) = if !layer.is_all() {
-            check_raster_area(self.w_px, self.h_px);
+            check_raster_area(self.w_px, self.h_px)?;
             let bg = layer_bg(&layer, self.bg);
             let mut b = RasterBackend::new(self.w_px, self.h_px, bg);
             b.set_bitmap_text(self.want_bitmap_text());
@@ -1720,7 +1676,7 @@ impl Scene {
                 Vec::new(),
             )
         } else {
-            check_raster_area(self.w_px, self.h_px);
+            check_raster_area(self.w_px, self.h_px)?;
             let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
             b.set_bitmap_text(self.want_bitmap_text());
             let warnings = self.render_to(&mut b);
@@ -1729,31 +1685,28 @@ impl Scene {
             (pm, warnings)
         };
         let pm = self.simulate(pm);
-        let bytes = match crate::render::encode_png(&pm, self.dpi) {
-            Ok(b) => b,
-            Err(e) => throw_r_error(format!("failed to encode PNG: {e}")),
-        };
-        list!(bytes = Raw::from_bytes(&bytes), warnings = warnings)
+        let bytes = crate::render::encode_png(&pm, self.dpi)
+            .map_err(|e| crate::r_error(format!("failed to encode PNG: {e}")))?;
+        Ok(list!(bytes = Raw::from_bytes(&bytes), warnings = warnings))
     }
 
     /// Render the scene and return the PDF bytes rather than writing a file.
     /// Same shape as `render_png_raw`.
-    fn render_pdf_raw(&self) -> List {
-        let (bytes, warnings) = self.pdf_bytes();
-        list!(bytes = Raw::from_bytes(&bytes), warnings = warnings)
+    fn render_pdf_raw(&self) -> extendr_api::Result<List> {
+        let (bytes, warnings) = self.pdf_bytes()?;
+        Ok(list!(bytes = Raw::from_bytes(&bytes), warnings = warnings))
     }
 
     /// Render the scene to an SVG file. `outline_text` emits glyph outlines
     /// instead of selectable `<text>` (pixel-faithful, matches raster/PDF).
     /// Returns any degradation warnings.
-    fn render_svg(&self, path: &str, outline_text: bool) -> Vec<String> {
+    fn render_svg(&self, path: &str, outline_text: bool) -> extendr_api::Result<Vec<String>> {
         let mut b = SvgBackend::new(self.w_px, self.h_px, self.bg, outline_text);
         b.set_a11y(&self.a11y_title, &self.a11y_desc, &self.a11y_prefix);
         let warnings = self.render_to(&mut b);
-        if let Err(e) = std::fs::write(path, b.into_string()) {
-            throw_r_error(format!("failed to write SVG: {e}"));
-        }
-        warnings
+        std::fs::write(path, b.into_string())
+            .map_err(|e| crate::r_error(format!("failed to write SVG: {e}")))?;
+        Ok(warnings)
     }
 
     /// Render the scene as a DrawingML fragment: one `<p:grpSp>` placed `left`,
@@ -1761,7 +1714,13 @@ impl Scene {
     /// written to `media_dir` as PNG files and referenced by path (officer copies
     /// them into the package on save); an empty `media_dir` leaves placeholder
     /// names instead (tests). `list(xml, files, warnings)`.
-    fn render_dml(&self, left: f64, top: f64, outline_text: bool, media_dir: &str) -> List {
+    fn render_dml(
+        &self,
+        left: f64,
+        top: f64,
+        outline_text: bool,
+        media_dir: &str,
+    ) -> extendr_api::Result<List> {
         let (xml, media, warnings) =
             self.dml_parts(left.round() as i64, top.round() as i64, outline_text);
         let files: Vec<String> = if media_dir.is_empty() {
@@ -1769,14 +1728,14 @@ impl Scene {
                 .map(|i| format!("vellum-media-{i}"))
                 .collect()
         } else {
-            write_media_files(&media, media_dir).unwrap_or_else(|e| {
-                throw_r_error(format!(
+            write_media_files(&media, media_dir).map_err(|e| {
+                crate::r_error(format!(
                     "failed to write a raster for PowerPoint output: {e}"
                 ))
-            })
+            })?
         };
         let xml = resolve_media(&xml, |i| files[i].clone());
-        list!(xml = xml, files = files, warnings = warnings)
+        Ok(list!(xml = xml, files = files, warnings = warnings))
     }
 
     /// Render the scene and return the SVG document as a string (rather than
@@ -1808,7 +1767,13 @@ impl Scene {
     /// `record$key` then indexes it, and only the keys it lacks are listed.
     /// `precision`: `"f32"`, `"u16"`, `"u24"`, or a number, the
     /// largest rounding error in device px a quantised geometry column may have.
-    fn display_list_raw(&self, panels: Robj, version: i32, keys: Robj, precision: Robj) -> List {
+    fn display_list_raw(
+        &self,
+        panels: Robj,
+        version: i32,
+        keys: Robj,
+        precision: Robj,
+    ) -> extendr_api::Result<List> {
         let panels = if panels.is_null() {
             None
         } else {
@@ -1824,7 +1789,7 @@ impl Scene {
         } else {
             let v: Strings = keys
                 .try_into()
-                .unwrap_or_else(|_| throw_r_error("`keys` must be a character vector"));
+                .map_err(|_| crate::r_error("`keys` must be a character vector"))?;
             Some(
                 v.iter()
                     .map(|s| (!s.is_na()).then(|| s.to_string()))
@@ -1833,7 +1798,9 @@ impl Scene {
         };
         let precision = if let Some(e) = precision.as_real() {
             if !(e.is_finite() && e > 0.0) {
-                throw_r_error("`precision` must be a positive number of device px");
+                return Err(crate::r_error(
+                    "`precision` must be a positive number of device px",
+                ));
             }
             super::dlist::Precision::MaxError(e)
         } else {
@@ -1841,26 +1808,25 @@ impl Scene {
                 None | Some("f32") => super::dlist::Precision::F32,
                 Some("u16") => super::dlist::Precision::Bits(16),
                 Some("u24") => super::dlist::Precision::Bits(24),
-                Some(p) => throw_r_error(format!("unknown `precision` \"{p}\"")),
+                Some(p) => return Err(crate::r_error(format!("unknown `precision` \"{p}\""))),
             }
         };
-        self.display_list(panels, version.clamp(1, 2) as u32, keys, precision)
+        Ok(self.display_list(panels, version.clamp(1, 2) as u32, keys, precision))
     }
 
     /// Render the scene to a PDF file. Returns any degradation warnings (e.g. a
     /// tiling pattern or mask the PDF walk could not honour).
-    fn render_pdf(&self, path: &str) -> Vec<String> {
-        let (bytes, warnings) = self.pdf_bytes();
-        if let Err(e) = std::fs::write(path, bytes) {
-            throw_r_error(format!("failed to write PDF: {e}"));
-        }
-        warnings
+    fn render_pdf(&self, path: &str) -> extendr_api::Result<Vec<String>> {
+        let (bytes, warnings) = self.pdf_bytes()?;
+        std::fs::write(path, bytes)
+            .map_err(|e| crate::r_error(format!("failed to write PDF: {e}")))?;
+        Ok(warnings)
     }
 
     /// Render and return the whole image as row-major RGBA bytes
     /// `[r, g, b, a, ...]` (top-left origin, x fastest).
-    fn rgba(&self) -> Vec<i32> {
-        let pm = self.output_pixmap();
+    fn rgba(&self) -> extendr_api::Result<Vec<i32>> {
+        let pm = self.output_pixmap()?;
         let mut out = Vec::with_capacity((self.w_px as usize) * (self.h_px as usize) * 4);
         for p in pm.pixels() {
             let c = p.demultiply();
@@ -1869,13 +1835,13 @@ impl Scene {
             out.push(c.blue() as i32);
             out.push(c.alpha() as i32);
         }
-        out
+        Ok(out)
     }
 
     /// Render and return the tight bounding box of non-transparent content as
     /// `c(min_x, min_y, max_x, max_y)` (device px, inclusive), or an empty vector
     /// if nothing was drawn. Used to measure a grob's extent (grobwidth/height).
-    fn content_bbox(&self) -> Vec<i32> {
+    fn content_bbox(&self) -> extendr_api::Result<Vec<i32>> {
         self.build_content_bbox()
     }
 
@@ -1934,16 +1900,23 @@ impl Scene {
     /// The keyed elements meeting the device-px rectangle with corners
     /// `(x0, y0)`, `(x1, y1)`: `key`, `kind`, in paint order. `mode` is
     /// `"intersect"`, `"contain"` or `"centre"` (see `spatial::Region`).
-    fn brush_table(&self, x0: f64, y0: f64, x1: f64, y1: f64, mode: &str) -> List {
-        let m = Region::parse(mode).unwrap_or_else(|| throw_r_error("unknown region mode"));
-        self.build_region_table(&[x0, x1], &[y0, y1], true, m)
+    fn brush_table(
+        &self,
+        x0: f64,
+        y0: f64,
+        x1: f64,
+        y1: f64,
+        mode: &str,
+    ) -> extendr_api::Result<List> {
+        let m = Region::parse(mode).ok_or_else(|| crate::r_error("unknown region mode"))?;
+        Ok(self.build_region_table(&[x0, x1], &[y0, y1], true, m))
     }
 
     /// The keyed elements meeting the device-px polygon `(xs, ys)` (closed
     /// implicitly, even-odd rule): `key`, `kind`, in paint order.
-    fn lasso_table(&self, xs: Vec<f64>, ys: Vec<f64>, mode: &str) -> List {
-        let m = Region::parse(mode).unwrap_or_else(|| throw_r_error("unknown region mode"));
-        self.build_region_table(&xs, &ys, false, m)
+    fn lasso_table(&self, xs: Vec<f64>, ys: Vec<f64>, mode: &str) -> extendr_api::Result<List> {
+        let m = Region::parse(mode).ok_or_else(|| crate::r_error("unknown region mode"))?;
+        Ok(self.build_region_table(&xs, &ys, false, m))
     }
 
     /// The font files this scene's text actually resolved to.
@@ -1970,22 +1943,22 @@ impl Scene {
     }
 
     /// Render and return the RGBA of device pixel `(x, y)` as `c(r, g, b, a)`.
-    fn pixel(&self, x: i32, y: i32) -> Vec<i32> {
+    fn pixel(&self, x: i32, y: i32) -> extendr_api::Result<Vec<i32>> {
         if x < 0 || y < 0 || x as u32 >= self.w_px || y as u32 >= self.h_px {
-            throw_r_error("pixel out of bounds");
+            return Err(crate::r_error("pixel out of bounds"));
         }
-        let pm = self.cached_pixmap();
+        let pm = self.cached_pixmap()?;
         match pm.pixel(x as u32, y as u32) {
             Some(p) => {
                 let c = p.demultiply();
-                vec![
+                Ok(vec![
                     c.red() as i32,
                     c.green() as i32,
                     c.blue() as i32,
                     c.alpha() as i32,
-                ]
+                ])
             }
-            None => throw_r_error("pixel out of bounds"),
+            None => Err(crate::r_error("pixel out of bounds")),
         }
     }
 
@@ -2105,6 +2078,69 @@ fn cap_scalar(value: &[f64], code: &[i32]) -> Option<(f64, Unit)> {
     })
 }
 
+// Helpers on `Scene` that R does not call: an `#[extendr] impl` exports every
+// method in it.
+impl Scene {
+    /// The body of `Scene$new()`, with the background already resolved.
+    pub(super) fn blank(width: f64, height: f64, dpi: f64, bg: Rgba) -> extendr_api::Result<Self> {
+        if !(width.is_finite() && height.is_finite() && dpi.is_finite())
+            || width <= 0.0
+            || height <= 0.0
+            || dpi <= 0.0
+        {
+            return Err(crate::r_error(
+                "scene width, height, and dpi must be finite and positive",
+            ));
+        }
+        let w_px = px_dim(width * dpi)?;
+        let h_px = px_dim(height * dpi)?;
+        let root = ViewportNode {
+            parent: None,
+            children: Vec::new(),
+            placement: Placement::Absolute {
+                cx: 0.5,
+                cy: 0.5,
+                w: 1.0,
+                h: 1.0,
+                cxu: Unit::plain(UnitKind::Npc),
+                cyu: Unit::plain(UnitKind::Npc),
+                wu: Unit::plain(UnitKind::Npc),
+                hu: Unit::plain(UnitKind::Npc),
+            },
+            xscale: (0.0, 1.0),
+            yscale: (0.0, 1.0),
+            angle: 0.0,
+            clip: false,
+            clip_path: None,
+            gp: PartialGpar::inherit_all(),
+            layout: None,
+        };
+        Ok(Scene {
+            w_px,
+            h_px,
+            dpi,
+            bg,
+            viewports: vec![root],
+            current: 0,
+            nodes: Vec::new(),
+            masks: Vec::new(),
+            mask_target: Vec::new(),
+            picks: Vec::new(),
+            cur_pick: -1,
+            meta: Vec::new(),
+            cur_meta: NodeMeta::default(),
+            raster_cache: RefCell::new(None),
+            geom_cache: RefCell::new(None),
+            spatial_cache: RefCell::new(None),
+            text_glyphs: 0,
+            a11y_title: String::new(),
+            a11y_desc: String::new(),
+            a11y_prefix: String::new(),
+            opts: RenderOpts::default(),
+        })
+    }
+}
+
 /// Most pixels a raster render may hold: 2^28 (16384 x 16384), a 1 GiB RGBA
 /// page. `px_dim` caps each side at 30000 px, which still allows a 3.6 GB page,
 /// and every isolated group, mask or blur layer allocates another page-sized
@@ -2113,26 +2149,29 @@ fn cap_scalar(value: &[f64], code: &[i32]) -> Option<(f64, Unit)> {
 /// Vector output (SVG, PDF) allocates no page and is not limited.
 pub(super) const MAX_RASTER_PX: u64 = 1 << 28;
 
-/// Throw an R error when a `w` x `h` raster exceeds [`MAX_RASTER_PX`]. Call only
-/// on the R main thread (an FFI entry point), never from a render worker.
-pub(super) fn check_raster_area(w: u32, h: u32) {
+/// An error when a `w` x `h` raster exceeds [`MAX_RASTER_PX`]. Check before the
+/// page is allocated, and before any render worker starts.
+pub(super) fn check_raster_area(w: u32, h: u32) -> extendr_api::Result<()> {
     if w as u64 * h as u64 > MAX_RASTER_PX {
-        throw_r_error(format!(
+        return Err(crate::r_error(format!(
             "raster too large: {w} x {h} px exceeds the {MAX_RASTER_PX} px limit; \
              lower the dpi or size, or render to SVG/PDF"
-        ));
+        )));
     }
+    Ok(())
 }
 
 /// Convert a (finite, positive) dimension in pixels to a `u32`, at least 1 and
 /// capped so we never attempt an absurd allocation. Callers validate finiteness.
-fn px_dim(v: f64) -> u32 {
+fn px_dim(v: f64) -> extendr_api::Result<u32> {
     let r = v.round().max(1.0);
     const MAX_DIM: f64 = 30000.0;
     if r > MAX_DIM {
-        throw_r_error("scene dimension too large (max 30000 px per side)");
+        return Err(crate::r_error(
+            "scene dimension too large (max 30000 px per side)",
+        ));
     }
-    r as u32
+    Ok(r as u32)
 }
 
 // Registered from here rather than `mod.rs`: `impl Scene;` refers to the
@@ -2141,4 +2180,46 @@ extendr_module! {
     mod scene;
     impl Scene;
     use tween;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scene(w: f64, h: f64, dpi: f64) -> Scene {
+        Scene::blank(w, h, dpi, Rgba::WHITE).expect("a valid scene")
+    }
+
+    // A failed write must come back as a value, so the frames between the
+    // error and R unwind and drop what they own (the page-sized pixmap among
+    // them). An error raised in place would longjmp out of this test.
+    #[test]
+    fn a_failed_write_returns_its_error() {
+        let s = scene(1.0, 1.0, 20.0);
+        let bad = "/nonexistent-vellum-dir/x";
+        for _ in 0..3 {
+            let e = s.render_png(&format!("{bad}.png")).unwrap_err();
+            assert!(e.to_string().contains("failed to write PNG"));
+            assert!(s.render_svg(&format!("{bad}.svg"), false).is_err());
+            assert!(s.render_pdf(&format!("{bad}.pdf")).is_err());
+        }
+        // A failed cold write leaves the memo empty and unborrowed; a failed
+        // warm one (the memo filled by `rgba()`) leaves it unborrowed too.
+        assert!(s.raster_cache.try_borrow_mut().unwrap().is_none());
+        s.rgba().unwrap();
+        assert!(s.render_png(&format!("{bad}.png")).is_err());
+        assert!(s.raster_cache.try_borrow_mut().unwrap().is_some());
+    }
+
+    #[test]
+    fn a_refused_raster_returns_its_error() {
+        // 20000 x 20000 px is under the per-side cap but over the area cap.
+        let s = scene(200.0, 200.0, 100.0);
+        assert!(s.rgba().is_err());
+        assert!(s.pixel(0, 0).is_err());
+        assert!(s.raster_cache.try_borrow_mut().is_ok());
+        assert!(scene(1.0, 1.0, 20.0).pixel(-1, 0).is_err());
+        assert!(Scene::blank(1e6, 1.0, 100.0, Rgba::WHITE).is_err());
+        assert!(Scene::blank(f64::NAN, 1.0, 100.0, Rgba::WHITE).is_err());
+    }
 }
