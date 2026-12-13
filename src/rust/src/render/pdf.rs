@@ -76,6 +76,8 @@ pub struct PdfBackend<'a, 'b> {
     root: Transform,
     /// The page size in device px, the box far geometry is cut to.
     page: (u32, u32),
+    /// The vector mask `vector_mask` built, for the `begin_group` that follows.
+    pending_mask: Option<KMask>,
 }
 
 impl<'a, 'b> PdfBackend<'a, 'b> {
@@ -92,6 +94,7 @@ impl<'a, 'b> PdfBackend<'a, 'b> {
             tagged: Vec::new(),
             tag_depth: 0,
             outer_tagged: false,
+            pending_mask: None,
         }
     }
 
@@ -497,6 +500,43 @@ enum PaintRole {
 }
 
 impl RenderBackend for PdfBackend<'_, '_> {
+    /// The mask's content is drawn into a content stream of its own by a
+    /// second PDF walk, and installed as a soft mask (alpha or luminosity) by
+    /// the `begin_group` that follows, so it stays vector at any zoom.
+    fn vector_mask<M: MaskContent>(&mut self, kind: MaskKind, content: &M) -> bool {
+        let (root, page) = (self.root.sx, self.page);
+        let mut sb = self.surface.stream_builder();
+        let mut surf = sb.surface();
+        let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut sub = PdfBackend::new(&mut surf, root, page.0, page.1);
+            // A mask stream cannot carry tags, and its content is not read out.
+            sub.set_outer_tagged(true);
+            content.draw(&mut sub);
+            std::mem::take(&mut sub.warnings)
+        }));
+        let warnings = match drawn {
+            Ok(w) => w,
+            Err(payload) => {
+                // As in `image_stream`: an unfinished surface must not be dropped
+                // while a panic unwinds through it.
+                std::mem::forget(surf);
+                std::mem::forget(sb);
+                std::panic::resume_unwind(payload);
+            }
+        };
+        surf.finish();
+        let stream = sb.finish();
+        for w in warnings {
+            self.warn(&w);
+        }
+        let mask_type = match kind {
+            MaskKind::Alpha => KMaskType::Alpha,
+            MaskKind::Luminance => KMaskType::Luminosity,
+        };
+        self.pending_mask = Some(KMask::new(stream, mask_type));
+        true
+    }
+
     fn far_window(&self, transform: Transform) -> FarWin {
         let (w, h) = self.page;
         FarWin::for_page(transform, w, h)
@@ -837,6 +877,10 @@ impl RenderBackend for PdfBackend<'_, '_> {
             );
         }
         let mut pushes = 0usize;
+        if let Some(m) = self.pending_mask.take() {
+            self.surface.push_mask(m);
+            pushes += 1;
+        }
         if let Some(ml) = mask {
             let (w, h) = (ml.pixmap.width(), ml.pixmap.height());
             if let Some(size) = KSize::from_wh(w as f32, h as f32) {

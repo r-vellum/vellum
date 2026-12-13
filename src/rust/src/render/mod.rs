@@ -436,8 +436,8 @@ impl MaskKind {
 }
 
 /// A rendered mask handed to `begin_group`: a page-sized RGBA raster plus how to
-/// read coverage from it. The mask is always rasterized (uniform across output
-/// formats); only how each backend *applies* it differs.
+/// read coverage from it. A backend that draws masks as vector geometry (see
+/// [`RenderBackend::vector_mask`]) never receives one.
 pub struct MaskLayer {
     pub pixmap: Pixmap,
     pub kind: MaskKind,
@@ -542,11 +542,30 @@ impl BlendKind {
     }
 }
 
+/// The content of a mask, which a backend draws into whatever target it builds
+/// the mask in (see [`RenderBackend::vector_mask`]).
+pub trait MaskContent {
+    fn draw<B: RenderBackend>(&self, b: &mut B);
+}
+
 /// A drawing target. The walk calls these in paint order. `begin_group` /
 /// `end_group` bracket an isolated compositing layer; the optional `mask` (handed
 /// to `begin_group`, since PDF must install its soft mask *before* the content)
 /// modulates the group when it closes.
 pub trait RenderBackend {
+    /// Draw a group's mask as vector geometry, for the `begin_group` that
+    /// follows. A backend that can (SVG, PDF) draws `content` into a mask of its
+    /// own and returns `true`; the walk then hands `begin_group` no raster
+    /// mask. The default returns `false`, and the walk rasterises the mask at
+    /// page size. A vector mask keeps the output resolution-independent and
+    /// small, where a raster one is a page-sized image at the scene's dpi.
+    fn vector_mask<M: MaskContent>(&mut self, _kind: MaskKind, _content: &M) -> bool
+    where
+        Self: Sized,
+    {
+        false
+    }
+
     fn fill_path(
         &mut self,
         path: &Path,
