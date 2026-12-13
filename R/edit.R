@@ -102,7 +102,7 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
     if (is.null(def) || is.null(v) || is_unit(v)) {
       next
     }
-    is_unit_prop <- identical(class(def$class), "S7_S3_class") &&
+    is_unit_prop <- inherits(def$class, "S7_S3_class") &&
       identical(def$class$class, "vellum_unit")
     # A unit property gets the constructor's error for a non-number; the
     # free-form ones (a line's caps) take a number or something of their own.
