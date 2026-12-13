@@ -333,14 +333,14 @@ heavy <- vl_scene(6, 4, dpi = 96) |>
 
 profile_render(heavy, reps = 1)
 #> Phases (median of the timed reps):
-#> • build 0.001 s (constructing the R value)
-#> • compile 0.036 s (R -> Rust replay, incl. text shaping)
-#> • raster 0.095 s (drawing)
+#> • build 0.000 s (constructing the R value)
+#> • compile 0.027 s (R -> Rust replay, incl. text shaping)
+#> • raster 0.077 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • segments edges 2000 elem 0.0288 s 55.5%
-#> • circle points 20000 elem 0.0205 s 39.4%
-#> • text labels 200 elem 0.0026 s 5.1%
+#> • segments edges 2000 elem 0.0231 s 56.9%
+#> • circle points 20000 elem 0.0153 s 37.7%
+#> • text labels 200 elem 0.0022 s 5.4%
 ```
 
 **Read the phase split first.** A render is three phases: *build*
