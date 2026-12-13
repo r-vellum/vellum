@@ -9,6 +9,10 @@
 #   tools/wrappers.sh --check  fail if the committed file is out of date (CI)
 set -eu
 cd "$(dirname "$0")/../src"
+# The `document` binary links libR. R CMD INSTALL puts R's lib directory on
+# the library path for the build; a plain shell does not, so add it here.
+R_LIB_DIR="$(R RHOME)/lib"
+export LD_LIBRARY_PATH="${R_LIB_DIR}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 # The `document` binary writes ../R/extendr-wrappers.R relative to src/.
 cargo run --quiet --manifest-path rust/Cargo.toml --bin document --target-dir rust/target
 if [ "${1:-}" = "--check" ]; then
