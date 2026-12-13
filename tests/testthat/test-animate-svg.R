@@ -157,7 +157,7 @@ test_that("an unknown animation format is rejected", {
       tempfile(),
       format = "webm"
     ),
-    "should be one of"
+    "must be one of"
   )
 })
 

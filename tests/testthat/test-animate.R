@@ -95,6 +95,81 @@ test_that("vl_render_animation validates its schedule", {
   expect_error(vl_render_animation(keys, 1L, 0.5, out, fps = 0), "positive")
 })
 
+test_that("vl_render_animation takes its format from the file extension", {
+  keys <- anim_keys()
+  magic <- function(f, n) readBin(f, "raw", n)
+  gif <- withr::local_tempfile(fileext = ".gif")
+  png <- withr::local_tempfile(fileext = ".png")
+  svg <- withr::local_tempfile(fileext = ".svg")
+  vl_render_animation(keys, 1L, 0.5, gif)
+  vl_render_animation(keys, 1L, 0.5, png)
+  vl_render_animation(keys, 1L, 0.5, svg)
+  expect_identical(rawToChar(magic(gif, 3)), "GIF")
+  expect_identical(magic(png, 4), as.raw(c(0x89, 0x50, 0x4e, 0x47)))
+  expect_match(readLines(svg, n = 1L, warn = FALSE), "<svg|<\\?xml")
+
+  dir <- withr::local_tempdir()
+  vl_render_animation(keys, c(1L, 2L), c(0, 0), dir)
+  expect_length(list.files(dir, pattern = "\\.png$"), 2L)
+})
+
+test_that("vl_render_animation refuses an extension it cannot write", {
+  keys <- anim_keys()
+  mp4 <- withr::local_tempfile(fileext = ".mp4")
+  expect_error(vl_render_animation(keys, 1L, 0.5, mp4), "Cannot tell")
+  expect_false(file.exists(mp4))
+  bare <- withr::local_tempfile()
+  expect_error(vl_render_animation(keys, 1L, 0.5, bare), "Cannot tell")
+})
+
+test_that("vl_render_animation refuses a format that contradicts the extension", {
+  keys <- anim_keys()
+  svg <- withr::local_tempfile(fileext = ".svg")
+  expect_error(
+    vl_render_animation(keys, 1L, 0.5, svg, format = "gif"),
+    "has a \"svg\" extension"
+  )
+  expect_error(
+    vl_render_animation(keys, 1L, 0.5, svg, format = "frames"),
+    "directory"
+  )
+  expect_error(
+    vl_render_animation(keys, 1L, 0.5, svg, format = "webp"),
+    "must be one of"
+  )
+  apng <- withr::local_tempfile(fileext = ".apng")
+  expect_no_error(vl_render_animation(keys, 1L, 0.5, apng, format = "apng"))
+})
+
+test_that("vl_render_animation refuses a non-finite fraction", {
+  keys <- anim_keys()
+  out <- withr::local_tempfile(fileext = ".gif")
+  expect_error(vl_render_animation(keys, c(1L, 1L), c(0, NA), out), "finite")
+  expect_error(vl_render_animation(keys, 1L, Inf, out), "finite")
+  expect_error(
+    vl_render_animation(keys, 1L, 0.5, out, frac_col = NaN),
+    "frac_col"
+  )
+  expect_error(vl_render_frame(keys, 1L, NA, out), "finite")
+  png <- withr::local_tempfile(fileext = ".png")
+  expect_error(vl_render_frame(keys, 1L, 0.5, png, frac_size = Inf), "finite")
+})
+
+test_that("vl_render_frame refuses keyframes of different pixel sizes", {
+  kf <- function(w) vl_scene(w, 1, dpi = 30, bg = "white") |> draw(rect_grob())
+  png <- withr::local_tempfile(fileext = ".png")
+  expect_error(
+    vl_render_frame(list(kf(1), kf(2)), 1L, 0.5, png),
+    "same pixel size"
+  )
+  # A pair of the same size still fails when another keyframe differs, as the
+  # animation built from the same keyframes would.
+  expect_error(
+    vl_render_frame(list(kf(1), kf(1), kf(2)), 1L, 0.5, png),
+    "keyframe 3"
+  )
+})
+
 # The Rust render_animation() engine interpolates geometry (on frozen scales) and
 # colour (in Oklab), renders frames in parallel, and streams them to an encoder.
 # These tests assert the rendered frames directly: geometry lands where the tween

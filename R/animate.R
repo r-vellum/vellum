@@ -32,7 +32,9 @@
 #'   directory (created if needed) for `"frames"`.
 #' @param format `"gif"` (looping animated GIF), `"apng"` (animated PNG),
 #'   `"svg"` (a single animated SVG), or `"frames"` (one `frameNNNNN.png` per
-#'   frame into `path`).
+#'   frame into `path`). By default it follows the extension of `path`, as in
+#'   [render()]: `.gif`, `.png` or `.apng`, `.svg`, and an existing directory
+#'   for `"frames"`. A `format` that contradicts the extension is an error.
 #' @param fps Frames per second (sets each frame's on-screen duration). Need
 #'   not be whole: `12.5` or `0.5` (a two-second slideshow frame) are kept
 #'   exactly. A GIF stores delays in whole centiseconds, so its rate is the
@@ -196,7 +198,7 @@ vl_render_animation <- function(
   seg,
   frac,
   path,
-  format = c("gif", "apng", "svg", "frames"),
+  format = NULL,
   fps = 25,
   gif_speed = 10,
   gif_dither = TRUE,
@@ -206,7 +208,7 @@ vl_render_animation <- function(
   text_variants = NULL,
   text_frame = NULL
 ) {
-  format <- match.arg(format)
+  format <- .animation_format(format, path)
   if (!is.list(keyframes) || length(keyframes) < 2L) {
     cli::cli_abort("{.arg keyframes} must be a list of at least 2 scenes.")
   }
@@ -215,6 +217,7 @@ vl_render_animation <- function(
   if (length(seg) != length(frac)) {
     cli::cli_abort("{.arg seg} and {.arg frac} must have the same length.")
   }
+  .check_fracs(frac, "frac")
   # Each per-aesthetic schedule defaults to the positional one, so the common
   # single-curve case sends four identical vectors and tweens exactly as before.
   .frac_class <- function(x, arg) {
@@ -227,6 +230,7 @@ vl_render_animation <- function(
         "{.arg {arg}} must have the same length as {.arg frac} ({length(frac)}), not {length(x)}."
       )
     }
+    .check_fracs(x, arg)
     x
   }
   frac_col <- .frac_class(frac_col, "frac_col")
@@ -248,6 +252,7 @@ vl_render_animation <- function(
   backends <- lapply(keyframes, function(s) {
     .scene_to_backend(as_vellum_scene(s))
   })
+  .check_keyframe_sizes(backends)
   text <- .frame_text(text_variants, text_frame, length(seg))
 
   # Frame duration = 1 / fps seconds, passed as an exact numerator/denominator so
@@ -350,6 +355,96 @@ vl_tween_pairing <- function(keyframes) {
     exited = p$exited,
     entered = p$entered
   )
+}
+
+# The output format of `vl_render_animation()`: `format` when given, checked
+# against the extension of `path`, else the format the extension names. Writing
+# GIF bytes to `anim.mp4` or `anim.svg` would leave a file that every viewer
+# misreads, so a mismatch is an error rather than a silent choice.
+.animation_format <- function(format, path, call = rlang::caller_env()) {
+  formats <- c("gif", "apng", "svg", "frames")
+  ext <- tolower(tools::file_ext(path))
+  implied <- switch(
+    ext,
+    gif = "gif",
+    png = ,
+    apng = "apng",
+    svg = "svg",
+    NULL
+  )
+  if (is.null(format)) {
+    if (!is.null(implied)) {
+      return(implied)
+    }
+    if (dir.exists(path)) {
+      return("frames")
+    }
+    cli::cli_abort(
+      c(
+        "Cannot tell the animation format from {.path {path}}.",
+        i = "Use a {.file .gif}, {.file .png} or {.file .svg} extension, or set {.arg format} to one of {.or {.val {formats}}}."
+      ),
+      call = call
+    )
+  }
+  if (!is.character(format) || length(format) != 1L || !format %in% formats) {
+    cli::cli_abort(
+      "{.arg format} must be one of {.or {.val {formats}}}.",
+      call = call
+    )
+  }
+  conflict <- if (identical(format, "frames")) {
+    !is.null(implied)
+  } else {
+    !identical(format, implied)
+  }
+  if (conflict) {
+    cli::cli_abort(
+      c(
+        "{.arg format} is {.val {format}} but {.path {path}} has a {.val {ext}} extension.",
+        i = if (identical(format, "frames")) {
+          "{.code format = \"frames\"} writes a directory of PNG files; give a directory path."
+        } else {
+          "Give {.arg path} an extension that matches, or leave {.arg format} unset."
+        }
+      ),
+      call = call
+    )
+  }
+  format
+}
+
+# An eased fraction schedule must be finite: an NA or NaN fraction has no frame
+# to draw, and the Rust tween would propagate it into every coordinate.
+.check_fracs <- function(x, arg, call = rlang::caller_env()) {
+  if (!all(is.finite(x))) {
+    cli::cli_abort(
+      "{.arg {arg}} must contain only finite numbers.",
+      call = call
+    )
+  }
+  invisible(x)
+}
+
+# Every keyframe of an animation must have the same pixel size: a frame is
+# drawn at its left keyframe's size, but the output is sized from the first.
+# `vl_render_frame()` applies the same rule so a still matches the animation.
+.check_keyframe_sizes <- function(backends, call = rlang::caller_env()) {
+  dims <- lapply(backends, function(b) b$dim())
+  w <- dims[[1L]]
+  for (i in seq_along(dims)[-1L]) {
+    d <- dims[[i]]
+    if (!identical(as.integer(d), as.integer(w))) {
+      cli::cli_abort(
+        c(
+          "All keyframes must have the same pixel size.",
+          x = "Keyframe 1 is {w[[1]]} x {w[[2]]} px but keyframe {i} is {d[[1]]} x {d[[2]]} px."
+        ),
+        call = call
+      )
+    }
+  }
+  invisible()
 }
 
 # The frame duration 1 / fps seconds as an exact (or, for an irrational-looking
@@ -488,8 +583,8 @@ vl_render_frame <- function(
   }
   one <- function(x, arg, cast) {
     x <- vctrs::vec_cast(x, cast, x_arg = arg)
-    if (length(x) != 1L || is.na(x)) {
-      cli::cli_abort("{.arg {arg}} must be a single number.")
+    if (length(x) != 1L || !is.finite(x)) {
+      cli::cli_abort("{.arg {arg}} must be a single finite number.")
     }
     x
   }
@@ -512,9 +607,11 @@ vl_render_frame <- function(
   backend <- function(s) {
     .scene_to_backend(.apply_scale(as_vellum_scene(s), scale))
   }
+  backends <- lapply(keyframes, backend)
+  .check_keyframe_sizes(backends)
   s <- tween_frame(
-    backend(keyframes[[seg]]),
-    backend(keyframes[[seg + 1L]]),
+    backends[[seg]],
+    backends[[seg + 1L]],
     frac,
     frac_col,
     frac_size,
