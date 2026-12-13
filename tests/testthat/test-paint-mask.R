@@ -76,8 +76,11 @@ test_that("SVG emits a <mask> referenced by the group", {
   svg <- svg_text(s, "\n")
   expect_match(svg, "<mask ")
   expect_match(svg, 'mask="url\\(#')
-  # The mask is the circle itself, not a picture of it.
-  expect_match(svg, "<mask [^>]*mask-type=\"alpha\"[^>]*><circle ")
+  # The mask is the circle itself, not a picture of it, filtered to white at
+  # its own alpha so that any viewer's luminance mask reads the alpha.
+  expect_match(svg, "<mask [^>]*><g filter=\"url\\(#[^)]*\\)\"><circle ")
+  expect_match(svg, "<feColorMatrix type=\"matrix\" values=\"0 0 0 0 1 ")
+  expect_no_match(svg, "mask-type")
   expect_no_match(svg, "data:image/png;base64,")
 })
 
@@ -93,7 +96,7 @@ test_that("an SVG luminance mask uses SVG's default mask type", {
     pop()
   svg <- svg_text(s, "\n")
   expect_match(svg, "<mask [^>]*><circle ")
-  expect_no_match(svg, "mask-type")
+  expect_no_match(svg, "feColorMatrix")
 })
 
 test_that("a vector mask does not grow with the page's pixel size", {

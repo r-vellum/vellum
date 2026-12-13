@@ -559,9 +559,9 @@ impl SvgBackend {
 
 impl RenderBackend for SvgBackend {
     /// The mask's content becomes the children of a `<mask>` def, drawn by the
-    /// same calls as the page, so it stays vector at any zoom. An alpha mask
-    /// reads coverage from alpha (`mask-type="alpha"`); a luminance mask uses
-    /// SVG's default, luminance.
+    /// same calls as the page, so it stays vector at any zoom. SVG reads a mask
+    /// as luminance; an alpha mask's content is filtered to white at its own
+    /// alpha first.
     fn vector_mask<M: MaskContent>(&mut self, kind: MaskKind, content: &M) -> bool {
         // Capture the content in a buffer of its own. A pannable panel's clip
         // hoisting applies to the page's elements, not to the mask's.
@@ -577,15 +577,30 @@ impl RenderBackend for SvgBackend {
         self.in_mask -= 1;
         self.cur_element_key = key;
         (self.pan_active, self.pan_clip_pending) = pan;
+        // An alpha mask's content is drawn through a filter that turns every
+        // pixel white at its own alpha, so the mask's luminance is that alpha.
+        // This reads the same in every viewer, where `mask-type="alpha"` is
+        // ignored by some and the mask taken as luminance.
+        let inner = match kind {
+            MaskKind::Alpha => {
+                let fid = format!("{}fx{}", self.id_prefix, self.next_grad);
+                self.next_grad += 1;
+                self.defs.push_str(&format!(
+                    "<filter id=\"{fid}\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" \
+                     width=\"{w}\" height=\"{h}\"><feColorMatrix type=\"matrix\" \
+                     values=\"0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0\"/></filter>",
+                    w = self.w,
+                    h = self.h,
+                ));
+                format!("<g filter=\"url(#{fid})\">{inner}</g>")
+            }
+            MaskKind::Luminance => inner,
+        };
         let id = format!("{}g{}", self.id_prefix, self.next_grad);
         self.next_grad += 1;
-        let mask_type = match kind {
-            MaskKind::Alpha => " mask-type=\"alpha\"",
-            MaskKind::Luminance => "",
-        };
         self.defs.push_str(&format!(
             "<mask id=\"{id}\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" \
-             width=\"{w}\" height=\"{h}\"{mask_type}>{inner}</mask>",
+             width=\"{w}\" height=\"{h}\">{inner}</mask>",
             w = self.w,
             h = self.h,
         ));
