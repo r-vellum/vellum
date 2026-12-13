@@ -88,7 +88,7 @@ properties updated (copy-on-modify).</p>
 <span></span>
 <span><span class="fu">get_node</span><span class="op">(</span><span class="va">scene</span>, <span class="va">name</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">edit_node</span><span class="op">(</span><span class="va">scene</span>, <span class="va">name</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">edit_node</span><span class="op">(</span><span class="va">scene</span>, <span class="va">name</span>, <span class="va">...</span>, all <span class="op">=</span> <span class="cn">FALSE</span>, default_units <span class="op">=</span> <span class="st">"npc"</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -106,11 +106,31 @@ properties updated (copy-on-modify).</p>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Properties to set, e.g. <code>gp = vl_gpar(col = "red")</code>.</p></dd>
 
+
+<dt id="arg-all">all<a class="anchor" aria-label="anchor" href="#arg-all"></a></dt>
+<dd><p><code>FALSE</code> (the default) edits the first node named <code>name</code>; <code>TRUE</code>
+edits every node with that name, as grid's <code>editGrob(global = TRUE)</code> does.</p></dd>
+
+
+<dt id="arg-default-units">default_units<a class="anchor" aria-label="anchor" href="#arg-default-units"></a></dt>
+<dd><p>The unit a bare number is read in, as in the grob
+constructors.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>node_names()</code>: character. <code>get_node()</code>: a node. <code>edit_node()</code>: a
 <code>vellum_scene</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><code>edit_node()</code> takes values the way the grob constructors do: a bare number
+for a position or size is read in <code>default_units</code> (millimetres for a point,
+hexagon or loop <code>size</code>, a loop <code>foot</code>, and a line's caps and offset, as in
+the constructors), and an extent must not be negative. The edited grob must
+still describe a consistent set of elements, so changing how many points a
+grob draws means giving every per-element property (<code>x</code>, <code>y</code>, <code>size</code>, ...)
+the new length; a mismatch is an error at the edit, not later at render.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

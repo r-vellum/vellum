@@ -11,7 +11,7 @@ node_names(scene)
 
 get_node(scene, name)
 
-edit_node(scene, name, ...)
+edit_node(scene, name, ..., all = FALSE, default_units = "npc")
 ```
 
 ## Arguments
@@ -32,7 +32,27 @@ edit_node(scene, name, ...)
 
   Properties to set, e.g. `gp = vl_gpar(col = "red")`.
 
+- all:
+
+  `FALSE` (the default) edits the first node named `name`; `TRUE` edits
+  every node with that name, as grid's `editGrob(global = TRUE)` does.
+
+- default_units:
+
+  The unit a bare number is read in, as in the grob constructors.
+
 ## Value
 
 `node_names()`: character. `get_node()`: a node. `edit_node()`: a
 `vellum_scene`.
+
+## Details
+
+`edit_node()` takes values the way the grob constructors do: a bare
+number for a position or size is read in `default_units` (millimetres
+for a point, hexagon or loop `size`, a loop `foot`, and a line's caps
+and offset, as in the constructors), and an extent must not be negative.
+The edited grob must still describe a consistent set of elements, so
+changing how many points a grob draws means giving every per-element
+property (`x`, `y`, `size`, ...) the new length; a mismatch is an error
+at the edit, not later at render.
