@@ -10,7 +10,7 @@ node_names(scene)
 
 get_node(scene, name)
 
-edit_node(scene, name, ...)
+edit_node(scene, name, ..., all = FALSE, default_units = "npc")
 }
 \arguments{
 \item{scene}{A \code{\link[=vl_scene]{vl_scene()}} (or anything with an \code{\link[=as_vellum_scene]{as_vellum_scene()}} method).}
@@ -18,6 +18,12 @@ edit_node(scene, name, ...)
 \item{name}{A node name (set via the \code{name} argument of a grob/viewport).}
 
 \item{...}{Properties to set, e.g. \code{gp = vl_gpar(col = "red")}.}
+
+\item{all}{\code{FALSE} (the default) edits the first node named \code{name}; \code{TRUE}
+edits every node with that name, as grid's \code{editGrob(global = TRUE)} does.}
+
+\item{default_units}{The unit a bare number is read in, as in the grob
+constructors.}
 }
 \value{
 \code{node_names()}: character. \code{get_node()}: a node. \code{edit_node()}: a
@@ -27,4 +33,13 @@ edit_node(scene, name, ...)
 \code{node_names()} lists the names in a scene. \code{get_node()} returns the first node
 with a given name. \code{edit_node()} returns a new scene with that node's
 properties updated (copy-on-modify).
+}
+\details{
+\code{edit_node()} takes values the way the grob constructors do: a bare number
+for a position or size is read in \code{default_units} (millimetres for a point,
+hexagon or loop \code{size}, a loop \code{foot}, and a line's caps and offset, as in
+the constructors), and an extent must not be negative. The edited grob must
+still describe a consistent set of elements, so changing how many points a
+grob draws means giving every per-element property (\code{x}, \code{y}, \code{size}, ...)
+the new length; a mismatch is an error at the edit, not later at render.
 }

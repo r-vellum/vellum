@@ -6,9 +6,21 @@
 #' with a given name. `edit_node()` returns a new scene with that node's
 #' properties updated (copy-on-modify).
 #'
+#' `edit_node()` takes values the way the grob constructors do: a bare number
+#' for a position or size is read in `default_units` (millimetres for a point,
+#' hexagon or loop `size`, a loop `foot`, and a line's caps and offset, as in
+#' the constructors), and an extent must not be negative. The edited grob must
+#' still describe a consistent set of elements, so changing how many points a
+#' grob draws means giving every per-element property (`x`, `y`, `size`, ...)
+#' the new length; a mismatch is an error at the edit, not later at render.
+#'
 #' @param scene A [vl_scene()] (or anything with an [as_vellum_scene()] method).
 #' @param name A node name (set via the `name` argument of a grob/viewport).
 #' @param ... Properties to set, e.g. `gp = vl_gpar(col = "red")`.
+#' @param all `FALSE` (the default) edits the first node named `name`; `TRUE`
+#'   edits every node with that name, as grid's `editGrob(global = TRUE)` does.
+#' @param default_units The unit a bare number is read in, as in the grob
+#'   constructors.
 #' @return `node_names()`: character. `get_node()`: a node. `edit_node()`: a
 #'   `vellum_scene`.
 #' @export
@@ -39,20 +51,146 @@ get_node <- function(scene, name) {
 
 #' @rdname node_names
 #' @export
-edit_node <- function(scene, name, ...) {
+edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   scene <- as_vellum_scene(scene)
+  du <- .check_default_units(default_units)
+  if (!rlang::is_bool(all)) {
+    cli::cli_abort("{.arg all} must be {.code TRUE} or {.code FALSE}.")
+  }
+  props <- list(...)
+  if (length(props) && (is.null(names(props)) || !all(nzchar(names(props))))) {
+    cli::cli_abort("Every property in {.arg ...} must be named.")
+  }
   # Reuse the memoised materialised tree (same gtree objects, so unchanged
   # subtrees keep their `nid` across the edit -> repaint-boundary cache hits).
   root <- .materialize_cached(scene, .scene_cid(scene))
-  p <- .find_path(root, name)
-  if (is.null(p)) {
+  paths <- if (all) .find_paths(root, name) else list(.find_path(root, name))
+  if (!length(paths) || is.null(paths[[1L]])) {
     cli::cli_abort("No node named {.val {name}}.")
   }
+  call <- rlang::current_env()
+  edit <- function(nd) .edit_props(nd, props, du, call = call)
+  # An edit replaces one node and rebuilds only its ancestors, so the paths of
+  # the other matches stay valid from one edit to the next.
+  for (p in paths) {
+    root <- .modify_at(root, p, edit)
+  }
   # Return an immutable (materialised) scene; the builder env is untouched.
-  .scene_with_root(
-    scene,
-    .modify_at(root, p, function(nd) S7::set_props(nd, ...))
-  )
+  .scene_with_root(scene, root)
+}
+
+# Unit properties whose bare numbers the constructors read in millimetres,
+# whatever `default_units` says (see the *Units* section of `?grob`).
+.edit_mm_props <- c("size", "foot")
+
+# Properties typed `class_any` that the constructors nevertheless store as a
+# unit, per grob class: the unit a bare number is read in, `NA` for
+# `default_units`. Other `class_any` and plain numeric properties (a text
+# path's `offset` is a number of points) keep whatever they are given.
+.edit_free_units <- list(
+  grob_lines = c(start_cap = "mm", end_cap = "mm", offset = "mm"),
+  grob_segments = c(start_cap = "mm", end_cap = "mm", offset = "mm"),
+  grob_hexagon = c(width = NA, height = NA)
+)
+
+# Lengths that the constructors require to be non-negative.
+.edit_extent_props <- c("width", "height", "r", "r0", "r1", "size", "foot")
+
+# Set `props` on `node` with the checks the grob constructors make: a bare
+# number becomes a unit, an extent must not be negative, and the per-element
+# vectors must still agree on the element count. Without this, `S7::set_props()`
+# rejects a number the constructor accepts and lets an element-count mismatch
+# through to the render.
+.edit_props <- function(node, props, du, call) {
+  if (!S7::S7_inherits(node, grob)) {
+    return(do.call(S7::set_props, c(list(node), props)))
+  }
+  cls <- S7::S7_class(node)
+  for (nm in names(props)) {
+    def <- cls@properties[[nm]]
+    v <- props[[nm]]
+    if (is.null(def) || is.null(v) || is_unit(v)) {
+      next
+    }
+    is_unit_prop <- inherits(def$class, "S7_S3_class") &&
+      identical(def$class$class, "vellum_unit")
+    free <- .edit_free_units[[attr(cls, "name")]]
+    # A unit property gets the constructor's error for a non-number; a free
+    # one (a line's caps) converts only a number, as its constructor does.
+    if (is_unit_prop) {
+      units <- if (nm %in% .edit_mm_props) "mm" else du
+    } else if (nm %in% names(free) && is.numeric(v)) {
+      units <- free[[nm]]
+      if (is.na(units)) units <- du
+    } else {
+      next
+    }
+    props[[nm]] <- .as_unit_arg(v, nm, units, call = call)
+  }
+  for (nm in intersect(names(props), .edit_extent_props)) {
+    if (is_unit(props[[nm]])) .check_extent(props[[nm]], nm, call = call)
+  }
+  node <- do.call(S7::set_props, c(list(node), props))
+  .check_edited_lengths(node, names(props), call)
+}
+
+# Recheck a grob's element count after an edit, the way the constructor counts
+# it. A per-element property the edit leaves alone and that holds one value for
+# every element (a scalar the constructor recycled, such as a default `shape`)
+# follows the new count; one that varies must be edited along with the others.
+# `keys` and `meta` must match the new count unless they are length 1.
+.check_edited_lengths <- function(node, edited, call) {
+  cls_name <- attr(S7::S7_class(node), "name")
+  elems <- if (S7::S7_inherits(node, grob_text)) {
+    c("x", "y")
+  } else if (!is.null(.batch_props[[cls_name]])) {
+    .batch_props[[cls_name]]
+  } else if (all(c("x", "y") %in% S7::prop_names(node))) {
+    c("x", "y")
+  }
+  if (is.null(elems) || !length(intersect(edited, c(elems, "label")))) {
+    return(node)
+  }
+  vals <- lapply(elems, function(nm) S7::prop(node, nm))
+  names(vals) <- elems
+  sizes <- vapply(vals, function(v) if (is.null(v)) 1L else .vsize(v), 1L)
+  target <- sizes[intersect(edited, elems)]
+  target <- unique(target[target != 1L])
+  if (length(target) == 1L) {
+    for (nm in setdiff(elems, edited)) {
+      v <- vals[[nm]]
+      if (
+        !is.null(v) &&
+          !sizes[[nm]] %in% c(1L, target) &&
+          vctrs::vec_unique_count(v) == 1L
+      ) {
+        vals[[nm]] <- vctrs::vec_slice(v, 1L)
+      }
+    }
+  }
+  n <- if (S7::S7_inherits(node, grob_text)) {
+    .text_n(node@label, vals$x, vals$y, call = call)
+  } else {
+    .elem_n(vals, call = call)
+  }
+  upd <- list()
+  for (nm in elems) {
+    v <- vals[[nm]]
+    if (!is.null(v) && .vsize(v) != n) {
+      upd[[nm]] <- vctrs::vec_recycle(v, n)
+    }
+  }
+  if (!is.null(node@keys)) {
+    .check_elem_len(node@keys, n, "keys", call)
+    if (length(node@keys) != n) upd$keys <- rep_len(node@keys, n)
+  }
+  if (!is.null(node@meta)) {
+    m <- node@meta
+    len <- if (is.data.frame(m)) nrow(m) else length(m)
+    .check_elem_len(seq_len(len), n, "meta", call)
+    if (len != n) upd$meta <- .recycle_meta(m, n, call = call)
+  }
+  if (length(upd)) do.call(S7::set_props, c(list(node), upd)) else node
 }
 
 # Derive a scene value carrying a new tree, by *rebuilding* it rather than
@@ -125,6 +263,16 @@ edit_node <- function(scene, name, ...) {
     node@nid <- .new_scene_id()
   }
   node
+}
+# Every path to a node named `name`, in drawing order. A match's own subtree
+# is searched too, as grid's `editGrob(global = TRUE)` reaches nested grobs.
+.find_paths <- function(node, name) {
+  here <- if (identical(.node_name(node), name)) list(integer(0))
+  ch <- .node_children(node)
+  below <- lapply(seq_along(ch), function(i) {
+    lapply(.find_paths(ch[[i]], name), function(p) c(i, p))
+  })
+  c(here, unlist(below, recursive = FALSE))
 }
 .find_path <- function(node, name) {
   if (identical(.node_name(node), name)) {
