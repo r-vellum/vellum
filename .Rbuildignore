@@ -20,4 +20,5 @@
 ^vignettes/figure$
 ^[.]?air[.]toml$
 ^tools/byte-gate\.R$
+^tools/wrappers\.sh$
 ^CLAUDE\.md$

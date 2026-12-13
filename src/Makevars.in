@@ -38,9 +38,10 @@ $(STATLIB):
 	export PATH="$(PATH):$(HOME)/.cargo/bin" && \
 	@PANIC_EXPORTS@RUSTFLAGS="$(RUSTFLAGS) --print=native-static-libs" cargo build @CRAN_FLAGS@ --lib @PROFILE@ --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR) @TARGET@
 
-	export CARGO_HOME=$(CARGOTMP) && \
-	export PATH="$(PATH):$(HOME)/.cargo/bin" && \
-	cargo run @CRAN_FLAGS@ --bin document --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR) @TARGET@
+	# R/extendr-wrappers.R is committed and not regenerated here: that would
+	# build every crate a second time, in the dev profile, and write into the
+	# package source during install. tools/wrappers.sh regenerates it, and CI
+	# checks that the committed file is current.
 
 	# Always clean up CARGOTMP
 	rm -Rf $(CARGOTMP);
