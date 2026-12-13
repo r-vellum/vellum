@@ -110,19 +110,66 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
   # serialise every scene to the workers, which for the big scenes that make
   # this worth doing costs more than it saves.
   if (.Platform$OS.type == "unix") {
-    parallel::mclapply(
-      seq_len(n),
-      function(i) {
-        render(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
-      },
-      mc.cores = workers
+    # The error raised below names the failed path, so mclapply()'s own
+    # "cores encountered errors" warning would only repeat it.
+    res <- withCallingHandlers(
+      parallel::mclapply(
+        seq_len(n),
+        function(i) {
+          render(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
+          TRUE
+        },
+        mc.cores = workers
+      ),
+      warning = function(w) {
+        if (grepl("encountered errors? in user code", conditionMessage(w))) {
+          invokeRestart("muffleWarning")
+        }
+      }
     )
+    # mclapply() turns a worker's error into a try-error element and at most a
+    # warning, so without this check a batch where every render failed would
+    # still return its paths as if they had been written.
+    .stop_on_worker_error(res, paths)
   } else {
     for (i in seq_len(n)) {
       render(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
     }
   }
   invisible(paths)
+}
+
+# Raise the first failed worker's error, naming the path it was writing.
+# A worker killed outright (out of memory, a signal) leaves NULL rather than a
+# try-error, so that counts as a failure too.
+.stop_on_worker_error <- function(res, paths, call = rlang::caller_env()) {
+  failed <- vapply(
+    seq_along(paths),
+    function(i) {
+      i > length(res) || is.null(res[[i]]) || inherits(res[[i]], "try-error")
+    },
+    logical(1)
+  )
+  if (!any(failed)) {
+    return(invisible())
+  }
+  i <- which(failed)[[1L]]
+  r <- if (i <= length(res)) res[[i]]
+  msg <- if (inherits(r, "try-error")) {
+    conditionMessage(attr(r, "condition") %||% simpleError(as.character(r)))
+  } else {
+    "The worker exited without a result."
+  }
+  cli::cli_abort(
+    c(
+      "Rendering {.path {paths[[i]]}} failed.",
+      x = "{msg}",
+      i = if (sum(failed) > 1L) {
+        "{sum(failed)} of {length(paths)} renders failed."
+      }
+    ),
+    call = call
+  )
 }
 
 # Available cores, conservatively.
