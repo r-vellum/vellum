@@ -17,8 +17,11 @@ pub struct SvgBackend {
     /// The vector mask `vector_mask` built, for the `begin_group` that follows.
     pending_mask: Option<String>,
     /// Depth of mask content being drawn. Mask content is not a mark the reader
-    /// sees, so it carries no data keys.
+    /// sees, so it carries no data keys and opens no panel groups.
     in_mask: usize,
+    /// Panels opened inside mask content, which `end_panel` closes without
+    /// output.
+    mask_panels: usize,
     group_alpha: Vec<f32>,
     group_blend: Vec<BlendKind>,
     group_effect: Vec<GroupEffect>,
@@ -107,6 +110,7 @@ impl SvgBackend {
             group_mask_ids: Vec::new(),
             pending_mask: None,
             in_mask: 0,
+            mask_panels: 0,
             group_alpha: Vec::new(),
             group_blend: Vec::new(),
             group_effect: Vec::new(),
@@ -1145,6 +1149,10 @@ impl RenderBackend for SvgBackend {
     // wrapper carries no transform — elements keep their baked device-space
     // transforms, matching the clip-`<g>` invariant.
     fn begin_panel(&mut self, name: &str, pannable: bool) {
+        if self.in_mask > 0 {
+            self.mask_panels += 1;
+            return;
+        }
         // A pannable panel (and not already inside one) emits TWO nested frames: an
         // outer `<g data-vellum-panel>` that will carry the hoisted clip (added
         // lazily from the first clipped element, in `emit`) and stays untransformed,
@@ -1169,6 +1177,10 @@ impl RenderBackend for SvgBackend {
     }
 
     fn end_panel(&mut self) {
+        if self.mask_panels > 0 {
+            self.mask_panels -= 1;
+            return;
+        }
         let pan = self.panel_pannable.pop().unwrap_or(false);
         // Close the (inner, if pannable) group into its parent frame.
         if let Some(Some(attrs)) = self.node_open.pop() {
