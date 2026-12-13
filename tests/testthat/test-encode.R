@@ -266,3 +266,22 @@ test_that("a failing mask restores the debug capture's in-mask count", {
   expect_error(vellum:::compile(fx_tree(), mock_scene(fail = 1L)), "boom")
   expect_identical(reg$in_mask, 0L)
 })
+
+test_that("the colour memo stays within its cap", {
+  .col_cache_reset()
+  withr::defer(.col_cache_reset())
+  cols <- sprintf("#%06X", seq_len(.col_cache_cap + 10L))
+  for (col in cols) {
+    .col2rgba(col)
+  }
+  expect_lte(length(.col_cache), .col_cache_cap)
+  # A colour parsed after a refill is still right.
+  expect_identical(.col2rgba(cols[[1]]), as.integer(col2rgb(cols[[1]], TRUE)))
+})
+
+test_that("vl_clear_render_cache() empties the colour memo", {
+  .col2rgba("tomato")
+  expect_gt(length(.col_cache), 0L)
+  vl_clear_render_cache()
+  expect_identical(length(.col_cache), 0L)
+})

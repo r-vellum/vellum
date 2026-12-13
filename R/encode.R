@@ -9,15 +9,28 @@
 # a plot with many same-coloured elements re-parses the same string repeatedly.
 # Memoise the (deterministic) parse, keyed by type + value so an integer palette
 # index and a same-looking string never collide.
+#
+# Continuous colour scales, gradients and animations parse thousands of distinct
+# colours, so the memo is capped: past `.col_cache_cap` entries it is emptied
+# and refills with the colours in use, as `.mtl_cache` does. A parse is a few
+# microseconds, so an occasional refill costs far less than an unbounded memo.
 .col_cache <- new.env(parent = emptyenv())
+.col_cache_cap <- 4096L
 .col2rgba <- function(x) {
   key <- paste0(typeof(x), as.character(x))
   v <- .col_cache[[key]]
   if (is.null(v)) {
     v <- as.integer(grDevices::col2rgb(x, alpha = TRUE)[, 1L])
+    if (length(.col_cache) >= .col_cache_cap) {
+      .col_cache_reset()
+    }
     .col_cache[[key]] <- v
   }
   v
+}
+.col_cache_reset <- function() {
+  rm(list = ls(.col_cache, all.names = TRUE), envir = .col_cache)
+  invisible()
 }
 
 # Concrete colour -> length-4 integer RGBA, or NULL ("no paint" / transparent).

@@ -654,6 +654,7 @@ rm(print, plot)
   .render_cache$.hits <- 0L
   .render_cache$.misses <- 0L
   rs_clear_subraster_cache()
+  .col_cache_reset()
   invisible()
 }
 
@@ -665,7 +666,8 @@ rm(print, plot)
 #' cache is transparent — a cached render is byte-identical to an uncached one —
 #' and bounded (`options(vellum.cache_size=)`, default 8), so you rarely need
 #' this; it is provided to reclaim memory or to force a cold render in
-#' benchmarks. Disable caching entirely with `options(vellum.cache = FALSE)`.
+#' benchmarks. It also empties the memo of parsed colours. Disable caching
+#' entirely with `options(vellum.cache = FALSE)`.
 #'
 #' @return `NULL`, invisibly.
 #' @examples
