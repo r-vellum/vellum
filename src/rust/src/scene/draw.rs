@@ -58,9 +58,9 @@ impl Scene {
     /// simulation of it. The simulation is deliberately never stored -- the render
     /// cache is keyed without it, so caching a simulated pixmap would serve it back
     /// to a later plain render.
-    pub(super) fn output_pixmap(&self) -> Pixmap {
-        let pm = self.cached_pixmap().clone();
-        self.simulate(pm)
+    pub(super) fn output_pixmap(&self) -> extendr_api::Result<Pixmap> {
+        let pm = self.cached_pixmap()?.clone();
+        Ok(self.simulate(pm))
     }
 
     pub(super) fn simulate(&self, mut pm: Pixmap) -> Pixmap {
@@ -78,15 +78,17 @@ impl Scene {
         ((self.opts.simplify_tol.to_bits() as u64) << 1) | self.want_bitmap_text() as u64
     }
 
-    pub(super) fn cached_pixmap(&self) -> Ref<'_, Pixmap> {
+    pub(super) fn cached_pixmap(&self) -> extendr_api::Result<Ref<'_, Pixmap>> {
         if self.raster_cache.borrow().is_none() {
-            super::ffi::check_raster_area(self.w_px, self.h_px);
+            super::ffi::check_raster_area(self.w_px, self.h_px)?;
             let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
             b.set_bitmap_text(self.want_bitmap_text());
             self.render_to(&mut b);
             *self.raster_cache.borrow_mut() = Some(b.into_pixmap());
         }
-        Ref::map(self.raster_cache.borrow(), |o| o.as_ref().unwrap())
+        Ok(Ref::map(self.raster_cache.borrow(), |o| {
+            o.as_ref().unwrap()
+        }))
     }
 
     /// The geometry of every drawn element, recorded once from the render walk

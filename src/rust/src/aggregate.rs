@@ -19,18 +19,18 @@ use extendr_api::prelude::*;
 // Also caps the size: the grid is `f64`, and an allocation that fails aborts the
 // R session instead of erroring, so `datashade(width = 1e5, height = 1e5)` (80 GB)
 // must be refused here. 2^27 cells is 1 GiB.
-fn grid_len(nx: usize, ny: usize, extra: usize) -> usize {
+fn grid_len(nx: usize, ny: usize, extra: usize) -> extendr_api::Result<usize> {
     const MAX_CELLS: usize = 1 << 27;
     match nx.checked_mul(ny).and_then(|c| c.checked_mul(extra)) {
-        Some(v) if v <= MAX_CELLS => v,
-        _ => throw_r_error(format!(
+        Some(v) if v <= MAX_CELLS => Ok(v),
+        _ => Err(crate::r_error(format!(
             "datashade grid too large: {nx} x {ny}{} cells exceeds the {MAX_CELLS} cell limit",
             if extra > 1 {
                 format!(" x {extra} categories")
             } else {
                 String::new()
             }
-        )),
+        ))),
     }
 }
 
@@ -122,15 +122,15 @@ fn rs_aggregate_2d(
     x1: f64,
     y0: f64,
     y1: f64,
-) -> Vec<f64> {
+) -> extendr_api::Result<Vec<f64>> {
     let nx = nx.max(1) as usize;
     let ny = ny.max(1) as usize;
     let n = x.len().min(y.len());
-    let mut grid = vec![0.0f64; grid_len(nx, ny, 1)];
+    let mut grid = vec![0.0f64; grid_len(nx, ny, 1)?];
 
     let gb = match GridBounds::new(nx, ny, x0, x1, y0, y1) {
         Some(g) => g,
-        None => return grid,
+        None => return Ok(grid),
     };
 
     // Per-point weights, length-`n` (recycled/validated R-side), else all 1.0.
@@ -142,7 +142,7 @@ fn rs_aggregate_2d(
             grid[row * nx + col] += wt;
         }
     }
-    grid
+    Ok(grid)
 }
 
 // Categorical (`count_cat`) binning: like `rs_aggregate_2d`, but keep a separate
@@ -166,20 +166,20 @@ fn rs_aggregate_2d_cat(
     x1: f64,
     y0: f64,
     y1: f64,
-) -> Vec<f64> {
+) -> extendr_api::Result<Vec<f64>> {
     let nx = nx.max(1) as usize;
     let ny = ny.max(1) as usize;
     let ncat = ncat.max(0) as usize;
-    let ncell = grid_len(nx, ny, 1);
+    let ncell = grid_len(nx, ny, 1)?;
     let n = x.len().min(y.len()).min(cat.len());
-    let mut grid = vec![0.0f64; grid_len(nx, ny, ncat)];
+    let mut grid = vec![0.0f64; grid_len(nx, ny, ncat)?];
     if ncat == 0 {
-        return grid;
+        return Ok(grid);
     }
 
     let gb = match GridBounds::new(nx, ny, x0, x1, y0, y1) {
         Some(g) => g,
-        None => return grid,
+        None => return Ok(grid),
     };
 
     // Per-point weights, length-`n` (recycled/validated R-side), else all 1.0.
@@ -195,7 +195,7 @@ fn rs_aggregate_2d_cat(
             grid[(k as usize) * ncell + row * nx + col] += wt;
         }
     }
-    grid
+    Ok(grid)
 }
 
 // ---- line / segment aggregation (anti-aliased, Wu) -------------------------
@@ -424,15 +424,15 @@ fn rs_aggregate_segments(
     x1d: f64,
     y0d: f64,
     y1d: f64,
-) -> Vec<f64> {
+) -> extendr_api::Result<Vec<f64>> {
     let nx = nx.max(1) as usize;
     let ny = ny.max(1) as usize;
     let n = x0.len().min(y0.len()).min(x1.len()).min(y1.len());
-    let mut grid = vec![0.0f64; grid_len(nx, ny, 1)];
+    let mut grid = vec![0.0f64; grid_len(nx, ny, 1)?];
 
     let gb = match GridBounds::new(nx, ny, x0d, x1d, y0d, y1d) {
         Some(g) => g,
-        None => return grid,
+        None => return Ok(grid),
     };
 
     let weights: Option<&[f64]> = w.as_real_slice().filter(|s| s.len() == n);
@@ -443,7 +443,7 @@ fn rs_aggregate_segments(
             &mut grid, nx, ny, gb.sx, gb.sy, gb.x0, gb.y1, x0[i], y0[i], x1[i], y1[i], wt,
         );
     }
-    grid
+    Ok(grid)
 }
 
 // Bin a connected polyline `(x[i], y[i])` into the same grid: draw a segment
@@ -465,18 +465,18 @@ fn rs_aggregate_lines(
     x1d: f64,
     y0d: f64,
     y1d: f64,
-) -> Vec<f64> {
+) -> extendr_api::Result<Vec<f64>> {
     let nx = nx.max(1) as usize;
     let ny = ny.max(1) as usize;
     let n = x.len().min(y.len());
-    let mut grid = vec![0.0f64; grid_len(nx, ny, 1)];
+    let mut grid = vec![0.0f64; grid_len(nx, ny, 1)?];
     if n < 2 {
-        return grid;
+        return Ok(grid);
     }
 
     let gb = match GridBounds::new(nx, ny, x0d, x1d, y0d, y1d) {
         Some(g) => g,
-        None => return grid,
+        None => return Ok(grid),
     };
 
     let ids: Option<&[i32]> = brk.as_integer_slice().filter(|s| s.len() == n);
@@ -497,7 +497,7 @@ fn rs_aggregate_lines(
             &mut grid, nx, ny, gb.sx, gb.sy, gb.x0, gb.y1, ax, ay, bx, by, wt,
         );
     }
-    grid
+    Ok(grid)
 }
 
 // Iterate a strange-attractor map `n` steps from `(x0, y0)`, returning the orbit

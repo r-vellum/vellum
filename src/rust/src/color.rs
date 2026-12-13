@@ -517,6 +517,24 @@ pub struct PartialGpar {
 }
 
 impl PartialGpar {
+    /// Every property inherited: what `from_robj` makes of all-`NULL` arguments.
+    pub fn inherit_all() -> Self {
+        PartialGpar {
+            fill: Inh::Inherit,
+            col: Inh::Inherit,
+            lwd: Inh::Inherit,
+            alpha: Inh::Inherit,
+            lty: Inh::Inherit,
+            lineend: Inh::Inherit,
+            linejoin: Inh::Inherit,
+            linemitre: Inh::Inherit,
+            antialias: Inh::Inherit,
+            crisp: Inh::Inherit,
+            col_paint: Inh::Inherit,
+            dash_phase: Inh::Inherit,
+        }
+    }
+
     /// `stroke` is an R list with optional `lty`/`lineend`/`linejoin`/`linemitre`
     /// (each `NULL` = inherit), or `NULL` to inherit all of them.
     pub fn from_robj(fill: &Robj, col: &Robj, lwd: &Robj, alpha: &Robj, stroke: &Robj) -> Self {

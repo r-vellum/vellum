@@ -263,3 +263,28 @@ test_that("an enormous blur radius is clamped to the image", {
     expect_equal(dim(px)[2:3], c(30L, 30L))
   }
 })
+
+test_that("a failed write raises an R error and leaves the scene usable", {
+  s <- vl_scene(1, 1, dpi = 30, bg = "white") |> draw(rect_grob())
+  bad <- file.path(withr::local_tempdir(), "missing", "x")
+  for (i in 1:3) {
+    expect_error(render(s, paste0(bad, ".png")), "failed to write PNG")
+    expect_error(render(s, paste0(bad, ".svg")), "failed to write SVG")
+    expect_error(render(s, paste0(bad, ".pdf")), "failed to write PDF")
+  }
+  # The memoised raster is not left borrowed by the failed renders.
+  b <- .scene_to_backend(s)
+  expect_length(b$pixel(15L, 15L), 4L)
+  expect_error(b$render_png(paste0(bad, ".png")), "failed to write PNG")
+  expect_identical(length(b$rgba()), 30L * 30L * 4L)
+})
+
+test_that("a failed animation write raises an R error", {
+  kf <- vl_scene(1, 1, dpi = 20, bg = "white") |> draw(rect_grob())
+  bad <- file.path(withr::local_tempdir(), "missing", "a.gif")
+  for (i in 1:3) {
+    expect_error(vl_render_animation(list(kf, kf), 1L, 0.5, bad))
+  }
+  ok <- withr::local_tempfile(fileext = ".gif")
+  expect_no_error(vl_render_animation(list(kf, kf), 1L, 0.5, ok))
+})

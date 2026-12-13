@@ -180,17 +180,20 @@ const GLYPH_BITMAP_MIN: usize = 2_000;
 ///
 /// Returns `(warnings, bytes)`; `bytes` is empty when a path was given and the
 /// file was written instead.
-pub(crate) fn pdf_pages(scenes: List, path: Option<&str>) -> (Vec<String>, Vec<u8>) {
+pub(crate) fn pdf_pages(
+    scenes: List,
+    path: Option<&str>,
+) -> extendr_api::Result<(Vec<String>, Vec<u8>)> {
     if scenes.is_empty() {
-        throw_r_error("a PDF needs at least one page");
+        return Err(crate::r_error("a PDF needs at least one page"));
     }
     let mut doc = krilla::Document::new();
     let mut warnings: Vec<String> = Vec::new();
     let mut groups: Vec<krilla::tagging::TagGroup> = Vec::new();
     for robj in scenes.values() {
         let ep = <ExternalPtr<Scene>>::try_from(robj)
-            .unwrap_or_else(|_| throw_r_error("pages must be compiled vellum scenes"));
-        let (warns, group) = ep.add_pdf_page(&mut doc);
+            .map_err(|_| crate::r_error("pages must be compiled vellum scenes"))?;
+        let (warns, group) = ep.add_pdf_page(&mut doc)?;
         for w in warns {
             // The same degradation usually recurs on every page; the user needs
             // to hear it once.
@@ -210,35 +213,37 @@ pub(crate) fn pdf_pages(scenes: List, path: Option<&str>) -> (Vec<String>, Vec<u
         }
         doc.set_tag_tree(tree);
     }
-    let bytes = match doc.finish() {
-        Ok(b) => b,
-        Err(e) => throw_r_error(format!("failed to serialize PDF: {e}")),
-    };
+    let bytes = doc
+        .finish()
+        .map_err(|e| crate::r_error(format!("failed to serialize PDF: {e}")))?;
     match path {
         Some(p) => {
-            if let Err(e) = std::fs::write(p, bytes) {
-                throw_r_error(format!("failed to write PDF: {e}"));
-            }
-            (warnings, Vec::new())
+            std::fs::write(p, bytes)
+                .map_err(|e| crate::r_error(format!("failed to write PDF: {e}")))?;
+            Ok((warnings, Vec::new()))
         }
-        None => (warnings, bytes),
+        None => Ok((warnings, bytes)),
     }
 }
 
 /// Several scenes as the slides of one `.pptx`, returned as bytes with the
 /// degradation warnings (de-duplicated across slides). A presentation has one
 /// slide size, so it takes the largest page; a smaller page is centred.
-pub(crate) fn pptx_pages(scenes: List, outline_text: bool, title: &str) -> (Vec<String>, Vec<u8>) {
+pub(crate) fn pptx_pages(
+    scenes: List,
+    outline_text: bool,
+    title: &str,
+) -> extendr_api::Result<(Vec<String>, Vec<u8>)> {
     if scenes.is_empty() {
-        throw_r_error("a presentation needs at least one slide");
+        return Err(crate::r_error("a presentation needs at least one slide"));
     }
     let eps: Vec<ExternalPtr<Scene>> = scenes
         .values()
         .map(|r| {
             <ExternalPtr<Scene>>::try_from(r)
-                .unwrap_or_else(|_| throw_r_error("slides must be compiled vellum scenes"))
+                .map_err(|_| crate::r_error("slides must be compiled vellum scenes"))
         })
-        .collect();
+        .collect::<extendr_api::Result<_>>()?;
     let emu = |px: u32, dpi: f64| (px as f64 * EMU_PER_INCH / dpi).round() as i64;
     let sizes: Vec<(i64, i64)> = eps
         .iter()
@@ -249,7 +254,9 @@ pub(crate) fn pptx_pages(scenes: List, outline_text: bool, title: &str) -> (Vec<
     let cx = sizes.iter().map(|s| s.0).max().unwrap_or(min).max(min);
     let cy = sizes.iter().map(|s| s.1).max().unwrap_or(min).max(min);
     if cx > max || cy > max {
-        throw_r_error("a PowerPoint slide is at most 56 inches on a side");
+        return Err(crate::r_error(
+            "a PowerPoint slide is at most 56 inches on a side",
+        ));
     }
     let mut warnings: Vec<String> = Vec::new();
     let mut slides = Vec::with_capacity(eps.len());
@@ -267,7 +274,7 @@ pub(crate) fn pptx_pages(scenes: List, outline_text: bool, title: &str) -> (Vec<
     } else {
         title
     };
-    (warnings, pptx_package(&slides, cx, cy, title))
+    Ok((warnings, pptx_package(&slides, cx, cy, title)))
 }
 
 // Non-exported helpers on `Scene`. extendr exports every method of an
@@ -328,17 +335,17 @@ impl Scene {
         b.into_string()
     }
 
-    fn pdf_bytes(&self) -> (Vec<u8>, Vec<String>) {
+    fn pdf_bytes(&self) -> extendr_api::Result<(Vec<u8>, Vec<String>)> {
         let mut doc = krilla::Document::new();
-        let (warnings, group) = self.add_pdf_page(&mut doc);
+        let (warnings, group) = self.add_pdf_page(&mut doc)?;
         if let Some(g) = group {
             let mut tree = krilla::tagging::TagTree::new();
             tree.push(g);
             doc.set_tag_tree(tree);
         }
         match doc.finish() {
-            Ok(bytes) => (bytes, warnings),
-            Err(e) => throw_r_error(format!("failed to serialize PDF: {e}")),
+            Ok(bytes) => Ok((bytes, warnings)),
+            Err(e) => Err(crate::r_error(format!("failed to serialize PDF: {e}"))),
         }
     }
 
@@ -359,13 +366,13 @@ impl Scene {
     fn add_pdf_page(
         &self,
         doc: &mut krilla::Document,
-    ) -> (Vec<String>, Option<krilla::tagging::TagGroup>) {
+    ) -> extendr_api::Result<(Vec<String>, Option<krilla::tagging::TagGroup>)> {
         let scale = 72.0 / self.dpi as f32;
         let w_pt = self.w_px as f32 * scale;
         let h_pt = self.h_px as f32 * scale;
         let settings = match krilla::page::PageSettings::from_wh(w_pt, h_pt) {
             Some(s) => s,
-            None => throw_r_error("invalid PDF page size"),
+            None => return Err(crate::r_error("invalid PDF page size")),
         };
         let mut page = doc.start_page_with(settings);
         let mut surface = page.surface();
@@ -463,7 +470,7 @@ impl Scene {
         } else {
             None
         };
-        (warnings, group)
+        Ok((warnings, group))
     }
 }
 
