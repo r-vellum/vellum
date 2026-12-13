@@ -76,10 +76,66 @@ test_that("SVG emits a <mask> referenced by the group", {
   svg <- svg_text(s, "\n")
   expect_match(svg, "<mask ")
   expect_match(svg, 'mask="url\\(#')
-  expect_match(svg, "data:image/png;base64,")
+  # The mask is the circle itself, not a picture of it.
+  expect_match(svg, "<mask [^>]*mask-type=\"alpha\"[^>]*><circle ")
+  expect_no_match(svg, "data:image/png;base64,")
 })
 
-test_that("PDF renders a masked group (unmasked fallback) without error", {
+test_that("an SVG luminance mask uses SVG's default mask type", {
+  s <- white_scene() |>
+    push(vl_viewport(
+      mask = as_mask(
+        circle_grob(r = 0.4, gp = vl_gpar(fill = "white", col = NA)),
+        type = "luminance"
+      )
+    )) |>
+    draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
+    pop()
+  svg <- svg_text(s, "\n")
+  expect_match(svg, "<mask [^>]*><circle ")
+  expect_no_match(svg, "mask-type")
+})
+
+test_that("a vector mask does not grow with the page's pixel size", {
+  # A large page at print dpi: a rasterised mask would be a 2400 x 1800 image.
+  masked <- function(dpi) {
+    vl_scene(8, 6, dpi = dpi) |>
+      push(vl_viewport(
+        mask = as_mask(circle_grob(
+          r = 0.05,
+          gp = vl_gpar(fill = "white", col = NA)
+        ))
+      )) |>
+      draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
+      pop()
+  }
+  for (ext in c(".svg", ".pdf")) {
+    lo <- withr::local_tempfile(fileext = ext)
+    hi <- withr::local_tempfile(fileext = ext)
+    render(masked(30), lo)
+    render(masked(300), hi)
+    expect_lt(file.size(hi), 4 * file.size(lo))
+    expect_lt(file.size(hi), 8000)
+  }
+})
+
+test_that("a masked page beyond the raster limit still renders as SVG and PDF", {
+  # 30000 x 30000 px is over the raster area limit; vector output allocates no
+  # page, and neither does its mask.
+  s <- vl_scene(100, 100, dpi = 300) |>
+    push(vl_viewport(
+      mask = as_mask(circle_grob(gp = vl_gpar(fill = "white", col = NA)))
+    )) |>
+    draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA))) |>
+    pop()
+  for (ext in c(".svg", ".pdf")) {
+    f <- withr::local_tempfile(fileext = ext)
+    expect_no_error(render(s, f))
+  }
+  expect_error(render(s, withr::local_tempfile(fileext = ".png")), "too large")
+})
+
+test_that("PDF renders a masked group without error", {
   s <- vl_scene(2, 1, dpi = 100) |>
     push(vl_viewport(
       mask = as_mask(circle_grob(

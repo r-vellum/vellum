@@ -319,7 +319,16 @@ impl Scene {
                     if b.geom_sink().is_some() {
                         continue;
                     }
-                    let ml = mask.and_then(|m| self.masks.get(m)).map(|md| {
+                    let md = mask.and_then(|m| self.masks.get(m));
+                    let vector = md.is_some_and(|md| {
+                        let content = MaskNodes {
+                            scene: self,
+                            resolved,
+                            nodes: &md.nodes,
+                        };
+                        b.vector_mask(md.kind, &content)
+                    });
+                    let ml = md.filter(|_| !vector).map(|md| {
                         let mut mb = RasterBackend::new(
                             self.w_px,
                             self.h_px,
@@ -472,5 +481,20 @@ impl Scene {
                 b.end_node();
             }
         }
+    }
+}
+
+/// A mask's nodes, drawn in full into the target a vector backend builds the
+/// mask in: a mask is the mark's own modulation, not a layer.
+struct MaskNodes<'a> {
+    scene: &'a Scene,
+    resolved: &'a [ResolvedVp],
+    nodes: &'a [(usize, Node)],
+}
+
+impl MaskContent for MaskNodes<'_> {
+    fn draw<B: RenderBackend>(&self, b: &mut B) {
+        self.scene
+            .render_nodes(b, self.resolved, self.nodes, None, &LayerFilter::all());
     }
 }

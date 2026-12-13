@@ -12,6 +12,13 @@ pub struct SvgBackend {
     /// empty). `end_group` pops one and wraps it in a `<g>` (with its mask).
     groups: Vec<String>,
     group_masks: Vec<Option<MaskLayer>>,
+    /// The `<mask>` def id of each open group's vector mask, if it has one.
+    group_mask_ids: Vec<Option<String>>,
+    /// The vector mask `vector_mask` built, for the `begin_group` that follows.
+    pending_mask: Option<String>,
+    /// Depth of mask content being drawn. Mask content is not a mark the reader
+    /// sees, so it carries no data keys.
+    in_mask: usize,
     group_alpha: Vec<f32>,
     group_blend: Vec<BlendKind>,
     group_effect: Vec<GroupEffect>,
@@ -97,6 +104,9 @@ impl SvgBackend {
             body,
             groups: Vec::new(),
             group_masks: Vec::new(),
+            group_mask_ids: Vec::new(),
+            pending_mask: None,
+            in_mask: 0,
             group_alpha: Vec::new(),
             group_blend: Vec::new(),
             group_effect: Vec::new(),
@@ -544,6 +554,41 @@ impl SvgBackend {
 }
 
 impl RenderBackend for SvgBackend {
+    /// The mask's content becomes the children of a `<mask>` def, drawn by the
+    /// same calls as the page, so it stays vector at any zoom. An alpha mask
+    /// reads coverage from alpha (`mask-type="alpha"`); a luminance mask uses
+    /// SVG's default, luminance.
+    fn vector_mask<M: MaskContent>(&mut self, kind: MaskKind, content: &M) -> bool {
+        // Capture the content in a buffer of its own. A pannable panel's clip
+        // hoisting applies to the page's elements, not to the mask's.
+        let pan = (self.pan_active, self.pan_clip_pending);
+        self.pan_active = false;
+        let key = self.cur_element_key.take();
+        self.in_mask += 1;
+        self.groups.push(String::new());
+        self.frames.push(true);
+        content.draw(self);
+        self.frames.pop();
+        let inner = self.groups.pop().unwrap_or_default();
+        self.in_mask -= 1;
+        self.cur_element_key = key;
+        (self.pan_active, self.pan_clip_pending) = pan;
+        let id = format!("{}g{}", self.id_prefix, self.next_grad);
+        self.next_grad += 1;
+        let mask_type = match kind {
+            MaskKind::Alpha => " mask-type=\"alpha\"",
+            MaskKind::Luminance => "",
+        };
+        self.defs.push_str(&format!(
+            "<mask id=\"{id}\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" \
+             width=\"{w}\" height=\"{h}\"{mask_type}>{inner}</mask>",
+            w = self.w,
+            h = self.h,
+        ));
+        self.pending_mask = Some(id);
+        true
+    }
+
     fn far_window(&self, transform: Transform) -> FarWin {
         let (w, h) = (self.w, self.h);
         FarWin::for_page(transform, w, h)
@@ -913,6 +958,7 @@ impl RenderBackend for SvgBackend {
         self.groups.push(String::new());
         self.frames.push(true);
         self.group_masks.push(mask);
+        self.group_mask_ids.push(self.pending_mask.take());
         self.group_alpha.push(alpha);
         self.group_blend.push(blend);
         self.group_effect.push(effect);
@@ -920,6 +966,7 @@ impl RenderBackend for SvgBackend {
 
     fn end_group(&mut self) {
         let mask = self.group_masks.pop().flatten();
+        let mask_id = self.group_mask_ids.pop().flatten();
         let alpha = self.group_alpha.pop().unwrap_or(1.0);
         let blend = self.group_blend.pop().unwrap_or(BlendKind::Normal);
         let effect = self.group_effect.pop().unwrap_or_default();
@@ -953,11 +1000,14 @@ impl RenderBackend for SvgBackend {
             ));
             format!(" filter=\"url(#{id})\"")
         };
-        // SVG masks are luminance-based; bake the chosen coverage into a grayscale
-        // image (gray == coverage) so a single luminance mask serves both kinds.
+        // A raster mask (from a caller that rasterised it) is baked into a
+        // grayscale image (gray == coverage), so one luminance mask serves both
+        // kinds.
         // Group opacity is a `<g opacity>` (applies to the composited layer).
-        let mask_attr = match mask.and_then(|ml| mask_png(&ml.pixmap, ml.kind)) {
-            Some(png) => {
+        let raster_mask = mask.and_then(|ml| mask_png(&ml.pixmap, ml.kind));
+        let mask_attr = match (mask_id, raster_mask) {
+            (Some(id), _) => format!(" mask=\"url(#{id})\""),
+            (None, Some(png)) => {
                 let id = format!("{}g{}", self.id_prefix, self.next_grad);
                 self.next_grad += 1;
                 self.defs.push_str(&format!(
@@ -970,7 +1020,7 @@ impl RenderBackend for SvgBackend {
                 ));
                 format!(" mask=\"url(#{id})\"")
             }
-            None => String::new(),
+            (None, None) => String::new(),
         };
         let opacity_attr = if alpha < 1.0 {
             format!(" opacity=\"{alpha}\"")
@@ -1078,7 +1128,11 @@ impl RenderBackend for SvgBackend {
     }
 
     fn set_element_key(&mut self, key: Option<&str>) {
-        self.cur_element_key = key.map(Rc::from);
+        self.cur_element_key = if self.in_mask > 0 {
+            None
+        } else {
+            key.map(Rc::from)
+        };
     }
 
     fn wants_element_keys(&self) -> bool {
