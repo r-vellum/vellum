@@ -128,6 +128,27 @@ test_that("render_all validates its arguments", {
   expect_error(render_all(batch(3), c("a.png", "b.png")), "one entry per scene")
 })
 
+test_that("render_all errors when parallel renders fail", {
+  skip_on_os("windows")
+  bad <- file.path(withr::local_tempdir(), "missing", c("a.png", "b.png"))
+  expect_error(
+    render_all(batch(2), bad, workers = 2),
+    "a\\.png"
+  )
+  expect_false(any(file.exists(bad)))
+})
+
+test_that("render_all names the failing path when only one render fails", {
+  skip_on_os("windows")
+  dir <- withr::local_tempdir()
+  paths <- c(file.path(dir, "ok.png"), file.path(dir, "missing", "b.png"))
+  expect_error(
+    render_all(batch(2), paths, workers = 2),
+    "b\\.png"
+  )
+  expect_true(file.exists(paths[[1]]))
+})
+
 test_that("render_all passes arguments through to render", {
   dir <- withr::local_tempdir()
   s <- batch(2)
