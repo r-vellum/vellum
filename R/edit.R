@@ -79,9 +79,19 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   .scene_with_root(scene, root)
 }
 
-# Grob properties whose bare numbers the constructors read in millimetres,
+# Unit properties whose bare numbers the constructors read in millimetres,
 # whatever `default_units` says (see the *Units* section of `?grob`).
-.edit_mm_props <- c("size", "foot", "start_cap", "end_cap", "offset")
+.edit_mm_props <- c("size", "foot")
+
+# Properties typed `class_any` that the constructors nevertheless store as a
+# unit, per grob class: the unit a bare number is read in, `NA` for
+# `default_units`. Other `class_any` and plain numeric properties (a text
+# path's `offset` is a number of points) keep whatever they are given.
+.edit_free_units <- list(
+  grob_lines = c(start_cap = "mm", end_cap = "mm", offset = "mm"),
+  grob_segments = c(start_cap = "mm", end_cap = "mm", offset = "mm"),
+  grob_hexagon = c(width = NA, height = NA)
+)
 
 # Lengths that the constructors require to be non-negative.
 .edit_extent_props <- c("width", "height", "r", "r0", "r1", "size", "foot")
@@ -104,12 +114,18 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
     }
     is_unit_prop <- inherits(def$class, "S7_S3_class") &&
       identical(def$class$class, "vellum_unit")
-    # A unit property gets the constructor's error for a non-number; the
-    # free-form ones (a line's caps) take a number or something of their own.
-    if (is_unit_prop || (nm %in% .edit_mm_props && is.numeric(v))) {
+    free <- .edit_free_units[[attr(cls, "name")]]
+    # A unit property gets the constructor's error for a non-number; a free
+    # one (a line's caps) converts only a number, as its constructor does.
+    if (is_unit_prop) {
       units <- if (nm %in% .edit_mm_props) "mm" else du
-      props[[nm]] <- .as_unit_arg(v, nm, units, call = call)
+    } else if (nm %in% names(free) && is.numeric(v)) {
+      units <- free[[nm]]
+      if (is.na(units)) units <- du
+    } else {
+      next
     }
+    props[[nm]] <- .as_unit_arg(v, nm, units, call = call)
   }
   for (nm in intersect(names(props), .edit_extent_props)) {
     if (is_unit(props[[nm]])) .check_extent(props[[nm]], nm, call = call)

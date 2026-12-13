@@ -178,3 +178,27 @@ test_that("edit_node(all = TRUE) edits every node with the name", {
   expect_identical(sum(fills(one) == "red", na.rm = TRUE), 1L)
   expect_identical(fills(every), c("red", "red"))
 })
+
+test_that("edit_node keeps a text path's offset a number of points", {
+  s <- vl_scene() |>
+    draw(text_path_grob("abc", c(0.1, 0.9), c(0.5, 0.5), name = "tp"))
+  tp <- get_node(edit_node(s, "tp", offset = 3), "tp")
+  expect_identical(tp@offset, 3)
+})
+
+test_that("edit_node reads a hexagon's width and height in default_units", {
+  s <- vl_scene() |>
+    draw(hexagon_grob(0.5, 0.5, width = 0.1, height = 0.1, name = "h"))
+  h <- get_node(edit_node(s, "h", width = 0.2, height = 0.3), "h")
+  expect_equal(h@width, vl_unit(0.2, "npc"))
+  expect_equal(h@height, vl_unit(0.3, "npc"))
+  h <- get_node(edit_node(s, "h", width = 2, default_units = "native"), "h")
+  expect_equal(h@width, vl_unit(2, "native"))
+  expect_error(edit_node(s, "h", width = -1), "non-negative")
+})
+
+test_that("edit_node reads a line's cap as millimetres", {
+  s <- vl_scene() |> draw(lines_grob(c(0.1, 0.9), c(0.1, 0.9), name = "l"))
+  l <- get_node(edit_node(s, "l", start_cap = 2), "l")
+  expect_equal(l@start_cap, vl_unit(2, "mm"))
+})
