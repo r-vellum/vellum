@@ -116,3 +116,65 @@ test_that("an edit rebuilds nodes without dropping any property", {
   expect_equal(get_node(s2, "box")@gp@fill, "blue")
   expect_equal(get_node(s2, "box")@keys, get_node(s, "box")@keys)
 })
+
+test_that("edit_node reads a bare number in the constructor's units", {
+  s <- vl_scene() |>
+    draw(points_grob(c(0.1, 0.9), 0.5, name = "p")) |>
+    draw(rect_grob(name = "r"))
+  p <- get_node(edit_node(s, "p", x = 0.3, size = 4), "p")
+  expect_equal(p@x, vl_unit(c(0.3, 0.3), "npc"))
+  # A point size is millimetres, as in points_grob().
+  expect_equal(p@size, vl_unit(c(4, 4), "mm"))
+  r <- get_node(edit_node(s, "r", x = 2, default_units = "native"), "r")
+  expect_equal(r@x, vl_unit(2, "native"))
+})
+
+test_that("edit_node makes the constructor's checks", {
+  s <- vl_scene() |> draw(circle_grob(name = "c"))
+  expect_error(edit_node(s, "c", r = -1), "non-negative")
+  expect_error(edit_node(s, "c", x = "a"), "numeric")
+  expect_error(edit_node(s, "c", 0.5), "must be named")
+  expect_error(edit_node(s, "c", x = 0.2, all = NA), "TRUE")
+})
+
+test_that("edit_node checks the element count at the edit, not the render", {
+  s <- vl_scene() |>
+    draw(points_grob(c(0.1, 0.5, 0.9), c(0.2, 0.4, 0.6), name = "p"))
+  expect_error(edit_node(s, "p", x = c(0.1, 0.2)), "compatible lengths")
+  # Changing the count with every varying property: the constant ones follow.
+  s2 <- edit_node(s, "p", x = c(0.1, 0.2), y = c(0.3, 0.4))
+  p <- get_node(s2, "p")
+  expect_equal(length(p@size), 2L)
+  expect_identical(p@shape, c("circle", "circle"))
+  expect_no_error(.scene_to_backend(s2))
+})
+
+test_that("edit_node requires keys to follow a new element count", {
+  s <- vl_scene() |>
+    draw(points_grob(c(0.1, 0.9), 0.5, key = c("a", "b"), name = "p"))
+  expect_error(edit_node(s, "p", x = c(0.1, 0.5, 0.9)), "keys")
+  s2 <- edit_node(s, "p", x = c(0.1, 0.5, 0.9), keys = c("a", "b", "c"))
+  expect_identical(get_node(s2, "p")@keys, c("a", "b", "c"))
+})
+
+test_that("edit_node(all = TRUE) edits every node with the name", {
+  s <- vl_scene() |>
+    draw(rect_grob(name = "box")) |>
+    push(vl_viewport(name = "inner")) |>
+    draw(rect_grob(name = "box"))
+  fills <- function(sc) {
+    out <- character()
+    walk <- function(n) {
+      if (identical(.node_name(n), "box")) {
+        out <<- c(out, n@gp@fill %||% NA)
+      }
+      lapply(.node_children(n), walk)
+    }
+    walk(.materialize(sc))
+    out
+  }
+  one <- edit_node(s, "box", gp = vl_gpar(fill = "red"))
+  every <- edit_node(s, "box", gp = vl_gpar(fill = "red"), all = TRUE)
+  expect_identical(sum(fills(one) == "red", na.rm = TRUE), 1L)
+  expect_identical(fills(every), c("red", "red"))
+})
