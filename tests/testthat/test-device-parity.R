@@ -82,6 +82,53 @@ test_that("nested viewports place their children as grid does", {
   expect_grid_parity(g, label = "viewports")
 })
 
+test_that("a clip = 'on' viewport clips its children as grid does", {
+  big <- function(fill) {
+    grid::rectGrob(width = 3, height = 0.5, gp = grid::gpar(fill = fill))
+  }
+  g <- grid::gTree(
+    children = grid::gList(
+      # clipped to the left half
+      grid::gTree(
+        children = grid::gList(
+          big("red"),
+          # "inherit" keeps the left half's region
+          grid::gTree(
+            children = grid::gList(big("blue")),
+            vp = grid::viewport(y = 0.8, height = 0.2)
+          ),
+          # "on" replaces the region rather than intersecting it
+          grid::gTree(
+            children = grid::gList(big("darkgreen")),
+            vp = grid::viewport(x = 1, y = 0.2, height = 0.2, clip = "on")
+          ),
+          # "off" clears it
+          grid::gTree(
+            children = grid::gList(big("orange")),
+            vp = grid::viewport(y = 0.5, height = 0.1, clip = "off")
+          )
+        ),
+        vp = grid::viewport(x = 0.25, width = 0.5, clip = "on")
+      )
+    )
+  )
+  expect_grid_parity(g, label = "clipping")
+})
+
+test_that("data outside a ggplot panel is clipped to the panel", {
+  skip_if_not_installed("ggplot2")
+  p <- ggplot2::ggplot(data.frame(x = c(0, 10), y = 5), ggplot2::aes(x, y)) +
+    ggplot2::geom_line(linewidth = 3) +
+    ggplot2::coord_cartesian(xlim = c(3, 5), expand = FALSE) +
+    ggplot2::theme_void() +
+    ggplot2::theme(plot.margin = ggplot2::margin(36, 36, 36, 36))
+  expect_grid_parity(p, width = 3, height = 2, label = "ggplot panel")
+  # the line stops at the panel edge, half an inch in from the page edge
+  s <- as_vellum(p, 3, 2, dpi = 72)
+  expect_equal(px(s, 10, 72)[1:3], c(255L, 255L, 255L))
+  expect_equal(px(s, 100, 72)[1:3], c(0L, 0L, 0L))
+})
+
 # Markers.
 
 # Graphical parameters inherited down the tree.

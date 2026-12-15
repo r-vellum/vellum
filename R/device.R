@@ -35,10 +35,22 @@ as_vellum <- function(x, width = 7, height = 7, dpi = 96, bg = "white") {
   grid::grid.newpage()
   acc <- new.env(parent = emptyenv())
   acc$grobs <- list()
+  acc$clips <- list()
   .gv_walk(grob, acc, list())
   s <- vl_scene(width = width, height = height, dpi = dpi, bg = bg)
-  for (g in acc$grobs) {
-    s <- draw(s, g)
+  open <- NULL
+  for (i in seq_along(acc$grobs)) {
+    clip <- acc$clips[[i]]
+    if (!identical(clip, open)) {
+      if (!is.null(open)) {
+        s <- pop(s, 2)
+      }
+      if (!is.null(clip)) {
+        s <- .gv_push_clip(s, clip, width, height)
+      }
+      open <- clip
+    }
+    s <- draw(s, acc$grobs[[i]])
   }
   s
 }
@@ -78,7 +90,12 @@ render_grid <- function(
 # right context; accumulate effective gpar; emit vellum grobs for leaves.
 
 .gv_emit <- function(acc, g) {
-  if (!is.null(g)) acc$grobs[[length(acc$grobs) + 1L]] <- g
+  if (!is.null(g)) {
+    k <- length(acc$grobs) + 1L
+    acc$grobs[[k]] <- g
+    # `[[<-` with NULL would drop the slot, so wrap the clip in a list.
+    acc$clips[k] <- list(acc$clip)
+  }
 }
 
 .gv_walk <- function(grob, acc, gp) {
@@ -107,6 +124,7 @@ render_grid <- function(
     }
     if (cn > 0L) grid::popViewport(cn)
   } else {
+    acc$clip <- .gv_clip_now()
     .gv_leaf(grob, acc, gp)
   }
   .gv_leave(own_tok, grob$vp)
@@ -142,6 +160,86 @@ render_grid <- function(
     return(invisible())
   }
   if (token < 0L) grid::upViewport(-token) else grid::popViewport(token)
+}
+
+# The clip rectangle grid applies in the current viewport, c(x0, y0, x1, y1) in
+# device inches, or NULL when nothing clips. In grid, clip = "on" replaces the
+# parent's region rather than intersecting it, "off" clears it and "inherit"
+# keeps it, so the nearest ancestor that does not inherit decides. A rotated
+# viewport cannot clip (grid warns and inherits). `current.viewport()$clip` is
+# TRUE for "on", NA for "off" and FALSE for "inherit".
+.gv_clip_now <- function() {
+  path <- grid::current.vpPath()
+  if (is.null(path)) {
+    return(NULL)
+  }
+  nms <- strsplit(as.character(path), "::", fixed = TRUE)[[1]]
+  up <- 0L
+  on.exit(
+    if (up > 0L) {
+      grid::downViewport(
+        do.call(grid::vpPath, as.list(utils::tail(nms, up))),
+        strict = TRUE
+      )
+    }
+  )
+  for (k in seq_along(nms)) {
+    clip <- grid::current.viewport()$clip
+    if (is.logical(clip) && length(clip) == 1L) {
+      if (is.na(clip)) {
+        return(NULL)
+      }
+      rect <- if (clip) .gv_vp_rect() else NULL
+      if (!is.null(rect)) {
+        return(rect)
+      }
+    }
+    grid::upViewport(1)
+    up <- up + 1L
+  }
+  NULL
+}
+
+# The current viewport's extent, c(x0, y0, x1, y1) in device inches, or NULL
+# when the viewport is rotated.
+.gv_vp_rect <- function() {
+  loc <- grid::deviceLoc(
+    grid::unit(c(0, 1, 1, 0), "npc"),
+    grid::unit(c(0, 0, 1, 1), "npc"),
+    valueOnly = TRUE
+  )
+  tol <- 1e-6
+  if (abs(loc$y[2] - loc$y[1]) > tol || abs(loc$x[4] - loc$x[1]) > tol) {
+    return(NULL)
+  }
+  c(min(loc$x), min(loc$y), max(loc$x), max(loc$y))
+}
+
+# Clip what follows to `rect` (device inches): a clipping viewport over the
+# rectangle, and inside it a page-sized one that puts the page origin back, so
+# the page-absolute grobs keep their coordinates. `pop(s, 2)` closes both.
+.gv_push_clip <- function(s, rect, width, height) {
+  w <- rect[3] - rect[1]
+  h <- rect[4] - rect[2]
+  s <- push(
+    s,
+    vl_viewport(
+      .in(rect[1] + w / 2),
+      .in(rect[2] + h / 2),
+      .in(w),
+      .in(h),
+      clip = TRUE
+    )
+  )
+  push(
+    s,
+    vl_viewport(
+      .in(width / 2 - rect[1]),
+      .in(height / 2 - rect[2]),
+      .in(width),
+      .in(height)
+    )
+  )
 }
 
 # --- leaf conversion --------------------------------------------------------
