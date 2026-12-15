@@ -188,6 +188,7 @@ render_grid <- function(
   "lineend",
   "linejoin",
   "linemitre",
+  "lex",
   "fontface",
   "fontfamily",
   "fontsize",
@@ -440,6 +441,11 @@ render_grid <- function(
   # before subsetting (otherwise scalars get expanded).
   child <- unclass(child)
   ch <- child[!vapply(child, is.null, logical(1))]
+  # grid compounds alpha, cex and lex down the tree: a child's value
+  # multiplies its parent's instead of replacing it.
+  for (f in intersect(c("alpha", "cex", "lex"), names(ch))) {
+    if (!is.null(parent[[f]])) ch[[f]] <- parent[[f]] * ch[[f]]
+  }
   utils::modifyList(parent, ch)
 }
 
@@ -448,10 +454,15 @@ render_grid <- function(
   if (!is.null(ff) && is.numeric(ff)) {
     ff <- c("plain", "bold", "italic", "bold.italic")[ff]
   }
+  # lex scales the line width (grid's default lwd is 1).
+  lwd <- gp$lwd
+  if (!is.null(gp$lex)) {
+    lwd <- (lwd %||% 1) * gp$lex
+  }
   vl_gpar(
     col = gp$col,
     fill = gp$fill,
-    lwd = gp$lwd,
+    lwd = lwd,
     lty = gp$lty,
     alpha = gp$alpha,
     lineend = gp$lineend,
