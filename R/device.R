@@ -591,6 +591,10 @@ render_grid <- function(
   w <- rep_len(w, n)
   h <- rep_len(h, n)
   hv <- .gv_just(g$just, g$hjust, g$vjust)
+  angle <- .gv_angle()
+  if (angle != 0) {
+    return(.gv_rect_rotated(loc, w, h, hv, angle, gp, acc))
+  }
   cx <- loc$x + (0.5 - hv[1]) * w
   cy <- loc$y + (0.5 - hv[2]) * h
   gp <- .gv_fill(gp, .gv_bbox(cx, cy, abs(w) / 2, abs(h) / 2), acc)
@@ -605,6 +609,58 @@ render_grid <- function(
         .in(abs(w[idx])),
         .in(abs(h[idx])),
         gp = .gv_gpar_at(gp, idx[1])
+      )
+    )
+  }
+}
+
+# The rotation (degrees counter-clockwise) of the current viewport on the
+# page: grid turns a rotated viewport's rects, text and rasters with it.
+.gv_angle <- function() {
+  p <- grid::deviceLoc(
+    grid::unit(c(0, 1), "in"),
+    grid::unit(c(0, 0), "in"),
+    valueOnly = TRUE
+  )
+  a <- atan2(p$y[2] - p$y[1], p$x[2] - p$x[1]) * 180 / pi
+  if (abs(a) < 1e-9) 0 else a
+}
+
+# Where the centre of a `w` x `h` box with justification `hv` anchored at `x`,
+# `y` (device inches) lands when its frame is turned by `angle` degrees.
+.gv_turned_centre <- function(x, y, w, h, hv, angle) {
+  t <- angle * pi / 180
+  dx <- (0.5 - hv[1]) * w
+  dy <- (0.5 - hv[2]) * h
+  list(x = x + dx * cos(t) - dy * sin(t), y = y + dx * sin(t) + dy * cos(t))
+}
+
+# Rects in a rotated viewport: one turned polygon per rect, in order.
+.gv_rect_rotated <- function(loc, w, h, hv, angle, gp, acc) {
+  t <- angle * pi / 180
+  n <- length(loc$x)
+  corners <- lapply(seq_len(n), function(i) {
+    dx <- (c(0, 1, 1, 0) - hv[1]) * w[i]
+    dy <- (c(0, 0, 1, 1) - hv[2]) * h[i]
+    list(
+      x = loc$x[i] + dx * cos(t) - dy * sin(t),
+      y = loc$y[i] + dx * sin(t) + dy * cos(t)
+    )
+  })
+  box <- do.call(
+    rbind,
+    lapply(corners, function(k) {
+      c(min(k$x), min(k$y), max(k$x), max(k$y))
+    })
+  )
+  gp <- .gv_fill(gp, box, acc)
+  for (i in seq_len(n)) {
+    .gv_emit(
+      acc,
+      polygon_grob(
+        .in(corners[[i]]$x),
+        .in(corners[[i]]$y),
+        gp = .gv_gpar_at(gp, i)
       )
     )
   }
@@ -1023,7 +1079,7 @@ render_grid <- function(
   lab <- rep_len(lab, n)
   fs <- (gp$fontsize %||% 12) * (gp$cex %||% 1)
   gp$fontsize <- fs
-  rot <- g$rot %||% 0
+  rot <- (g$rot %||% 0) + .gv_angle()
   just <- .gv_just_names(g$just, g$hjust, g$vjust)
   for (idx in .gv_groups(gp, n)) {
     .gv_emit(
@@ -1045,6 +1101,27 @@ render_grid <- function(
   w <- .cw(g$width)
   h <- .ch(g$height)
   hv <- .gv_just(g$just, g$hjust, g$vjust)
+  angle <- .gv_angle()
+  if (angle != 0) {
+    # A turned raster fills a viewport turned with it.
+    c0 <- .gv_turned_centre(loc$x[1], loc$y[1], w[1], h[1], hv, angle)
+    .gv_emit(
+      acc,
+      raster_grob(
+        g$raster,
+        interpolate = isTRUE(g$interpolate),
+        gp = .gv_to_gpar(gp),
+        vp = vl_viewport(
+          .in(c0$x),
+          .in(c0$y),
+          .in(abs(w[1])),
+          .in(abs(h[1])),
+          angle = angle
+        )
+      )
+    )
+    return(invisible())
+  }
   .gv_emit(
     acc,
     raster_grob(

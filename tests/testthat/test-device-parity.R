@@ -460,3 +460,42 @@ test_that("a gradient fills a path and a closed X-spline as grid's does", {
   )
   expect_grid_parity(g, 3, 2, colour = 8, label = "path and X-spline gradients")
 })
+
+# Rotated viewports.
+
+test_that("rects and rasters turn with a rotated viewport", {
+  img <- matrix(c("red", "blue", "gold", "darkgreen"), 2, 2)
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::rectGrob(
+        npc(0.3),
+        npc(0.5),
+        npc(0.3),
+        npc(0.15),
+        just = c(0.2, 0.7),
+        gp = grid::gpar(fill = "navy", col = NA)
+      ),
+      grid::rasterGrob(
+        img,
+        npc(0.7),
+        npc(0.5),
+        npc(0.3),
+        npc(0.3),
+        interpolate = FALSE
+      )
+    ),
+    vp = grid::viewport(angle = 30)
+  )
+  expect_grid_parity(g, label = "rotated viewport")
+})
+
+test_that("text turns with a rotated viewport", {
+  g <- grid::textGrob(
+    "WWWWWWWW",
+    gp = grid::gpar(fontsize = 20),
+    vp = grid::viewport(angle = 90)
+  )
+  box <- ink_box(as_vellum(g, 2, 2, dpi = 72))
+  # set upright it would be wide and short; turned it is tall and narrow
+  expect_gt(box[["y1"]] - box[["y0"]], 2 * (box[["x1"]] - box[["x0"]]))
+})
