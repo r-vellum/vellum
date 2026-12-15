@@ -313,8 +313,13 @@ render_grid <- function(
 .ch <- function(u) grid::convertHeight(u, "in", valueOnly = TRUE)
 
 # grid allows per-element (vector) gpar, but a vellum grob carries one gpar; so
-# group `n` elements by their distinct style (+ any `extra` per-element keys such
-# as pch/size) and return a list of index vectors, one per group.
+# split `n` elements into batches that share a style (+ any `extra`
+# per-element keys such as pch/size) and return a list of index vectors, one
+# per batch, in paint order. grid paints the elements in order, so a batch
+# may only gather elements of one style while that does not lift an earlier
+# element over a later one it overlaps. `bbox` (an n x 4 matrix of x0, y0,
+# x1, y1 in inches) says where each element can paint; without it only runs
+# of consecutive elements are batched.
 .gv_style_fields <- c(
   "col",
   "fill",
@@ -330,10 +335,13 @@ render_grid <- function(
   "fontsize",
   "lineheight"
 )
-.gv_groups <- function(gp, n, extra = list()) {
-  # Group by EXACT per-element style: encode each field's distinct values as
-  # integer codes (match against unique) — `format()` would merge numerically
-  # close but distinct values (e.g. continuous alpha/size) and mislabel a group.
+.gv_groups <- function(gp, n, extra = list(), bbox = NULL) {
+  if (n == 0L) {
+    return(list())
+  }
+  # Compare EXACT per-element styles: encode each field's distinct values as
+  # integer codes (match against unique) -- `format()` would merge numerically
+  # close but distinct values (e.g. continuous alpha/size) into one batch.
   code <- function(v) {
     v <- rep_len(v, n)
     match(v, unique(v))
@@ -348,7 +356,69 @@ render_grid <- function(
   if (!length(cols)) {
     return(list(seq_len(n)))
   }
-  unname(split(seq_len(n), do.call(paste, c(cols, sep = "\036"))))
+  key <- code(do.call(paste, c(cols, sep = "\036")))
+  if (max(key) == 1L) {
+    return(list(seq_len(n)))
+  }
+  if (is.null(bbox) || anyNA(bbox)) {
+    runs <- rle(key)$lengths
+    ends <- cumsum(runs)
+    return(Map(seq.int, ends - runs + 1L, ends))
+  }
+  unname(split(seq_len(n), .gv_batches(key, bbox)))
+}
+
+# Assign elements (in paint order, style codes `key`, extents `bbox`) to
+# batches numbered in paint order. An element joins the latest batch of its
+# style unless something painted in a later batch overlaps it; then it opens
+# a new batch. Overlap is judged on a coarse grid of cells, each remembering
+# the latest batch that painted into it: a cell shared is taken as an overlap,
+# which can split a batch needlessly but never reorders overlapping elements.
+.gv_batches <- function(key, bbox, cells = 64L) {
+  n <- length(key)
+  xr <- range(bbox[, c(1L, 3L)])
+  yr <- range(bbox[, c(2L, 4L)])
+  cell_of <- function(v, r) {
+    w <- max(r[2] - r[1], 1e-9) / cells
+    pmin.int(pmax.int(as.integer(floor((v - r[1]) / w)) + 1L, 1L), cells)
+  }
+  cx0 <- cell_of(pmin(bbox[, 1L], bbox[, 3L]), xr)
+  cx1 <- cell_of(pmax(bbox[, 1L], bbox[, 3L]), xr)
+  cy0 <- cell_of(pmin(bbox[, 2L], bbox[, 4L]), yr)
+  cy1 <- cell_of(pmax(bbox[, 2L], bbox[, 4L]), yr)
+  latest <- matrix(0L, cells, cells)
+  last_of <- integer(max(key))
+  batch <- integer(n)
+  nb <- 0L
+  for (i in seq_len(n)) {
+    cx <- cx0[i]:cx1[i]
+    cy <- cy0[i]:cy1[i]
+    b <- last_of[key[i]]
+    if (b == 0L || b < max(latest[cx, cy])) {
+      nb <- nb + 1L
+      b <- nb
+      last_of[key[i]] <- b
+    }
+    batch[i] <- b
+    latest[cx, cy] <- b
+  }
+  batch
+}
+
+# How far (inches) a stroke can paint beyond the geometry it outlines: half
+# the widest line, times the mitre limit for sharp joins, plus the length of
+# any arrowhead.
+.gv_pad <- function(gp, arrow = NULL) {
+  lwd <- max(c(gp$lwd, 1), na.rm = TRUE) / 96
+  mitre <- max(c(gp$linemitre, 10), na.rm = TRUE)
+  head <- if (is.null(arrow)) 0 else max(.cw(arrow$length), 0, na.rm = TRUE)
+  lwd * mitre / 2 + head
+}
+
+# The extents of elements centred at `x`, `y` reaching `rx`, `ry` (inches)
+# either way, as `.gv_groups()` takes them.
+.gv_bbox <- function(x, y, rx, ry = rx) {
+  cbind(x - rx, y - ry, x + rx, y + ry)
 }
 # Scalar gpar for element `i` (each gp field reduced to its i-th value).
 .gv_gpar_at <- function(gp, i) {
@@ -371,7 +441,9 @@ render_grid <- function(
   hv <- .gv_just(g$just, g$hjust, g$vjust)
   cx <- loc$x + (0.5 - hv[1]) * w
   cy <- loc$y + (0.5 - hv[2]) * h
-  for (idx in .gv_groups(gp, n)) {
+  pad <- .gv_pad(gp)
+  box <- .gv_bbox(cx, cy, abs(w) / 2 + pad, abs(h) / 2 + pad)
+  for (idx in .gv_groups(gp, n, bbox = box)) {
     .gv_emit(
       acc,
       rect_grob(
@@ -444,7 +516,14 @@ render_grid <- function(
   a <- .gv_xy(g$x0, g$y0)
   b <- .gv_xy(g$x1, g$y1)
   n <- length(a$x)
-  for (idx in .gv_groups(gp, n)) {
+  pad <- .gv_pad(gp, g$arrow)
+  box <- cbind(
+    pmin(a$x, b$x) - pad,
+    pmin(a$y, b$y) - pad,
+    pmax(a$x, b$x) + pad,
+    pmax(a$y, b$y) + pad
+  )
+  for (idx in .gv_groups(gp, n, bbox = box)) {
     .gv_emit(
       acc,
       segments_grob(
@@ -542,7 +621,8 @@ render_grid <- function(
   loc$x <- rep_len(loc$x, n)
   loc$y <- rep_len(loc$y, n)
   r <- rep_len(r, n)
-  for (idx in .gv_groups(gp, n)) {
+  box <- .gv_bbox(loc$x, loc$y, abs(r) + .gv_pad(gp))
+  for (idx in .gv_groups(gp, n, bbox = box)) {
     .gv_emit(
       acc,
       circle_grob(
@@ -563,7 +643,12 @@ render_grid <- function(
   }
   size <- .gv_font_widths(g$size, gp, n)
   pch <- rep_len(g$pch %||% 1L, n)
-  for (idx in .gv_groups(gp, n, list(.pch = pch, .size = size))) {
+  # No symbol reaches past `size` from its centre; a character pch reaches
+  # about its font size.
+  font <- rep_len((gp$fontsize %||% 12) * (gp$cex %||% 1), n) / 72
+  box <- .gv_bbox(loc$x, loc$y, pmax(abs(size), font) + .gv_pad(gp))
+  groups <- .gv_groups(gp, n, list(.pch = pch, .size = size), bbox = box)
+  for (idx in groups) {
     i <- idx[1]
     gpi <- gp
     gpi$fontsize <- (gp$fontsize %||% 12) * (gp$cex %||% 1)
