@@ -6,8 +6,9 @@
 # device resolves every coordinate, viewport and unit to absolute device inches
 # (via `grid::deviceLoc` / `convertWidth`), and each grid leaf grob is emitted as
 # a page-absolute vellum grob. So the grid tree is flattened — vellum need not
-# reproduce grid's viewport model. Covers the common grobs; exotic/custom grobs
-# are skipped with a warning. A native base-graphics device is future work.
+# reproduce grid's viewport model. Covers the common grobs and any grob whose
+# `makeContent()` method builds them; other grobs are skipped with one warning
+# per class. A native base-graphics device is future work.
 
 #' Render grid graphics (ggplot2 / lattice / grid) through vellum
 #'
@@ -85,6 +86,11 @@ render_grid <- function(
   if (is.null(grob) || inherits(grob, "zeroGrob")) {
     return(invisible())
   }
+  # grid's groups composite their content with an operator, and a defined
+  # group draws only where it is used; vellum has no counterpart.
+  if (inherits(grob, c("GridGroup", "GridDefine", "GridUse"))) {
+    return(.gv_skip(grob, acc))
+  }
   # Use grid's own grob protocol: makeContext resolves vp/childrenvp/gp, and
   # makeContent generates a gTree's actual children (this is what gtable/ggplot
   # rely on). Defaults are identity, so plain grobs are unaffected.
@@ -154,17 +160,49 @@ render_grid <- function(
     polyline = .gv_polyline(grob, gp, acc),
     segments = .gv_segments(grob, gp, acc),
     polygon = .gv_polygon(grob, gp, acc),
-    pathgrob = .gv_polygon(grob, gp, acc),
+    pathgrob = .gv_path(grob, gp, acc),
+    xspline = .gv_xspline(grob, gp, acc),
     circle = .gv_circle(grob, gp, acc),
     points = .gv_points(grob, gp, acc),
     text = .gv_text(grob, gp, acc),
     rastergrob = .gv_raster(grob, gp, acc),
-    # Unknown leaf: try the grob protocol (custom grobs) once, else skip quietly.
-    {
-      drawn <- tryCatch(grid::makeContent(grob), error = function(e) NULL)
-      if (!is.null(drawn) && inherits(drawn, "gTree")) .gv_walk(drawn, acc, gp)
-    }
+    null = invisible(),
+    .gv_other(grob, gp, acc)
   )
+}
+
+# Leave out a grob `as_vellum()` cannot draw, warning once per class.
+.gv_skip <- function(grob, acc) {
+  cls <- class(grob)[1]
+  if (!cls %in% acc$skipped) {
+    acc$skipped <- c(acc$skipped, cls)
+    cli::cli_warn(
+      "{.fn as_vellum} cannot draw {.cls {cls}} grobs; they are left out."
+    )
+  }
+  invisible()
+}
+
+# Any other leaf: draw what its `makeContent()` method builds (roundrect,
+# bezier and custom grobs build polygons, splines or gTrees), else skip it with
+# one warning per class. The built grob is walked without the vp and gp it
+# shares with `grob`, which are already in effect.
+.gv_other <- function(grob, gp, acc) {
+  drawn <- tryCatch(grid::makeContent(grob), error = function(e) NULL)
+  if (
+    is.null(drawn) ||
+      !inherits(drawn, "grob") ||
+      identical(class(drawn), class(grob))
+  ) {
+    return(.gv_skip(grob, acc))
+  }
+  if (identical(drawn$vp, grob$vp)) {
+    drawn$vp <- NULL
+  }
+  if (identical(drawn$gp, grob$gp)) {
+    drawn$gp <- NULL
+  }
+  .gv_walk(drawn, acc, gp)
 }
 
 # device-inch positions (y up from the bottom-left, matching vellum's "in").
@@ -332,6 +370,65 @@ render_grid <- function(
       .gv_emit(
         acc,
         polygon_grob(.in(loc$x[k]), .in(loc$y[k]), gp = .gv_gpar_at(gp, j))
+      )
+    }
+  }
+}
+
+# A path: each `pathId` is one path, its `id`s the sub-paths that the fill
+# rule combines, so holes stay holes.
+.gv_path <- function(g, gp, acc) {
+  loc <- .gv_xy(g$x, g$y)
+  n <- length(loc$x)
+  id <- .gv_ids(g, n)
+  pid <- if (!is.null(g$pathId)) {
+    g$pathId
+  } else if (!is.null(g$pathId.lengths)) {
+    rep(seq_along(g$pathId.lengths), g$pathId.lengths)
+  } else {
+    rep(1L, n)
+  }
+  grp <- .gv_id_groups(pid)
+  for (j in seq_along(grp)) {
+    k <- grp[[j]]
+    if (length(k) >= 3L) {
+      .gv_emit(
+        acc,
+        path_grob(
+          .in(loc$x[k]),
+          .in(loc$y[k]),
+          id = id[k],
+          rule = g$rule %||% "winding",
+          gp = .gv_gpar_at(gp, j)
+        )
+      )
+    }
+  }
+}
+
+# An X-spline, as the points grid's own `xsplinePoints()` computes: a line
+# per id when open, a polygon when closed.
+.gv_xspline <- function(g, gp, acc) {
+  pts <- grid::xsplinePoints(g)
+  if (!is.null(pts$x)) {
+    pts <- list(pts)
+  }
+  for (j in seq_along(pts)) {
+    loc <- .gv_xy(pts[[j]]$x, pts[[j]]$y)
+    if (isTRUE(g$open) && length(loc$x) >= 2L) {
+      .gv_emit(
+        acc,
+        lines_grob(
+          .in(loc$x),
+          .in(loc$y),
+          arrow = .gv_arrow(g$arrow),
+          gp = .gv_gpar_at(gp, j)
+        )
+      )
+    } else if (length(loc$x) >= 3L) {
+      .gv_emit(
+        acc,
+        polygon_grob(.in(loc$x), .in(loc$y), gp = .gv_gpar_at(gp, j))
       )
     }
   }

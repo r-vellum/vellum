@@ -72,6 +72,26 @@ test_that("pch maps to the right vellum marker shape", {
   expect_equal(.gv_pch(8)$shape, "star")
 })
 
+test_that("a grob it cannot draw is left out with one warning per class", {
+  odd <- grid::grob(name = "odd", cl = "oddgrob")
+  g <- grid::gTree(
+    children = grid::gList(
+      odd,
+      grid::editGrob(odd, name = "odd2"),
+      grid::rectGrob(gp = grid::gpar(fill = "red"))
+    )
+  )
+  expect_snapshot(s <- as_vellum(g, 1, 1, dpi = 20))
+  expect_equal(px(s, 10, 10)[1:3], c(255L, 0L, 0L))
+  # an empty grob is not a missing one
+  expect_no_warning(as_vellum(grid::nullGrob(), 1, 1, dpi = 20))
+  skip_if(getRversion() < "4.2.0")
+  # a compositing group is left out rather than drawn without its operator
+  grp <- grid::groupGrob(grid::rectGrob(gp = grid::gpar(fill = "blue")))
+  expect_warning(s <- as_vellum(grp, 1, 1, dpi = 20), "GridGroup")
+  expect_equal(px(s, 10, 10)[1:3], c(255L, 255L, 255L))
+})
+
 test_that("a ggplot renders through vellum without error", {
   skip_if_not_installed("ggplot2")
   p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, colour = factor(cyl))) +
