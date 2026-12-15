@@ -545,14 +545,18 @@ render_grid <- function(
 }
 
 # Run `f` in a viewport covering `box` (device inches), pushed at the page
-# root, then return to the viewport the walk was in.
+# root and popped again, then return to the viewport the walk was in.
 .gv_in_box <- function(box, f) {
   path <- grid::current.vpPath()
   grid::upViewport(0)
+  pushed <- FALSE
   on.exit({
-    grid::upViewport(0)
+    if (pushed) {
+      grid::popViewport()
+    }
     if (!is.null(path)) grid::downViewport(path, strict = TRUE)
   })
+  pushed <- TRUE
   grid::pushViewport(grid::viewport(
     x = grid::unit(box[1], "in"),
     y = grid::unit(box[2], "in"),
@@ -717,6 +721,7 @@ render_grid <- function(
     rep(1L, n)
   }
   grp <- .gv_id_groups(pid)
+  gp <- .gv_fill(gp, .gv_group_bbox(loc, grp), acc)
   for (j in seq_along(grp)) {
     k <- grp[[j]]
     if (length(k) >= 3L) {
@@ -743,8 +748,18 @@ render_grid <- function(
   if (!is.null(pts$x)) {
     pts <- list(pts)
   }
+  locs <- lapply(pts, function(p) .gv_xy(p$x, p$y))
+  if (!isTRUE(g$open) && length(locs)) {
+    box <- do.call(
+      rbind,
+      lapply(locs, function(l) {
+        c(min(l$x), min(l$y), max(l$x), max(l$y))
+      })
+    )
+    gp <- .gv_fill(gp, box, acc)
+  }
   for (j in seq_along(pts)) {
-    loc <- .gv_xy(pts[[j]]$x, pts[[j]]$y)
+    loc <- locs[[j]]
     if (isTRUE(g$open) && length(loc$x) >= 2L) {
       .gv_emit(
         acc,

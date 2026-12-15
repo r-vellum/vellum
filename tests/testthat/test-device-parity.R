@@ -434,3 +434,29 @@ test_that("a tiling pattern fill is left empty with a warning", {
   expect_snapshot(s <- as_vellum(g, 1, 1, dpi = 20))
   expect_equal(px(s, 10, 10)[1:3], c(255L, 255L, 255L))
 })
+
+test_that("a gradient fills a path and a closed X-spline as grid's does", {
+  skip_if(getRversion() < "4.1.0")
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::pathGrob(
+        npc(c(0.05, 0.45, 0.45, 0.05, 0.15, 0.35, 0.35, 0.15)),
+        npc(c(0.1, 0.1, 0.9, 0.9, 0.3, 0.3, 0.7, 0.7)),
+        id = rep(1:2, each = 4),
+        rule = "evenodd",
+        gp = grid::gpar(fill = grid::linearGradient(c("red", "blue")), col = NA)
+      ),
+      grid::xsplineGrob(
+        npc(c(0.55, 0.75, 0.95, 0.75)),
+        npc(c(0.5, 0.9, 0.5, 0.1)),
+        shape = -1,
+        open = FALSE,
+        gp = grid::gpar(
+          fill = grid::linearGradient(c("gold", "darkgreen"), x2 = 0, y2 = 1),
+          col = NA
+        )
+      )
+    )
+  )
+  expect_grid_parity(g, 3, 2, colour = 8, label = "path and X-spline gradients")
+})
