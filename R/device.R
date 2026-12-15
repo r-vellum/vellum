@@ -360,27 +360,205 @@ render_grid <- function(
 .gv_points <- function(g, gp, acc) {
   loc <- .gv_xy(g$x, g$y)
   n <- length(loc$x)
-  size <- rep_len(.cw(g$size) / 2, n) # grid size ~ diameter; vellum size is a radius
+  if (n == 0L) {
+    return(invisible())
+  }
+  size <- .gv_font_widths(g$size, gp, n)
   pch <- rep_len(g$pch %||% 1L, n)
   for (idx in .gv_groups(gp, n, list(.pch = pch, .size = size))) {
     i <- idx[1]
-    shp <- .gv_pch(pch[i])
-    vgp <- .gv_gpar_at(gp, i)
-    if (shp$fill && is.null(vgp@fill)) {
-      vgp@fill <- vgp@col
-    }
-    .gv_emit(
+    gpi <- gp
+    gpi$fontsize <- (gp$fontsize %||% 12) * (gp$cex %||% 1)
+    .gv_marker(
       acc,
-      points_grob(
-        .in(loc$x[idx]),
-        .in(loc$y[idx]),
-        size = .in(size[idx]),
-        shape = shp$shape,
-        gp = vgp
-      )
+      pch[i],
+      loc$x[idx],
+      loc$y[idx],
+      size[i],
+      .gv_gpar_at(gpi, i)
     )
   }
 }
+
+# Widths of `u` (recycled to `n`) in inches, each converted under its own
+# element's font size: grid evaluates a grob's units under the grob's gpar,
+# and ggplot2 sizes its points as `unit(1, "char")` with a per-point
+# fontsize, which the offscreen device knows nothing about.
+.gv_font_widths <- function(u, gp, n) {
+  u <- u[rep_len(seq_along(u), n)]
+  font <- list(
+    fontsize = gp$fontsize,
+    cex = gp$cex,
+    lineheight = gp$lineheight
+  )
+  font <- lapply(font[!vapply(font, is.null, logical(1))], rep_len, n)
+  if (!length(font)) {
+    return(.cw(u))
+  }
+  key <- do.call(paste, c(font, sep = "\036"))
+  out <- numeric(n)
+  cur <- grid::current.viewport()
+  for (k in unique(key)) {
+    idx <- which(key == k)
+    fp <- lapply(font, `[`, idx[1])
+    grid::pushViewport(grid::viewport(
+      xscale = cur$xscale,
+      yscale = cur$yscale,
+      gp = do.call(grid::gpar, fp)
+    ))
+    out[idx] <- .cw(u[idx])
+    grid::popViewport()
+  }
+  out
+}
+
+# Draw points `x`, `y` (device inches) as R draws symbol `pch` at `size`
+# (inches) with gpar `vgp`. A character pch, or a number from 32 up, is that
+# character set as text at the font size; "." is a dot 0.01 inch across.
+.gv_marker <- function(acc, pch, x, y, size, vgp) {
+  if (is.na(pch)) {
+    return(invisible())
+  }
+  col <- vgp@col %||% "black"
+  if (is.numeric(pch) && pch >= 32) {
+    pch <- intToUtf8(pch)
+  }
+  if (is.character(pch)) {
+    ch <- substr(pch, 1L, 1L)
+    if (ch == ".") {
+      vgp@col <- NA_character_
+      vgp@fill <- col
+      .gv_emit(
+        acc,
+        points_grob(.in(x), .in(y), .in(0.005), shape = "square", gp = vgp)
+      )
+    } else if (nzchar(ch)) {
+      vgp@col <- col
+      .gv_emit(acc, text_grob(ch, .in(x), .in(y), gp = vgp))
+    }
+    return(invisible())
+  }
+  spec <- .gv_pch_specs[[as.character(pch)]]
+  if (is.null(spec)) {
+    return(invisible())
+  }
+  switch(
+    spec$style,
+    open = {
+      vgp@col <- col
+      vgp@fill <- NA_character_
+    },
+    bare = {
+      vgp@col <- NA_character_
+      vgp@fill <- col
+    },
+    solid = {
+      vgp@col <- col
+      vgp@fill <- col
+    },
+    filled = {
+      vgp@col <- col
+      vgp@fill <- vgp@fill %||% NA_character_
+    }
+  )
+  r <- spec$r * size
+  for (part in spec$parts) {
+    tri <- .gv_pch_paths[[part$shape]]
+    if (is.null(tri)) {
+      .gv_emit(
+        acc,
+        points_grob(
+          .in(x),
+          .in(y),
+          size = .in(r * part$f),
+          shape = part$shape,
+          gp = vgp
+        )
+      )
+      next
+    }
+    m <- length(tri$x)
+    for (k in seq_along(x)) {
+      .gv_emit(
+        acc,
+        path_grob(
+          .in(x[k] + tri$x * r),
+          .in(y[k] + tri$y * r),
+          id = tri$id,
+          gp = vgp
+        )
+      )
+    }
+  }
+}
+
+# R's graphics engine (`GESymbol()`) draws symbols 0-25 from a radius
+# r = 0.375 * size (0.25 * size for the bullet, pch 20). vellum's markers take
+# their size as the circle's radius, the square's half side and the triangle's
+# circumradius, so each part below is a vellum marker at a factor `f` of r:
+# R's triangles (2, 6, 17, 24, 25) have the circle's area, circumradius
+# sqrt(4 pi / (3 sqrt(3))) r; the open diamond (5, 9) has half-diagonal
+# sqrt(2) r and the bordered one (23) sqrt(pi / 4) sqrt(2) r; the bordered
+# square (22) has half side sqrt(pi / 4) r; the plus (3) reaches sqrt(2) r
+# along the axes and the cross (4) the square's corners, sqrt(2) times
+# vellum's. pch 7-14 overlay two glyphs; pch 11 and 14 have triangles of their
+# own (`.gv_pch_paths`). The style sets the paint: "open" outlines with col,
+# "bare" fills with col and has no outline (15-18), "solid" does both (19,
+# 20), "filled" fills with fill and outlines with col (21-25).
+.gv_pch_specs <- local({
+  trc0 <- sqrt(4 * pi / (3 * sqrt(3)))
+  s2 <- sqrt(2)
+  sq <- sqrt(pi / 4)
+  m <- function(shape, f = 1) list(shape = shape, f = f)
+  pch <- function(style, ..., r = 0.375) {
+    list(style = style, r = r, parts = list(...))
+  }
+  list(
+    "0" = pch("open", m("square")),
+    "1" = pch("open", m("circle")),
+    "2" = pch("open", m("triangle", trc0)),
+    "3" = pch("open", m("plus", s2)),
+    "4" = pch("open", m("cross", s2)),
+    "5" = pch("open", m("diamond", s2)),
+    "6" = pch("open", m("triangle_down", trc0)),
+    "7" = pch("open", m("square"), m("cross", s2)),
+    "8" = pch("open", m("plus", s2), m("cross", s2)),
+    "9" = pch("open", m("diamond", s2), m("plus", s2)),
+    "10" = pch("open", m("circle"), m("plus")),
+    "11" = pch("open", m("tri11")),
+    "12" = pch("open", m("square"), m("plus")),
+    "13" = pch("open", m("circle"), m("cross", s2)),
+    "14" = pch("open", m("square"), m("tri14")),
+    "15" = pch("bare", m("square")),
+    "16" = pch("bare", m("circle")),
+    "17" = pch("bare", m("triangle", trc0)),
+    "18" = pch("bare", m("diamond")),
+    "19" = pch("solid", m("circle")),
+    "20" = pch("solid", m("circle"), r = 0.25),
+    "21" = pch("filled", m("circle")),
+    "22" = pch("filled", m("square", sq)),
+    "23" = pch("filled", m("diamond", sq * s2)),
+    "24" = pch("filled", m("triangle", trc0)),
+    "25" = pch("filled", m("triangle_down", trc0))
+  )
+})
+
+# The triangles of pch 11 and 14 as path vertices (multiples of r, y up) and
+# sub-path ids: pch 11's two triangles have apexes sqrt(4 pi / (3 sqrt(3))) r
+# above and below the centre and bases at 0.75 of that, taller than a regular
+# star of David; pch 14's stands on the square's lower corners with its apex
+# at the top middle.
+.gv_pch_paths <- local({
+  trc0 <- sqrt(4 * pi / (3 * sqrt(3)))
+  list(
+    tri11 = list(
+      x = trc0 * sqrt(3) / 2 * c(0, 1, -1, 0, 1, -1),
+      y = trc0 * c(-1, 0.75, 0.75, 1, -0.75, -0.75),
+      id = rep(1:2, each = 3L)
+    ),
+    tri14 = list(x = c(-1, 0, 1), y = c(-1, 1, -1), id = rep(1L, 3L))
+  )
+})
 
 .gv_text <- function(g, gp, acc) {
   loc <- .gv_xy(g$x, g$y)
@@ -501,40 +679,6 @@ render_grid <- function(
 # strings), so non-standard justifications survive instead of snapping to thirds.
 .gv_just_names <- function(just, hjust, vjust) {
   as.character(.gv_just(just, hjust, vjust))
-}
-
-# Map an R pch to a vellum marker shape + whether it is solid-filled.
-.gv_pch <- function(pch) {
-  pch <- (pch %||% 1L)[1]
-  if (is.character(pch)) {
-    return(list(shape = "circle", fill = FALSE))
-  }
-  # Solid pch (15-20) take col as fill; 21-25 keep their own gp$fill/border.
-  filled <- pch %in% c(15:20)
-  shape <- switch(
-    as.character(pch),
-    "0" = "square",
-    "15" = "square",
-    "22" = "square",
-    "1" = "circle",
-    "16" = "circle",
-    "19" = "circle",
-    "20" = "circle",
-    "21" = "circle",
-    "2" = "triangle",
-    "17" = "triangle",
-    "24" = "triangle",
-    "6" = "triangle_down",
-    "25" = "triangle_down",
-    "5" = "diamond",
-    "18" = "diamond",
-    "23" = "diamond",
-    "3" = "plus",
-    "4" = "cross",
-    "8" = "star",
-    "circle"
-  )
-  list(shape = shape, fill = filled)
 }
 
 # grid arrow -> vellum vl_arrow().
