@@ -173,6 +173,18 @@ to capture its grob tree, or pass a captured grob to
 <code><a href="../reference/as_vellum.html">as_vellum()</a></code>.</p>
 </div>
 <div class="section level2">
+<h2 id="what-does-not-translate">What does not translate<a class="anchor" aria-label="anchor" href="#what-does-not-translate"></a>
+</h2>
+<p><code><a href="../reference/as_vellum.html">as_vellum()</a></code> draws grid’s basic grobs (rects, rounded
+rects, lines, polylines, segments, polygons, paths, X-splines, circles,
+points, text and rasters) and any grob whose <code><a href="https://rdrr.io/r/grid/makeContent.html" class="external-link">makeContent()</a></code>
+method builds them, which covers ggplot2’s and most extension packages’
+grobs. A grob it cannot draw, such as grid’s compositing groups
+(<code><a href="https://rdrr.io/r/grid/grid.group.html" class="external-link">groupGrob()</a></code>, <code><a href="https://rdrr.io/r/grid/grid.group.html" class="external-link">defineGrob()</a></code>,
+<code><a href="https://rdrr.io/r/grid/grid.group.html" class="external-link">useGrob()</a></code>) or a <code><a href="https://rdrr.io/r/grid/grid.clip.html" class="external-link">clipGrob()</a></code>, is left out with
+one warning per grob class.</p>
+</div>
+<div class="section level2">
 <h2 id="when-to-use-interop-versus-the-native-api">When to use interop versus the native API<a class="anchor" aria-label="anchor" href="#when-to-use-interop-versus-the-native-api"></a>
 </h2>
 <p>Reach for <code><a href="../reference/as_vellum.html">as_vellum()</a></code> / <code><a href="../reference/as_vellum.html">render_grid()</a></code> when

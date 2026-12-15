@@ -89,6 +89,21 @@ lattice output works through the same door: draw the lattice object to
 capture its grob tree, or pass a captured grob to
 [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md).
 
+## What does not translate
+
+[`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
+draws grid’s basic grobs (rects, rounded rects, lines, polylines,
+segments, polygons, paths, X-splines, circles, points, text and rasters)
+and any grob whose
+[`makeContent()`](https://rdrr.io/r/grid/makeContent.html) method builds
+them, which covers ggplot2’s and most extension packages’ grobs. A grob
+it cannot draw, such as grid’s compositing groups
+([`groupGrob()`](https://rdrr.io/r/grid/grid.group.html),
+[`defineGrob()`](https://rdrr.io/r/grid/grid.group.html),
+[`useGrob()`](https://rdrr.io/r/grid/grid.group.html)) or a
+[`clipGrob()`](https://rdrr.io/r/grid/grid.clip.html), is left out with
+one warning per grob class.
+
 ## When to use interop versus the native API
 
 Reach for
