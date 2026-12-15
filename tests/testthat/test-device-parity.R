@@ -196,6 +196,45 @@ test_that("a character pch is drawn as that character, a dot as a dot", {
 
 # Graphical parameters inherited down the tree.
 
+test_that("nested alpha and lex multiply as grid's do", {
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::rectGrob(
+        npc(0.3),
+        width = npc(0.4),
+        height = npc(0.8),
+        gp = grid::gpar(alpha = 0.5, fill = "black", col = NA)
+      ),
+      grid::linesGrob(
+        npc(c(0.6, 0.95)),
+        npc(c(0.5, 0.5)),
+        gp = grid::gpar(lwd = 3, lex = 2, alpha = 1)
+      )
+    ),
+    gp = grid::gpar(alpha = 0.5, lex = 2)
+  )
+  expect_grid_parity(g, label = "alpha and lex")
+  s <- as_vellum(g, 2, 2, dpi = 72)
+  # 0.5 * 0.5 alpha black over white
+  expect_lte(abs(px(s, 43, 72)[1] - 191L), 3L)
+  # lwd 3 * lex 2 * lex 2 = 12, at 1/96 inch each 9 px at 72 dpi
+  col <- scene_raster(s)[1, 115, ]
+  expect_equal(sum(col < 128), 9, tolerance = 0.15)
+})
+
+test_that("nested cex multiplies the font size", {
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::textGrob("MMM", gp = grid::gpar(cex = 2))
+    ),
+    gp = grid::gpar(cex = 2, fontsize = 10)
+  )
+  s <- as_vellum(g, 4, 2, dpi = 72)
+  # 40 pt capitals stand about 0.7 * 40 pt tall; 20 pt ones half that
+  box <- ink_box(s)
+  expect_gt(box[["y1"]] - box[["y0"]], 24)
+})
+
 # Paint order.
 
 # Other grobs.
