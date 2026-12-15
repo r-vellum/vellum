@@ -409,6 +409,8 @@ render_grid <- function(
 # An X-spline, as the points grid's own `xsplinePoints()` computes: a line
 # per id when open, a polygon when closed.
 .gv_xspline <- function(g, gp, acc) {
+  # xsplinePoints() pushes the grob's vp itself; the walk already has.
+  g$vp <- NULL
   pts <- grid::xsplinePoints(g)
   if (!is.null(pts$x)) {
     pts <- list(pts)

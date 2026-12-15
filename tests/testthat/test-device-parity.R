@@ -124,6 +124,17 @@ test_that("rounded rects, X-splines and Bezier curves are drawn", {
   expect_no_warning(expect_grid_parity(g, label = "other grobs"))
 })
 
+test_that("an X-spline with its own viewport is drawn in it once", {
+  g <- grid::xsplineGrob(
+    npc(c(0.1, 0.4, 0.6, 0.9)),
+    npc(c(0.2, 0.8, 0.2, 0.8)),
+    shape = 1,
+    gp = grid::gpar(lwd = 3),
+    vp = grid::viewport(width = 0.5, height = 0.5)
+  )
+  expect_grid_parity(g, label = "X-spline in a viewport")
+})
+
 test_that("a path's fill rule keeps its holes", {
   ring <- function(cx, r, clockwise) {
     t <- seq(0, 2 * pi, length.out = 41)[-41]
