@@ -237,6 +237,43 @@ test_that("nested cex multiplies the font size", {
 
 # Paint order.
 
+test_that("overlapping elements paint in row order, whatever their style", {
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::circleGrob(
+        npc(c(0.2, 0.5, 0.5)),
+        npc(c(0.75, 0.75, 0.75)),
+        r = grid::unit(c(10, 10, 6), "pt"),
+        gp = grid::gpar(fill = c("red", "blue", "red"), col = NA)
+      ),
+      grid::rectGrob(
+        npc(c(0.4, 0.5, 0.6)),
+        npc(0.3),
+        npc(0.2),
+        npc(0.2),
+        gp = grid::gpar(fill = c("red", "blue", "red"), col = NA)
+      )
+    )
+  )
+  expect_grid_parity(g, label = "paint order")
+  s <- as_vellum(g, 2, 2, dpi = 72)
+  # the third (red) circle lies on the second (blue) one
+  expect_equal(px(s, 72, 36)[1:3], c(255L, 0L, 0L))
+  # the third (red) rect overlaps the second (blue) one's right half
+  expect_equal(px(s, 76, 101)[1:3], c(255L, 0L, 0L))
+  expect_equal(px(s, 67, 101)[1:3], c(0L, 0L, 255L))
+  # points too: the third (red) point is drawn over the second (blue)
+  g <- grid::pointsGrob(
+    npc(c(0.2, 0.5, 0.5)),
+    npc(c(0.5, 0.5, 0.5)),
+    pch = 16,
+    size = grid::unit(20, "pt"),
+    gp = grid::gpar(col = c("red", "blue", "red"))
+  )
+  s <- as_vellum(g, 2, 1, dpi = 72)
+  expect_equal(px(s, 72, 36)[1:3], c(255L, 0L, 0L))
+})
+
 # Other grobs.
 
 test_that("rounded rects, X-splines and Bezier curves are drawn", {

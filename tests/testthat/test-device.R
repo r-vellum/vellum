@@ -60,6 +60,19 @@ test_that("near-equal continuous styles are not merged into one group", {
   expect_equal(length(s@bstate$build$kids), 2L) # two marker grobs, not one
 })
 
+test_that("same-style elements batch together unless that reorders an overlap", {
+  key <- c(1L, 2L, 1L, 2L)
+  apart <- .gv_bbox(c(1, 2, 3, 4), 1, 0.1)
+  # nothing overlaps: one batch per style, in order of first appearance
+  expect_equal(.gv_batches(key, apart), c(1L, 2L, 1L, 2L))
+  # the third element lies on the second: it may not join the first batch
+  stacked <- .gv_bbox(c(1, 2, 2, 4), 1, 0.1)
+  expect_equal(.gv_batches(key, stacked), c(1L, 2L, 3L, 2L))
+  # without extents only consecutive runs batch
+  g <- .gv_groups(list(col = c("a", "b", "a", "a")), 4L)
+  expect_equal(g, list(1L, 2L, 3:4))
+})
+
 test_that("pch maps to the right vellum marker shape", {
   shape <- function(pch) .gv_pch_specs[[as.character(pch)]]$parts[[1]]$shape
   style <- function(pch) .gv_pch_specs[[as.character(pch)]]$style
