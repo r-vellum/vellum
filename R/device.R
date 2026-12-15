@@ -351,6 +351,12 @@ render_grid <- function(
   # integer codes (match against unique) -- `format()` would merge numerically
   # close but distinct values (e.g. continuous alpha/size) into one batch.
   code <- function(v) {
+    if (is.object(v)) {
+      return(rep(1L, n))
+    }
+    if (is.list(v)) {
+      return(seq_len(n)) # one resolved fill per element
+    }
     v <- rep_len(v, n)
     match(v, unique(v))
   }
@@ -424,18 +430,152 @@ render_grid <- function(
 }
 
 # The extents of elements centred at `x`, `y` reaching `rx`, `ry` (inches)
-# either way, as `.gv_groups()` takes them.
+# either way, as `.gv_groups()` and `.gv_fill()` take them.
 .gv_bbox <- function(x, y, rx, ry = rx) {
   cbind(x - rx, y - ry, x + rx, y + ry)
 }
-# Scalar gpar for element `i` (each gp field reduced to its i-th value).
+
+# Scalar gpar for element `i` (each gp field reduced to its i-th value). A
+# list field holds one resolved fill per element (`.gv_fill()`); a single
+# gradient object applies to every element.
 .gv_gpar_at <- function(gp, i) {
   for (f in names(gp)) {
     v <- gp[[f]]
-    if (length(v) > 1L) gp[[f]] <- v[((i - 1L) %% length(v)) + 1L]
+    if (is.object(v)) {
+      next
+    }
+    at <- ((i - 1L) %% max(length(v), 1L)) + 1L
+    if (is.list(v)) {
+      gp[f] <- list(v[[at]])
+    } else if (length(v) > 1L) {
+      gp[[f]] <- v[at]
+    }
   }
   .gv_to_gpar(gp)
 }
+
+# --- gradient fills ---------------------------------------------------------
+# grid resolves a gradient against the bounding box of what it fills: the
+# whole grob for a pattern with `group = TRUE` (the default), each shape for
+# one with `group = FALSE`, as ggplot2 makes them for a per-bar gradient. Here
+# the boxes are known in device inches, so each gradient is resolved over its
+# box and becomes a vellum gradient in inches. `box` has a row per shape
+# (x0, y0, x1, y1).
+.gv_fill <- function(gp, box, acc) {
+  fill <- gp$fill
+  if (!inherits(fill, c("GridPattern", "GridPatternList"))) {
+    return(gp)
+  }
+  all <- c(
+    min(box[, 1L]),
+    min(box[, 2L]),
+    max(box[, 3L]),
+    max(box[, 4L])
+  )
+  if (inherits(fill, "GridPattern")) {
+    if (!isFALSE(fill$group)) {
+      gp["fill"] <- list(.gv_gradient(fill, all, acc))
+      return(gp)
+    }
+    fill <- list(fill)
+  }
+  n <- nrow(box)
+  gp["fill"] <- list(lapply(seq_len(n), function(i) {
+    pat <- fill[[((i - 1L) %% length(fill)) + 1L]]
+    .gv_gradient(pat, if (isFALSE(pat$group)) box[i, ] else all, acc)
+  }))
+  gp
+}
+
+# One grid pattern resolved over `box` (device inches) as a vellum gradient,
+# the way grid's `resolvePattern()` does: in a viewport covering the box. A
+# tiling pattern has no vellum counterpart; it warns once and fills nothing.
+.gv_gradient <- function(pat, box, acc) {
+  if (!inherits(pat, c("GridLinearGradient", "GridRadialGradient"))) {
+    if (!"pattern" %in% acc$skipped) {
+      acc$skipped <- c(acc$skipped, "pattern")
+      cli::cli_warn(
+        "{.fn as_vellum} cannot draw {.cls {class(pat)[1]}} fills; they are left empty."
+      )
+    }
+    return(NA_character_)
+  }
+  # grid's "none" leaves the area beyond the ends unpainted; vellum pads.
+  extend <- if (pat$extend %in% c("repeat", "reflect")) pat$extend else "pad"
+  if (inherits(pat, "GridLinearGradient")) {
+    p <- .gv_in_box(box, function() {
+      list(
+        grid::deviceLoc(pat$x1, pat$y1, valueOnly = TRUE),
+        grid::deviceLoc(pat$x2, pat$y2, valueOnly = TRUE)
+      )
+    })
+    return(linear_gradient(
+      pat$colours,
+      pat$stops,
+      x1 = p[[1]]$x,
+      y1 = p[[1]]$y,
+      x2 = p[[2]]$x,
+      y2 = p[[2]]$y,
+      units = "in",
+      extend = extend
+    ))
+  }
+  # grid takes a radius as the shorter of its width and height readings.
+  radius <- function(r) min(.cw(r), .ch(r))
+  p <- .gv_in_box(box, function() {
+    list(
+      grid::deviceLoc(pat$cx1, pat$cy1, valueOnly = TRUE),
+      radius(pat$r1),
+      grid::deviceLoc(pat$cx2, pat$cy2, valueOnly = TRUE),
+      radius(pat$r2)
+    )
+  })
+  radial_gradient(
+    pat$colours,
+    pat$stops,
+    cx = p[[3]]$x,
+    cy = p[[3]]$y,
+    r = p[[4]],
+    fx = p[[1]]$x,
+    fy = p[[1]]$y,
+    fr = p[[2]],
+    units = "in",
+    extend = extend
+  )
+}
+
+# Run `f` in a viewport covering `box` (device inches), pushed at the page
+# root, then return to the viewport the walk was in.
+.gv_in_box <- function(box, f) {
+  path <- grid::current.vpPath()
+  grid::upViewport(0)
+  on.exit({
+    grid::upViewport(0)
+    if (!is.null(path)) grid::downViewport(path, strict = TRUE)
+  })
+  grid::pushViewport(grid::viewport(
+    x = grid::unit(box[1], "in"),
+    y = grid::unit(box[2], "in"),
+    width = grid::unit(box[3] - box[1], "in"),
+    height = grid::unit(box[4] - box[2], "in"),
+    just = c(0, 0)
+  ))
+  f()
+}
+
+# The bounding boxes of point groups `grp` (index vectors into `loc`).
+.gv_group_bbox <- function(loc, grp) {
+  if (!length(grp)) {
+    return(matrix(0, 1L, 4L))
+  }
+  do.call(
+    rbind,
+    lapply(grp, function(k) {
+      c(min(loc$x[k]), min(loc$y[k]), max(loc$x[k]), max(loc$y[k]))
+    })
+  )
+}
+
 
 .gv_rect <- function(g, gp, acc) {
   loc <- .gv_xy(g$x, g$y)
@@ -449,6 +589,7 @@ render_grid <- function(
   hv <- .gv_just(g$just, g$hjust, g$vjust)
   cx <- loc$x + (0.5 - hv[1]) * w
   cy <- loc$y + (0.5 - hv[2]) * h
+  gp <- .gv_fill(gp, .gv_bbox(cx, cy, abs(w) / 2, abs(h) / 2), acc)
   pad <- .gv_pad(gp)
   box <- .gv_bbox(cx, cy, abs(w) / 2 + pad, abs(h) / 2 + pad)
   for (idx in .gv_groups(gp, n, bbox = box)) {
@@ -550,6 +691,7 @@ render_grid <- function(
   loc <- .gv_xy(g$x, g$y)
   id <- .gv_ids(g, length(loc$x))
   grp <- .gv_id_groups(id)
+  gp <- .gv_fill(gp, .gv_group_bbox(loc, grp), acc)
   for (j in seq_along(grp)) {
     k <- grp[[j]]
     if (length(k) >= 3L) {
@@ -629,6 +771,7 @@ render_grid <- function(
   loc$x <- rep_len(loc$x, n)
   loc$y <- rep_len(loc$y, n)
   r <- rep_len(r, n)
+  gp <- .gv_fill(gp, .gv_bbox(loc$x, loc$y, abs(r)), acc)
   box <- .gv_bbox(loc$x, loc$y, abs(r) + .gv_pad(gp))
   for (idx in .gv_groups(gp, n, bbox = box)) {
     .gv_emit(
@@ -654,6 +797,8 @@ render_grid <- function(
   # No symbol reaches past `size` from its centre; a character pch reaches
   # about its font size.
   font <- rep_len((gp$fontsize %||% 12) * (gp$cex %||% 1), n) / 72
+  # pch 21-25 fill a symbol of radius about 0.375 * size.
+  gp <- .gv_fill(gp, .gv_bbox(loc$x, loc$y, 0.375 * abs(size)), acc)
   box <- .gv_bbox(loc$x, loc$y, pmax(abs(size), font) + .gv_pad(gp))
   groups <- .gv_groups(gp, n, list(.pch = pch, .size = size), bbox = box)
   for (idx in groups) {
@@ -918,6 +1063,10 @@ render_grid <- function(
 }
 
 .gv_to_gpar <- function(gp) {
+  # A grid pattern left unresolved belongs to a grob that fills nothing.
+  if (inherits(gp$fill, c("GridPattern", "GridPatternList"))) {
+    gp$fill <- NULL
+  }
   ff <- gp$fontface
   if (!is.null(ff) && is.numeric(ff)) {
     ff <- c("plain", "bold", "italic", "bold.italic")[ff]

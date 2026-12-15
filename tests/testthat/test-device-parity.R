@@ -372,3 +372,65 @@ test_that("a text-free ggplot matches grid's rendering", {
     ggplot2::theme(legend.position = "none")
   expect_grid_parity(p, width = 3, height = 2, label = "ggplot")
 })
+
+test_that("a ggplot2 gradient fill spans each bar as grid's does", {
+  skip_if_not_installed("ggplot2")
+  skip_if(getRversion() < "4.1.0")
+  df <- data.frame(x = c("a", "b"), y = c(1, 2))
+  p <- ggplot2::ggplot(df, ggplot2::aes(x, y)) +
+    ggplot2::geom_col(fill = grid::linearGradient(c("red", "blue"))) +
+    ggplot2::theme_void()
+  expect_grid_parity(p, 3, 2, colour = 5, label = "ggplot gradient")
+})
+
+# Gradient fills.
+
+test_that("linear and radial gradients resolve over the grob's box", {
+  skip_if(getRversion() < "4.1.0")
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::rectGrob(
+        npc(0.3),
+        npc(0.5),
+        npc(0.4),
+        npc(0.8),
+        gp = grid::gpar(
+          fill = grid::linearGradient(c("red", "blue")),
+          col = NA
+        )
+      ),
+      grid::circleGrob(
+        npc(0.75),
+        npc(0.5),
+        grid::unit(0.3, "in"),
+        gp = grid::gpar(
+          fill = grid::radialGradient(
+            c("gold", "darkgreen"),
+            cx1 = 0.3,
+            cy1 = 0.7
+          ),
+          col = NA
+        )
+      ),
+      # a gradient on a grob that fills nothing is ignored
+      grid::linesGrob(
+        npc(c(0.1, 0.9)),
+        npc(0.05),
+        gp = grid::gpar(fill = grid::linearGradient(), lwd = 2)
+      )
+    )
+  )
+  expect_grid_parity(g, 3, 2, colour = 8, label = "gradients")
+})
+
+test_that("a tiling pattern fill is left empty with a warning", {
+  skip_if(getRversion() < "4.1.0")
+  tile <- grid::pattern(
+    grid::circleGrob(r = 0.2, gp = grid::gpar(fill = "black")),
+    width = 0.1,
+    height = 0.1
+  )
+  g <- grid::rectGrob(gp = grid::gpar(fill = tile, col = "red"))
+  expect_snapshot(s <- as_vellum(g, 1, 1, dpi = 20))
+  expect_equal(px(s, 10, 10)[1:3], c(255L, 255L, 255L))
+})
