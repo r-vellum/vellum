@@ -35,12 +35,13 @@ as_vellum <- function(x, width = 7, height = 7, dpi = 96, bg = "white") {
   on.exit(grDevices::dev.off(), add = TRUE)
   grid::grid.newpage()
   acc <- new.env(parent = emptyenv())
-  acc$grobs <- list()
-  acc$clips <- list()
+  acc$grobs <- vector("list", 64L)
+  acc$clips <- vector("list", 64L)
+  acc$n <- 0L
   .gv_walk(grob, acc, list())
   s <- vl_scene(width = width, height = height, dpi = dpi, bg = bg)
   open <- NULL
-  for (i in seq_along(acc$grobs)) {
+  for (i in seq_len(acc$n)) {
     clip <- acc$clips[[i]]
     if (!identical(clip, open)) {
       if (!is.null(open)) {
@@ -92,10 +93,17 @@ render_grid <- function(
 
 .gv_emit <- function(acc, g) {
   if (!is.null(g)) {
-    k <- length(acc$grobs) + 1L
+    k <- acc$n + 1L
+    # Grow by doubling: a dense plot emits thousands of grobs, and growing
+    # the lists one slot at a time copies them every time.
+    if (k > length(acc$grobs)) {
+      length(acc$grobs) <- 2L * length(acc$grobs)
+      length(acc$clips) <- length(acc$grobs)
+    }
     acc$grobs[[k]] <- g
     # `[[<-` with NULL would drop the slot, so wrap the clip in a list.
     acc$clips[k] <- list(acc$clip)
+    acc$n <- k
   }
 }
 
