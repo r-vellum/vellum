@@ -168,6 +168,12 @@ the file extension:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/as_vellum.html">render_grid</a></span><span class="op">(</span><span class="va">p</span>, <span class="st">"mtcars.png"</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/as_vellum.html">render_grid</a></span><span class="op">(</span><span class="va">p</span>, <span class="st">"mtcars.svg"</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<p>Gradient fills (<code><a href="https://rdrr.io/r/grid/patterns.html" class="external-link">grid::linearGradient()</a></code>,
+<code><a href="https://rdrr.io/r/grid/patterns.html" class="external-link">grid::radialGradient()</a></code>, as ggplot2 3.5 and later accept for
+<code>fill</code>) become vellum gradients over the same box. A gradient
+with <code>extend = "none"</code> pads with its end colours instead of
+leaving the area beyond its ends empty, and a tiling
+<code><a href="https://rdrr.io/r/grid/patterns.html" class="external-link">grid::pattern()</a></code> fill is left empty with a warning.</p>
 <p>lattice output works through the same door: draw the lattice object
 to capture its grob tree, or pass a captured grob to
 <code><a href="../reference/as_vellum.html">as_vellum()</a></code>.</p>

@@ -85,6 +85,15 @@ render_grid(p, "mtcars.png", width = 6, height = 4)
 render_grid(p, "mtcars.svg", width = 6, height = 4)
 ```
 
+Gradient fills
+([`grid::linearGradient()`](https://rdrr.io/r/grid/patterns.html),
+[`grid::radialGradient()`](https://rdrr.io/r/grid/patterns.html), as
+ggplot2 3.5 and later accept for `fill`) become vellum gradients over
+the same box. A gradient with `extend = "none"` pads with its end
+colours instead of leaving the area beyond its ends empty, and a tiling
+[`grid::pattern()`](https://rdrr.io/r/grid/patterns.html) fill is left
+empty with a warning.
+
 lattice output works through the same door: draw the lattice object to
 capture its grob tree, or pass a captured grob to
 [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md).

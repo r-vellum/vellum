@@ -338,8 +338,8 @@ profile_render(heavy, reps = 1)
 #> • raster 0.104 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • segments edges 2000 elem 0.0335 s 57.0%
-#> • circle points 20000 elem 0.0227 s 38.6%
+#> • segments edges 2000 elem 0.0334 s 56.8%
+#> • circle points 20000 elem 0.0228 s 38.9%
 #> • text labels 200 elem 0.0026 s 4.4%
 ```
 
