@@ -61,15 +61,17 @@ test_that("near-equal continuous styles are not merged into one group", {
 })
 
 test_that("pch maps to the right vellum marker shape", {
+  shape <- function(pch) .gv_pch_specs[[as.character(pch)]]$parts[[1]]$shape
+  style <- function(pch) .gv_pch_specs[[as.character(pch)]]$style
   # down-pointing triangles map to triangle_down (not the up-triangle fallback)
-  expect_equal(.gv_pch(6)$shape, "triangle_down")
-  expect_equal(.gv_pch(25)$shape, "triangle_down")
-  expect_false(.gv_pch(25)$fill) # 21-25 use gp$fill, not col-as-fill
+  expect_equal(shape(6), "triangle_down")
+  expect_equal(shape(25), "triangle_down")
+  expect_equal(style(25), "filled") # 21-25 use gp$fill, not col-as-fill
   # up-triangles still map to triangle
-  expect_equal(.gv_pch(2)$shape, "triangle")
-  expect_equal(.gv_pch(24)$shape, "triangle")
-  # asterisk maps to the star glyph
-  expect_equal(.gv_pch(8)$shape, "star")
+  expect_equal(shape(2), "triangle")
+  expect_equal(shape(24), "triangle")
+  # every symbol R draws has a spec
+  expect_setequal(names(.gv_pch_specs), as.character(0:25))
 })
 
 test_that("a ggplot renders through vellum without error", {

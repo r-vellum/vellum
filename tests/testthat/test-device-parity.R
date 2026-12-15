@@ -131,6 +131,69 @@ test_that("data outside a ggplot panel is clipped to the panel", {
 
 # Markers.
 
+test_that("every numeric pch is drawn at grid's size and shape", {
+  for (pch in 0:25) {
+    g <- grid::pointsGrob(
+      npc(0.5),
+      npc(0.5),
+      pch = pch,
+      size = grid::unit(48, "pt"),
+      gp = grid::gpar(col = "navy", fill = "orange", lwd = 2)
+    )
+    expect_grid_parity(g, 1, 1, dpi = 96, label = paste("pch", pch))
+  }
+})
+
+test_that("a solid circle covers grid's area, not 1.8 times it", {
+  g <- grid::pointsGrob(
+    npc(0.5),
+    npc(0.5),
+    pch = 16,
+    size = grid::unit(60, "pt"),
+    gp = grid::gpar(col = "red")
+  )
+  s <- as_vellum(g, 3, 3, dpi = 96)
+  # radius 0.375 * 60 pt = 30 px at 96 dpi
+  expect_equal(nonwhite(s, thresh = 128), pi * 30^2, tolerance = 0.03)
+})
+
+test_that("ggplot2's shapes keep their solid fill and size", {
+  skip_if_not_installed("ggplot2")
+  df <- data.frame(x = 1:5, y = 1:5, s = c(1, 16, 19, 21, 24))
+  p <- ggplot2::ggplot(df, ggplot2::aes(x, y, shape = s)) +
+    ggplot2::geom_point(size = 6, colour = "darkred", fill = "gold") +
+    ggplot2::scale_shape_identity() +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(add = 0.5)) +
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(add = 0.5)) +
+    ggplot2::theme_void()
+  expect_grid_parity(p, 3, 2, label = "ggplot shapes")
+})
+
+test_that("a character pch is drawn as that character, a dot as a dot", {
+  g <- grid::pointsGrob(
+    npc(c(0.3, 0.7)),
+    npc(c(0.5, 0.5)),
+    pch = ".",
+    size = grid::unit(48, "pt")
+  )
+  s <- as_vellum(g, 1, 1, dpi = 100)
+  expect_lte(nonwhite(s), 8)
+  expect_gt(nonwhite(s), 0)
+  g <- grid::pointsGrob(
+    npc(0.5),
+    npc(0.5),
+    pch = "M",
+    gp = grid::gpar(fontsize = 40)
+  )
+  ink <- nonwhite(as_vellum(g, 1, 1, dpi = 100))
+  # an M of 40 pt, not a marker of the point size
+  expect_gt(ink, 400)
+  expect_identical(
+    nonwhite(as_vellum(grid::editGrob(g, pch = 77L), 1, 1, dpi = 100)),
+    ink
+  )
+})
+
 # Graphical parameters inherited down the tree.
 
 # Paint order.
