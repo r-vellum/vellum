@@ -900,7 +900,10 @@ render_grid <- function(
 
 .gv_circle <- function(g, gp, acc) {
   loc <- .gv_xy(g$x, g$y)
-  r <- .cw(g$r)
+  # grid takes a radius as the shorter of its width and height readings, so
+  # an npc radius in a non-square viewport fits its shorter side, and a
+  # negative radius as its size.
+  r <- pmin(abs(.cw(g$r)), abs(.ch(g$r)))
   n <- max(length(loc$x), length(r))
   loc$x <- rep_len(loc$x, n)
   loc$y <- rep_len(loc$y, n)
