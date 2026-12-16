@@ -222,6 +222,64 @@ test_that("nested alpha and lex multiply as grid's do", {
   expect_equal(sum(col < 128), 9, tolerance = 0.15)
 })
 
+test_that("a viewport's gpar reaches its children as grid's does", {
+  g <- grid::gTree(
+    children = grid::gList(
+      # fill and lwd from the viewport
+      grid::rectGrob(npc(0.3), npc(0.7), npc(0.4), npc(0.4)),
+      # the grob's own fill wins over the viewport's
+      grid::rectGrob(
+        npc(0.75),
+        npc(0.7),
+        npc(0.3),
+        npc(0.3),
+        gp = grid::gpar(fill = "blue")
+      ),
+      # lex and alpha multiply through the viewport
+      grid::linesGrob(
+        npc(c(0.1, 0.9)),
+        npc(c(0.2, 0.2)),
+        gp = grid::gpar(lex = 2, alpha = 0.5)
+      )
+    ),
+    vp = grid::viewport(gp = grid::gpar(fill = "red", lwd = 4, alpha = 0.8)),
+    gp = grid::gpar(lex = 1.5)
+  )
+  expect_grid_parity(g, label = "viewport gpar")
+  s <- as_vellum(g, 2, 2, dpi = 72)
+  # 0.8 alpha red over white
+  expect_equal(px(s, 43, 43)[1:3], c(255L, 51L, 51L), tolerance = 0.02)
+  # each viewport of a stack brings its gpar, the inner one last
+  g <- grid::rectGrob(
+    vp = grid::vpStack(
+      grid::viewport(gp = grid::gpar(fill = "darkgreen", col = "red")),
+      grid::viewport(width = 0.5, height = 0.5, gp = grid::gpar(col = NA))
+    )
+  )
+  expect_grid_parity(g, label = "viewport stack gpar")
+  # a viewport's cex scales the points and text inside it once
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::pointsGrob(
+        npc(c(0.3, 0.7)),
+        npc(c(0.5, 0.5)),
+        pch = c(16, 1),
+        size = grid::unit(1, "char"),
+        gp = grid::gpar(cex = 1.5)
+      )
+    ),
+    vp = grid::viewport(gp = grid::gpar(cex = 2, fontsize = 6))
+  )
+  expect_grid_parity(g, label = "viewport cex")
+  g <- grid::textGrob(
+    "MMM",
+    vp = grid::viewport(gp = grid::gpar(cex = 2, fontsize = 20))
+  )
+  box <- ink_box(as_vellum(g, 4, 2, dpi = 72))
+  # 40 pt capitals stand about 0.7 * 40 pt tall; 20 pt ones half that
+  expect_gt(box[["y1"]] - box[["y0"]], 24)
+})
+
 test_that("nested cex multiplies the font size", {
   g <- grid::gTree(
     children = grid::gList(
