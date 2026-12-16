@@ -33,6 +33,15 @@ test_that("rects, circles and polygons land where grid draws them", {
   expect_grid_parity(g, label = "shapes")
 })
 
+test_that("an npc radius fits the shorter side of a non-square viewport", {
+  g <- grid::circleGrob(
+    r = npc(c(0.4, 0.2)),
+    gp = grid::gpar(fill = c("red", "blue"), col = NA),
+    vp = grid::viewport(width = 0.8, height = 0.4)
+  )
+  expect_grid_parity(g, width = 3, height = 2, label = "npc circle")
+})
+
 test_that("lines, polylines and segments keep grid's width, ends and dashes", {
   g <- grid::gTree(
     children = grid::gList(
