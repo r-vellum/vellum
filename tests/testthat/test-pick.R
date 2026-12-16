@@ -700,7 +700,7 @@ test_that("hit_test accepts device-pixel coordinates", {
   expect_null(hit_test(s, 150, 50, units = "px"))
 })
 
-test_that("hit_test reuses one pick compile per scene and misses after an edit", {
+test_that("hit_test shares the render cache and misses after an edit", {
   vl_clear_render_cache()
   withr::defer(vl_clear_render_cache())
   s <- white_scene(2, 2, dpi = 72) |>
@@ -712,38 +712,41 @@ test_that("hit_test reuses one pick compile per scene and misses after an edit",
       name = "dot",
       gp = vl_gpar(fill = "red", col = NA)
     ))
-  pk1 <- .pick_backend(s)
-  pk2 <- .pick_backend(s)
-  expect_identical(pk1, pk2) # cache hit: the same compiled backend
-  expect_equal(length(.pick_cache$.order), 1L)
+  # a drawn scene is not compiled again to be hit-tested
+  scene_raster(s)
+  misses <- .render_cache$.misses
   expect_equal(hit_test(s, 0.5, 0.5), "dot")
-  expect_equal(length(.pick_cache$.order), 1L)
+  expect_equal(hit_test(s, 0.9, 0.9), "bg")
+  expect_equal(.render_cache$.misses, misses)
+  expect_equal(length(.render_cache$.order), 1L)
 
   # An edit is new content: a fresh compile, and the answer follows the edit.
   s2 <- edit_node(s, "dot", x = vl_unit(0.1, "npc"))
-  expect_false(identical(.pick_backend(s2)$scene, pk1$scene))
   expect_equal(hit_test(s2, 0.1, 0.5), "dot")
   expect_equal(hit_test(s2, 0.5, 0.5), "bg")
   expect_equal(hit_test(s, 0.5, 0.5), "dot") # the original is untouched
+  expect_equal(.render_cache$.misses, misses + 1L)
 
   # A device-size change keeps the content id but must not reuse the backend.
   s3 <- S7::set_props(s, width = vl_unit(4, "in"))
-  expect_false(identical(.pick_backend(s3)$scene, pk1$scene))
   expect_equal(hit_test(s3, 0.5, 0.5), "dot")
+  expect_equal(.render_cache$.misses, misses + 2L)
 
-  # The LRU is bounded by the render-cache cap.
-  withr::local_options(vellum.cache_size = 2L)
-  for (i in 1:4) {
-    hit_test(draw(s, points_grob(0.2, 0.2, name = paste0("p", i))), 0.5, 0.5)
-  }
-  expect_lte(length(.pick_cache$.order), 2L)
-
-  # vl_clear_render_cache() empties it, and vellum.cache = FALSE bypasses it.
-  vl_clear_render_cache()
-  expect_equal(length(.pick_cache$.order), 0L)
+  # vellum.cache = FALSE bypasses the cache.
   withr::local_options(vellum.cache = FALSE)
   expect_equal(hit_test(s, 0.5, 0.5), "dot")
-  expect_equal(length(.pick_cache$.order), 0L)
+  expect_equal(.render_cache$.misses, misses + 2L)
+})
+
+test_that("hit_test, vl_nearest and vl_brush answer from one compile", {
+  vl_clear_render_cache()
+  withr::defer(vl_clear_render_cache())
+  s <- white_scene(2, 2, dpi = 72) |>
+    draw(points_grob(0.5, 0.5, size = 6, key = "k", name = "dot"))
+  expect_equal(hit_test(s, 0.5, 0.5), "dot")
+  expect_equal(vl_nearest(s, 0.5, 0.5)$key, "k")
+  expect_equal(vl_brush(s, 0.4, 0.6, 0.4, 0.6)$key, "k")
+  expect_equal(.render_cache$.misses, 1L)
 })
 
 # The cached spatial index behind vl_nearest(), vl_brush() and vl_lasso().

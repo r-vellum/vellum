@@ -28,3 +28,11 @@ box, and lines and segments by a band of half their stroke width (at least
 2 px). grid ships no equivalent: \code{grid.locator()} waits for one interactive
 click and returns coordinates rather than a node.
 }
+\details{
+It answers from the compiled scene a render uses, so it shares the render
+cache and the recorded geometry with \code{\link[=vl_nearest]{vl_nearest()}} and \code{\link[=vl_brush]{vl_brush()}}: a scene
+that was drawn is not compiled again. Unlike those it reports the grob's
+\code{name}, not an element's \code{key}, and it tests every drawn grob, keyed or not.
+A grob in a masked viewport is tested by its own geometry; the mask does not
+hide it from the test.
+}

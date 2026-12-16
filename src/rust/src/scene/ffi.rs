@@ -126,12 +126,6 @@ impl Scene {
         }
     }
 
-    /// Set the hit-test pick id applied to subsequently-emitted primitives (one
-    /// per grob; the R side assigns ids in paint order). See `hit_test`.
-    fn set_pick(&mut self, id: i32) {
-        self.cur_pick = id;
-    }
-
     /// Set the semantic metadata applied to subsequently-emitted primitives (one
     /// per grob). Empty strings clear a field. Emitted by vector backends.
     fn set_meta(&mut self, id: &str, role: &str, name: &str) {
@@ -1984,15 +1978,22 @@ impl Scene {
         }
     }
 
-    /// Hit-test: return the pick id of the topmost primitive covering device pixel
-    /// `(x, y)`, or -1 if none. Reads the recorded geometry (see `recording`):
+    /// Hit-test: the name of the grob that drew the topmost primitive covering
+    /// device pixel `(x, y)`: `NA` when it has none, `NULL` when nothing is
+    /// drawn there. Reads the recorded geometry (see `recording`):
     /// nodes are tested topmost-first, a fill by its fill rule, a round mark by
     /// its disc, a text label by its (rotated) box, and a line or segment by a
     /// band of half its stroke width (at least 2 px, so a hairline stays
     /// clickable). A candidate counts only if the pixel survives its viewport's
     /// clip, tested with the same aliased clip mask the renderer builds.
-    fn hit_test(&self, x: i32, y: i32) -> i32 {
-        self.build_hit_test(x, y)
+    fn hit_test(&self, x: i32, y: i32) -> Robj {
+        match self.build_hit_test(x, y) {
+            None => rnull(),
+            Some(i) => match self.meta.get(i).map(|m| m.name.as_str()) {
+                Some(name) if !name.is_empty() => Robj::from(name),
+                _ => Strings::from_values([Rstr::na()]).into(),
+            },
+        }
     }
 }
 
@@ -2160,8 +2161,6 @@ impl Scene {
             nodes: Vec::new(),
             masks: Vec::new(),
             mask_target: Vec::new(),
-            picks: Vec::new(),
-            cur_pick: -1,
             meta: Vec::new(),
             cur_meta: NodeMeta::default(),
             raster_cache: RefCell::new(None),

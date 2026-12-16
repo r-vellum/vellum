@@ -1627,7 +1627,7 @@ enum Op {
 }
 
 impl Op {
-    /// The node the output takes its viewport, pick and metadata from.
+    /// The node the output takes its viewport and metadata from.
     fn source(&self) -> (bool, usize) {
         match self {
             Op::Pair(i, _) | Op::OnlyA(i) | Op::FadeA(i) | Op::Batch(i, _, _) | Op::Exit(i, _) => {
@@ -1906,11 +1906,9 @@ fn paint_order_b(ops: &[Op]) -> Option<Vec<usize>> {
 /// Build one frame from a plan.
 fn apply_plan(plan: &Plan, a: &Scene, b: &Scene, fr: &Fracs) -> Scene {
     let t = fr.pos;
-    // Picks and metadata are parallel to the nodes when present at all.
-    let with_picks = a.picks.len() == a.nodes.len() && b.picks.len() == b.nodes.len();
+    // Metadata is parallel to the nodes when present at all.
     let with_meta = a.meta.len() == a.nodes.len() && b.meta.len() == b.nodes.len();
     let mut nodes = Vec::with_capacity(plan.ops.len());
-    let mut picks = Vec::new();
     let mut meta = Vec::new();
     // Paint order: `a`'s until the positional midpoint, then `b`'s, so marks
     // that overlap swap their stacking halfway through the move -- with the
@@ -1942,14 +1940,11 @@ fn apply_plan(plan: &Plan, a: &Scene, b: &Scene, fr: &Fracs) -> Scene {
         let (from_b, k) = op.source();
         let s = if from_b { b } else { a };
         nodes.push((s.nodes[k].0, node));
-        if with_picks {
-            picks.push(s.picks[k]);
-        }
         if with_meta {
             meta.push(s.meta[k].clone());
         }
     }
-    frame_scene(a, nodes, picks, meta, tween_masks(&a.masks, &b.masks, fr))
+    frame_scene(a, nodes, meta, tween_masks(&a.masks, &b.masks, fr))
 }
 // --- per-frame scene assembly + render --------------------------------------
 
@@ -2003,13 +1998,7 @@ fn tween_scene(
         Some(p) => (apply_plan(p, a, b, fr), true),
         None => {
             let s = snap(a, b, fr.pos);
-            let sc = frame_scene(
-                s,
-                s.nodes.clone(),
-                s.picks.clone(),
-                s.meta.clone(),
-                s.masks.clone(),
-            );
+            let sc = frame_scene(s, s.nodes.clone(), s.meta.clone(), s.masks.clone());
             (sc, false)
         }
     };
@@ -2094,10 +2083,7 @@ fn settle_boundaries(sc: &mut Scene, a: &Scene, b: &Scene, paired: bool, patched
     if !drop.iter().any(|&d| d) {
         return;
     }
-    // Picks and metadata are parallel to the nodes when present at all.
-    if sc.picks.len() == drop.len() {
-        retain_unmarked(&mut sc.picks, &drop);
-    }
+    // Metadata is parallel to the nodes when present at all.
     if sc.meta.len() == drop.len() {
         retain_unmarked(&mut sc.meta, &drop);
     }
@@ -2136,7 +2122,6 @@ fn plans_for(kf: &[Scene], seg: &[i32]) -> Vec<Option<Plan>> {
 fn frame_scene(
     base: &Scene,
     nodes: Vec<(usize, Node)>,
-    picks: Vec<i32>,
     meta: Vec<super::NodeMeta>,
     masks: Vec<MaskDef>,
 ) -> Scene {
@@ -2150,8 +2135,6 @@ fn frame_scene(
         nodes,
         masks,
         mask_target: base.mask_target.clone(),
-        picks,
-        cur_pick: base.cur_pick,
         meta,
         cur_meta: base.cur_meta.clone(),
         raster_cache: RefCell::new(None),
