@@ -1692,6 +1692,7 @@ pub(super) fn draw_loop<B: RenderBackend>(
         angle,
         width,
         arrow,
+        keys,
         ..
     } = node
     else {
@@ -1762,6 +1763,7 @@ pub(super) fn draw_loop<B: RenderBackend>(
             let s = vp.x_len(size[i], su[i]); // mm -> device px
             let f = vp.x_len(foot[i], fu[i]);
             let cp = loop_control_points(cx, cy, s, f, angle[i], width[i]);
+            b.set_element_key(key_at(keys, i));
             // Per-element path build: a loop is a distinct Bézier
             // teardrop (position/size-dependent control points) and
             // stroke-only, so unit-path+transform reuse doesn't apply.
@@ -1793,6 +1795,8 @@ pub(super) fn draw_loop<B: RenderBackend>(
                 }
             }
         }
+        // The heads are drawn together, so they carry no element's key.
+        b.set_element_key(None);
         if let Some(a) = arrow {
             if !ends.is_empty() {
                 draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);

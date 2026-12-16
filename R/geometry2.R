@@ -157,7 +157,7 @@ vl_path_op <- function(
   path_grob(
     res$x,
     res$y,
-    id = rep(seq_along(res$nper), res$nper),
+    path_id = rep(seq_along(res$nper), res$nper),
     default_units = unit,
     rule = "winding",
     gp = gp,
@@ -264,7 +264,14 @@ vl_contour <- function(z, levels = NULL, xlim = c(0, 1), ylim = c(0, 1)) {
 
 #' @rdname vl_contour
 #' @param contours The data frame returned by `vl_contour()`.
-#' @param gp,name,vp,role Passed to each [lines_grob()] the contours become.
+#' @param gp,name,vp,id,role Passed to each [lines_grob()] the contours become.
+#' @param key,meta Optional data key and metadata of each contour (see
+#'   [grob]): one, shared by every contour, or one per contour in the order of
+#'   `contours$id`.
+#' @param default_units The unit `contours`' `x` and `y` are read in.
+#'   `"native"` (the default) puts them on the viewport's scales, where
+#'   [vl_contour()] computes them; this is the one constructor whose default is
+#'   not `"npc"`.
 #' @param close Draw closed contours as closed rings. `TRUE` (the default) joins
 #'   the last point back to the first for contours `vl_contour()` marked
 #'   `closed`; open contours are never closed.
@@ -286,30 +293,58 @@ contour_grob <- function(
   gp = vl_gpar(),
   name = NULL,
   vp = NULL,
-  role = NULL
+  id = NULL,
+  role = NULL,
+  key = NULL,
+  meta = NULL,
+  default_units = "native"
 ) {
   .check_gp_single(gp, "contour_grob")
+  du <- .check_default_units(default_units)
+  .check_semantic_id(id)
   if (!nrow(contours)) {
     return(list())
   }
-  # One grob per contour, not one grob with an `id`. `lines_grob()` draws a
-  # single polyline -- its `id` is the accessibility identifier, not a grouping
-  # variable like `path_grob()`'s -- so a shared grob would run a straight line
-  # from the end of each contour to the start of the next.
-  split(contours, contours$id) |>
-    lapply(function(p) {
-      xs <- vl_unit(p$x, "native")
-      ys <- vl_unit(p$y, "native")
-      if (isTRUE(close) && isTRUE(p$closed[1])) {
-        # A ring: repeat the first point so the stroke closes. (A `path_grob()`
-        # would close it implicitly but would also close *open* contours, which
-        # would invent a boundary that is not there.)
-        xs <- c(xs, xs[1])
-        ys <- c(ys, ys[1])
-      }
-      lines_grob(xs, ys, gp = gp, name = name, vp = vp, role = role)
-    }) |>
-    unname()
+  rings <- split(contours, contours$id)
+  m <- length(rings)
+  keys <- .recycle_keys(key, m)
+  metas <- .recycle_meta(meta, m)
+  meta_at <- function(i) {
+    if (is.null(metas)) {
+      NULL
+    } else if (is.data.frame(metas)) {
+      vctrs::vec_slice(metas, i)
+    } else {
+      metas[i]
+    }
+  }
+  # One grob per contour, not one grob with a `path_id`. `lines_grob()` draws
+  # a single polyline and has no grouping argument like `path_grob()`'s, so a
+  # shared grob would run a straight line from the end of each contour to the
+  # start of the next.
+  lapply(seq_len(m), function(i) {
+    p <- rings[[i]]
+    xs <- vl_unit(p$x, du)
+    ys <- vl_unit(p$y, du)
+    if (isTRUE(close) && isTRUE(p$closed[1])) {
+      # A ring: repeat the first point so the stroke closes. (A `path_grob()`
+      # would close it implicitly but would also close *open* contours, which
+      # would invent a boundary that is not there.)
+      xs <- c(xs, xs[1])
+      ys <- c(ys, ys[1])
+    }
+    lines_grob(
+      xs,
+      ys,
+      gp = gp,
+      name = name,
+      vp = vp,
+      id = id,
+      role = role,
+      key = keys[i],
+      meta = meta_at(i)
+    )
+  })
 }
 
 #' SVG path data as scene geometry
@@ -373,7 +408,7 @@ contour_grob <- function(
 #'   the attribute string `"xmin ymin width height"`, so `size` scales the box
 #'   rather than the glyph's ink. `NULL` (default) uses a whole-`<svg>`
 #'   document's own viewBox if present, else the path's ink bounds.
-#' @param gp,name,vp,id,role Passed to the returned [path_grob()].
+#' @param gp,name,vp,id,role,key,meta Passed to the returned [path_grob()].
 #' @return `vl_svg_path()`: a data frame of `x`, `y`, `id`, `closed`.
 #'   `svg_grob()`: a [path_grob()].
 #' @examples
@@ -429,6 +464,8 @@ svg_grob <- function(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 ) {
   .check_gp_single(gp, "svg_grob")
@@ -440,7 +477,10 @@ svg_grob <- function(
       gp = gp,
       name = name,
       vp = vp,
-      role = role
+      id = id,
+      role = role,
+      key = key,
+      meta = meta
     )
   }
   parsed <- .svg_grob_input(d, viewbox)
@@ -477,12 +517,15 @@ svg_grob <- function(
   path_grob(
     x = cx + su * ((p$x - frame$cx) / frame$span),
     y = cy + su * ((p$y - frame$cy) / frame$span),
-    id = p$id,
+    path_id = p$id,
     rule = "evenodd",
     gp = gp,
     name = name,
     vp = vp,
-    role = role
+    id = id,
+    role = role,
+    key = key,
+    meta = meta
   )
 }
 

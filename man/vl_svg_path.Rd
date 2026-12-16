@@ -19,6 +19,8 @@ svg_grob(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 )
 }
@@ -40,7 +42,7 @@ the attribute string \code{"xmin ymin width height"}, so \code{size} scales the 
 rather than the glyph's ink. \code{NULL} (default) uses a whole-\verb{<svg>}
 document's own viewBox if present, else the path's ink bounds.}
 
-\item{gp, name, vp, id, role}{Passed to the returned \code{\link[=path_grob]{path_grob()}}.}
+\item{gp, name, vp, id, role, key, meta}{Passed to the returned \code{\link[=path_grob]{path_grob()}}.}
 
 \item{default_units}{Unit a bare numeric \code{x}, \code{y} or \code{size} is read in.
 Defaults to \code{"npc"}, as in every constructor (see \link{grob}).}

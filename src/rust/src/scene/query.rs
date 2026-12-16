@@ -174,11 +174,31 @@ fn elem_count(node: &Node) -> usize {
             theta1.len(),
         ]),
         Node::Segments { x0, y0, x1, y1, .. } => min(&[x0.len(), y0.len(), x1.len(), y1.len()]),
+        // Loops count only when keyed: a graph's unkeyed self-loops are not
+        // marks a host addresses.
+        Node::Loop {
+            x,
+            y,
+            size,
+            foot,
+            angle,
+            width,
+            keys,
+            ..
+        } if !keys.is_empty() => min(&[
+            x.len(),
+            y.len(),
+            size.len(),
+            foot.len(),
+            angle.len(),
+            width.len(),
+        ]),
         Node::Text { key, .. }
         | Node::RoundRect { key, .. }
         | Node::Path { key, .. }
         | Node::Polygon { key, .. }
-        | Node::Lines { key, .. } => usize::from(key.is_some()),
+        | Node::Lines { key, .. }
+        | Node::Image { key, .. } => usize::from(key.is_some()),
         _ => 0,
     }
 }
@@ -191,12 +211,14 @@ fn elem_key(node: &Node, i: usize) -> Option<&str> {
         | Node::Markers { keys, .. }
         | Node::Hexagons { keys, .. }
         | Node::Sectors { keys, .. }
-        | Node::Segments { keys, .. } => key_at(keys, i),
+        | Node::Segments { keys, .. }
+        | Node::Loop { keys, .. } => key_at(keys, i),
         Node::Text { key, .. }
         | Node::RoundRect { key, .. }
         | Node::Path { key, .. }
         | Node::Polygon { key, .. }
-        | Node::Lines { key, .. } => key.as_deref(),
+        | Node::Lines { key, .. }
+        | Node::Image { key, .. } => key.as_deref(),
         _ => None,
     }
 }
@@ -215,6 +237,8 @@ fn pick_kind(node: &Node) -> &'static str {
         Node::Sectors { .. } => "sector",
         Node::Text { .. } => "text",
         Node::RoundRect { .. } => "roundrect",
+        Node::Loop { .. } => "loop",
+        Node::Image { .. } => "raster",
         _ => "",
     }
 }
@@ -682,7 +706,7 @@ impl Scene {
                 // rounded rect) as two opposite corners of its box, a round mark
                 // as its centre, everything else as its rings / polylines.
                 let runs = match knd {
-                    "rect" | "roundrect" => match parts_bbox(parts) {
+                    "rect" | "roundrect" | "raster" => match parts_bbox(parts) {
                         Some((x0, y0, x1, y1)) => vec![vec![(x0, y0), (x1, y1)]],
                         None => continue,
                     },

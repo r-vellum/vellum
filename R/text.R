@@ -914,7 +914,8 @@ vl_strheight <- function(
   col,
   alpha,
   halo = NULL,
-  features = NULL
+  features = NULL,
+  key = ""
 ) {
   label <- gsub("[\r\n]+", " ", as.character(label))
   if (is.na(label) || !nzchar(label)) {
@@ -960,7 +961,8 @@ vl_strheight <- function(
     .rs_col_inh(col),
     .rs_num_inh(alpha),
     .rs_col_inh(halo$col),
-    (halo$width %||% 0) * scale
+    (halo$width %||% 0) * scale,
+    key
   )
   invisible()
 }

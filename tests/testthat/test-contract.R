@@ -392,7 +392,7 @@ test_that("element_geometry() returns the documented columns and rule vocabulary
     draw(path_grob(
       x = c(0.1, 0.4, 0.4, 0.1, 0.2, 0.3, 0.3, 0.2),
       y = c(0.6, 0.6, 0.9, 0.9, 0.7, 0.7, 0.8, 0.8),
-      id = rep(1:2, each = 4),
+      path_id = rep(1:2, each = 4),
       rule = "evenodd",
       key = "holed"
     ))
@@ -439,7 +439,7 @@ test_that("a point in a hole is not a hit (containment follows the fill rule)", 
     draw(path_grob(
       x = c(0.1, 0.9, 0.9, 0.1, 0.4, 0.6, 0.6, 0.4),
       y = c(0.1, 0.1, 0.9, 0.9, 0.4, 0.4, 0.6, 0.6),
-      id = rep(1:2, each = 4),
+      path_id = rep(1:2, each = 4),
       rule = "evenodd",
       key = "donut"
     ))

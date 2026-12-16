@@ -743,6 +743,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 arrow,
                 gp: agp,
                 style: astyle,
+                keys,
             },
             Node::Loop {
                 x: bx,
@@ -772,6 +773,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             arrow: arrow.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             style: lerp_style(astyle, agp, bstyle, bgp, fr),
+            keys: keys.clone(),
         },
         (
             Node::Path {
@@ -1317,7 +1319,7 @@ fn gather_per<T: Clone>(v: &[T], idx: &[usize], n: usize) -> Vec<T> {
 }
 
 /// The elements `idx` of a keyed batch (markers, circles, rects, hexagons,
-/// sectors or segments) as a batch of their own, every per-element field
+/// sectors, segments or loops) as a batch of their own, every per-element field
 /// gathered and the shared fields kept. Any other node comes back whole.
 fn batch_select(n: &Node, idx: &[usize]) -> Node {
     match n {
@@ -1510,6 +1512,40 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
                 style: style.gather(idx, m),
             }
         }
+        Node::Loop {
+            x,
+            y,
+            xu,
+            yu,
+            size,
+            su,
+            foot,
+            fu,
+            angle,
+            width,
+            arrow,
+            gp,
+            keys,
+            style,
+        } => {
+            let m = x.len();
+            Node::Loop {
+                x: gather(x, idx),
+                y: gather(y, idx),
+                xu: gather_per(xu, idx, m),
+                yu: gather_per(yu, idx, m),
+                size: gather_per(size, idx, m),
+                su: gather_per(su, idx, m),
+                foot: gather_per(foot, idx, m),
+                fu: gather_per(fu, idx, m),
+                angle: gather_per(angle, idx, m),
+                width: gather_per(width, idx, m),
+                arrow: *arrow,
+                gp: gp.clone(),
+                keys: gather_per(keys, idx, m),
+                style: style.gather(idx, m),
+            }
+        }
         _ => n.clone(),
     }
 }
@@ -1541,13 +1577,13 @@ fn batch_pair(a: &Node, b: &Node, pairs: &[(usize, usize)], fr: &Fracs) -> Node 
 // group-plus-occurrence default).
 //
 // * Keyed batch elements (markers, circles, rects, hexagons, sectors,
-//   segments) match across ALL nodes. The
+//   segments, loops) match across ALL nodes. The
 //   matched elements of one node pair tween as one batch whose gpar lerps
 //   between the two nodes' (a point changing colour group slides and recolours);
 //   an element with no partner fades out (leaving) or in (entering) on the alpha
 //   fraction.
-// * Keyed single-element nodes (lines, polygons, paths, rounded rects, labels)
-//   match by their key and tween through `lerp_node` (a vertex-count change
+// * Keyed single-element nodes (lines, polygons, paths, rounded rects, labels,
+//   images) match by their key and tween through `lerp_node` (a vertex-count change
 //   morphs); unmatched ones fade.
 // * Paint order follows `a` up to the positional midpoint and `b` from there on
 //   (`Plan::order_b`).
@@ -1563,7 +1599,7 @@ fn batch_pair(a: &Node, b: &Node, pairs: &[(usize, usize)], fr: &Fracs) -> Node 
 enum Keys<'a> {
     None,
     /// A batch with per-element keys (markers, circles, rects, hexagons,
-    /// sectors, segments).
+    /// sectors, segments, loops).
     Batch(&'a [String]),
     /// A single-element node with a key.
     One(&'a str),
@@ -1577,6 +1613,7 @@ fn node_keys(n: &Node) -> Keys<'_> {
         | Node::Hexagons { keys, .. }
         | Node::Sectors { keys, .. }
         | Node::Segments { keys, .. }
+        | Node::Loop { keys, .. }
             if keys.iter().any(|k| !k.is_empty()) =>
         {
             Keys::Batch(keys)
@@ -1585,7 +1622,8 @@ fn node_keys(n: &Node) -> Keys<'_> {
         | Node::Lines { key, .. }
         | Node::Polygon { key, .. }
         | Node::Path { key, .. }
-        | Node::Text { key, .. } => match key.as_deref() {
+        | Node::Text { key, .. }
+        | Node::Image { key, .. } => match key.as_deref() {
             Some(k) if !k.is_empty() => Keys::One(k),
             _ => Keys::None,
         },
@@ -2556,12 +2594,14 @@ fn clear_keys(sc: &mut Scene) {
             | Node::Markers { keys, .. }
             | Node::Hexagons { keys, .. }
             | Node::Sectors { keys, .. }
-            | Node::Segments { keys, .. } => keys.clear(),
+            | Node::Segments { keys, .. }
+            | Node::Loop { keys, .. } => keys.clear(),
             Node::RoundRect { key, .. }
             | Node::Lines { key, .. }
             | Node::Polygon { key, .. }
             | Node::Path { key, .. }
-            | Node::Text { key, .. } => *key = None,
+            | Node::Text { key, .. }
+            | Node::Image { key, .. } => *key = None,
             _ => {}
         }
     }

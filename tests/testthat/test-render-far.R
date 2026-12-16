@@ -720,7 +720,7 @@ far_shapes <- c(
   "count(base |> push(vl_viewport(clip = polygon_grob(vl_unit(c(-1e12, 1e12, 72), 'pt'),",
   "  vl_unit(c(-1e12, -1e12, 1e12), 'pt')))) |> draw(rect_grob(width = 0.5, height = 0.5, gp = fill)))",
   "count(base |> draw(path_grob(vl_unit(c(-1e10, 1e10, 1e10, -1e10, 30, 110, 110, 30), 'pt'),",
-  "  vl_unit(c(-1e10, -1e10, 1e10, 1e10, 30, 30, 110, 110), 'pt'), id = rep(1:2, each = 4),",
+  "  vl_unit(c(-1e10, -1e10, 1e10, 1e10, 30, 30, 110, 110), 'pt'), path_id = rep(1:2, each = 4),",
   "  rule = 'evenodd', gp = fill)))"
 )
 

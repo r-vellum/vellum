@@ -935,7 +935,7 @@ impl Scene {
     }
 
     /// A batch of self-loops (cubic-Bézier teardrops). See `Node::Loop`.
-    /// `estyle` as for `rects`.
+    /// `estyle` and `keys` as for `rects`.
     #[allow(clippy::too_many_arguments)]
     fn add_loop(
         &mut self,
@@ -962,6 +962,7 @@ impl Scene {
         aends: i32,
         aclosed: bool,
         estyle: Robj,
+        keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &lwd, &alpha, &stroke);
         self.emit_node(Node::Loop {
@@ -978,6 +979,7 @@ impl Scene {
             arrow: arrow_from(aangle, alen, aends, aclosed),
             gp,
             style: ElemStyle::from_robj(&estyle),
+            keys,
         });
     }
 
@@ -1059,6 +1061,7 @@ impl Scene {
         hu: i32,
         hoff: f64,
         interpolate: bool,
+        key: &str,
     ) {
         let bytes: Vec<u8> = rgba.iter().map(|&v| v.clamp(0, 255) as u8).collect();
         self.emit_node(Node::Image {
@@ -1074,6 +1077,7 @@ impl Scene {
             wu: Unit::from_code_off(wu, woff),
             hu: Unit::from_code_off(hu, hoff),
             interpolate,
+            key: (!key.is_empty()).then(|| key.to_string()),
         });
     }
 
@@ -1175,6 +1179,7 @@ impl Scene {
         alpha: Robj,
         halo_col: Robj,
         halo_width: f64,
+        key: &str,
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &rnull(), &alpha, &rnull());
         let halo = halo_of(&halo_col, halo_width);
@@ -1212,7 +1217,7 @@ impl Scene {
             face: face.to_string(),
             size,
             lineheight: crate::render::LINEHEIGHT,
-            key: None,
+            key: (!key.is_empty()).then(|| key.to_string()),
             tpath: Some(TextPath {
                 px: px.to_vec(),
                 py: py.to_vec(),

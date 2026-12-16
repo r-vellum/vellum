@@ -13,7 +13,11 @@ contour_grob(
   gp = vl_gpar(),
   name = NULL,
   vp = NULL,
-  role = NULL
+  id = NULL,
+  role = NULL,
+  key = NULL,
+  meta = NULL,
+  default_units = "native"
 )
 }
 \arguments{
@@ -35,7 +39,16 @@ placed at the ends of these ranges, matching \code{image()}.}
 the last point back to the first for contours \code{vl_contour()} marked
 \code{closed}; open contours are never closed.}
 
-\item{gp, name, vp, role}{Passed to each \code{\link[=lines_grob]{lines_grob()}} the contours become.}
+\item{gp, name, vp, id, role}{Passed to each \code{\link[=lines_grob]{lines_grob()}} the contours become.}
+
+\item{key, meta}{Optional data key and metadata of each contour (see
+\link{grob}): one, shared by every contour, or one per contour in the order of
+\code{contours$id}.}
+
+\item{default_units}{The unit \code{contours}' \code{x} and \code{y} are read in.
+\code{"native"} (the default) puts them on the viewport's scales, where
+\code{\link[=vl_contour]{vl_contour()}} computes them; this is the one constructor whose default is
+not \code{"npc"}.}
 }
 \value{
 A data frame with one row per point: \code{level}, \code{id} (a distinct

@@ -117,7 +117,7 @@ A batch of disjoint line segments (stroke only), sharing one gpar.
 
 \subsection{Method \code{add_loop}}{
 A batch of self-loops (cubic-Bézier teardrops). See \code{Node::Loop}.
-\code{estyle} as for \code{rects}.
+\code{estyle} and \code{keys} as for \code{rects}.
 }
 
 \subsection{Method \code{path}}{

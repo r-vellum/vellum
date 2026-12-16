@@ -221,7 +221,7 @@ test_that("an even-odd path clip leaves a hole", {
   clip <- path_grob(
     c(o$x, i$x),
     c(o$y, i$y),
-    id = rep(1:2, each = 48),
+    path_id = rep(1:2, each = 48),
     rule = "evenodd"
   )
   s <- white_scene() |>

@@ -248,7 +248,7 @@ test_that("a multi-sub-path path_grob tapers each sub-path", {
   p <- path_grob(
     c(0.1, 0.9, 0.1, 0.9),
     c(0.3, 0.3, 0.7, 0.7),
-    id = c(1, 1, 2, 2),
+    path_id = c(1, 1, 2, 2),
     gp = vl_gpar(col = "black", lwd = 14)
   )
   flat <- ink(outline(p, lwd_profile = 1))

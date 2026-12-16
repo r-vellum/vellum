@@ -882,7 +882,7 @@ render_grid <- function(
         path_grob(
           .in(loc$x[k]),
           .in(loc$y[k]),
-          id = id[k],
+          path_id = id[k],
           rule = g$rule %||% "winding",
           gp = .gv_gpar_at(gp, j)
         )
@@ -1155,7 +1155,7 @@ render_grid <- function(
         path_grob(
           .in(x[k] + tri$x * r),
           .in(y[k] + tri$y * r),
-          id = tri$id,
+          path_id = tri$id,
           gp = vgp
         )
       )
