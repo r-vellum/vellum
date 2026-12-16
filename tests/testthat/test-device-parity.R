@@ -40,6 +40,9 @@ test_that("an npc radius fits the shorter side of a non-square viewport", {
     vp = grid::viewport(width = 0.8, height = 0.4)
   )
   expect_grid_parity(g, width = 3, height = 2, label = "npc circle")
+  # a negative radius draws as its size
+  g$r <- npc(c(-0.4, -0.2))
+  expect_grid_parity(g, width = 3, height = 2, label = "negative radius")
 })
 
 test_that("lines, polylines and segments keep grid's width, ends and dashes", {
