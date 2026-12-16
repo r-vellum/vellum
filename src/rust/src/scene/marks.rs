@@ -322,6 +322,49 @@ pub(super) fn draw_circle<B: RenderBackend>(
     }
 }
 
+/// Draw a rects, circles or markers batch that carries a per-element style
+/// (see [`ElemStyle`]): each run of consecutive elements that share a style is
+/// drawn as a batch of its own under the shared gpar `gp` with the run's values
+/// set over it, resolved against the inherited `acc`. Runs keep the batch's
+/// paint order, and each takes the fast paths a plain batch would.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn draw_styled<B: RenderBackend>(
+    b: &mut B,
+    node: &Node,
+    gp: &PartialGpar,
+    acc: &GparAcc,
+    vp: &Vp,
+    t: Transform,
+    clip: &Clip,
+) {
+    let Some(style) = node.elem_style() else {
+        return;
+    };
+    let n = node.styled_len();
+    let mut s = 0;
+    while s < n {
+        let mut e = s + 1;
+        while e < n && style.same(s, e) {
+            e += 1;
+        }
+        let sub = node.batch_slice(s, e);
+        let rgp = acc.apply(&style.gpar_at(gp, s)).resolve();
+        if let Some(g) = b.geom_sink() {
+            g.set_base(s);
+        }
+        match sub {
+            Node::Rects { .. } => draw_rects(b, &sub, &rgp, vp, t, clip),
+            Node::Circles { .. } => draw_circles(b, &sub, &rgp, vp, t, clip),
+            Node::Markers { .. } => draw_markers(b, &sub, &rgp, vp, t, clip),
+            _ => {}
+        }
+        s = e;
+    }
+    if let Some(g) = b.geom_sink() {
+        g.set_base(0);
+    }
+}
+
 /// Draw a [`Node::Rects`].
 pub(super) fn draw_rects<B: RenderBackend>(
     b: &mut B,

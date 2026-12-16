@@ -80,12 +80,15 @@ unit; see \code{solve_layout}).
 
 \subsection{Method \code{rects}}{
 A whole batch of rectangles in one call, sharing one gpar. Coordinates and
-per-coordinate unit codes are parallel slices.
+per-coordinate unit codes are parallel slices. \code{efill}/\code{ecol} are flat
+per-element RGBA streams over the gpar's fill and colour (empty = the
+gpar's for every element).
 }
 
 \subsection{Method \code{circles}}{
 A whole batch of circles in one call, sharing one gpar (also used for
-\code{points}, with the radius carrying the marker size).
+\code{points}, with the radius carrying the marker size). \code{efill}/\code{ecol} as
+for \code{rects}.
 }
 
 \subsection{Method \code{markers}}{
@@ -94,6 +97,7 @@ element carries a \code{shape} code (0 circle, 1 square, 2 triangle, 3 diamond,
 4 plus, 5 cross, 6 triangle_down, 7 star); \code{size} is the marker radius.
 Filled shapes fill+stroke per gpar; plus/cross are stroke-only. (circle_grob
 / default points use the faster \code{circles} path; this is for shape variety.)
+\code{efill}/\code{ecol} as for \code{rects}.
 }
 
 \subsection{Method \code{hexagons}}{

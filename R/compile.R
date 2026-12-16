@@ -181,6 +181,8 @@ S7::method(compile, grob_rect) <- function(node, scene) {
       sk$disable_multi,
       sk$preserve,
       sk$seed,
+      .elem_rgba(node@efill, n),
+      .elem_rgba(node@ecol, n),
       .keys_vec(node, n)
     )
   })
@@ -358,6 +360,8 @@ S7::method(compile, grob_polygon) <- function(node, scene) {
       sk$disable_multi,
       sk$preserve,
       sk$seed,
+      .elem_rgba(node@efill, n),
+      .elem_rgba(node@ecol, n),
       .keys_vec(node, n)
     )
   })
@@ -407,6 +411,8 @@ S7::method(compile, grob_points) <- function(node, scene) {
         sk$disable_multi,
         sk$preserve,
         sk$seed,
+        .elem_rgba(node@efill, n),
+        .elem_rgba(node@ecol, n),
         .keys_vec(node, n)
       )
     })

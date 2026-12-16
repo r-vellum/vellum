@@ -201,7 +201,7 @@ points along their transitions. Every drawn property belongs to exactly one
 class:\tabular{ll}{
    schedule \tab drives \cr
    \code{frac} \tab x/y and all coordinate geometry, widths and heights, angles, path vertices, text rotation, dash phase — \strong{and every discrete attribute's halfway snap} (\code{lty}, \code{lineend}, labels, a variant mismatch) \cr
-   \code{frac_col} \tab \code{fill}, \code{col}, the stroke paint, and per-element colour vectors (hexagon and sector fills) \cr
+   \code{frac_col} \tab \code{fill}, \code{col}, the stroke paint, and per-element colour vectors (rect, circle and point \code{col}/\code{fill}, hexagon and sector fills; a single colour blends into per-element ones) \cr
    \code{frac_size} \tab \code{lwd}, marker size, circle and corner radius, hexagon extent, \code{linemitre} \cr
    \code{frac_alpha} \tab \code{alpha}, \strong{including the enter/exit fade} — a keyed element appearing or leaving fades on this curve \cr
 }

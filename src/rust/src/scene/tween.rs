@@ -32,7 +32,7 @@ use extendr_api::prelude::*;
 use rayon::prelude::*;
 use tiny_skia::Pixmap;
 
-use super::{MaskDef, Node, Scene};
+use super::{ElemStyle, MaskDef, Node, Scene};
 use crate::color::{Inh, Paint, PartialGpar, Rgba};
 use crate::oklab::{oklab_to_rgba, rgba_to_oklab};
 use crate::render::{png_pixel_dims, save_png, straight_rgba, RasterBackend};
@@ -105,6 +105,53 @@ fn lerp_rgba_vec(a: &[Rgba], b: &[Rgba], t: f64) -> Vec<Rgba> {
         return snap_slice(a, b, t).to_vec();
     }
     a.iter().zip(b).map(|(x, y)| lerp_rgba(*x, *y, t)).collect()
+}
+
+/// A per-element style between two keyframes: each colour field as
+/// `lerp_rgba_vec` takes it. A keyframe that gives a field one colour in its
+/// gpar (`agp`/`bgp`) rather than per element counts as that colour on every
+/// element, so a single colour blends into per-element ones instead of
+/// snapping at the midpoint.
+fn lerp_style(
+    a: &ElemStyle,
+    agp: &PartialGpar,
+    b: &ElemStyle,
+    bgp: &PartialGpar,
+    t: f64,
+) -> ElemStyle {
+    let fill_of = |g: &PartialGpar| match &g.fill {
+        Inh::Set(Some(Paint::Solid(c))) => Some(*c),
+        Inh::Set(None) => Some(Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 0,
+        }),
+        _ => None,
+    };
+    let col_of = |g: &PartialGpar| match g.col {
+        Inh::Set(Some(c)) => Some(c),
+        Inh::Set(None) => Some(Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 0,
+        }),
+        Inh::Inherit => None,
+    };
+    let field = |av: &[Rgba], ac: Option<Rgba>, bv: &[Rgba], bc: Option<Rgba>| {
+        let widen = |v: &[Rgba], c: Option<Rgba>, n: usize| match c {
+            Some(c) if v.is_empty() => vec![c; n],
+            _ => v.to_vec(),
+        };
+        let av = widen(av, ac, bv.len());
+        let bv = widen(bv, bc, av.len());
+        lerp_rgba_vec(&av, &bv, t)
+    };
+    ElemStyle {
+        fill: field(&a.fill, fill_of(agp), &b.fill, fill_of(bgp)),
+        col: field(&a.col, col_of(agp), &b.col, col_of(bgp)),
+    }
 }
 
 /// Easing curves such as `back` and `elastic` overshoot, driving the fraction
@@ -425,6 +472,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 sketch,
                 gp: agp,
                 keys,
+                style: astyle,
             },
             Node::Rects {
                 x: bx,
@@ -432,6 +480,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 w: bw,
                 h: bh,
                 gp: bgp,
+                style: bstyle,
                 ..
             },
         ) => Node::Rects {
@@ -446,6 +495,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
+            style: lerp_style(astyle, agp, bstyle, bgp, fr.col),
         },
         (
             Node::Circles {
@@ -458,12 +508,14 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 sketch,
                 gp: agp,
                 keys,
+                style: astyle,
             },
             Node::Circles {
                 x: bx,
                 y: by,
                 r: br,
                 gp: bgp,
+                style: bstyle,
                 ..
             },
         ) => Node::Circles {
@@ -476,6 +528,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
+            style: lerp_style(astyle, agp, bstyle, bgp, fr.col),
         },
         (
             Node::Markers {
@@ -489,12 +542,14 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 sketch,
                 gp: agp,
                 keys,
+                style: astyle,
             },
             Node::Markers {
                 x: bx,
                 y: by,
                 size: bsz,
                 gp: bgp,
+                style: bstyle,
                 ..
             },
         ) => Node::Markers {
@@ -508,6 +563,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
+            style: lerp_style(astyle, agp, bstyle, bgp, fr.col),
         },
         (
             Node::Hexagons {
@@ -1258,6 +1314,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             sketch,
             gp,
             keys,
+            style,
         } => Node::Markers {
             x: gather(x, idx),
             y: gather(y, idx),
@@ -1269,6 +1326,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             sketch: sketch.clone(),
             gp: gp.clone(),
             keys: gather(keys, idx),
+            style: style.gather(idx, x.len()),
         },
         Node::Circles {
             x,
@@ -1280,6 +1338,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             sketch,
             gp,
             keys,
+            style,
         } => Node::Circles {
             x: gather(x, idx),
             y: gather(y, idx),
@@ -1290,6 +1349,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             sketch: sketch.clone(),
             gp: gp.clone(),
             keys: gather(keys, idx),
+            style: style.gather(idx, x.len()),
         },
         Node::Rects {
             x,
@@ -1303,6 +1363,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             sketch,
             gp,
             keys,
+            style,
         } => Node::Rects {
             x: gather(x, idx),
             y: gather(y, idx),
@@ -1315,6 +1376,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             sketch: sketch.clone(),
             gp: gp.clone(),
             keys: gather(keys, idx),
+            style: style.gather(idx, x.len()),
         },
         Node::Hexagons {
             x,

@@ -54,6 +54,8 @@ rect_grob <- function(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
   default_units = "npc"
 ) {
   du <- .check_default_units(default_units)
@@ -64,19 +66,22 @@ rect_grob <- function(
     height = .check_extent(.as_unit_arg(height, "height", du), "height")
   )
   n <- .elem_n(v)
+  st <- .elem_style(gp, n, col = col, fill = fill)
   grob_rect(
     x = v$x,
     y = v$y,
     width = v$width,
     height = v$height,
     sketch = sketch,
-    gp = gp,
+    gp = st$gp,
     name = name,
     vp = vp,
     id = id,
     role = role,
     keys = .recycle_keys(key, n),
-    meta = .recycle_meta(meta, n)
+    meta = .recycle_meta(meta, n),
+    efill = st$fill,
+    ecol = st$col
   )
 }
 
@@ -608,6 +613,8 @@ circle_grob <- function(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
   default_units = "npc"
 ) {
   du <- .check_default_units(default_units)
@@ -618,18 +625,21 @@ circle_grob <- function(
   )
   n <- .elem_n(v)
   v <- .recycle_elems(v, n)
+  st <- .elem_style(gp, n, col = col, fill = fill)
   grob_circle(
     x = v$x,
     y = v$y,
     r = v$r,
     sketch = sketch,
-    gp = gp,
+    gp = st$gp,
     name = name,
     vp = vp,
     id = id,
     role = role,
     keys = .recycle_keys(key, n),
-    meta = .recycle_meta(meta, n)
+    meta = .recycle_meta(meta, n),
+    efill = st$fill,
+    ecol = st$col
   )
 }
 
@@ -655,6 +665,8 @@ points_grob <- function(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
   default_units = "npc"
 ) {
   du <- .check_default_units(default_units)
@@ -674,19 +686,22 @@ points_grob <- function(
     )
   }
   v <- .recycle_elems(v, n)
+  st <- .elem_style(gp, n, col = col, fill = fill)
   grob_points(
     x = v$x,
     y = v$y,
     size = v$size,
     shape = v$shape,
     sketch = sketch,
-    gp = gp,
+    gp = st$gp,
     name = name,
     vp = vp,
     id = id,
     role = role,
     keys = .recycle_keys(key, n),
-    meta = .recycle_meta(meta, n)
+    meta = .recycle_meta(meta, n),
+    efill = st$fill,
+    ecol = st$col
   )
 }
 
@@ -777,6 +792,40 @@ hexagon_grob <- function(
   NULL
 }
 
+# Per-element colours for the batched marks that take them (rect, circle,
+# points, segments). An explicit `col`/`fill` wins, else a colour *vector* in
+# `gp$col`/`gp$fill`; either must have length 1 or `n`. A vector becomes the
+# grob's per-element `ecol`/`efill`, and its field leaves `gp`, whose single
+# value it replaces; a single colour or a paint (gradient/pattern) goes into
+# `gp` instead, so a one-colour grob is stored exactly as before. Returns
+# `list(gp, col, fill)`.
+.elem_style <- function(gp, n, col = NULL, fill = NULL, call = parent.frame()) {
+  out <- list(gp = gp, col = NULL, fill = NULL)
+  given <- list(col = col, fill = fill)
+  for (f in c("col", "fill")) {
+    v <- given[[f]]
+    arg <- f
+    if (is.null(v)) {
+      v <- S7::prop(gp, f)
+      arg <- paste0("gp$", f)
+      if (is.null(v) || .is_paint(v) || length(v) <= 1L) {
+        next
+      }
+    }
+    if (!.is_paint(v)) {
+      .check_colour(v, arg, call = call)
+      .check_len1n(v, n, arg, call = call)
+    }
+    if (.is_paint(v) || length(v) == 1L) {
+      S7::prop(out$gp, f) <- v
+    } else {
+      S7::prop(out$gp, f) <- NULL
+      out[f] <- list(rep_len(v, n))
+    }
+  }
+  out
+}
+
 # An annular sector needs `r0 <= r1`. Only elements whose two radii share a
 # unit (and offset) are comparable before render; mixed units resolve later.
 .check_radii <- function(r0, r1, call = parent.frame()) {
@@ -804,8 +853,11 @@ hexagon_grob <- function(
 #'   gives an arc outline (stroke only, no fill).
 #' @param theta0,theta1 Start and end angle of each sector, in **radians**, with 0
 #'   at 3 o'clock and increasing counter-clockwise.
-#' @param fill Per-element fill colour(s), length 1 or the number of sectors.
-#'   `NULL` falls back to `gp$fill`, which may likewise be a per-sector vector.
+#' @param fill Per-element fill colour(s) for `rect_grob()`, `circle_grob()`,
+#'   `points_grob()`, `hexagon_grob()` and `sector_grob()`, length 1 or the
+#'   element count. `NULL` (default) falls back to `gp$fill`, which may likewise
+#'   be a per-element vector. As with `col`, elements that differ in fill stay
+#'   one grob and paint in order.
 #' @details
 #' `sector_grob()` draws a batch of annular sectors (pie / donut / rose wedges) in a
 #' single call. `fill` (or a colour vector in `gp$fill`) recycles per sector;
@@ -972,6 +1024,9 @@ segments_grob <- function(
   )
   n <- .elem_n(v)
   v <- .recycle_elems(v, n)
+  # An explicit `col` is per segment even when it is one colour (each segment
+  # stroked on its own); a colour vector in `gp$col` is per segment too.
+  st <- .elem_style(gp, n)
   grob_segments(
     x0 = v$x0,
     y0 = v$y0,
@@ -982,14 +1037,14 @@ segments_grob <- function(
     end_cap = v$end_cap,
     offset = v$offset,
     sketch = sketch,
-    gp = gp,
+    gp = st$gp,
     name = name,
     vp = vp,
     id = id,
     role = role,
     keys = .recycle_keys(key, n),
     meta = .recycle_meta(meta, n),
-    ecol = if (is.null(col)) NULL else rep_len(col, n),
+    ecol = if (is.null(col)) st$col else rep_len(col, n),
     elwd = if (is.null(lwd)) NULL else rep_len(as.numeric(lwd), n)
   )
 }
@@ -1002,10 +1057,17 @@ segments_grob <- function(
 #'   one sub-path (so a hole is a separate `id`), in first-appearance order (à la
 #'   grid); `NULL` makes a single sub-path.
 #' @param rule Fill rule: `"winding"` (non-zero, default) or `"evenodd"`.
-#' @param col,lwd **`segments_grob()` only** — per-segment stroke colour and
-#'   width, recycled to the segment count, mirroring the per-element `fill` that
-#'   `hexagon_grob()` and `sector_grob()` carry. `NULL` (default) uses the shared
-#'   `gp`, and the batch is drawn in one combined stroke exactly as before.
+#' @param col Per-element stroke colour(s) for `rect_grob()`, `circle_grob()`,
+#'   `points_grob()` and `segments_grob()`, length 1 or the element count.
+#'   `NULL` (default) uses `gp$col`, which may likewise be a per-element
+#'   vector. A batch whose elements differ in colour stays one grob and paints
+#'   its elements in order, so overlapping elements of different colours stack
+#'   as they are listed. For the first three, one colour is the same as
+#'   setting it in `gp`; on `segments_grob()` an explicit `col` strokes each
+#'   segment on its own (see `lwd`).
+#' @param lwd **`segments_grob()` only** — per-segment stroke width, recycled
+#'   to the segment count. `NULL` (default) uses the shared `gp`, and the batch
+#'   is drawn in one combined stroke exactly as before.
 #'
 #'   Reach for these instead of building one grob per segment: varying width or
 #'   colour that way costs an R-side grob each, which is the dominant expense on

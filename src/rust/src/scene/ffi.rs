@@ -544,7 +544,9 @@ impl Scene {
     }
 
     /// A whole batch of rectangles in one call, sharing one gpar. Coordinates and
-    /// per-coordinate unit codes are parallel slices.
+    /// per-coordinate unit codes are parallel slices. `efill`/`ecol` are flat
+    /// per-element RGBA streams over the gpar's fill and colour (empty = the
+    /// gpar's for every element).
     #[allow(clippy::too_many_arguments)]
     fn rects(
         &mut self,
@@ -575,6 +577,8 @@ impl Scene {
         sdisable_multi: bool,
         spreserve: bool,
         sseed: f64,
+        efill: &[i32],
+        ecol: &[i32],
         keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
@@ -602,11 +606,16 @@ impl Scene {
             sketch,
             gp,
             keys,
+            style: ElemStyle {
+                fill: rgba_quads(efill),
+                col: rgba_quads(ecol),
+            },
         });
     }
 
     /// A whole batch of circles in one call, sharing one gpar (also used for
-    /// `points`, with the radius carrying the marker size).
+    /// `points`, with the radius carrying the marker size). `efill`/`ecol` as
+    /// for `rects`.
     #[allow(clippy::too_many_arguments)]
     fn circles(
         &mut self,
@@ -634,6 +643,8 @@ impl Scene {
         sdisable_multi: bool,
         spreserve: bool,
         sseed: f64,
+        efill: &[i32],
+        ecol: &[i32],
         keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
@@ -659,6 +670,10 @@ impl Scene {
             sketch,
             gp,
             keys,
+            style: ElemStyle {
+                fill: rgba_quads(efill),
+                col: rgba_quads(ecol),
+            },
         });
     }
 
@@ -667,6 +682,7 @@ impl Scene {
     /// 4 plus, 5 cross, 6 triangle_down, 7 star); `size` is the marker radius.
     /// Filled shapes fill+stroke per gpar; plus/cross are stroke-only. (circle_grob
     /// / default points use the faster `circles` path; this is for shape variety.)
+    /// `efill`/`ecol` as for `rects`.
     #[allow(clippy::too_many_arguments)]
     fn markers(
         &mut self,
@@ -695,6 +711,8 @@ impl Scene {
         sdisable_multi: bool,
         spreserve: bool,
         sseed: f64,
+        efill: &[i32],
+        ecol: &[i32],
         keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
@@ -721,6 +739,10 @@ impl Scene {
             sketch,
             gp,
             keys,
+            style: ElemStyle {
+                fill: rgba_quads(efill),
+                col: rgba_quads(ecol),
+            },
         });
     }
 
@@ -2038,6 +2060,19 @@ pub(super) fn pair(s: &[f64], default: (f64, f64)) -> (f64, f64) {
 }
 
 /// An R `NULL` as an `Robj` (used to mean "inherit" for gpar fields).
+/// A flat `[r, g, b, a, r, g, b, a, ...]` stream (0-255) as colours, one per
+/// quad.
+fn rgba_quads(v: &[i32]) -> Vec<Rgba> {
+    v.chunks_exact(4)
+        .map(|c| Rgba {
+            r: c[0].clamp(0, 255) as u8,
+            g: c[1].clamp(0, 255) as u8,
+            b: c[2].clamp(0, 255) as u8,
+            a: c[3].clamp(0, 255) as u8,
+        })
+        .collect()
+}
+
 fn rnull() -> Robj {
     Robj::from(NULL)
 }

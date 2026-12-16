@@ -764,3 +764,48 @@ test_that("per-frame text inside a shared repaint boundary is drawn", {
   }
   expect_identical(frames(cached), frames(keys(FALSE)))
 })
+
+test_that("per-element colours blend between keyframes", {
+  skip_if_not_installed("png")
+  dots <- function(fill) {
+    circle_grob(
+      c(0.25, 0.75),
+      0.5,
+      0.2,
+      fill = fill,
+      key = c("p", "q"),
+      gp = vl_gpar(col = NA)
+    )
+  }
+  a <- panel_scene(dots(c("red", "blue")))
+  b <- panel_scene(dots(c("blue", "red")))
+  fr <- tween_frames(list(a, b), c(0, 0.5, 1))
+  # the left dot, red, then a blend, then blue
+  left <- function(f) round(f[45, 30, 1:3] * 255)
+  expect_equal(left(fr[[1]]), c(255, 0, 0))
+  expect_equal(left(fr[[3]]), c(0, 0, 255))
+  mid <- left(fr[[2]])
+  expect_gt(mid[1], 50)
+  expect_gt(mid[3], 50)
+})
+
+test_that("one colour blends into per-element colours", {
+  skip_if_not_installed("png")
+  dots <- function(fill) {
+    circle_grob(
+      c(0.25, 0.75),
+      0.5,
+      0.2,
+      fill = fill,
+      key = c("p", "q"),
+      gp = vl_gpar(col = NA)
+    )
+  }
+  a <- panel_scene(dots("red"))
+  b <- panel_scene(dots(c("blue", "red")))
+  fr <- tween_frames(list(a, b), c(0.4, 0.6))
+  left <- function(f) round(f[45, 30, 1:3] * 255)
+  # a blend on both sides of the midpoint, not a snap from red to blue
+  expect_gt(left(fr[[1]])[3], 30)
+  expect_gt(left(fr[[2]])[1], 30)
+})

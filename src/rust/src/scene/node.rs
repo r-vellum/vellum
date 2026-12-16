@@ -2,6 +2,7 @@
 //! alongside them.
 
 use super::*;
+use crate::color::Inh;
 
 /// A baseline for text set along a curve.
 ///
@@ -20,6 +21,83 @@ pub(super) struct TextPath {
     pub(super) pyu: Vec<Unit>,
     /// Baseline shift perpendicular to the path, in points (+ = left of travel).
     pub(super) offset: f64,
+}
+
+/// Per-element style over a batch's shared gpar. Each field is empty (the
+/// shared `gp` applies to every element) or holds one value per element. The
+/// walk draws a styled batch as runs of consecutive elements that share a
+/// style, each run under the shared gpar with the run's values set over it, so
+/// the batch keeps its paint order and every fast path a plain batch takes.
+/// A new per-element property is one more field here, compared in
+/// [`ElemStyle::same`] and set in [`ElemStyle::gpar_at`].
+#[derive(Clone, Debug, Default)]
+pub(super) struct ElemStyle {
+    /// Fill colours. A fully transparent one fills nothing.
+    pub(super) fill: Vec<Rgba>,
+    /// Stroke colours. A fully transparent one strokes nothing.
+    pub(super) col: Vec<Rgba>,
+}
+
+impl ElemStyle {
+    pub(super) fn is_empty(&self) -> bool {
+        self.fill.is_empty() && self.col.is_empty()
+    }
+
+    /// The shortest per-element field, bounding how many elements are drawn
+    /// (`usize::MAX` when there is none).
+    pub(super) fn len(&self) -> usize {
+        [&self.fill, &self.col]
+            .into_iter()
+            .filter(|v| !v.is_empty())
+            .map(|v| v.len())
+            .min()
+            .unwrap_or(usize::MAX)
+    }
+
+    /// Whether elements `i` and `j` share every per-element value.
+    pub(super) fn same(&self, i: usize, j: usize) -> bool {
+        let eq = |v: &[Rgba]| v.is_empty() || v[i] == v[j];
+        eq(&self.fill) && eq(&self.col)
+    }
+
+    /// The shared gpar `gp` with element `i`'s values set over it. A colour
+    /// given per element replaces the shared paint, gradient or not.
+    pub(super) fn gpar_at(&self, gp: &PartialGpar, i: usize) -> PartialGpar {
+        let solid = |c: Rgba| if c.a == 0 { None } else { Some(c) };
+        let mut g = gp.clone();
+        if let Some(&c) = self.fill.get(i) {
+            g.fill = Inh::Set(solid(c).map(Paint::Solid));
+        }
+        if let Some(&c) = self.col.get(i) {
+            g.col = Inh::Set(solid(c));
+            g.col_paint = Inh::Set(None);
+        }
+        g
+    }
+
+    /// The elements `idx` of a batch of `n`.
+    pub(super) fn gather(&self, idx: &[usize], n: usize) -> ElemStyle {
+        let g = |v: &[Rgba]| {
+            if v.len() == n {
+                idx.iter().map(|&i| v[i]).collect()
+            } else {
+                v.to_vec()
+            }
+        };
+        ElemStyle {
+            fill: g(&self.fill),
+            col: g(&self.col),
+        }
+    }
+}
+
+/// Elements `s..e` of a per-element vector; an empty one stays empty.
+fn slice_per<T: Clone>(v: &[T], s: usize, e: usize) -> Vec<T> {
+    if v.len() >= e {
+        v[s..e].to_vec()
+    } else {
+        v.to_vec()
+    }
 }
 
 // --- primitives -------------------------------------------------------------
@@ -176,6 +254,8 @@ pub(super) enum Node {
         /// length `n`. Emitted as `data-key` on each rect in the SVG backend;
         /// ignored by raster/PDF.
         keys: Vec<String>,
+        /// Per-element colours over `gp` (see [`ElemStyle`]).
+        style: ElemStyle,
     },
     /// A batch of circles sharing one gpar (also serves `points`). Markers with a
     /// solid/no fill take a fast path (one path, per-element transform).
@@ -192,6 +272,8 @@ pub(super) enum Node {
         /// per-element emission path (the batched `draw_circles` fast path can't
         /// tag individual elements).
         keys: Vec<String>,
+        /// Per-element colours over `gp` (see [`ElemStyle`]).
+        style: ElemStyle,
     },
     /// A batch of point markers with per-element `shape` codes (0 circle, 1 square,
     /// 2 triangle, 3 diamond, 4 plus, 5 cross, 6 triangle_down, 7 star); `size` is
@@ -208,6 +290,8 @@ pub(super) enum Node {
         gp: PartialGpar,
         /// Per-element data keys (see `Rects.keys`).
         keys: Vec<String>,
+        /// Per-element colours over `gp` (see [`ElemStyle`]).
+        style: ElemStyle,
     },
     /// A batch of hexagons (for hex-binning): `flat` the orientation, and `fill` a
     /// **per-element** colour (the binned-count colour); `gp` supplies only the
@@ -378,6 +462,175 @@ pub(super) enum Node {
 }
 
 impl Node {
+    /// The per-element style of a batch that has one (rects, circles and
+    /// markers), else `None`.
+    pub(super) fn elem_style(&self) -> Option<&ElemStyle> {
+        match self {
+            Node::Rects { style, .. }
+            | Node::Circles { style, .. }
+            | Node::Markers { style, .. }
+                if !style.is_empty() =>
+            {
+                Some(style)
+            }
+            _ => None,
+        }
+    }
+
+    /// How many elements a styled batch draws: the shortest of its
+    /// per-element vectors.
+    pub(super) fn styled_len(&self) -> usize {
+        let min = |v: &[usize]| v.iter().copied().min().unwrap_or(0);
+        match self {
+            Node::Rects {
+                x,
+                y,
+                w,
+                h,
+                xu,
+                yu,
+                wu,
+                hu,
+                style,
+                ..
+            } => min(&[
+                x.len(),
+                y.len(),
+                w.len(),
+                h.len(),
+                xu.len(),
+                yu.len(),
+                wu.len(),
+                hu.len(),
+                style.len(),
+            ]),
+            Node::Circles {
+                x,
+                y,
+                r,
+                xu,
+                yu,
+                ru,
+                style,
+                ..
+            } => min(&[
+                x.len(),
+                y.len(),
+                r.len(),
+                xu.len(),
+                yu.len(),
+                ru.len(),
+                style.len(),
+            ]),
+            Node::Markers {
+                x,
+                y,
+                size,
+                xu,
+                yu,
+                su,
+                shape,
+                style,
+                ..
+            } => min(&[
+                x.len(),
+                y.len(),
+                size.len(),
+                xu.len(),
+                yu.len(),
+                su.len(),
+                shape.len(),
+                style.len(),
+            ]),
+            _ => 0,
+        }
+    }
+
+    /// Elements `s..e` of a rects, circles or markers batch, as a batch of
+    /// their own without a per-element style. Any other node comes back whole.
+    pub(super) fn batch_slice(&self, s: usize, e: usize) -> Node {
+        let sl = |v: &[f64]| slice_per(v, s, e);
+        let su_ = |v: &[Unit]| slice_per(v, s, e);
+        match self {
+            Node::Rects {
+                x,
+                y,
+                w,
+                h,
+                xu,
+                yu,
+                wu,
+                hu,
+                sketch,
+                gp,
+                keys,
+                ..
+            } => Node::Rects {
+                x: sl(x),
+                y: sl(y),
+                w: sl(w),
+                h: sl(h),
+                xu: su_(xu),
+                yu: su_(yu),
+                wu: su_(wu),
+                hu: su_(hu),
+                sketch: sketch.clone(),
+                gp: gp.clone(),
+                keys: slice_per(keys, s, e),
+                style: ElemStyle::default(),
+            },
+            Node::Circles {
+                x,
+                y,
+                r,
+                xu,
+                yu,
+                ru,
+                sketch,
+                gp,
+                keys,
+                ..
+            } => Node::Circles {
+                x: sl(x),
+                y: sl(y),
+                r: sl(r),
+                xu: su_(xu),
+                yu: su_(yu),
+                ru: su_(ru),
+                sketch: sketch.clone(),
+                gp: gp.clone(),
+                keys: slice_per(keys, s, e),
+                style: ElemStyle::default(),
+            },
+            Node::Markers {
+                x,
+                y,
+                size,
+                xu,
+                yu,
+                su,
+                shape,
+                sketch,
+                gp,
+                keys,
+                ..
+            } => Node::Markers {
+                x: sl(x),
+                y: sl(y),
+                size: sl(size),
+                xu: su_(xu),
+                yu: su_(yu),
+                su: su_(su),
+                shape: slice_per(shape, s, e),
+                sketch: sketch.clone(),
+                gp: gp.clone(),
+                keys: slice_per(keys, s, e),
+                style: ElemStyle::default(),
+            },
+            _ => self.clone(),
+        }
+    }
+
     /// This node's own graphical parameters, or `None` for a structural node
     /// (image/group/subraster/panel marker) that carries none. Returning `Option`
     /// — rather than an `unreachable!()` — lets the walk skip an unhandled
@@ -652,5 +905,89 @@ pub(super) fn key_at(keys: &[String], i: usize) -> Option<&str> {
     match keys.get(i) {
         Some(k) if !k.is_empty() => Some(k.as_str()),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const RED: Rgba = Rgba {
+        r: 255,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    const BLUE: Rgba = Rgba {
+        r: 0,
+        g: 0,
+        b: 255,
+        a: 255,
+    };
+    const CLEAR: Rgba = Rgba {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 0,
+    };
+
+    #[test]
+    fn elements_share_a_style_only_when_every_field_matches() {
+        let st = ElemStyle {
+            fill: vec![RED, BLUE, RED],
+            col: vec![BLUE, BLUE, RED],
+        };
+        assert!(!st.same(0, 1));
+        assert!(!st.same(0, 2));
+        let fill_only = ElemStyle {
+            fill: vec![RED, BLUE, RED],
+            col: vec![],
+        };
+        assert!(fill_only.same(0, 2));
+        assert_eq!(fill_only.len(), 3);
+        assert_eq!(ElemStyle::default().len(), usize::MAX);
+    }
+
+    #[test]
+    fn an_element_colour_replaces_the_shared_paint() {
+        let st = ElemStyle {
+            fill: vec![RED, CLEAR],
+            col: vec![BLUE, BLUE],
+        };
+        let gp = PartialGpar::inherit_all();
+        let g0 = st.gpar_at(&gp, 0);
+        assert!(matches!(g0.fill, Inh::Set(Some(Paint::Solid(c))) if c == RED));
+        assert!(matches!(g0.col, Inh::Set(Some(c)) if c == BLUE));
+        assert!(matches!(g0.col_paint, Inh::Set(None)));
+        // a transparent colour paints nothing
+        assert!(matches!(st.gpar_at(&gp, 1).fill, Inh::Set(None)));
+        // the shared alpha is left for the walk to fold in
+        assert!(matches!(g0.alpha, Inh::Inherit));
+    }
+
+    #[test]
+    fn a_batch_slice_keeps_its_elements_and_drops_the_style() {
+        let n = Node::Circles {
+            x: vec![1.0, 2.0, 3.0],
+            y: vec![4.0, 5.0, 6.0],
+            r: vec![1.0; 3],
+            xu: vec![Unit::from_code_off(0, 0.0); 3],
+            yu: vec![Unit::from_code_off(0, 0.0); 3],
+            ru: vec![Unit::from_code_off(0, 0.0); 3],
+            sketch: None,
+            gp: PartialGpar::inherit_all(),
+            keys: vec!["a".into(), "b".into(), "c".into()],
+            style: ElemStyle {
+                fill: vec![RED, BLUE, BLUE],
+                col: vec![],
+            },
+        };
+        assert_eq!(n.styled_len(), 3);
+        let Node::Circles { x, keys, style, .. } = n.batch_slice(1, 3) else {
+            panic!("a slice of circles is circles");
+        };
+        assert_eq!(x, vec![2.0, 3.0]);
+        assert_eq!(keys, vec!["b".to_string(), "c".to_string()]);
+        assert!(style.is_empty());
     }
 }

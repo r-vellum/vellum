@@ -32,8 +32,8 @@ test_that("as_vellum translates core grid grobs (with a viewport) faithfully", {
   )
 })
 
-test_that("per-element (vector) vl_gpar is split into per-style vellum grobs", {
-  # three points, three colours -> three marker grobs, each a scalar colour.
+test_that("per-element (vector) colours stay in one batched vellum grob", {
+  # three points, three colours -> one marker grob with per-point colours.
   g <- grid::pointsGrob(
     c(0.25, 0.5, 0.75),
     c(0.5, 0.5, 0.5),
@@ -44,6 +44,7 @@ test_that("per-element (vector) vl_gpar is split into per-style vellum grobs", {
   expect_gt(px(s, 75, 50)[1], 150L) # red point (x=0.25*300)
   expect_gt(px(s, 150, 50)[2], 100L) # green point
   expect_gt(px(s, 225, 50)[3], 150L) # blue point
+  expect_length(.node_children(.materialize(s)), 1L)
 })
 
 test_that("near-equal continuous styles are not merged into one group", {

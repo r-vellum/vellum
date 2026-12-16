@@ -130,8 +130,37 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   for (nm in intersect(names(props), .edit_extent_props)) {
     if (is_unit(props[[nm]])) .check_extent(props[[nm]], nm, call = call)
   }
+  props <- .edit_elem_colours(node, props, call)
   node <- do.call(S7::set_props, c(list(node), props))
   .check_edited_lengths(node, names(props), call)
+}
+
+# A new `gp` on a grob that takes colours per element (`efill`/`ecol`): a
+# colour it sets replaces the per-element ones, and a colour vector in it
+# becomes the per-element colours, as the constructors take them.
+.edit_elem_colours <- function(node, props, call) {
+  gp <- props$gp
+  if (
+    is.null(gp) ||
+      !"efill" %in% S7::prop_names(node) &&
+        !"ecol" %in% S7::prop_names(node)
+  ) {
+    return(props)
+  }
+  st <- .elem_style(gp, .batch_n(node, call = call), call = call)
+  props$gp <- st$gp
+  for (f in c("col", "fill")) {
+    e <- paste0("e", f)
+    if (!e %in% S7::prop_names(node) || e %in% names(props)) {
+      next
+    }
+    if (!is.null(st[[f]])) {
+      props[[e]] <- st[[f]]
+    } else if (!is.null(S7::prop(gp, f))) {
+      props[e] <- list(NULL)
+    }
+  }
+  props
 }
 
 # Recheck a grob's element count after an edit, the way the constructor counts
@@ -178,6 +207,19 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
     v <- vals[[nm]]
     if (!is.null(v) && .vsize(v) != n) {
       upd[[nm]] <- vctrs::vec_recycle(v, n)
+    }
+  }
+  # Per-element colours and widths come one per element; a set that holds
+  # one value follows the new count.
+  for (nm in intersect(c("efill", "ecol", "elwd"), S7::prop_names(node))) {
+    v <- S7::prop(node, nm)
+    if (is.null(v) || length(v) == n) {
+      next
+    }
+    if (length(unique(v)) == 1L) {
+      upd[[nm]] <- rep_len(v, n)
+    } else {
+      .check_elem_len(v, n, nm, call)
     }
   }
   if (!is.null(node@keys)) {

@@ -45,6 +45,11 @@ and a stroke are present at all.}
 \item{\code{col}, \code{fill}}{stroke and fill colour as \verb{0xRRGGBBAA} packed into a
 double (not an integer — the value overflows a signed 32-bit int once
 red reaches 128). Group alpha is already folded in.}
+\item{\code{elem_fill}, \code{elem_col}}{for a batch that takes its colours per
+element (\code{fill}/\code{col} vectors on \code{\link[=rect_grob]{rect_grob()}}, \code{\link[=circle_grob]{circle_grob()}} or
+\code{\link[=points_grob]{points_grob()}}), every distinct colour that paints, packed as \code{fill}
+and joined by \code{";"}; \code{""} for any other node. \code{fill} and \code{col} then
+hold the first of them.}
 \item{\code{fill_kind}}{\code{"none"}, \code{"solid"}, \code{"linear"}, \code{"radial"},
 \code{"pattern"} or \code{"hatch"}. A gradient has no single colour, so a rule
 reasoning about colour must check this before reading \code{fill}.}
