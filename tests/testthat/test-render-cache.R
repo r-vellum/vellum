@@ -483,3 +483,16 @@ test_that("a title or desc containing the key separator cannot collide", {
   opts <- .render_opts()
   expect_false(identical(.render_key("x", a, opts), .render_key("x", b, opts)))
 })
+
+test_that("the LRU keeps the most recently used entries up to its cap", {
+  env <- new.env(parent = emptyenv())
+  env$.order <- character(0)
+  for (k in c("a", "b", "c")) {
+    .lru_put(env, k, toupper(k), cap = 2L)
+  }
+  expect_null(.lru_get(env, "a")) # evicted
+  expect_equal(.lru_get(env, "b"), "B") # now the most recent
+  .lru_put(env, "d", "D", cap = 2L)
+  expect_null(.lru_get(env, "c"))
+  expect_equal(env$.order, c("b", "d"))
+})

@@ -79,10 +79,6 @@ pub struct Scene {
     /// Stack of mask indices currently being filled (nested mask compilation);
     /// while non-empty, new primitives are routed to the top mask's content.
     mask_target: Vec<usize>,
-    /// Hit-test pick id for each entry in `nodes` (parallel). Set by `set_pick`
-    /// before compiling each grob; used by `hit_test`'s colour pick-buffer.
-    picks: Vec<i32>,
-    cur_pick: i32,
     /// Semantic metadata for each entry in `nodes` (parallel). Set by `set_meta`
     /// before compiling each grob; emitted by vector backends as `data-*`/`role`.
     meta: Vec<NodeMeta>,
@@ -485,7 +481,6 @@ impl Scene {
             Some(&mi) => self.masks[mi].nodes.push((vp, node)),
             None => {
                 self.nodes.push((vp, node));
-                self.picks.push(self.cur_pick);
                 self.meta.push(self.cur_meta.clone());
             }
         }

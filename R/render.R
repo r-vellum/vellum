@@ -553,9 +553,6 @@ rm(print, plot)
 .render_cache$.hits <- 0L
 .render_cache$.misses <- 0L
 .mtl_cache <- new.env(parent = emptyenv())
-# Pick-compiled backends for `hit_test()` (see `.pick_backend()`), same LRU cap.
-.pick_cache <- new.env(parent = emptyenv())
-.pick_cache$.order <- character(0)
 .mtl_count <- new.env(parent = emptyenv()) # `.materialize` call counter (tests)
 .mtl_count$n <- 0L
 
@@ -597,29 +594,43 @@ rm(print, plot)
   )
 }
 
-# LRU lookup: on a hit, promote the key to most-recent and count it.
-.render_cache_get <- function(key) {
-  hit <- .render_cache[[key]]
+# A least-recently-used cache in an environment `env`, whose `.order` holds the
+# keys oldest first. `.lru_get()` returns the value under `key` (NULL on a
+# miss) and makes it the most recent; `.lru_put()` stores one as the most
+# recent, first evicting the oldest until fewer than `cap` remain.
+.lru_get <- function(env, key) {
+  hit <- env[[key]]
   if (!is.null(hit)) {
-    .render_cache$.order <- c(setdiff(.render_cache$.order, key), key)
+    env$.order <- c(setdiff(env$.order, key), key)
+  }
+  hit
+}
+
+.lru_put <- function(env, key, value, cap) {
+  ord <- setdiff(env$.order, key)
+  while (length(ord) >= cap) {
+    old <- ord[[1L]]
+    ord <- ord[-1L]
+    if (exists(old, envir = env, inherits = FALSE)) {
+      rm(list = old, envir = env)
+    }
+  }
+  assign(key, value, envir = env)
+  env$.order <- c(ord, key)
+  invisible()
+}
+
+# The render cache's LRU, counting its hits and misses.
+.render_cache_get <- function(key) {
+  hit <- .lru_get(.render_cache, key)
+  if (!is.null(hit)) {
     .render_cache$.hits <- .render_cache$.hits + 1L
   }
   hit
 }
 
-# LRU insert: evict oldest until under cap, then store as most-recent.
 .render_cache_put <- function(key, value) {
-  cap <- .render_cache_cap()
-  ord <- setdiff(.render_cache$.order, key)
-  while (length(ord) >= cap) {
-    old <- ord[[1L]]
-    ord <- ord[-1L]
-    if (exists(old, envir = .render_cache, inherits = FALSE)) {
-      rm(list = old, envir = .render_cache)
-    }
-  }
-  assign(key, value, envir = .render_cache)
-  .render_cache$.order <- c(ord, key)
+  .lru_put(.render_cache, key, value, .render_cache_cap())
   .render_cache$.misses <- .render_cache$.misses + 1L
   invisible()
 }
@@ -648,8 +659,6 @@ rm(print, plot)
 .render_cache_reset <- function() {
   rm(list = ls(.render_cache, all.names = TRUE), envir = .render_cache)
   rm(list = ls(.mtl_cache, all.names = TRUE), envir = .mtl_cache)
-  rm(list = ls(.pick_cache, all.names = TRUE), envir = .pick_cache)
-  .pick_cache$.order <- character(0)
   .render_cache$.order <- character(0)
   .render_cache$.hits <- 0L
   .render_cache$.misses <- 0L

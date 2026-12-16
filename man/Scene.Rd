@@ -40,11 +40,6 @@ render: mode 2 (on) always, mode 1 (auto) above the glyph threshold, mode 0
 (off) never, as this scene's render options say.
 }
 
-\subsection{Method \code{set_pick}}{
-Set the hit-test pick id applied to subsequently-emitted primitives (one
-per grob; the R side assigns ids in paint order). See \code{hit_test}.
-}
-
 \subsection{Method \code{set_meta}}{
 Set the semantic metadata applied to subsequently-emitted primitives (one
 per grob). Empty strings clear a field. Emitted by vector backends.
@@ -391,8 +386,9 @@ Render and return the RGBA of device pixel \verb{(x, y)} as \code{c(r, g, b, a)}
 }
 
 \subsection{Method \code{hit_test}}{
-Hit-test: return the pick id of the topmost primitive covering device pixel
-\verb{(x, y)}, or -1 if none. Reads the recorded geometry (see \code{recording}):
+Hit-test: the name of the grob that drew the topmost primitive covering
+device pixel \verb{(x, y)}: \code{NA} when it has none, \code{NULL} when nothing is
+drawn there. Reads the recorded geometry (see \code{recording}):
 nodes are tested topmost-first, a fill by its fill rule, a round mark by
 its disc, a text label by its (rotated) box, and a line or segment by a
 band of half its stroke width (at least 2 px, so a hairline stays

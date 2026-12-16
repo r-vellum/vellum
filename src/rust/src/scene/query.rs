@@ -50,17 +50,15 @@ fn clip_shape_bbox(shape: &ClipShape) -> (f64, f64, f64, f64) {
 }
 
 /// Build the intersection clip `Mask` for a resolved clip chain (device px), or
-/// `None` when there is no clip. Used by `hit_test`: the mask is built **aliased**
-/// (no fractional edge coverage) to match the aliased pick fills, so a pixel
-/// exactly on a clip boundary is fully in or fully out and its decoded pick id is
-/// exact — a fractional edge would blend the pick colour toward the white no-hit
-/// background and mis-decode. (Real rendering uses the raster backend's own
-/// anti-aliased `mask_for`.)
+/// `None` when there is no clip. Used by `hit_test`: the mask is built
+/// **aliased** (no fractional edge coverage), so a pixel exactly on a clip
+/// boundary is fully in or fully out. (Real rendering uses the raster
+/// backend's own anti-aliased `mask_for`.)
 fn build_clip_mask(w: u32, h: u32, chain: &[ClipShape]) -> Option<Mask> {
     if chain.is_empty() {
         return None;
     }
-    let aa = false; // aliased: hard 0/255 coverage for exact pick decoding
+    let aa = false; // aliased: a pixel is either in the clip or out of it
     let mut m = Mask::new(w, h)?;
     if let Some(p) = rect_path(0.0, 0.0, w as f64, h as f64) {
         m.fill_path(&p, FillRule::Winding, aa, Transform::identity());
@@ -896,10 +894,12 @@ impl Scene {
         )
     }
 
-    /// Body of the `hit_test` R method (see the `#[extendr]` impl in `ffi.rs`).
-    pub(super) fn build_hit_test(&self, x: i32, y: i32) -> i32 {
+    /// The topmost drawn node covering device pixel `(x, y)`, by its index in
+    /// `nodes`, or `None`. Body of the `hit_test` R method (see the
+    /// `#[extendr]` impl in `ffi.rs`).
+    pub(super) fn build_hit_test(&self, x: i32, y: i32) -> Option<usize> {
         if x < 0 || y < 0 || x as u32 >= self.w_px || y as u32 >= self.h_px {
-            return -1;
+            return None;
         }
         let rec = self.recording();
         // The pixel's centre: what an aliased fill samples.
@@ -907,10 +907,6 @@ impl Scene {
         let mut resolved: Option<Vec<ResolvedVp>> = None;
         let mut mask_cache: HashMap<usize, Option<Mask>> = HashMap::new();
         for (i, (vp_id, _)) in self.nodes.iter().enumerate().rev() {
-            let id = self.picks.get(i).copied().unwrap_or(-1);
-            if !(0..=0x00FF_FFFE).contains(&id) {
-                continue; // unpickable
-            }
             let Some(els) = rec.get(i) else { continue };
             if !els.iter().any(|p| parts_cover(p, px, py, 2.0)) {
                 continue;
@@ -924,9 +920,9 @@ impl Scene {
                     continue; // clipped away here
                 }
             }
-            return id;
+            return Some(i);
         }
-        -1
+        None
     }
 }
 

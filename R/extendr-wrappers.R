@@ -289,11 +289,6 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'(off) never, as this scene's render options say.
 #'}
 #'
-#'\subsection{Method `set_pick`}{
-#'Set the hit-test pick id applied to subsequently-emitted primitives (one
-#'per grob; the R side assigns ids in paint order). See `hit_test`.
-#'}
-#'
 #'\subsection{Method `set_meta`}{
 #'Set the semantic metadata applied to subsequently-emitted primitives (one
 #'per grob). Empty strings clear a field. Emitted by vector backends.
@@ -640,8 +635,9 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'}
 #'
 #'\subsection{Method `hit_test`}{
-#'Hit-test: return the pick id of the topmost primitive covering device pixel
-#'`(x, y)`, or -1 if none. Reads the recorded geometry (see `recording`):
+#'Hit-test: the name of the grob that drew the topmost primitive covering
+#'device pixel `(x, y)`: `NA` when it has none, `NULL` when nothing is
+#'drawn there. Reads the recorded geometry (see `recording`):
 #'nodes are tested topmost-first, a fill by its fill rule, a round mark by
 #'its disc, a text label by its (rotated) box, and a line or segment by a
 #'band of half its stroke width (at least 2 px, so a hairline stays
@@ -658,8 +654,6 @@ Scene$set_a11y <- function(title, desc, prefix) .Call(wrap__Scene__set_a11y, sel
 Scene$set_render_opts <- function(simplify_tol, glyph_bitmap, cvd) .Call(wrap__Scene__set_render_opts, self, simplify_tol, glyph_bitmap, cvd)
 
 Scene$want_bitmap_text <- function() .Call(wrap__Scene__want_bitmap_text, self)
-
-Scene$set_pick <- function(id) .Call(wrap__Scene__set_pick, self, id)
 
 Scene$set_meta <- function(id, role, name) .Call(wrap__Scene__set_meta, self, id, role, name)
 
