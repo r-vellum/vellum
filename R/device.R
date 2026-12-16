@@ -1046,7 +1046,8 @@ render_grid <- function(
 
 # Draw points `x`, `y` (device inches) as R draws symbol `pch` at `size`
 # (inches) with gpar `vgp`. A character pch, or a number from 32 up, is that
-# character set as text at the font size; "." is a dot 0.01 inch across.
+# character set as text at the font size, and a negative number is the
+# Unicode character -pch, as grid draws it; "." is a dot 0.01 inch across.
 # `col` and `fill`, when given, are per-point colours over `vgp`'s.
 .gv_marker <- function(acc, pch, x, y, size, vgp, col = NULL, fill = NULL) {
   if (is.na(pch)) {
@@ -1054,8 +1055,8 @@ render_grid <- function(
   }
   col <- col %||% vgp@col %||% "black"
   fill <- fill %||% vgp@fill
-  if (is.numeric(pch) && pch >= 32) {
-    pch <- intToUtf8(pch)
+  if (is.numeric(pch) && (pch >= 32 || pch < 0)) {
+    pch <- intToUtf8(abs(pch))
   }
   if (is.character(pch)) {
     ch <- substr(pch, 1L, 1L)
