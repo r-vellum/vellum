@@ -983,7 +983,7 @@ render_grid <- function(
     txt <- if (is.character(pch)) {
       !startsWith(pch, ".")
     } else {
-      !is.na(pch) & pch >= 32 & pch != 46
+      !is.na(pch) & (pch >= 32 | pch < 0) & pch != 46
     }
     extra$.txtcol <- ifelse(txt, as.character(rep_len(gp$col, n)), "")
   }
@@ -1055,6 +1055,20 @@ render_grid <- function(
   }
   col <- col %||% vgp@col %||% "black"
   fill <- fill %||% vgp@fill
+  # A control character (U+0001-U+001F, U+007F-U+009F) has no glyph: grid
+  # draws the font's missing-glyph box, which vellum's text has no
+  # counterpart for, so it is left out with one warning.
+  if (
+    is.numeric(pch) && pch < 0 && (-pch < 32 || (-pch >= 127 && -pch < 160))
+  ) {
+    if (!"control pch" %in% acc$skipped) {
+      acc$skipped <- c(acc$skipped, "control pch")
+      cli::cli_warn(
+        "{.fn as_vellum} cannot draw {.code pch = {pch}}, a control character; it is left out."
+      )
+    }
+    return(invisible())
+  }
   if (is.numeric(pch) && (pch >= 32 || pch < 0)) {
     pch <- intToUtf8(abs(pch))
   }

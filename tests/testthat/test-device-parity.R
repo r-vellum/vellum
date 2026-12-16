@@ -246,6 +246,10 @@ test_that("a negative pch is drawn as the Unicode character -pch", {
     nonwhite(as_vellum(grid::editGrob(g, pch = "A"), 1, 1, dpi = 100)),
     ink
   )
+  # a control character has no glyph: left out, with one warning
+  g <- grid::pointsGrob(npc(c(0.3, 0.7)), npc(c(0.5, 0.5)), pch = c(-1, -130))
+  expect_snapshot(s <- as_vellum(g, 1, 1, dpi = 100))
+  expect_equal(nonwhite(s), 0)
 })
 
 # Graphical parameters inherited down the tree.
