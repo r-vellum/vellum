@@ -341,6 +341,9 @@ pub(super) fn draw_styled<B: RenderBackend>(
         return;
     };
     let n = node.styled_len();
+    if styled_circles_batched(b, node, style, gp, acc, vp, t, clip, n) {
+        return;
+    }
     let mut s = 0;
     while s < n {
         let mut e = s + 1;
@@ -363,6 +366,88 @@ pub(super) fn draw_styled<B: RenderBackend>(
     if let Some(g) = b.geom_sink() {
         g.set_base(0);
     }
+}
+
+/// Hand a styled [`Node::Circles`] batch to the backend whole, when it has a
+/// batched path for one (the raster sprite stamp): a run of equal style is
+/// often a single circle, too few for the backend's own fast path. Each run's
+/// gpar is resolved as [`draw_styled`] resolves it, so the colours match the
+/// run-by-run draw. Returns `false`, having drawn nothing, when the batch is
+/// sketched, a run has a gradient or pattern, or the backend declines it.
+#[allow(clippy::too_many_arguments)]
+fn styled_circles_batched<B: RenderBackend>(
+    b: &mut B,
+    node: &Node,
+    style: &ElemStyle,
+    gp: &PartialGpar,
+    acc: &GparAcc,
+    vp: &Vp,
+    t: Transform,
+    clip: &Clip,
+    n: usize,
+) -> bool {
+    let Node::Circles {
+        x,
+        y,
+        r,
+        xu,
+        yu,
+        ru,
+        sketch: None,
+        ..
+    } = node
+    else {
+        return false;
+    };
+    if n == 0 || !b.wants_styled_circles(n) {
+        return false;
+    }
+    let mut fill = Vec::with_capacity(n);
+    let mut stroke = Vec::with_capacity(n);
+    let mut pen: Option<StrokeStyle> = None;
+    let mut s = 0;
+    while s < n {
+        let mut e = s + 1;
+        while e < n && style.same(s, e) {
+            e += 1;
+        }
+        let rgp = acc.apply(&style.gpar_at(gp, s)).resolve();
+        let fc = match rgp.fill {
+            None => None,
+            Some(Paint::Solid(c)) => Some(c),
+            Some(_) => return false,
+        };
+        if rgp.col_paint.is_some() {
+            return false;
+        }
+        let sc = rgp.col.filter(|_| rgp.lwd_px(vp.dpi) > 0.0);
+        if pen.is_none() {
+            pen = Some(stroke_style(&rgp, vp));
+        }
+        fill.extend(std::iter::repeat_n(fc, e - s));
+        stroke.extend(std::iter::repeat_n(sc, e - s));
+        s = e;
+    }
+    let mut cx = Vec::with_capacity(n);
+    let mut cy = Vec::with_capacity(n);
+    let mut rr = Vec::with_capacity(n);
+    for i in 0..n {
+        cx.push(vp.x_pos(x[i], xu[i]));
+        cy.push(vp.y_pos(y[i], yu[i]));
+        rr.push(vp.r_len(r[i], ru[i]));
+    }
+    let pen = pen.expect("a batch of at least one element");
+    if !b.draw_styled_circles(&cx, &cy, &rr, &fill, &stroke, &pen, t, clip) {
+        return false;
+    }
+    if let Some(g) = b.geom_sink() {
+        for i in 0..n {
+            if crate::render::drawable_disc(cx[i], cy[i], rr[i]) {
+                g.disc(i, cx[i], cy[i], rr[i]);
+            }
+        }
+    }
+    true
 }
 
 /// Draw a [`Node::Rects`].

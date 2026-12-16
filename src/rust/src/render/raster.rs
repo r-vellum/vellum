@@ -751,6 +751,122 @@ fn paint_for(paint: &ResolvedPaint, aa: bool) -> Option<Paint<'static>> {
     Some(p)
 }
 
+/// The fewest circles a batch needs before they are stamped from sprites:
+/// below it, rasterising the sprites costs more than it saves.
+const SPRITE_MIN: usize = 10_000;
+/// The largest sprite radius (device px); it only guards against absurd
+/// per-blit areas.
+const SPRITE_MAX_R: f64 = 64.0;
+/// The most distinct (fill, stroke) pairs one batch is stamped with; each
+/// takes up to `SPRITE_PHASES^2` sprites.
+const SPRITE_MAX_PAINTS: usize = 64;
+
+/// Whether a stroke can be baked into a circle sprite: solid and undashed.
+fn sprite_pen(st: &StrokeStyle) -> bool {
+    st.width > 0.0 && st.paint.is_none() && st.dash.is_empty()
+}
+
+impl RasterBackend {
+    /// Stamp a large cloud of equal-radius circles from sprites: element `i`
+    /// is painted with `paints[paint_of(i)]`, a solid fill and/or a solid
+    /// stroke drawn with `style` (`None` when no element is stroked). Returns
+    /// `false`, having drawn nothing, when the batch doesn't qualify.
+    ///
+    /// The circle is rasterised once per paint and sub-pixel phase, exactly
+    /// as the per-element path draws it, and blitted in element order, so
+    /// each mark lands within 1/32 px of where the exact path would put it,
+    /// for stroked and fill-only marks alike (a whole-pixel-snapped sprite
+    /// drawn with `draw_pixmap` would be up to half a pixel off).
+    ///
+    /// Measured: the sprite blit beats both alternatives across the
+    /// whole tested radius range — per-element circle fills (~1.2x slower at
+    /// r=24px) and a single combined-path fill of all discs (much slower:
+    /// 3e5 discs in one rasterizer sweep is ~2.7x slower than the sprite).
+    /// So the sprite is kept for all uniform small-to-large markers;
+    /// SPRITE_MAX_R only guards against absurd per-blit areas. For huge
+    /// overplotted clouds use datashade() instead.
+    #[allow(clippy::too_many_arguments)]
+    fn sprite_circles(
+        &mut self,
+        cx: &[f64],
+        cy: &[f64],
+        r: &[f64],
+        paints: &[(Option<Rgba>, Option<Rgba>)],
+        paint_of: impl Fn(usize) -> usize,
+        style: Option<&StrokeStyle>,
+        transform: Transform,
+        clip: &Clip,
+    ) -> bool {
+        // The fixed-radius sprite is placed at the mapped centre, so it is exact
+        // only when the CTM's linear part preserves length — a rotation/reflection
+        // at unit scale keeps a circle the same-radius circle (viewport transforms
+        // are isometries by invariant, enforced by a debug_assert in resolve_one).
+        // A non-unit scale would need a resized sprite, so verify at runtime and
+        // fall back to per-element fills (which apply the full CTM) otherwise —
+        // keeping raster identical to SVG/PDF even if the invariant is ever broken.
+        // The sprite is antialiased, so with antialiasing off the per-element path
+        // draws instead.
+        let m = &transform;
+        let unit_scale = (m.sx * m.sx + m.ky * m.ky - 1.0).abs() < 1e-6
+            && (m.kx * m.kx + m.sy * m.sy - 1.0).abs() < 1e-6
+            && (m.sx * m.kx + m.ky * m.sy).abs() < 1e-6;
+        let n = cx.len().min(cy.len()).min(r.len());
+        let uniform = n >= SPRITE_MIN
+            && unit_scale
+            && self.antialias
+            && r[0] > 0.0
+            && r[0] <= SPRITE_MAX_R
+            && r[..n].iter().all(|&v| (v - r[0]).abs() < 1e-9);
+        if !uniform {
+            return false;
+        }
+        let phases = (SPRITE_PHASES * SPRITE_PHASES) as usize;
+        // Per paint: the sprite size and centre, and its phase sprites, made
+        // on first use.
+        let geometry: Vec<(u32, f64)> = paints
+            .iter()
+            .map(|(_, sc)| {
+                let pen = sc.and(style).map_or(0.0, |st| st.width as f64 / 2.0);
+                let dim = ((r[0] + pen + 2.0) * 2.0).ceil() as u32;
+                (dim, (dim / 2) as f64)
+            })
+            .collect();
+        let mut sprites: Vec<Option<Pixmap>> = vec![None; phases * paints.len()];
+        let mask = self.mask_for(clip);
+        let target = self.targets.last_mut().expect("at least the page target");
+        let p = SPRITE_PHASES as f64;
+        for i in 0..n {
+            if !cx[i].is_finite() || !cy[i].is_finite() {
+                continue;
+            }
+            let k = paint_of(i);
+            let (fc, sc) = paints[k];
+            if fc.is_none() && sc.is_none() {
+                continue;
+            }
+            let (dim, c0) = geometry[k];
+            let dx =
+                transform.sx as f64 * cx[i] + transform.kx as f64 * cy[i] + transform.tx as f64;
+            let dy =
+                transform.ky as f64 * cx[i] + transform.sy as f64 * cy[i] + transform.ty as f64;
+            let qx = ((dx - c0) * p).round() as i64;
+            let qy = ((dy - c0) * p).round() as i64;
+            let (ix, px) = (qx.div_euclid(SPRITE_PHASES), qx.rem_euclid(SPRITE_PHASES));
+            let (iy, py) = (qy.div_euclid(SPRITE_PHASES), qy.rem_euclid(SPRITE_PHASES));
+            let slot = k * phases + (py * SPRITE_PHASES + px) as usize;
+            if sprites[slot].is_none() {
+                let pen = sc.zip(style);
+                sprites[slot] =
+                    phased_circle_sprite(r[0], fc, pen, dim, c0, px as f64 / p, py as f64 / p);
+            }
+            if let Some(sp) = &sprites[slot] {
+                blit_over(target, ix as i32, iy as i32, sp, mask.as_deref());
+            }
+        }
+        true
+    }
+}
+
 impl RenderBackend for RasterBackend {
     fn set_antialias(&mut self, on: bool) {
         self.antialias = on;
@@ -1237,104 +1353,74 @@ impl RenderBackend for RasterBackend {
         clip: &Clip,
         _keys: &[String],
     ) {
-        // Sprite fast path: a large cloud of equal-radius circles with a solid
-        // fill, a solid undashed stroke, or both (vellumplot's points have both).
-        // The circle is rasterised once per sub-pixel phase, exactly as the
-        // per-element path draws it, and blitted, so each mark lands within
-        // 1/32 px of where the exact path would put it, for stroked and
-        // fill-only marks alike (a whole-pixel-snapped sprite drawn with
-        // `draw_pixmap` would be up to half a pixel off). Anything else falls
-        // back to per-element path fills.
-        //
-        // Measured: the sprite blit beats both alternatives across the
-        // whole tested radius range — per-element circle fills (~1.2x slower at
-        // r=24px) and a single combined-path fill of all discs (much slower:
-        // 3e5 discs in one rasterizer sweep is ~2.7x slower than the sprite).
-        // So the sprite is kept for all uniform small-to-large markers; SPRITE_MAX_R
-        // only guards against absurd per-blit areas. For huge overplotted clouds
-        // use datashade() instead.
-        const SPRITE_MIN: usize = 10_000;
-        const SPRITE_MAX_R: f64 = 64.0;
-        // The fixed-radius sprite is placed at the mapped centre, so it is exact
-        // only when the CTM's linear part preserves length — a rotation/reflection
-        // at unit scale keeps a circle the same-radius circle (viewport transforms
-        // are isometries by invariant, enforced by a debug_assert in resolve_one).
-        // A non-unit scale would need a resized sprite, so verify at runtime and
-        // fall back to per-element fills (which apply the full CTM) otherwise —
-        // keeping raster identical to SVG/PDF even if the invariant is ever broken.
-        // The sprite is antialiased, so with antialiasing off the per-element path
-        // draws instead.
-        let m = &transform;
-        let unit_scale = (m.sx * m.sx + m.ky * m.ky - 1.0).abs() < 1e-6
-            && (m.kx * m.kx + m.sy * m.sy - 1.0).abs() < 1e-6
-            && (m.sx * m.kx + m.ky * m.sy).abs() < 1e-6;
-        let n = cx.len().min(cy.len()).min(r.len());
+        // A large cloud of equal circles in one solid paint is stamped from a
+        // sprite (`sprite_circles()`); anything else falls back to
+        // per-element path fills.
         let fill_solid = match fill {
             None => Some(None),
             Some(ResolvedPaint::Solid(c)) => Some(Some(*c)),
             _ => None,
         };
-        // (fill, stroke) the sprite bakes: a solid fill alone, or a solid undashed
-        // stroke over a solid (or no) fill.
         let paint = match (&stroke, fill_solid) {
             (None, Some(Some(fc))) => Some((Some(fc), None)),
-            (Some((color, st)), Some(fc))
-                if st.width > 0.0 && st.paint.is_none() && st.dash.is_empty() =>
-            {
-                Some((fc, Some((*color, st))))
-            }
+            (Some((color, st)), Some(fc)) if sprite_pen(st) => Some((fc, Some(*color))),
             _ => None,
         };
-        if let Some((fc, pen)) = paint {
-            let uniform = n >= SPRITE_MIN
-                && unit_scale
-                && self.antialias
-                && r[0] > 0.0
-                && r[0] <= SPRITE_MAX_R
-                && r[..n].iter().all(|&v| (v - r[0]).abs() < 1e-9);
-            if uniform {
-                let reach = r[0] + pen.map_or(0.0, |(_, st)| st.width as f64 / 2.0);
-                let dim = ((reach + 2.0) * 2.0).ceil() as u32;
-                let c0 = (dim / 2) as f64;
-                let mut sprites: Vec<Option<Pixmap>> =
-                    vec![None; (SPRITE_PHASES * SPRITE_PHASES) as usize];
-                let mask = self.mask_for(clip);
-                let target = self.targets.last_mut().expect("at least the page target");
-                let p = SPRITE_PHASES as f64;
-                for i in 0..n {
-                    if !cx[i].is_finite() || !cy[i].is_finite() {
-                        continue;
-                    }
-                    let dx = transform.sx as f64 * cx[i]
-                        + transform.kx as f64 * cy[i]
-                        + transform.tx as f64;
-                    let dy = transform.ky as f64 * cx[i]
-                        + transform.sy as f64 * cy[i]
-                        + transform.ty as f64;
-                    let qx = ((dx - c0) * p).round() as i64;
-                    let qy = ((dy - c0) * p).round() as i64;
-                    let (ix, px) = (qx.div_euclid(SPRITE_PHASES), qx.rem_euclid(SPRITE_PHASES));
-                    let (iy, py) = (qy.div_euclid(SPRITE_PHASES), qy.rem_euclid(SPRITE_PHASES));
-                    let slot = (py * SPRITE_PHASES + px) as usize;
-                    if sprites[slot].is_none() {
-                        sprites[slot] = phased_circle_sprite(
-                            r[0],
-                            fc,
-                            pen,
-                            dim,
-                            c0,
-                            px as f64 / p,
-                            py as f64 / p,
-                        );
-                    }
-                    if let Some(sp) = &sprites[slot] {
-                        blit_over(target, ix as i32, iy as i32, sp, mask.as_deref());
-                    }
-                }
+        if let Some(p) = paint {
+            let st = stroke.as_ref().map(|(_, st)| st);
+            if self.sprite_circles(cx, cy, r, &[p], |_| 0, st, transform, clip) {
                 return;
             }
         }
         circles_by_path(self, cx, cy, r, fill, stroke.as_ref(), transform, clip);
+    }
+
+    fn wants_styled_circles(&self, n: usize) -> bool {
+        n >= SPRITE_MIN && self.antialias
+    }
+
+    fn draw_styled_circles(
+        &mut self,
+        cx: &[f64],
+        cy: &[f64],
+        r: &[f64],
+        fill: &[Option<Rgba>],
+        stroke: &[Option<Rgba>],
+        style: &StrokeStyle,
+        transform: Transform,
+        clip: &Clip,
+    ) -> bool {
+        // The sprite's minimum counts the whole batch, not each run of one
+        // colour: with interleaved colours a run is a point or two, and run by
+        // run every point would fall back to a path fill. Each distinct
+        // (fill, stroke) gets its own sprites, stamped in element order.
+        let n = cx.len().min(cy.len()).min(r.len());
+        if fill.len() < n || stroke.len() < n {
+            return false;
+        }
+        let stroked = stroke[..n].iter().any(Option::is_some);
+        if stroked && !sprite_pen(style) {
+            return false;
+        }
+        let mut paints: Vec<(Option<Rgba>, Option<Rgba>)> = Vec::new();
+        let mut slot = Vec::with_capacity(n);
+        for i in 0..n {
+            let p = (fill[i], stroke[i]);
+            let k = match paints.iter().position(|q| *q == p) {
+                Some(k) => k,
+                None => {
+                    // Too many colours to keep a sprite set each: path fills.
+                    if paints.len() == SPRITE_MAX_PAINTS {
+                        return false;
+                    }
+                    paints.push(p);
+                    paints.len() - 1
+                }
+            };
+            slot.push(k);
+        }
+        let st = stroked.then_some(style);
+        self.sprite_circles(cx, cy, r, &paints, |i| slot[i], st, transform, clip)
     }
 
     fn draw_image(
