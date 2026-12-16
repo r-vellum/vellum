@@ -59,24 +59,28 @@ style(
   [`linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
   /
   [`radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md).
-  A colour (for `col` or `fill`) may be a vector, which batched grobs
-  recycle per element, but not an empty one: use `NA` for no paint or
-  `NULL` to inherit.
+  A colour (for `col` or `fill`) may be a vector, which the batched
+  grobs take per element (see **Per-element style** in
+  [grob](https://r-vellum.github.io/vellum/reference/grob.md)), but not
+  an empty one: use `NA` for no paint or `NULL` to inherit.
 
 - lwd:
 
-  Line width (1 == 1/96 inch), non-negative; `0` draws no stroke.
+  Line width (1 == 1/96 inch), non-negative; `0` draws no stroke. A
+  vector is taken per element by the batched grobs, as a colour is.
 
 - alpha:
 
-  Opacity multiplier in `[0, 1]`.
+  Opacity multiplier in `[0, 1]`. A vector is taken per element by the
+  batched grobs, as a colour is.
 
 - lty:
 
   Line type: a name (`"solid"`, `"dashed"`, `"dotted"`, `"dotdash"`,
   `"longdash"`, `"twodash"`), an integer code `0:6`, a hex dash string
   (e.g. `"44"`), or a numeric vector of on/off dash lengths. Dash
-  lengths scale with `lwd`.
+  lengths scale with `lwd`. A character vector of several line types, or
+  a list of them, is taken per element by the batched grobs.
 
 - lineend:
 

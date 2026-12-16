@@ -161,16 +161,16 @@ unit; see <code>solve_layout</code>).</p>
 <div class="section">
 <h3 id="method-rects">Method <code>rects</code><a class="anchor" aria-label="anchor" href="#method-rects"></a></h3>
 <p>A whole batch of rectangles in one call, sharing one gpar. Coordinates and
-per-coordinate unit codes are parallel slices. <code>efill</code>/<code>ecol</code> are flat
-per-element RGBA streams over the gpar's fill and colour (empty = the
-gpar's for every element).</p>
+per-coordinate unit codes are parallel slices. <code>estyle</code> is the
+per-element style over the gpar (see <code>ElemStyle::from_robj</code>; <code>NULL</code> =
+the gpar's for every element).</p>
 </div>
 
 <div class="section">
 <h3 id="method-circles">Method <code>circles</code><a class="anchor" aria-label="anchor" href="#method-circles"></a></h3>
 <p>A whole batch of circles in one call, sharing one gpar (also used for
-<code>points</code>, with the radius carrying the marker size). <code>efill</code>/<code>ecol</code> as
-for <code>rects</code>.</p>
+<code>points</code>, with the radius carrying the marker size). <code>estyle</code> as for
+<code>rects</code>.</p>
 </div>
 
 <div class="section">
@@ -180,15 +180,13 @@ element carries a <code>shape</code> code (0 circle, 1 square, 2 triangle, 3 dia
 4 plus, 5 cross, 6 triangle_down, 7 star); <code>size</code> is the marker radius.
 Filled shapes fill+stroke per gpar; plus/cross are stroke-only. (circle_grob
 / default points use the faster <code>circles</code> path; this is for shape variety.)
-<code>efill</code>/<code>ecol</code> as for <code>rects</code>.</p>
+<code>estyle</code> as for <code>rects</code>.</p>
 </div>
 
 <div class="section">
 <h3 id="method-hexagons">Method <code>hexagons</code><a class="anchor" aria-label="anchor" href="#method-hexagons"></a></h3>
 <p>A batch of hexagons for hex-binning. <code>flat</code> picks flat-top vs pointy-top;
-<code>fill</code> is a flat per-hex RGBA stream (<code>[r,g,b,a, r,g,b,a, ...]</code>, one quad per
-hex); <code>col</code>/<code>lwd</code>/<code>alpha</code>/<code>stroke</code> give the <em>uniform</em> stroke (the gpar's fill
-is unused — fill is per element). Geometry: if <code>w</code>/<code>h</code> are empty each hex is
+<code>estyle</code> is the per-element style over the gpar, as for <code>rects</code>. Geometry: if <code>w</code>/<code>h</code> are empty each hex is
 regular with circumradius <code>size</code>; otherwise <code>w</code>/<code>h</code> are the per-hex full
 width/height (corner-to-corner along each axis), resolved per-axis so a hex
 can tile a non-square lattice, and <code>size</code> is ignored.</p>
@@ -198,9 +196,9 @@ can tile a non-square lattice, and <code>size</code> is ignored.</p>
 <h3 id="method-sectors">Method <code>sectors</code><a class="anchor" aria-label="anchor" href="#method-sectors"></a></h3>
 <p>A batch of annular sectors (pie/donut/rose wedges). <code>(x,y)</code> is the centre,
 <code>r0</code>/<code>r1</code> the inner/outer radius, <code>theta0</code>/<code>theta1</code> the start/end angle in
-<strong>radians</strong> (0 at 3 o'clock, CCW). <code>fill</code> is a flat per-sector RGBA stream
-(one quad per sector, like <code>hexagons</code>); <code>col</code>/<code>lwd</code>/<code>alpha</code>/<code>stroke</code> give the
-uniform stroke. <code>r0=0</code> ⇒ pie slice; <code>r0=r1</code> ⇒ an arc outline (no fill).</p>
+<strong>radians</strong> (0 at 3 o'clock, CCW). <code>estyle</code> is the per-element style
+over the gpar, as for <code>rects</code>. <code>r0=0</code> ⇒ pie slice; <code>r0=r1</code> ⇒ an arc
+outline (no fill).</p>
 </div>
 
 <div class="section">
@@ -210,7 +208,8 @@ uniform stroke. <code>r0=0</code> ⇒ pie slice; <code>r0=r1</code> ⇒ an arc o
 
 <div class="section">
 <h3 id="method-add-loop">Method <code>add_loop</code><a class="anchor" aria-label="anchor" href="#method-add-loop"></a></h3>
-<p>A batch of self-loops (cubic-Bézier teardrops). See <code>Node::Loop</code>.</p>
+<p>A batch of self-loops (cubic-Bézier teardrops). See <code>Node::Loop</code>.
+<code>estyle</code> as for <code>rects</code>.</p>
 </div>
 
 <div class="section">

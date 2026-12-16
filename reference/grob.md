@@ -27,6 +27,9 @@ rect_grob(
   meta = NULL,
   col = NULL,
   fill = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -44,6 +47,11 @@ roundrect_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -120,6 +128,9 @@ circle_grob(
   meta = NULL,
   col = NULL,
   fill = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -138,6 +149,9 @@ points_grob(
   meta = NULL,
   col = NULL,
   fill = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -156,6 +170,10 @@ hexagon_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -176,6 +194,10 @@ sector_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -192,6 +214,10 @@ loop_grob(
   vp = NULL,
   id = NULL,
   role = NULL,
+  col = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -214,6 +240,8 @@ segments_grob(
   meta = NULL,
   col = NULL,
   lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -361,24 +389,34 @@ text_grob(
   [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md).
   `NULL` (default) = none.
 
-- col:
+- col, lwd, lty, alpha:
 
-  Per-element stroke colour(s) for `rect_grob()`, `circle_grob()`,
-  `points_grob()` and `segments_grob()`, length 1 or the element count.
-  `NULL` (default) uses `gp$col`, which may likewise be a per-element
-  vector. A batch whose elements differ in colour stays one grob and
-  paints its elements in order, so overlapping elements of different
-  colours stack as they are listed. For the first three, one colour is
-  the same as setting it in `gp`; on `segments_grob()` an explicit `col`
-  strokes each segment on its own (see `lwd`).
+  Stroke colour, line width, line type and opacity of each element of a
+  batched mark (see **Per-element style**): one value, or one per
+  element. `NULL` (default) uses the value in `gp`. An `lty` given per
+  element holds one line type per entry: a character vector of names or
+  hex strings, a vector of integer codes, or a list, which can also hold
+  a numeric vector of dash lengths.
+
+  On `segments_grob()` and `loop_grob()` these are the whole style (they
+  have no fill), and on `segments_grob()` an explicit value strokes each
+  segment on its own even when it is one value. Reach for them instead
+  of building one grob per segment: varying width or colour that way
+  costs an R-side grob each, which is the dominant expense on scenes
+  made of many small marks. No backend can stroke segments differently
+  in a single call, so the saving is in R, not in the output size.
+
+  These vary the width *per element*, so the width steps between
+  segments and the joins show. For width varying smoothly *along* one
+  line, with no joins to give it away, see `lwd_profile` in
+  [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md).
 
 - fill:
 
-  Per-element fill colour(s) for `rect_grob()`, `circle_grob()`,
-  `points_grob()`, `hexagon_grob()` and `sector_grob()`, length 1 or the
-  element count. `NULL` (default) falls back to `gp$fill`, which may
-  likewise be a per-element vector. As with `col`, elements that differ
-  in fill stay one grob and paint in order.
+  Fill colour of each element of a batched mark (see **Per-element
+  style**): one colour, or one per element. `NULL` (default) uses
+  `gp$fill`. A hexagon or sector without a fill fills nothing; it does
+  not inherit one.
 
 - default_units:
 
@@ -532,24 +570,6 @@ text_grob(
   ([`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
   or numeric, read in `default_units`).
 
-- lwd:
-
-  **`segments_grob()` only** — per-segment stroke width, recycled to the
-  segment count. `NULL` (default) uses the shared `gp`, and the batch is
-  drawn in one combined stroke exactly as before.
-
-  Reach for these instead of building one grob per segment: varying
-  width or colour that way costs an R-side grob each, which is the
-  dominant expense on scenes made of many small marks. Note that no
-  backend can stroke segments differently in a single call, so each
-  segment is stroked on its own here — the saving is in R, not in the
-  output size.
-
-  These vary width *per element*, so the width steps between segments
-  and the joins show. For width varying smoothly *along* one line, with
-  no joins to give it away, see `lwd_profile` in
-  [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md).
-
 - rule:
 
   Fill rule: `"winding"` (non-zero, default) or `"evenodd"`.
@@ -609,8 +629,8 @@ A grob object.
 
 `sector_grob()` draws a batch of annular sectors (pie / donut / rose
 wedges) in a single call. `fill` (or a colour vector in `gp$fill`)
-recycles per sector; `gp$col`/`lwd` give a uniform stroke. `r0` must not
-exceed `r1`.
+recycles per sector, as does the stroke style. `r0` must not exceed
+`r1`.
 
 Passing `r0 == r1` gives an **open arc** (stroke only). Combined with an
 absolute (`mm`) radius at a `"native"` centre and an
@@ -657,3 +677,27 @@ How a relative **length** resolves depends on what it measures:
   fraction of the viewport's **shorter** side (grid's `"snpc"`), so
   circles stay round in a non-square viewport; a `"native"` radius is
   measured on the x scale.
+
+## Per-element style
+
+The batched marks, `rect_grob()`, `roundrect_grob()`, `circle_grob()`,
+`points_grob()`, `hexagon_grob()`, `sector_grob()`, `segments_grob()`
+and `loop_grob()`, take `col`, `fill`, `lwd`, `lty` and `alpha` per
+element (segments and loops have no `fill`). Each is one value or one
+per element, recycled to the element count, and comes from the argument
+of that name or, when that is `NULL`, from `gp`: a colour, width or
+opacity vector in `gp`, or a character vector or list of line types in
+`gp$lty` (a numeric `gp$lty` is one dash pattern), is taken per element
+too. Any other length is an error that names the argument, raised when
+the grob is built.
+
+One value is the same as setting it in `gp`, so a one-style grob is
+stored and drawn exactly as one built with `gp` alone. A batch whose
+elements differ in style stays one grob and paints its elements in
+order, so overlapping elements stack as they are listed. An element's
+`alpha` multiplies the alpha of the viewports above it, as `gp$alpha`
+does. A missing value (`NA`) draws nothing for a colour, a width or a
+line type, and keeps the opacity of the enclosing viewports for `alpha`.
+
+The other grobs draw in one style, so a vector in their `gp` is an
+error.

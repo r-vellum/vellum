@@ -79,6 +79,9 @@ get_node(dots, "b")
 #>  @ sketch: NULL
 #>  @ efill : NULL
 #>  @ ecol  : NULL
+#>  @ elwd  : NULL
+#>  @ elty  : NULL
+#>  @ ealpha: NULL
 ```
 
 ## Editing a node

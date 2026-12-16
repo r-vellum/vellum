@@ -133,4 +133,7 @@ rect_grob(gp = vl_gpar(fill = "steelblue", col = "black"), sketch = sketch())
 #>  .. - attr(*, "class")= chr "vellum_sketch"
 #>  @ efill : NULL
 #>  @ ecol  : NULL
+#>  @ elwd  : NULL
+#>  @ elty  : NULL
+#>  @ ealpha: NULL
 ```

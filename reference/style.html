@@ -131,23 +131,27 @@ run a ramp along. A <code><a href="vl_hatch.html">vl_hatch()</a></code> is fill-
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
 <dd><p>Fill colour, or a gradient from <code><a href="gradients.html">linear_gradient()</a></code> /
 <code><a href="gradients.html">radial_gradient()</a></code>. A colour (for <code>col</code> or <code>fill</code>) may be a vector, which
-batched grobs recycle per element, but not an empty one: use <code>NA</code> for no
-paint or <code>NULL</code> to inherit.</p></dd>
+the batched grobs take per element (see <strong>Per-element style</strong> in
+<a href="grob.html">grob</a>), but not an empty one: use <code>NA</code> for no paint or <code>NULL</code> to
+inherit.</p></dd>
 
 
 <dt id="arg-lwd">lwd<a class="anchor" aria-label="anchor" href="#arg-lwd"></a></dt>
-<dd><p>Line width (1 == 1/96 inch), non-negative; <code>0</code> draws no stroke.</p></dd>
+<dd><p>Line width (1 == 1/96 inch), non-negative; <code>0</code> draws no stroke.
+A vector is taken per element by the batched grobs, as a colour is.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
-<dd><p>Opacity multiplier in <code>[0, 1]</code>.</p></dd>
+<dd><p>Opacity multiplier in <code>[0, 1]</code>. A vector is taken per element
+by the batched grobs, as a colour is.</p></dd>
 
 
 <dt id="arg-lty">lty<a class="anchor" aria-label="anchor" href="#arg-lty"></a></dt>
 <dd><p>Line type: a name (<code>"solid"</code>, <code>"dashed"</code>, <code>"dotted"</code>, <code>"dotdash"</code>,
 <code>"longdash"</code>, <code>"twodash"</code>), an integer code <code>0:6</code>, a hex dash string (e.g.
 <code>"44"</code>), or a numeric vector of on/off dash lengths. Dash lengths scale with
-<code>lwd</code>.</p></dd>
+<code>lwd</code>. A character vector of several line types, or a list of them, is
+taken per element by the batched grobs.</p></dd>
 
 
 <dt id="arg-lineend">lineend<a class="anchor" aria-label="anchor" href="#arg-lineend"></a></dt>

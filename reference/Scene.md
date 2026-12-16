@@ -79,15 +79,15 @@ unit; see `solve_layout`).
 ### Method `rects`
 
 A whole batch of rectangles in one call, sharing one gpar. Coordinates
-and per-coordinate unit codes are parallel slices. `efill`/`ecol` are
-flat per-element RGBA streams over the gpar's fill and colour (empty =
+and per-coordinate unit codes are parallel slices. `estyle` is the
+per-element style over the gpar (see `ElemStyle::from_robj`; `NULL` =
 the gpar's for every element).
 
 ### Method `circles`
 
 A whole batch of circles in one call, sharing one gpar (also used for
-`points`, with the radius carrying the marker size). `efill`/`ecol` as
-for `rects`.
+`points`, with the radius carrying the marker size). `estyle` as for
+`rects`.
 
 ### Method `markers`
 
@@ -96,27 +96,24 @@ each element carries a `shape` code (0 circle, 1 square, 2 triangle, 3
 diamond, 4 plus, 5 cross, 6 triangle_down, 7 star); `size` is the marker
 radius. Filled shapes fill+stroke per gpar; plus/cross are stroke-only.
 (circle_grob / default points use the faster `circles` path; this is for
-shape variety.) `efill`/`ecol` as for `rects`.
+shape variety.) `estyle` as for `rects`.
 
 ### Method `hexagons`
 
 A batch of hexagons for hex-binning. `flat` picks flat-top vs
-pointy-top; `fill` is a flat per-hex RGBA stream
-(`[r,g,b,a, r,g,b,a, ...]`, one quad per hex);
-`col`/`lwd`/`alpha`/`stroke` give the *uniform* stroke (the gpar's fill
-is unused — fill is per element). Geometry: if `w`/`h` are empty each
-hex is regular with circumradius `size`; otherwise `w`/`h` are the
-per-hex full width/height (corner-to-corner along each axis), resolved
-per-axis so a hex can tile a non-square lattice, and `size` is ignored.
+pointy-top; `estyle` is the per-element style over the gpar, as for
+`rects`. Geometry: if `w`/`h` are empty each hex is regular with
+circumradius `size`; otherwise `w`/`h` are the per-hex full width/height
+(corner-to-corner along each axis), resolved per-axis so a hex can tile
+a non-square lattice, and `size` is ignored.
 
 ### Method `sectors`
 
 A batch of annular sectors (pie/donut/rose wedges). `(x,y)` is the
 centre, `r0`/`r1` the inner/outer radius, `theta0`/`theta1` the
-start/end angle in **radians** (0 at 3 o'clock, CCW). `fill` is a flat
-per-sector RGBA stream (one quad per sector, like `hexagons`);
-`col`/`lwd`/`alpha`/`stroke` give the uniform stroke. `r0=0` ⇒ pie
-slice; `r0=r1` ⇒ an arc outline (no fill).
+start/end angle in **radians** (0 at 3 o'clock, CCW). `estyle` is the
+per-element style over the gpar, as for `rects`. `r0=0` ⇒ pie slice;
+`r0=r1` ⇒ an arc outline (no fill).
 
 ### Method `segments`
 
@@ -125,6 +122,7 @@ A batch of disjoint line segments (stroke only), sharing one gpar.
 ### Method `add_loop`
 
 A batch of self-loops (cubic-Bézier teardrops). See `Node::Loop`.
+`estyle` as for `rects`.
 
 ### Method `path`
 
