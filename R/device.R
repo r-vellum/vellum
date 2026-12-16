@@ -120,8 +120,11 @@ render_grid <- function(
   # makeContent generates a gTree's actual children (this is what gtable/ggplot
   # rely on). Defaults are identity, so plain grobs are unaffected.
   grob <- tryCatch(grid::makeContext(grob), error = function(e) grob)
-  gp <- .gv_merge_gp(gp, grob$gp)
+  # grid enters the grob's viewport first, so a gpar the viewport carries
+  # applies before the grob's own.
   own_tok <- .gv_enter(grob$vp)
+  gp <- .gv_merge_vp_gp(gp, abs(own_tok))
+  gp <- .gv_merge_gp(gp, grob$gp)
 
   if (inherits(grob, "gTree")) {
     cvp <- grob$childrenvp
@@ -168,6 +171,30 @@ render_grid <- function(
   }
   grid::pushViewport(vp)
   .vp_depth_now() - before
+}
+
+# Merge into `gp` the gpar of the `k` viewports just entered, outermost
+# first: grid sets a viewport's gpar on its children as it does a grob's. The
+# viewports are read from grid's own stack, which covers stacks, lists, trees
+# and paths alike.
+.gv_merge_vp_gp <- function(gp, k) {
+  if (k == 0L) {
+    return(gp)
+  }
+  nms <- strsplit(as.character(grid::current.vpPath()), "::", fixed = TRUE)[[1]]
+  vgp <- vector("list", k)
+  for (i in seq_len(k)) {
+    vgp[i] <- list(grid::current.viewport()$gp)
+    grid::upViewport(1)
+  }
+  grid::downViewport(
+    do.call(grid::vpPath, as.list(utils::tail(nms, k))),
+    strict = TRUE
+  )
+  for (i in rev(seq_len(k))) {
+    gp <- .gv_merge_gp(gp, vgp[[i]])
+  }
+  gp
 }
 .gv_leave <- function(token, vp) {
   if (is.null(vp) || token == 0L) {
@@ -905,9 +932,15 @@ render_grid <- function(
   key <- do.call(paste, c(font, sep = "\036"))
   out <- numeric(n)
   cur <- grid::current.viewport()
+  # `gp$cex` already holds the cex of the viewports entered, which grid
+  # multiplies in again under the pushed gpar, so divide it out.
+  vp_cex <- grid::get.gpar("cex")$cex
   for (k in unique(key)) {
     idx <- which(key == k)
     fp <- lapply(font, `[`, idx[1])
+    if (!is.null(fp$cex) && vp_cex > 0) {
+      fp$cex <- fp$cex / vp_cex
+    }
     grid::pushViewport(grid::viewport(
       xscale = cur$xscale,
       yscale = cur$yscale,
