@@ -479,7 +479,7 @@ pub enum Inh<T> {
 
 /// Line type: solid, blank (no line), or a dash pattern (on/off nibble lengths,
 /// scaled by `lwd` at draw time).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Lty {
     Solid,
     Blank,
@@ -581,14 +581,23 @@ impl PartialGpar {
 }
 
 fn inh_lty(obj: &Robj) -> Inh<Lty> {
+    match lty_from_robj(obj) {
+        Some(l) => Inh::Set(l),
+        None => Inh::Inherit,
+    }
+}
+
+/// A line type from its R encoding: `numeric(0)` is solid, `NA` blank, and a
+/// numeric vector the dash nibbles. Anything else (`NULL` included) is `None`.
+pub fn lty_from_robj(obj: &Robj) -> Option<Lty> {
     if obj.is_null() {
-        return Inh::Inherit;
+        return None;
     }
     match obj.as_real_slice() {
-        Some(s) if s.is_empty() => Inh::Set(Lty::Solid), // numeric(0) -> solid
-        Some(s) if s.iter().any(|v| v.is_nan()) => Inh::Set(Lty::Blank), // NA -> no line
-        Some(s) => Inh::Set(Lty::Dash(s.iter().map(|&v| v as f32).collect())),
-        None => Inh::Inherit,
+        Some(s) if s.is_empty() => Some(Lty::Solid), // numeric(0) -> solid
+        Some(s) if s.iter().any(|v| v.is_nan()) => Some(Lty::Blank), // NA -> no line
+        Some(s) => Some(Lty::Dash(s.iter().map(|&v| v as f32).collect())),
+        None => None,
     }
 }
 

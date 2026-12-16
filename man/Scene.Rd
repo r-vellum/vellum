@@ -75,15 +75,15 @@ unit; see \code{solve_layout}).
 
 \subsection{Method \code{rects}}{
 A whole batch of rectangles in one call, sharing one gpar. Coordinates and
-per-coordinate unit codes are parallel slices. \code{efill}/\code{ecol} are flat
-per-element RGBA streams over the gpar's fill and colour (empty = the
-gpar's for every element).
+per-coordinate unit codes are parallel slices. \code{estyle} is the
+per-element style over the gpar (see \code{ElemStyle::from_robj}; \code{NULL} =
+the gpar's for every element).
 }
 
 \subsection{Method \code{circles}}{
 A whole batch of circles in one call, sharing one gpar (also used for
-\code{points}, with the radius carrying the marker size). \code{efill}/\code{ecol} as
-for \code{rects}.
+\code{points}, with the radius carrying the marker size). \code{estyle} as for
+\code{rects}.
 }
 
 \subsection{Method \code{markers}}{
@@ -92,14 +92,12 @@ element carries a \code{shape} code (0 circle, 1 square, 2 triangle, 3 diamond,
 4 plus, 5 cross, 6 triangle_down, 7 star); \code{size} is the marker radius.
 Filled shapes fill+stroke per gpar; plus/cross are stroke-only. (circle_grob
 / default points use the faster \code{circles} path; this is for shape variety.)
-\code{efill}/\code{ecol} as for \code{rects}.
+\code{estyle} as for \code{rects}.
 }
 
 \subsection{Method \code{hexagons}}{
 A batch of hexagons for hex-binning. \code{flat} picks flat-top vs pointy-top;
-\code{fill} is a flat per-hex RGBA stream (\verb{[r,g,b,a, r,g,b,a, ...]}, one quad per
-hex); \code{col}/\code{lwd}/\code{alpha}/\code{stroke} give the \emph{uniform} stroke (the gpar's fill
-is unused — fill is per element). Geometry: if \code{w}/\code{h} are empty each hex is
+\code{estyle} is the per-element style over the gpar, as for \code{rects}. Geometry: if \code{w}/\code{h} are empty each hex is
 regular with circumradius \code{size}; otherwise \code{w}/\code{h} are the per-hex full
 width/height (corner-to-corner along each axis), resolved per-axis so a hex
 can tile a non-square lattice, and \code{size} is ignored.
@@ -108,9 +106,9 @@ can tile a non-square lattice, and \code{size} is ignored.
 \subsection{Method \code{sectors}}{
 A batch of annular sectors (pie/donut/rose wedges). \verb{(x,y)} is the centre,
 \code{r0}/\code{r1} the inner/outer radius, \code{theta0}/\code{theta1} the start/end angle in
-\strong{radians} (0 at 3 o'clock, CCW). \code{fill} is a flat per-sector RGBA stream
-(one quad per sector, like \code{hexagons}); \code{col}/\code{lwd}/\code{alpha}/\code{stroke} give the
-uniform stroke. \code{r0=0} ⇒ pie slice; \code{r0=r1} ⇒ an arc outline (no fill).
+\strong{radians} (0 at 3 o'clock, CCW). \code{estyle} is the per-element style
+over the gpar, as for \code{rects}. \code{r0=0} ⇒ pie slice; \code{r0=r1} ⇒ an arc
+outline (no fill).
 }
 
 \subsection{Method \code{segments}}{
@@ -119,6 +117,7 @@ A batch of disjoint line segments (stroke only), sharing one gpar.
 
 \subsection{Method \code{add_loop}}{
 A batch of self-loops (cubic-Bézier teardrops). See \code{Node::Loop}.
+\code{estyle} as for \code{rects}.
 }
 
 \subsection{Method \code{path}}{

@@ -36,28 +36,82 @@ pub(super) struct ElemStyle {
     pub(super) fill: Vec<Rgba>,
     /// Stroke colours. A fully transparent one strokes nothing.
     pub(super) col: Vec<Rgba>,
+    /// Line widths in R `lwd` units. A non-finite one keeps the shared width.
+    pub(super) lwd: Vec<f64>,
+    /// Line types.
+    pub(super) lty: Vec<Lty>,
+    /// Opacities, multiplied into the shared and inherited alpha. A
+    /// non-finite one keeps the shared alpha alone.
+    pub(super) alpha: Vec<f64>,
 }
 
 impl ElemStyle {
+    /// Decode the `estyle` list the R compile methods send: `NULL`, or a list
+    /// with optional `fill`/`col` (flat RGBA integer quads), `lwd`/`alpha`
+    /// (doubles) and `lty` (a list of encoded line types, as `gp$lty` is
+    /// encoded).
+    pub(super) fn from_robj(obj: &Robj) -> ElemStyle {
+        if !obj.is_list() {
+            return ElemStyle::default();
+        }
+        let field = |name: &str| obj.dollar(name).unwrap_or_else(|_| ().into());
+        let quads = |o: Robj| o.as_integer_slice().map(rgba_quads).unwrap_or_default();
+        let reals = |o: Robj| o.as_real_slice().map(<[f64]>::to_vec).unwrap_or_default();
+        let lty = match field("lty").as_list() {
+            Some(l) => l
+                .values()
+                .map(|v| crate::color::lty_from_robj(&v).unwrap_or(Lty::Solid))
+                .collect(),
+            None => Vec::new(),
+        };
+        ElemStyle {
+            fill: quads(field("fill")),
+            col: quads(field("col")),
+            lwd: reals(field("lwd")),
+            lty,
+            alpha: reals(field("alpha")),
+        }
+    }
+
     pub(super) fn is_empty(&self) -> bool {
-        self.fill.is_empty() && self.col.is_empty()
+        self.fill.is_empty()
+            && self.col.is_empty()
+            && self.lwd.is_empty()
+            && self.lty.is_empty()
+            && self.alpha.is_empty()
     }
 
     /// The shortest per-element field, bounding how many elements are drawn
     /// (`usize::MAX` when there is none).
     pub(super) fn len(&self) -> usize {
-        [&self.fill, &self.col]
-            .into_iter()
-            .filter(|v| !v.is_empty())
-            .map(|v| v.len())
-            .min()
-            .unwrap_or(usize::MAX)
+        [
+            self.fill.len(),
+            self.col.len(),
+            self.lwd.len(),
+            self.lty.len(),
+            self.alpha.len(),
+        ]
+        .into_iter()
+        .filter(|&l| l > 0)
+        .min()
+        .unwrap_or(usize::MAX)
+    }
+
+    /// Whether the elements differ in stroke width or line type, which a
+    /// backend's one-pen batch path cannot draw.
+    pub(super) fn varies_pen(&self) -> bool {
+        !self.lwd.is_empty() || !self.lty.is_empty()
     }
 
     /// Whether elements `i` and `j` share every per-element value.
     pub(super) fn same(&self, i: usize, j: usize) -> bool {
         let eq = |v: &[Rgba]| v.is_empty() || v[i] == v[j];
-        eq(&self.fill) && eq(&self.col)
+        let num = |v: &[f64]| v.is_empty() || v[i].to_bits() == v[j].to_bits();
+        eq(&self.fill)
+            && eq(&self.col)
+            && num(&self.lwd)
+            && num(&self.alpha)
+            && (self.lty.is_empty() || self.lty[i] == self.lty[j])
     }
 
     /// The shared gpar `gp` with element `i`'s values set over it. A colour
@@ -72,23 +126,62 @@ impl ElemStyle {
             g.col = Inh::Set(solid(c));
             g.col_paint = Inh::Set(None);
         }
+        if let Some(&w) = self.lwd.get(i).filter(|w| w.is_finite()) {
+            g.lwd = Inh::Set(w.max(0.0));
+        }
+        if let Some(l) = self.lty.get(i) {
+            g.lty = Inh::Set(l.clone());
+        }
+        if let Some(&a) = self.alpha.get(i).filter(|a| a.is_finite()) {
+            // The constructors move a per-element alpha out of `gp`, so a shared
+            // one here is a tween's enter/exit fade, which multiplies.
+            let shared = match gp.alpha {
+                Inh::Set(v) => v,
+                Inh::Inherit => 1.0,
+            };
+            g.alpha = Inh::Set(a.clamp(0.0, 1.0) * shared);
+        }
         g
+    }
+
+    /// Element `i`'s own opacity, 1 when it has none (the shared alpha then
+    /// lives in the gpar).
+    pub(super) fn alpha_at(&self, i: usize) -> f64 {
+        match self.alpha.get(i) {
+            Some(&a) if a.is_finite() => a.clamp(0.0, 1.0),
+            _ => 1.0,
+        }
     }
 
     /// The elements `idx` of a batch of `n`.
     pub(super) fn gather(&self, idx: &[usize], n: usize) -> ElemStyle {
-        let g = |v: &[Rgba]| {
+        fn g<T: Clone>(v: &[T], idx: &[usize], n: usize) -> Vec<T> {
             if v.len() == n {
-                idx.iter().map(|&i| v[i]).collect()
+                idx.iter().map(|&i| v[i].clone()).collect()
             } else {
                 v.to_vec()
             }
-        };
+        }
         ElemStyle {
-            fill: g(&self.fill),
-            col: g(&self.col),
+            fill: g(&self.fill, idx, n),
+            col: g(&self.col, idx, n),
+            lwd: g(&self.lwd, idx, n),
+            lty: g(&self.lty, idx, n),
+            alpha: g(&self.alpha, idx, n),
         }
     }
+}
+
+/// A flat RGBA integer stream (`[r, g, b, a, r, g, b, a, ...]`) as colours.
+pub(super) fn rgba_quads(v: &[i32]) -> Vec<Rgba> {
+    v.chunks_exact(4)
+        .map(|c| Rgba {
+            r: c[0].clamp(0, 255) as u8,
+            g: c[1].clamp(0, 255) as u8,
+            b: c[2].clamp(0, 255) as u8,
+            a: c[3].clamp(0, 255) as u8,
+        })
+        .collect()
 }
 
 /// Elements `s..e` of a per-element vector; an empty one stays empty.
@@ -293,9 +386,8 @@ pub(super) enum Node {
         /// Per-element colours over `gp` (see [`ElemStyle`]).
         style: ElemStyle,
     },
-    /// A batch of hexagons (for hex-binning): `flat` the orientation, and `fill` a
-    /// **per-element** colour (the binned-count colour); `gp` supplies only the
-    /// uniform stroke (col/lwd/alpha). Geometry comes from one of two paths: if `w`
+    /// A batch of hexagons (for hex-binning): `flat` the orientation. Geometry
+    /// comes from one of two paths: if `w`
     /// (and `h`) are empty, each hex is *regular* with circumradius `size`; if they
     /// are non-empty they give the per-hex **full** width/height (corner-to-corner
     /// along each axis), resolved per-axis so the hex can be non-regular (`size` is
@@ -311,16 +403,17 @@ pub(super) enum Node {
         su: Vec<Unit>,
         wu: Vec<Unit>,
         hu: Vec<Unit>,
-        fill: Vec<Rgba>,
         flat: bool,
         gp: PartialGpar,
         /// Per-element data keys (see `Rects.keys`).
         keys: Vec<String>,
+        /// Per-element style over `gp` (see [`ElemStyle`]): the binned-count
+        /// fill colour, typically.
+        style: ElemStyle,
     },
     /// A batch of annular sectors: centre `(x,y)`, inner/outer radius `r0`/`r1`,
-    /// angles `theta0`/`theta1` in radians (0 at 3 o'clock, CCW). `fill` is a
-    /// **per-element** colour; `gp` supplies the uniform stroke. `r0=0` ⇒ pie slice;
-    /// `r0=r1` ⇒ an unfilled arc outline.
+    /// angles `theta0`/`theta1` in radians (0 at 3 o'clock, CCW). `r0=0` ⇒ pie
+    /// slice; `r0=r1` ⇒ an unfilled arc outline.
     Sectors {
         x: Vec<f64>,
         y: Vec<f64>,
@@ -332,7 +425,6 @@ pub(super) enum Node {
         yu: Vec<Unit>,
         r0u: Vec<Unit>,
         r1u: Vec<Unit>,
-        fill: Vec<Rgba>,
         /// Optional arrowhead on the outer arc's end(s) — for directed self-loops
         /// (an open arc, `r0 == r1`, with an absolute mm radius at a native
         /// centre). Placed tangent to the arc. `None` = no head (unchanged).
@@ -341,6 +433,8 @@ pub(super) enum Node {
         gp: PartialGpar,
         /// Per-element data keys (see `Rects.keys`).
         keys: Vec<String>,
+        /// Per-element style over `gp` (see [`ElemStyle`]).
+        style: ElemStyle,
     },
     /// A batch of disjoint line segments `(x0,y0)->(x1,y1)`, stroked in one pass.
     Segments {
@@ -371,12 +465,10 @@ pub(super) enum Node {
         /// Per-element data keys (see `Rects.keys`). Non-empty forces per-segment
         /// emission (the batch is otherwise stroked as one combined path).
         keys: Vec<String>,
-        /// Per-segment stroke colour / width. **Empty** => the shared `gp` applies
-        /// to the whole batch, and the combined fast path stays byte-identical.
-        /// Non-empty => one entry per segment, and each is stroked on its own
-        /// (which is what varying them costs).
-        cols: Vec<Rgba>,
-        lwds: Vec<f64>,
+        /// Per-segment stroke style over `gp` (see [`ElemStyle`]). Empty: the
+        /// batch is stroked as one combined path. Otherwise each segment is
+        /// stroked on its own, which is what varying the pen costs.
+        style: ElemStyle,
     },
     /// A batch of igraph-style self-loops: a cubic-Bézier teardrop per element,
     /// leaving/re-entering the vertex `(x,y)`, sized by an absolute `size` (and
@@ -398,6 +490,8 @@ pub(super) enum Node {
         width: Vec<f64>,
         arrow: Option<Arrow>,
         gp: PartialGpar,
+        /// Per-element style over `gp` (see [`ElemStyle`]).
+        style: ElemStyle,
     },
     /// A general path: `nper` gives the point count of each closed sub-path
     /// (consecutive runs of `x`/`y`), filled by the winding or even-odd rule.
@@ -462,13 +556,16 @@ pub(super) enum Node {
 }
 
 impl Node {
-    /// The per-element style of a batch that has one (rects, circles and
-    /// markers), else `None`.
+    /// The per-element style of a batch that has one, else `None`.
     pub(super) fn elem_style(&self) -> Option<&ElemStyle> {
         match self {
             Node::Rects { style, .. }
             | Node::Circles { style, .. }
             | Node::Markers { style, .. }
+            | Node::Hexagons { style, .. }
+            | Node::Sectors { style, .. }
+            | Node::Segments { style, .. }
+            | Node::Loop { style, .. }
                 if !style.is_empty() =>
             {
                 Some(style)
@@ -542,15 +639,120 @@ impl Node {
                 shape.len(),
                 style.len(),
             ]),
+            Node::Hexagons {
+                x,
+                y,
+                size,
+                w,
+                h,
+                xu,
+                yu,
+                su,
+                wu,
+                hu,
+                style,
+                ..
+            } => {
+                // `w`/`h` are empty for the regular (size-driven) path.
+                let ext = if w.is_empty() {
+                    [size.len(), su.len(), size.len(), su.len()]
+                } else {
+                    [w.len(), h.len(), wu.len(), hu.len()]
+                };
+                min(&[x.len(), y.len(), xu.len(), yu.len(), style.len()]).min(min(&ext))
+            }
+            Node::Sectors {
+                x,
+                y,
+                r0,
+                r1,
+                theta0,
+                theta1,
+                xu,
+                yu,
+                r0u,
+                r1u,
+                style,
+                ..
+            } => min(&[
+                x.len(),
+                y.len(),
+                r0.len(),
+                r1.len(),
+                theta0.len(),
+                theta1.len(),
+                xu.len(),
+                yu.len(),
+                r0u.len(),
+                r1u.len(),
+                style.len(),
+            ]),
+            Node::Segments {
+                x0,
+                y0,
+                x1,
+                y1,
+                x0u,
+                y0u,
+                x1u,
+                y1u,
+                style,
+                ..
+            } => min(&[
+                x0.len(),
+                y0.len(),
+                x1.len(),
+                y1.len(),
+                x0u.len(),
+                y0u.len(),
+                x1u.len(),
+                y1u.len(),
+                style.len(),
+            ]),
+            Node::Loop {
+                x,
+                y,
+                xu,
+                yu,
+                size,
+                su,
+                foot,
+                fu,
+                angle,
+                width,
+                style,
+                ..
+            } => min(&[
+                x.len(),
+                y.len(),
+                xu.len(),
+                yu.len(),
+                size.len(),
+                su.len(),
+                foot.len(),
+                fu.len(),
+                angle.len(),
+                width.len(),
+                style.len(),
+            ]),
             _ => 0,
         }
     }
 
-    /// Elements `s..e` of a rects, circles or markers batch, as a batch of
-    /// their own without a per-element style. Any other node comes back whole.
+    /// Elements `s..e` of a rects, circles, markers, hexagons, sectors or loop
+    /// batch, as a batch of their own without a per-element style. Any other
+    /// node comes back whole. A hand-drawn batch seeds each element by its
+    /// index, so the slice's seed moves on by `s` and every element keeps the
+    /// wobble it has in the whole batch.
     pub(super) fn batch_slice(&self, s: usize, e: usize) -> Node {
         let sl = |v: &[f64]| slice_per(v, s, e);
         let su_ = |v: &[Unit]| slice_per(v, s, e);
+        let sketch_from = |sk: &Option<crate::sketch::SketchOpts>| {
+            sk.clone().map(|mut o| {
+                o.seed = o.seed.wrapping_add(s as u64);
+                o
+            })
+        };
         match self {
             Node::Rects {
                 x,
@@ -574,7 +776,7 @@ impl Node {
                 yu: su_(yu),
                 wu: su_(wu),
                 hu: su_(hu),
-                sketch: sketch.clone(),
+                sketch: sketch_from(sketch),
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
@@ -597,7 +799,7 @@ impl Node {
                 xu: su_(xu),
                 yu: su_(yu),
                 ru: su_(ru),
-                sketch: sketch.clone(),
+                sketch: sketch_from(sketch),
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
@@ -622,9 +824,102 @@ impl Node {
                 yu: su_(yu),
                 su: su_(su),
                 shape: slice_per(shape, s, e),
-                sketch: sketch.clone(),
+                sketch: sketch_from(sketch),
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
+                style: ElemStyle::default(),
+            },
+            Node::Hexagons {
+                x,
+                y,
+                size,
+                w,
+                h,
+                xu,
+                yu,
+                su,
+                wu,
+                hu,
+                flat,
+                gp,
+                keys,
+                ..
+            } => Node::Hexagons {
+                x: sl(x),
+                y: sl(y),
+                size: sl(size),
+                w: sl(w),
+                h: sl(h),
+                xu: su_(xu),
+                yu: su_(yu),
+                su: su_(su),
+                wu: su_(wu),
+                hu: su_(hu),
+                flat: *flat,
+                gp: gp.clone(),
+                keys: slice_per(keys, s, e),
+                style: ElemStyle::default(),
+            },
+            Node::Sectors {
+                x,
+                y,
+                r0,
+                r1,
+                theta0,
+                theta1,
+                xu,
+                yu,
+                r0u,
+                r1u,
+                arrow,
+                sketch,
+                gp,
+                keys,
+                ..
+            } => Node::Sectors {
+                x: sl(x),
+                y: sl(y),
+                r0: sl(r0),
+                r1: sl(r1),
+                theta0: sl(theta0),
+                theta1: sl(theta1),
+                xu: su_(xu),
+                yu: su_(yu),
+                r0u: su_(r0u),
+                r1u: su_(r1u),
+                arrow: arrow.clone(),
+                sketch: sketch_from(sketch),
+                gp: gp.clone(),
+                keys: slice_per(keys, s, e),
+                style: ElemStyle::default(),
+            },
+            Node::Loop {
+                x,
+                y,
+                xu,
+                yu,
+                size,
+                su,
+                foot,
+                fu,
+                angle,
+                width,
+                arrow,
+                gp,
+                ..
+            } => Node::Loop {
+                x: sl(x),
+                y: sl(y),
+                xu: su_(xu),
+                yu: su_(yu),
+                size: sl(size),
+                su: su_(su),
+                foot: sl(foot),
+                fu: su_(fu),
+                angle: sl(angle),
+                width: sl(width),
+                arrow: arrow.clone(),
+                gp: gp.clone(),
                 style: ElemStyle::default(),
             },
             _ => self.clone(),
@@ -936,12 +1231,13 @@ mod tests {
         let st = ElemStyle {
             fill: vec![RED, BLUE, RED],
             col: vec![BLUE, BLUE, RED],
+            ..Default::default()
         };
         assert!(!st.same(0, 1));
         assert!(!st.same(0, 2));
         let fill_only = ElemStyle {
             fill: vec![RED, BLUE, RED],
-            col: vec![],
+            ..Default::default()
         };
         assert!(fill_only.same(0, 2));
         assert_eq!(fill_only.len(), 3);
@@ -953,6 +1249,7 @@ mod tests {
         let st = ElemStyle {
             fill: vec![RED, CLEAR],
             col: vec![BLUE, BLUE],
+            ..Default::default()
         };
         let gp = PartialGpar::inherit_all();
         let g0 = st.gpar_at(&gp, 0);
@@ -979,7 +1276,7 @@ mod tests {
             keys: vec!["a".into(), "b".into(), "c".into()],
             style: ElemStyle {
                 fill: vec![RED, BLUE, BLUE],
-                col: vec![],
+                ..Default::default()
             },
         };
         assert_eq!(n.styled_len(), 3);
@@ -989,5 +1286,59 @@ mod tests {
         assert_eq!(x, vec![2.0, 3.0]);
         assert_eq!(keys, vec!["b".to_string(), "c".to_string()]);
         assert!(style.is_empty());
+    }
+
+    #[test]
+    fn element_widths_line_types_and_opacities_set_over_the_shared_gpar() {
+        let st = ElemStyle {
+            lwd: vec![2.0, f64::NAN],
+            lty: vec![Lty::Blank, Lty::Solid],
+            alpha: vec![0.5, f64::NAN],
+            ..Default::default()
+        };
+        assert!(st.varies_pen());
+        assert!(!st.same(0, 1));
+        let mut gp = PartialGpar::inherit_all();
+        gp.lwd = Inh::Set(3.0);
+        let g0 = st.gpar_at(&gp, 0);
+        assert!(matches!(g0.lwd, Inh::Set(w) if w == 2.0));
+        assert!(matches!(g0.lty, Inh::Set(Lty::Blank)));
+        assert!(matches!(g0.alpha, Inh::Set(a) if a == 0.5));
+        // a missing width or opacity keeps the shared one
+        let g1 = st.gpar_at(&gp, 1);
+        assert!(matches!(g1.lwd, Inh::Set(w) if w == 3.0));
+        assert!(matches!(g1.alpha, Inh::Inherit));
+        // a shared alpha (a tween's fade) multiplies an element's own
+        gp.alpha = Inh::Set(0.5);
+        assert!(matches!(st.gpar_at(&gp, 0).alpha, Inh::Set(a) if a == 0.25));
+        assert_eq!(st.alpha_at(0), 0.5);
+        assert_eq!(st.alpha_at(1), 1.0);
+    }
+
+    #[test]
+    fn a_hand_drawn_slice_keeps_each_elements_seed() {
+        let sk = crate::sketch::SketchOpts::default();
+        let seed = sk.seed;
+        let n = Node::Rects {
+            x: vec![1.0; 3],
+            y: vec![1.0; 3],
+            w: vec![1.0; 3],
+            h: vec![1.0; 3],
+            xu: vec![Unit::from_code_off(0, 0.0); 3],
+            yu: vec![Unit::from_code_off(0, 0.0); 3],
+            wu: vec![Unit::from_code_off(0, 0.0); 3],
+            hu: vec![Unit::from_code_off(0, 0.0); 3],
+            sketch: Some(sk),
+            gp: PartialGpar::inherit_all(),
+            keys: vec![],
+            style: ElemStyle::default(),
+        };
+        let Node::Rects {
+            sketch: Some(o), ..
+        } = n.batch_slice(2, 3)
+        else {
+            panic!("a slice of rects is rects");
+        };
+        assert_eq!(o.seed, seed.wrapping_add(2));
     }
 }

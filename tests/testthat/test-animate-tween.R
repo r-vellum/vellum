@@ -789,6 +789,53 @@ test_that("per-element colours blend between keyframes", {
   expect_gt(mid[3], 50)
 })
 
+test_that("per-element segment colours blend between keyframes", {
+  skip_if_not_installed("png")
+  segs <- function(col) {
+    segments_grob(
+      0.1,
+      c(0.3, 0.7),
+      0.9,
+      c(0.3, 0.7),
+      col = col,
+      key = c("p", "q"),
+      gp = vl_gpar(lwd = 12)
+    )
+  }
+  a <- panel_scene(segs(c("red", "blue")))
+  b <- panel_scene(segs(c("blue", "red")))
+  fr <- tween_frames(list(a, b), c(0, 0.5, 1))
+  # the lower segment, red, then a blend, then blue
+  low <- function(f) round(f[63, 60, 1:3] * 255)
+  expect_equal(low(fr[[1]]), c(255, 0, 0))
+  expect_equal(low(fr[[3]]), c(0, 0, 255))
+  mid <- low(fr[[2]])
+  expect_gt(mid[1], 50)
+  expect_gt(mid[3], 50)
+})
+
+test_that("per-element widths and opacities blend between keyframes", {
+  skip_if_not_installed("png")
+  dots <- function(alpha) {
+    circle_grob(
+      c(0.25, 0.75),
+      0.5,
+      0.2,
+      alpha = alpha,
+      key = c("p", "q"),
+      gp = vl_gpar(fill = "black", col = NA)
+    )
+  }
+  a <- panel_scene(dots(c(1, 0)))
+  b <- panel_scene(dots(c(0, 1)))
+  fr <- tween_frames(list(a, b), c(0, 0.5, 1))
+  left <- function(f) round(f[45, 30, 1] * 255)
+  expect_equal(left(fr[[1]]), 0)
+  expect_equal(left(fr[[3]]), 255)
+  expect_gt(left(fr[[2]]), 60)
+  expect_lt(left(fr[[2]]), 200)
+})
+
 test_that("one colour blends into per-element colours", {
   skip_if_not_installed("png")
   dots <- function(fill) {

@@ -547,10 +547,11 @@ test_that("NULL per-element style renders byte-identically to absent style", {
   )
 })
 
-test_that("per-element style is recycled to the segment count", {
+test_that("per-element style takes one value or one per segment", {
   expect_no_error(scene_raster(seg_scene(col = "red")))
   expect_no_error(scene_raster(seg_scene(lwd = 2)))
-  expect_no_error(scene_raster(seg_scene(col = c("red", "blue"))))
+  expect_no_error(scene_raster(seg_scene(col = rep(c("red", "blue"), 3))))
+  expect_error(seg_scene(col = c("red", "blue")), "length 1 or 6")
 })
 
 test_that("one grob with per-element style matches many grobs without", {
@@ -670,8 +671,8 @@ test_that("arrowed segments with per-element style match one grob per segment", 
 
 test_that("per-element style composes with keys and caps", {
   expect_no_error(scene_raster(seg_scene(
-    col = c("red", "blue"),
-    lwd = c(2, 6),
+    col = rep(c("red", "blue"), 3),
+    lwd = rep(c(2, 6), 3),
     key = paste0("k", 1:6)
   )))
   expect_no_error(scene_raster(seg_scene(

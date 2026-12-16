@@ -322,8 +322,8 @@ pub(super) fn draw_circle<B: RenderBackend>(
     }
 }
 
-/// Draw a rects, circles or markers batch that carries a per-element style
-/// (see [`ElemStyle`]): each run of consecutive elements that share a style is
+/// Draw a rects, circles, markers, hexagons, sectors or loop batch that
+/// carries a per-element style (see [`ElemStyle`]): each run of consecutive elements that share a style is
 /// drawn as a batch of its own under the shared gpar `gp` with the run's values
 /// set over it, resolved against the inherited `acc`. Runs keep the batch's
 /// paint order, and each takes the fast paths a plain batch would.
@@ -359,6 +359,9 @@ pub(super) fn draw_styled<B: RenderBackend>(
             Node::Rects { .. } => draw_rects(b, &sub, &rgp, vp, t, clip),
             Node::Circles { .. } => draw_circles(b, &sub, &rgp, vp, t, clip),
             Node::Markers { .. } => draw_markers(b, &sub, &rgp, vp, t, clip),
+            Node::Hexagons { .. } => draw_hexagons(b, &sub, &rgp, vp, t, clip),
+            Node::Sectors { .. } => draw_sectors(b, &sub, &rgp, vp, t, clip),
+            Node::Loop { .. } => draw_loop(b, &sub, &rgp, vp, t, clip),
             _ => {}
         }
         s = e;
@@ -373,7 +376,9 @@ pub(super) fn draw_styled<B: RenderBackend>(
 /// often a single circle, too few for the backend's own fast path. Each run's
 /// gpar is resolved as [`draw_styled`] resolves it, so the colours match the
 /// run-by-run draw. Returns `false`, having drawn nothing, when the batch is
-/// sketched, a run has a gradient or pattern, or the backend declines it.
+/// sketched, its elements differ in stroke width or line type (the backend
+/// strokes the batch with one pen), a run has a gradient or pattern, or the
+/// backend declines it.
 #[allow(clippy::too_many_arguments)]
 fn styled_circles_batched<B: RenderBackend>(
     b: &mut B,
@@ -399,7 +404,7 @@ fn styled_circles_batched<B: RenderBackend>(
     else {
         return false;
     };
-    if n == 0 || !b.wants_styled_circles(n) {
+    if n == 0 || style.varies_pen() || !b.wants_styled_circles(n) {
         return false;
     }
     let mut fill = Vec::with_capacity(n);
@@ -1002,7 +1007,6 @@ pub(super) fn draw_hexagons<B: RenderBackend>(
         su,
         wu,
         hu,
-        fill,
         flat,
         keys,
         ..
@@ -1011,9 +1015,6 @@ pub(super) fn draw_hexagons<B: RenderBackend>(
         unreachable!("draw_hexagons called on another node kind")
     };
     // n excludes w/h: they are empty for the regular (size-driven) path.
-    // `fill` is empty when the shared `gp` paint applies to every
-    // element (a gradient/pattern/hatch), so it must not bound the
-    // element count -- that would draw nothing at all.
     let nonreg = !w.is_empty();
     // Every array the loop indexes bounds it: the size-driven path reads
     // `size`/`su`, the width/height path `w`/`h`/`wu`/`hu`. The R compiler
@@ -1030,6 +1031,9 @@ pub(super) fn draw_hexagons<B: RenderBackend>(
     .unwrap_or(0);
     let style = stroke_style(gp, vp);
     let pen = gp.col.filter(|_| style.width > 0.0).map(|c| (c, style));
+    // One fill for the batch: a per-element fill arrives as runs of one
+    // colour (see `draw_styled`).
+    let rp = gp.fill.as_ref().map(|p| resolve_paint(p, vp));
     let win = b.far_window(t);
     for i in 0..n {
         b.set_element_key(key_at(keys, i));
@@ -1055,13 +1059,6 @@ pub(super) fn draw_hexagons<B: RenderBackend>(
             g.path(i, p, FillRule::Winding);
         }
         if let Some(path) = path {
-            // Per-element fill (the binned-count colour); uniform stroke.
-            // Per-element colour when given; otherwise the shared `gp` paint, which
-            // is how a gradient/pattern/hatch reaches a batched mark at all.
-            let rp = match fill.get(i) {
-                Some(c) => Some(ResolvedPaint::Solid(*c)),
-                None => gp.fill.as_ref().map(|p| resolve_paint(p, vp)),
-            };
             fill_paint_then_stroke(
                 b,
                 &path,
@@ -1095,7 +1092,6 @@ pub(super) fn draw_sectors<B: RenderBackend>(
         yu,
         r0u,
         r1u,
-        fill,
         arrow,
         sketch,
         keys,
@@ -1142,17 +1138,11 @@ pub(super) fn draw_sectors<B: RenderBackend>(
             if ring.len() < 3 {
                 continue;
             }
-            let mut gp2 = gp.clone();
-            // `fill` is empty when one shared gradient/pattern/hatch paints every
-            // wedge (see the crisp path below); fall back to that paint.
-            if let Some(c) = fill.get(i) {
-                gp2.fill = Some(Paint::Solid(*c));
-            }
             let want_fill = (hi - lo).abs() > 0.5;
             let mut oi = o.clone();
             oi.seed = o.seed.wrapping_add(i as u64);
             let s = crate::sketch::closed_curve(&ring, &oi, want_fill);
-            paint_sketch(b, &s, &gp2, t, clip, vp, oi.fill_weight);
+            paint_sketch(b, &s, gp, t, clip, vp, oi.fill_weight);
         }
         return;
     }
@@ -1161,6 +1151,7 @@ pub(super) fn draw_sectors<B: RenderBackend>(
         .col
         .filter(|_| style.width > 0.0)
         .map(|c| (c, style.clone()));
+    let rp = gp.fill.as_ref().map(|p| resolve_paint(p, vp));
     // A far sector is built exactly over the page.
     let win = b.far_window(t);
     // Arrowheads (directed self-loops) accumulate across the batch and
@@ -1179,13 +1170,6 @@ pub(super) fn draw_sectors<B: RenderBackend>(
             if let Some(g) = b.geom_sink() {
                 g.path(i, &path, FillRule::Winding);
             }
-            // Per-element fill; uniform stroke (matches hexagons).
-            // Per-element colour when given; otherwise the shared `gp` paint, which
-            // is how a gradient/pattern/hatch reaches a batched mark at all.
-            let rp = match fill.get(i) {
-                Some(c) => Some(ResolvedPaint::Solid(*c)),
-                None => gp.fill.as_ref().map(|p| resolve_paint(p, vp)),
-            };
             fill_paint_then_stroke(
                 b,
                 &path,
@@ -1339,37 +1323,60 @@ pub(super) fn draw_text<B: RenderBackend>(
     }
 }
 
-/// The colour and stroke style of segment `i`: its own `cols`/`lwds` entry where
-/// the grob carries per-element style, else the shared `col`/`style`.
+/// Each element's resolved gpar for a batch with a per-element style: the
+/// shared gpar `gp` with the element's values set over it, folded onto the
+/// inherited `acc`. A run of elements that share a style resolves once.
+pub(super) fn elem_gpars(
+    style: &ElemStyle,
+    gp: &PartialGpar,
+    acc: &GparAcc,
+    n: usize,
+) -> Vec<Gpar> {
+    let mut out: Vec<Gpar> = Vec::with_capacity(n);
+    for i in 0..n {
+        if i > 0 && style.same(i - 1, i) {
+            let prev = out[i - 1].clone();
+            out.push(prev);
+        } else {
+            out.push(acc.apply(&style.gpar_at(gp, i)).resolve());
+        }
+    }
+    out
+}
+
+/// The colour and stroke style of segment `i`: its own resolved gpar where
+/// the batch carries a per-element style (`pens`), else the shared
+/// `col`/`style`. A segment without a colour of its own gets a transparent one,
+/// which strokes nothing.
 fn segment_pen(
-    cols: &[Rgba],
-    lwds: &[f64],
+    pens: &[Gpar],
     i: usize,
     col: Rgba,
     style: &StrokeStyle,
     vp: &Vp,
 ) -> (Rgba, StrokeStyle) {
-    let c = cols.get(i).copied().unwrap_or(col);
-    let mut st = style.clone();
-    if let Some(w) = lwds.get(i) {
-        st.width = (w * vp.dpi / 96.0) as f32;
-        // Dash nibbles scale with the width (grid's rule), so rescale them
-        // from the shared style's width.
-        if !st.dash.is_empty() && style.width > 0.0 {
-            let k = st.width / style.width;
-            for d in st.dash.iter_mut() {
-                *d *= k;
-            }
-        }
+    match pens.get(i) {
+        Some(g) => (
+            g.col.unwrap_or(Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            }),
+            stroke_style(g, vp),
+        ),
+        None => (col, style.clone()),
     }
-    (c, st)
 }
 
-/// Draw a [`Node::Segments`].
+/// Draw a [`Node::Segments`]. `pens` holds each segment's resolved gpar when
+/// the batch has a per-element style (see [`elem_gpars`]), else it is empty.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_segments<B: RenderBackend>(
     b: &mut B,
     node: &Node,
     gp: &Gpar,
+    pens: &[Gpar],
     vp: &Vp,
     t: Transform,
     clip: &Clip,
@@ -1392,13 +1399,15 @@ pub(super) fn draw_segments<B: RenderBackend>(
         arrow,
         sketch,
         keys,
-        cols,
-        lwds,
         ..
     } = node
     else {
         unreachable!("draw_segments called on another node kind")
     };
+    let per_el = !pens.is_empty();
+    // A segment's recorded stroke width, in device px.
+    let shared_lwd = gp.lwd_px(vp.dpi) as f64;
+    let geom_lwd = |i: usize| pens.get(i).map_or(shared_lwd, |g| g.lwd_px(vp.dpi) as f64);
     if let Some(sk) = sketch {
         // Hand-drawn: rough each segment (ignores offset/caps/arrow —
         // §4 exception 4). Per-segment seed so they don't look cloned.
@@ -1416,7 +1425,6 @@ pub(super) fn draw_segments<B: RenderBackend>(
             .into_iter()
             .min()
             .unwrap_or(0);
-            let lwd = gp.lwd_px(vp.dpi) as f64;
             for i in 0..n {
                 let a = (
                     vp.x_pos(x0[i], x0u[i]) as f32,
@@ -1427,11 +1435,11 @@ pub(super) fn draw_segments<B: RenderBackend>(
                     vp.y_pos(y1[i], y1u[i]) as f32,
                 );
                 if a.0.is_finite() && a.1.is_finite() && e.0.is_finite() && e.1.is_finite() {
-                    g.stroke(i, &[a, e], lwds.get(i).map_or(lwd, |w| w * vp.dpi / 96.0));
+                    g.stroke(i, &[a, e], geom_lwd(i));
                 }
             }
         }
-        if let Some(col) = gp.col {
+        if let Some(col) = gp.col.or(per_el.then_some(Rgba::BLACK)) {
             let style = stroke_style(gp, vp);
             let n = [
                 x0.len(),
@@ -1447,11 +1455,10 @@ pub(super) fn draw_segments<B: RenderBackend>(
             .min()
             .unwrap_or(0);
             let o = resolve_sketch(sk, gp, vp.dpi);
-            let per_el = !cols.is_empty() || !lwds.is_empty();
             for i in 0..n {
                 // Each segment takes the colour and width it has crisp, so a
                 // mapped colour or width survives the hand-drawn look.
-                let (c, st) = segment_pen(cols, lwds, i, col, &style, vp);
+                let (c, st) = segment_pen(pens, i, col, &style, vp);
                 // A transparent shared colour still strokes: it is the invisible
                 // hit target a keyed batch relies on. Only a per-element colour
                 // that is transparent (an `NA` entry) drops its segment.
@@ -1574,9 +1581,8 @@ pub(super) fn draw_segments<B: RenderBackend>(
         // element's geometry, recorded whether or not it is
         // painted.
         if let Some(g) = b.geom_sink() {
-            let lwd = gp.lwd_px(vp.dpi) as f64;
             for (k, &(sx, sy, ex, ey, gi)) in segs.iter().enumerate() {
-                let w = lwds.get(gi).map_or(lwd, |w| w * vp.dpi / 96.0);
+                let w = geom_lwd(gi);
                 match far64[k] {
                     // a far segment as drawn, in f64
                     Some(q) => g.stroke64(gi, &[(q[0], q[1]), (q[2], q[3])], w),
@@ -1584,17 +1590,18 @@ pub(super) fn draw_segments<B: RenderBackend>(
                 }
             }
         }
-        let Some(col) = gp.col else {
+        // With a per-element style each segment has its own colour, so the
+        // shared one only matters without one.
+        let Some(col) = gp.col.or(per_el.then_some(Rgba::BLACK)) else {
             return;
         };
         // Per-element stroke style forces one stroke per segment --
         // there is no "stroke each differently in one call" anywhere,
         // so this is inherent, not a missed optimisation. The win is
         // on the R side: one grob instead of N.
-        let per_el = !cols.is_empty() || !lwds.is_empty();
         if per_el {
             for (k, &(_, _, _, _, gi)) in segs.iter().enumerate() {
-                let (c, st) = segment_pen(cols, lwds, gi, col, &style, vp);
+                let (c, st) = segment_pen(pens, gi, col, &style, vp);
                 if st.width <= 0.0 || c.a == 0 {
                     continue;
                 }
@@ -1645,7 +1652,7 @@ pub(super) fn draw_segments<B: RenderBackend>(
                 // A head is drawn in its own segment's pen, and goes with a
                 // segment that is not drawn.
                 for &(sx, sy, ex, ey, gi) in &segs {
-                    let (c, st) = segment_pen(cols, lwds, gi, col, &style, vp);
+                    let (c, st) = segment_pen(pens, gi, col, &style, vp);
                     if st.width <= 0.0 || c.a == 0 {
                         continue;
                     }

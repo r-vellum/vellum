@@ -324,15 +324,15 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'
 #'\subsection{Method `rects`}{
 #'A whole batch of rectangles in one call, sharing one gpar. Coordinates and
-#'per-coordinate unit codes are parallel slices. `efill`/`ecol` are flat
-#'per-element RGBA streams over the gpar's fill and colour (empty = the
-#'gpar's for every element).
+#'per-coordinate unit codes are parallel slices. `estyle` is the
+#'per-element style over the gpar (see `ElemStyle::from_robj`; `NULL` =
+#'the gpar's for every element).
 #'}
 #'
 #'\subsection{Method `circles`}{
 #'A whole batch of circles in one call, sharing one gpar (also used for
-#'`points`, with the radius carrying the marker size). `efill`/`ecol` as
-#'for `rects`.
+#'`points`, with the radius carrying the marker size). `estyle` as for
+#'`rects`.
 #'}
 #'
 #'\subsection{Method `markers`}{
@@ -341,14 +341,12 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'4 plus, 5 cross, 6 triangle_down, 7 star); `size` is the marker radius.
 #'Filled shapes fill+stroke per gpar; plus/cross are stroke-only. (circle_grob
 #'/ default points use the faster `circles` path; this is for shape variety.)
-#'`efill`/`ecol` as for `rects`.
+#'`estyle` as for `rects`.
 #'}
 #'
 #'\subsection{Method `hexagons`}{
 #'A batch of hexagons for hex-binning. `flat` picks flat-top vs pointy-top;
-#'`fill` is a flat per-hex RGBA stream (`[r,g,b,a, r,g,b,a, ...]`, one quad per
-#'hex); `col`/`lwd`/`alpha`/`stroke` give the *uniform* stroke (the gpar's fill
-#'is unused — fill is per element). Geometry: if `w`/`h` are empty each hex is
+#'`estyle` is the per-element style over the gpar, as for `rects`. Geometry: if `w`/`h` are empty each hex is
 #'regular with circumradius `size`; otherwise `w`/`h` are the per-hex full
 #'width/height (corner-to-corner along each axis), resolved per-axis so a hex
 #'can tile a non-square lattice, and `size` is ignored.
@@ -357,9 +355,9 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'\subsection{Method `sectors`}{
 #'A batch of annular sectors (pie/donut/rose wedges). `(x,y)` is the centre,
 #'`r0`/`r1` the inner/outer radius, `theta0`/`theta1` the start/end angle in
-#'**radians** (0 at 3 o'clock, CCW). `fill` is a flat per-sector RGBA stream
-#'(one quad per sector, like `hexagons`); `col`/`lwd`/`alpha`/`stroke` give the
-#'uniform stroke. `r0=0` ⇒ pie slice; `r0=r1` ⇒ an arc outline (no fill).
+#'**radians** (0 at 3 o'clock, CCW). `estyle` is the per-element style
+#'over the gpar, as for `rects`. `r0=0` ⇒ pie slice; `r0=r1` ⇒ an arc
+#'outline (no fill).
 #'}
 #'
 #'\subsection{Method `segments`}{
@@ -368,6 +366,7 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'
 #'\subsection{Method `add_loop`}{
 #'A batch of self-loops (cubic-Bézier teardrops). See `Node::Loop`.
+#'`estyle` as for `rects`.
 #'}
 #'
 #'\subsection{Method `path`}{
@@ -677,19 +676,19 @@ Scene$polygon <- function(x, y, xu, xoff, yu, yoff, fill, col, lwd, alpha, strok
 
 Scene$circle <- function(x, y, r, xu, xoff, yu, yoff, ru, roff, fill, col, lwd, alpha, stroke) .Call(wrap__Scene__circle, self, x, y, r, xu, xoff, yu, yoff, ru, roff, fill, col, lwd, alpha, stroke)
 
-Scene$rects <- function(x, y, w, h, xu, xoff, yu, yoff, wu, woff, hu, hoff, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, efill, ecol, keys) .Call(wrap__Scene__rects, self, x, y, w, h, xu, xoff, yu, yoff, wu, woff, hu, hoff, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, efill, ecol, keys)
+Scene$rects <- function(x, y, w, h, xu, xoff, yu, yoff, wu, woff, hu, hoff, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys) .Call(wrap__Scene__rects, self, x, y, w, h, xu, xoff, yu, yoff, wu, woff, hu, hoff, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys)
 
-Scene$circles <- function(x, y, r, xu, xoff, yu, yoff, ru, roff, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, efill, ecol, keys) .Call(wrap__Scene__circles, self, x, y, r, xu, xoff, yu, yoff, ru, roff, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, efill, ecol, keys)
+Scene$circles <- function(x, y, r, xu, xoff, yu, yoff, ru, roff, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys) .Call(wrap__Scene__circles, self, x, y, r, xu, xoff, yu, yoff, ru, roff, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys)
 
-Scene$markers <- function(x, y, size, xu, xoff, yu, yoff, su, soff, shape, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, efill, ecol, keys) .Call(wrap__Scene__markers, self, x, y, size, xu, xoff, yu, yoff, su, soff, shape, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, efill, ecol, keys)
+Scene$markers <- function(x, y, size, xu, xoff, yu, yoff, su, soff, shape, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys) .Call(wrap__Scene__markers, self, x, y, size, xu, xoff, yu, yoff, su, soff, shape, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys)
 
-Scene$hexagons <- function(x, y, size, w, h, xu, xoff, yu, yoff, su, soff, wu, woff, hu, hoff, fill, flat, col, lwd, alpha, stroke, gfill, keys) .Call(wrap__Scene__hexagons, self, x, y, size, w, h, xu, xoff, yu, yoff, su, soff, wu, woff, hu, hoff, fill, flat, col, lwd, alpha, stroke, gfill, keys)
+Scene$hexagons <- function(x, y, size, w, h, xu, xoff, yu, yoff, su, soff, wu, woff, hu, hoff, flat, fill, col, lwd, alpha, stroke, estyle, keys) .Call(wrap__Scene__hexagons, self, x, y, size, w, h, xu, xoff, yu, yoff, su, soff, wu, woff, hu, hoff, flat, fill, col, lwd, alpha, stroke, estyle, keys)
 
-Scene$sectors <- function(x, y, r0, r1, theta0, theta1, xu, xoff, yu, yoff, r0u, r0off, r1u, r1off, fill, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, gfill, keys) .Call(wrap__Scene__sectors, self, x, y, r0, r1, theta0, theta1, xu, xoff, yu, yoff, r0u, r0off, r1u, r1off, fill, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, gfill, keys)
+Scene$sectors <- function(x, y, r0, r1, theta0, theta1, xu, xoff, yu, yoff, r0u, r0off, r1u, r1off, fill, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys) .Call(wrap__Scene__sectors, self, x, y, r0, r1, theta0, theta1, xu, xoff, yu, yoff, r0u, r0off, r1u, r1off, fill, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys)
 
-Scene$segments <- function(x0, y0, x1, y1, x0u, x0off, y0u, y0off, x1u, x1off, y1u, y1off, scap, ecap, scapu, ecapu, off, offu, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, ecols, elwds, keys) .Call(wrap__Scene__segments, self, x0, y0, x1, y1, x0u, x0off, y0u, y0off, x1u, x1off, y1u, y1off, scap, ecap, scapu, ecapu, off, offu, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, ecols, elwds, keys)
+Scene$segments <- function(x0, y0, x1, y1, x0u, x0off, y0u, y0off, x1u, x1off, y1u, y1off, scap, ecap, scapu, ecapu, off, offu, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys) .Call(wrap__Scene__segments, self, x0, y0, x1, y1, x0u, x0off, y0u, y0off, x1u, x1off, y1u, y1off, scap, ecap, scapu, ecapu, off, offu, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys)
 
-Scene$add_loop <- function(x, y, size, foot, angle, width, xu, xoff, yu, yoff, su, soff, fu, foff, col, lwd, alpha, stroke, aangle, alen, aends, aclosed) .Call(wrap__Scene__add_loop, self, x, y, size, foot, angle, width, xu, xoff, yu, yoff, su, soff, fu, foff, col, lwd, alpha, stroke, aangle, alen, aends, aclosed)
+Scene$add_loop <- function(x, y, size, foot, angle, width, xu, xoff, yu, yoff, su, soff, fu, foff, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, estyle) .Call(wrap__Scene__add_loop, self, x, y, size, foot, angle, width, xu, xoff, yu, yoff, su, soff, fu, foff, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, estyle)
 
 Scene$path <- function(x, y, xu, xoff, yu, yoff, nper, evenodd, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, key) .Call(wrap__Scene__path, self, x, y, xu, xoff, yu, yoff, nper, evenodd, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, key)
 

@@ -14,10 +14,11 @@
 #' grob draws means giving every per-element property (`x`, `y`, `size`, ...)
 #' the new length; a mismatch is an error at the edit, not later at render.
 #'
-#' A rect, circle, point or segment grob takes its colours as its constructor
-#' does: `col =` and `fill =` set one colour or one per element, and a `gp`
-#' colour replaces any per-element colours (a colour vector in `gp` becomes
-#' them).
+#' A batched grob (rect, roundrect, circle, point, hexagon, sector, segment or
+#' loop) takes its style as its constructor does: `col =`, `fill =`, `lwd =`,
+#' `lty =` and `alpha =` set one value or one per element, and a value in a new
+#' `gp` replaces the per-element ones for its field (a per-element vector in
+#' `gp` becomes them).
 #'
 #' @param scene A [vl_scene()] (or anything with an [as_vellum_scene()] method).
 #' @param name A node name (set via the `name` argument of a grob/viewport).
@@ -135,52 +136,59 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   for (nm in intersect(names(props), .edit_extent_props)) {
     if (is_unit(props[[nm]])) .check_extent(props[[nm]], nm, call = call)
   }
-  props <- .edit_elem_colours(node, props, call)
+  props <- .edit_elem_style(node, props, call)
   node <- do.call(S7::set_props, c(list(node), props))
   .check_edited_lengths(node, names(props), call)
 }
 
-# Colours on a grob that takes them per element (`efill`/`ecol`, as rect,
-# circle, point and segment grobs do). They are edited as the constructors
-# take them: `col =` and `fill =` (one colour, or one per element), or a
-# colour in a new `gp`, which replaces the per-element ones; a colour vector
-# in it becomes them. The element count is the edit's own when it changes
-# the geometry too.
-.edit_elem_colours <- function(node, props, call) {
-  own <- intersect(c("ecol", "efill"), S7::prop_names(node))
+# The style a batched grob takes per element (`efill`, `ecol`, `elwd`,
+# `elty`, `ealpha`). It is edited as the constructors take it: `col =`,
+# `fill =`, `lwd =`, `lty =` and `alpha =` (one value, or one per element),
+# or a new `gp`, whose value for a field replaces the per-element ones; a
+# per-element vector in it becomes them. The element count is the edit's own
+# when it changes the geometry too.
+.edit_elem_style <- function(node, props, call) {
+  own <- intersect(paste0("e", .elem_fields), S7::prop_names(node))
   if (!length(own)) {
     return(props)
   }
-  given <- list(col = props$col, fill = props$fill)
-  if ("ecol" %in% own && !"col" %in% S7::prop_names(node)) {
-    props$col <- NULL
-  } else {
-    given$col <- NULL
-  }
-  if ("efill" %in% own && !"fill" %in% S7::prop_names(node)) {
-    props$fill <- NULL
-  } else {
-    given$fill <- NULL
-  }
+  fields <- sub("^e", "", own)
+  given <- props[intersect(fields, names(props))]
+  props[names(given)] <- NULL
   for (e in intersect(own, names(props))) {
     v <- props[[e]]
-    if (!is.null(v)) .check_colour(v, sub("^e", "", e), call = call)
+    f <- sub("^e", "", e)
+    if (!is.null(v)) {
+      if (identical(f, "lty") && !is.list(v)) {
+        v <- as.list(v)
+        props[[e]] <- v
+      }
+      .check_elem_field(v, f, f, call = call)
+    }
   }
   if (is.null(props$gp) && !length(Filter(Negate(is.null), given))) {
     return(props)
   }
   gp <- props$gp %||% node@gp
+  stroke_only <- S7::S7_inherits(node, grob_segments)
   st <- .elem_style(
     gp,
     .edit_target_n(node, props, call),
     col = given$col,
     fill = given$fill,
+    lwd = given$lwd,
+    lty = given$lty,
+    alpha = given$alpha,
+    fields = fields,
+    # a segment's explicit style strokes each segment on its own, as in
+    # `segments_grob()`
+    own = if (stroke_only) fields else character(),
     call = call
   )
   props$gp <- st$gp
-  for (f in c("col", "fill")) {
+  for (f in fields) {
     e <- paste0("e", f)
-    if (!e %in% own || e %in% names(props)) {
+    if (e %in% names(props)) {
       next
     }
     if (!is.null(st[[f]])) {
@@ -188,12 +196,6 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
     } else if (!is.null(given[[f]]) || !is.null(S7::prop(gp, f))) {
       props[e] <- list(NULL)
     }
-  }
-  # a segment's explicit `col` strokes each segment on its own, as in
-  # `segments_grob()`
-  if (S7::S7_inherits(node, grob_segments) && length(given$col) == 1L) {
-    props$ecol <- rep_len(given$col, .edit_target_n(node, props, call))
-    props$gp@col <- NULL
   }
   props
 }
@@ -257,9 +259,9 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
       upd[[nm]] <- vctrs::vec_recycle(v, n)
     }
   }
-  # Per-element colours and widths come one per element; a set that holds
-  # one value follows the new count.
-  for (nm in intersect(c("efill", "ecol", "elwd"), S7::prop_names(node))) {
+  # The per-element style comes one value per element; a set that holds one
+  # value follows the new count.
+  for (nm in intersect(paste0("e", .elem_fields), S7::prop_names(node))) {
     v <- S7::prop(node, nm)
     if (is.null(v) || length(v) == n) {
       next

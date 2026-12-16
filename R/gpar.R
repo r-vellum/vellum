@@ -12,14 +12,18 @@
 #'   run a ramp along. A [vl_hatch()] is fill-only and is an error here.
 #' @param fill Fill colour, or a gradient from [linear_gradient()] /
 #'   [radial_gradient()]. A colour (for `col` or `fill`) may be a vector, which
-#'   batched grobs recycle per element, but not an empty one: use `NA` for no
-#'   paint or `NULL` to inherit.
+#'   the batched grobs take per element (see **Per-element style** in
+#'   [grob]), but not an empty one: use `NA` for no paint or `NULL` to
+#'   inherit.
 #' @param lwd Line width (1 == 1/96 inch), non-negative; `0` draws no stroke.
-#' @param alpha Opacity multiplier in `[0, 1]`.
+#'   A vector is taken per element by the batched grobs, as a colour is.
+#' @param alpha Opacity multiplier in `[0, 1]`. A vector is taken per element
+#'   by the batched grobs, as a colour is.
 #' @param lty Line type: a name (`"solid"`, `"dashed"`, `"dotted"`, `"dotdash"`,
 #'   `"longdash"`, `"twodash"`), an integer code `0:6`, a hex dash string (e.g.
 #'   `"44"`), or a numeric vector of on/off dash lengths. Dash lengths scale with
-#'   `lwd`.
+#'   `lwd`. A character vector of several line types, or a list of them, is
+#'   taken per element by the batched grobs.
 #' @param lineend Line cap: `"round"` (default), `"butt"`, or `"square"`.
 #' @param linejoin Line join: `"round"` (default), `"mitre"`, or `"bevel"`.
 #' @param linemitre Mitre limit (>= 1) for mitre joins; default 10.
@@ -306,16 +310,6 @@ vl_gpar <- S7::new_class(
     return(fontface)
   }
   paste0(as.character(fontface)[1], "@", fontweight)
-}
-
-# A copy of `gp` with no `fill`, for batched marks whose per-element fill
-# travels separately (see the hexagon/sector compile methods).
-.gp_without_fill <- function(gp) {
-  if (is.null(gp@fill)) {
-    return(gp)
-  }
-  gp@fill <- NULL
-  gp
 }
 
 # The effective type size for a gpar: `fontsize` scaled by `cex`, matching grid

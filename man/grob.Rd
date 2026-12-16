@@ -34,6 +34,9 @@ rect_grob(
   meta = NULL,
   col = NULL,
   fill = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -51,6 +54,11 @@ roundrect_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -127,6 +135,9 @@ circle_grob(
   meta = NULL,
   col = NULL,
   fill = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -145,6 +156,9 @@ points_grob(
   meta = NULL,
   col = NULL,
   fill = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -163,6 +177,10 @@ hexagon_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -183,6 +201,10 @@ sector_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -199,6 +221,10 @@ loop_grob(
   vp = NULL,
   id = NULL,
   role = NULL,
+  col = NULL,
+  lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -221,6 +247,8 @@ segments_grob(
   meta = NULL,
   col = NULL,
   lwd = NULL,
+  lty = NULL,
+  alpha = NULL,
   default_units = "npc"
 )
 
@@ -331,20 +359,29 @@ of its values, a \code{NULL} list-column entry leaving its field out). It never
 reaches the backend (nothing drawn changes); it rides on the scene and is
 returned by \code{\link[=scene_model]{scene_model()}}. \code{NULL} (default) = none.}
 
-\item{col}{Per-element stroke colour(s) for \code{rect_grob()}, \code{circle_grob()},
-\code{points_grob()} and \code{segments_grob()}, length 1 or the element count.
-\code{NULL} (default) uses \code{gp$col}, which may likewise be a per-element
-vector. A batch whose elements differ in colour stays one grob and paints
-its elements in order, so overlapping elements of different colours stack
-as they are listed. For the first three, one colour is the same as
-setting it in \code{gp}; on \code{segments_grob()} an explicit \code{col} strokes each
-segment on its own (see \code{lwd}).}
+\item{col, lwd, lty, alpha}{Stroke colour, line width, line type and opacity
+of each element of a batched mark (see \strong{Per-element style}): one value,
+or one per element. \code{NULL} (default) uses the value in \code{gp}. An \code{lty}
+given per element holds one line type per entry: a character vector of
+names or hex strings, a vector of integer codes, or a list, which can
+also hold a numeric vector of dash lengths.
 
-\item{fill}{Per-element fill colour(s) for \code{rect_grob()}, \code{circle_grob()},
-\code{points_grob()}, \code{hexagon_grob()} and \code{sector_grob()}, length 1 or the
-element count. \code{NULL} (default) falls back to \code{gp$fill}, which may likewise
-be a per-element vector. As with \code{col}, elements that differ in fill stay
-one grob and paint in order.}
+On \code{segments_grob()} and \code{loop_grob()} these are the whole style (they
+have no fill), and on \code{segments_grob()} an explicit value strokes each
+segment on its own even when it is one value. Reach for them instead of
+building one grob per segment: varying width or colour that way costs an
+R-side grob each, which is the dominant expense on scenes made of many
+small marks. No backend can stroke segments differently in a single call,
+so the saving is in R, not in the output size.
+
+These vary the width \emph{per element}, so the width steps between segments
+and the joins show. For width varying smoothly \emph{along} one line, with no
+joins to give it away, see \code{lwd_profile} in \code{\link[=stroke_to_path]{stroke_to_path()}}.}
+
+\item{fill}{Fill colour of each element of a batched mark (see
+\strong{Per-element style}): one colour, or one per element. \code{NULL} (default)
+uses \code{gp$fill}. A hexagon or sector without a fill fills nothing; it does
+not inherit one.}
 
 \item{default_units}{Unit a \strong{bare numeric} is read in, for the position
 and size arguments (\code{x}, \code{y}, \code{width}, \code{height}, \code{x0}..\code{y1}, \code{r},
@@ -446,20 +483,6 @@ bulges away from the vertex, e.g. away from the layout centroid).}
 \item{x0, y0, x1, y1}{Segment start/end coordinates (\code{\link[=vl_unit]{vl_unit()}} or numeric,
 read in \code{default_units}).}
 
-\item{lwd}{\strong{\code{segments_grob()} only} — per-segment stroke width, recycled
-to the segment count. \code{NULL} (default) uses the shared \code{gp}, and the batch
-is drawn in one combined stroke exactly as before.
-
-Reach for these instead of building one grob per segment: varying width or
-colour that way costs an R-side grob each, which is the dominant expense on
-scenes made of many small marks. Note that no backend can stroke segments
-differently in a single call, so each segment is stroked on its own here —
-the saving is in R, not in the output size.
-
-These vary width \emph{per element}, so the width steps between segments and the
-joins show. For width varying smoothly \emph{along} one line, with no joins to
-give it away, see \code{lwd_profile} in \code{\link[=stroke_to_path]{stroke_to_path()}}.}
-
 \item{rule}{Fill rule: \code{"winding"} (non-zero, default) or \code{"evenodd"}.}
 
 \item{image}{A raster image. Either a \code{\link[grDevices:as.raster]{grDevices::as.raster()}}-compatible
@@ -501,8 +524,8 @@ with \code{\link[=render]{render()}}. Coordinates accept a \code{\link[=vl_unit]
 }
 \details{
 \code{sector_grob()} draws a batch of annular sectors (pie / donut / rose wedges) in a
-single call. \code{fill} (or a colour vector in \code{gp$fill}) recycles per sector;
-\code{gp$col}/\code{lwd} give a uniform stroke. \code{r0} must not exceed \code{r1}.
+single call. \code{fill} (or a colour vector in \code{gp$fill}) recycles per sector, as
+does the stroke style. \code{r0} must not exceed \code{r1}.
 
 Passing \code{r0 == r1} gives an \strong{open arc} (stroke only). Combined with an
 absolute (\code{mm}) radius at a \code{"native"} centre and an \code{\link[=vl_arrow]{vl_arrow()}}, the radius is
@@ -544,5 +567,28 @@ of the viewport's \strong{shorter} side (grid's \code{"snpc"}), so circles stay
 round in a non-square viewport; a \code{"native"} radius is measured on the x
 scale.
 }
+}
+
+\section{Per-element style}{
+
+The batched marks, \code{rect_grob()}, \code{roundrect_grob()}, \code{circle_grob()},
+\code{points_grob()}, \code{hexagon_grob()}, \code{sector_grob()}, \code{segments_grob()} and
+\code{loop_grob()}, take \code{col}, \code{fill}, \code{lwd}, \code{lty} and \code{alpha} per element
+(segments and loops have no \code{fill}). Each is one value or one per element,
+recycled to the element count, and comes from the argument of that name or,
+when that is \code{NULL}, from \code{gp}: a colour, width or opacity vector in \code{gp}, or
+a character vector or list of line types in \code{gp$lty} (a numeric \code{gp$lty} is
+one dash pattern), is taken per element too. Any other length is an error
+that names the argument, raised when the grob is built.
+
+One value is the same as setting it in \code{gp}, so a one-style grob is stored
+and drawn exactly as one built with \code{gp} alone. A batch whose elements
+differ in style stays one grob and paints its elements in order, so
+overlapping elements stack as they are listed. An element's \code{alpha}
+multiplies the alpha of the viewports above it, as \code{gp$alpha} does. A
+missing value (\code{NA}) draws nothing for a colour, a width or a line type, and
+keeps the opacity of the enclosing viewports for \code{alpha}.
+
+The other grobs draw in one style, so a vector in their \code{gp} is an error.
 }
 

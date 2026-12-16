@@ -162,23 +162,6 @@
 # `data-key`, so a non-interactive scene is byte-for-byte unchanged); otherwise a
 # length-`n` character vector with "" for NA/absent entries (no attribute emitted
 # for those elements).
-# Per-segment stroke colour as a flat RGBA int vector (empty = use the shared
-# gp), with the uniform gp alpha folded in exactly as the per-element fills do.
-.seg_cols <- function(node, n) {
-  cols <- node@ecol
-  if (is.null(cols)) {
-    return(integer(0))
-  }
-  cols <- rep_len(cols, n)
-  cols[is.na(cols)] <- "transparent"
-  m <- grDevices::col2rgb(cols, alpha = TRUE)
-  a <- node@gp@alpha
-  if (!is.null(a) && !is.na(a)) {
-    m[4L, ] <- round(m[4L, ] * a)
-  }
-  as.integer(m)
-}
-
 # A per-element colour vector (`efill`/`ecol`) as a flat RGBA int vector,
 # empty when there is none (the shared gp applies). `NA` is transparent, which
 # paints nothing. The backend folds the gp alpha in as it resolves each
@@ -192,15 +175,56 @@
   as.integer(grDevices::col2rgb(cols, alpha = TRUE))
 }
 
-# Per-segment line widths in R `lwd` units (empty = use the shared gp).
-.seg_lwds <- function(node, n) {
-  w <- node@elwd
-  if (is.null(w)) {
+# A per-element number vector (`elwd`/`ealpha`) recycled to `n`, empty when
+# there is none. `na` replaces a missing entry: a missing width strokes
+# nothing, as a missing colour paints nothing; a missing alpha (`NA`) keeps the
+# shared one.
+.elem_num <- function(v, n, na = NA_real_) {
+  if (is.null(v)) {
     return(numeric(0))
   }
-  w <- rep_len(as.numeric(w), n)
-  w[!is.finite(w)] <- 0
-  w
+  v <- rep_len(as.numeric(v), n)
+  v[is.na(v)] <- na
+  v
+}
+
+# Per-element line types (`elty`, a list) recycled to `n` and encoded as
+# `.encode_lty()` encodes `gp$lty`, each distinct line type once.
+.elem_lty <- function(v, n) {
+  if (is.null(v)) {
+    return(list())
+  }
+  v <- rep_len(v, n)
+  u <- unique(v)
+  # A missing line type draws no line, as `lty = NA` does.
+  enc <- lapply(u, function(l) {
+    if (length(l) == 1L && is.na(l)) {
+      NA_real_
+    } else {
+      .encode_lty(l) %||% numeric(0)
+    }
+  })
+  enc[match(v, u)]
+}
+
+# The per-element style of a batched grob for the backend (`estyle`): `NULL`
+# when it has none, so a one-style grob is sent exactly as before, else a list
+# of the `e<field>` properties encoded and recycled to `n`.
+.elem_style_enc <- function(node, n) {
+  nms <- S7::prop_names(node)
+  get <- function(p) if (p %in% nms) S7::prop(node, p) else NULL
+  e <- lapply(paste0("e", .elem_fields), get)
+  names(e) <- .elem_fields
+  if (all(vapply(e, is.null, logical(1)))) {
+    return(NULL)
+  }
+  list(
+    fill = .elem_rgba(e$fill, n),
+    col = .elem_rgba(e$col, n),
+    lwd = .elem_num(e$lwd, n, na = 0),
+    lty = .elem_lty(e$lty, n),
+    alpha = .elem_num(e$alpha, n)
+  )
 }
 
 .keys_vec <- function(node, n) {

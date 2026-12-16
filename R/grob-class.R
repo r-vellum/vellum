@@ -154,10 +154,9 @@ grob <- S7::new_class(
 }
 
 # The per-element properties of each batched grob class, in the order their
-# constructor arguments appear. Per-element *style* vectors (hexagon/sector
-# `fill`, rect/circle/point `efill`/`ecol`, segment `ecol`/`elwd`) are not
-# listed: like a `gp` colour vector they cycle over the elements rather than
-# define how many there are.
+# constructor arguments appear. The per-element *style* vectors (`efill`,
+# `ecol`, `elwd`, `elty`, `ealpha`) are not listed: like a `gp` colour vector
+# they cycle over the elements rather than define how many there are.
 .batch_props <- list(
   grob_rect = c("x", "y", "width", "height"),
   grob_roundrect = c("x", "y", "width", "height", "r"),
@@ -206,7 +205,10 @@ grob_rect <- S7::new_class(
     height = .unit_prop("vl_unit(1, \"npc\")"),
     sketch = S7::new_property(S7::class_any, default = NULL),
     efill = S7::new_property(S7::class_any, default = NULL),
-    ecol = S7::new_property(S7::class_any, default = NULL)
+    ecol = S7::new_property(S7::class_any, default = NULL),
+    elwd = S7::new_property(S7::class_any, default = NULL),
+    elty = S7::new_property(S7::class_any, default = NULL),
+    ealpha = S7::new_property(S7::class_any, default = NULL)
   )
 )
 grob_roundrect <- S7::new_class(
@@ -219,7 +221,12 @@ grob_roundrect <- S7::new_class(
     width = .unit_prop("vl_unit(1, \"npc\")"),
     height = .unit_prop("vl_unit(1, \"npc\")"),
     r = .unit_prop("vl_unit(0.1, \"npc\")"),
-    sketch = S7::new_property(S7::class_any, default = NULL)
+    sketch = S7::new_property(S7::class_any, default = NULL),
+    efill = S7::new_property(S7::class_any, default = NULL),
+    ecol = S7::new_property(S7::class_any, default = NULL),
+    elwd = S7::new_property(S7::class_any, default = NULL),
+    elty = S7::new_property(S7::class_any, default = NULL),
+    ealpha = S7::new_property(S7::class_any, default = NULL)
   )
 )
 grob_lines <- S7::new_class(
@@ -257,7 +264,10 @@ grob_circle <- S7::new_class(
     r = .unit_prop("vl_unit(0.25, \"npc\")"),
     sketch = S7::new_property(S7::class_any, default = NULL),
     efill = S7::new_property(S7::class_any, default = NULL),
-    ecol = S7::new_property(S7::class_any, default = NULL)
+    ecol = S7::new_property(S7::class_any, default = NULL),
+    elwd = S7::new_property(S7::class_any, default = NULL),
+    elty = S7::new_property(S7::class_any, default = NULL),
+    ealpha = S7::new_property(S7::class_any, default = NULL)
   )
 )
 grob_points <- S7::new_class(
@@ -271,7 +281,10 @@ grob_points <- S7::new_class(
     shape = S7::new_property(S7::class_character, default = "circle"),
     sketch = S7::new_property(S7::class_any, default = NULL),
     efill = S7::new_property(S7::class_any, default = NULL),
-    ecol = S7::new_property(S7::class_any, default = NULL)
+    ecol = S7::new_property(S7::class_any, default = NULL),
+    elwd = S7::new_property(S7::class_any, default = NULL),
+    elty = S7::new_property(S7::class_any, default = NULL),
+    ealpha = S7::new_property(S7::class_any, default = NULL)
   ),
   # Guard the shape here too (not only in points_grob): an unknown shape reaching
   # the compile method would otherwise map to NA and fail with a cryptic `if(NA)`.
@@ -293,8 +306,12 @@ grob_hexagon <- S7::new_class(
     size = .unit_prop("vl_unit(2, \"mm\")"),
     width = S7::new_property(S7::class_any, default = NULL),
     height = S7::new_property(S7::class_any, default = NULL),
-    fill = S7::new_property(S7::class_any, default = NULL),
-    orientation = S7::new_property(S7::class_character, default = "flat")
+    orientation = S7::new_property(S7::class_character, default = "flat"),
+    efill = S7::new_property(S7::class_any, default = NULL),
+    ecol = S7::new_property(S7::class_any, default = NULL),
+    elwd = S7::new_property(S7::class_any, default = NULL),
+    elty = S7::new_property(S7::class_any, default = NULL),
+    ealpha = S7::new_property(S7::class_any, default = NULL)
   )
 )
 
@@ -309,9 +326,13 @@ grob_sector <- S7::new_class(
     r1 = .unit_prop("vl_unit(0.5, \"native\")"),
     theta0 = S7::new_property(S7::class_double, default = 0),
     theta1 = S7::new_property(S7::class_double, default = 0),
-    fill = S7::new_property(S7::class_any, default = NULL),
     arrow = S7::new_property(S7::class_any, default = NULL),
-    sketch = S7::new_property(S7::class_any, default = NULL)
+    sketch = S7::new_property(S7::class_any, default = NULL),
+    efill = S7::new_property(S7::class_any, default = NULL),
+    ecol = S7::new_property(S7::class_any, default = NULL),
+    elwd = S7::new_property(S7::class_any, default = NULL),
+    elty = S7::new_property(S7::class_any, default = NULL),
+    ealpha = S7::new_property(S7::class_any, default = NULL)
   )
 )
 
@@ -536,7 +557,9 @@ grob_segments <- S7::new_class(
     offset = S7::new_property(S7::class_any, default = NULL),
     sketch = S7::new_property(S7::class_any, default = NULL),
     ecol = S7::new_property(S7::class_any, default = NULL),
-    elwd = S7::new_property(S7::class_any, default = NULL)
+    elwd = S7::new_property(S7::class_any, default = NULL),
+    elty = S7::new_property(S7::class_any, default = NULL),
+    ealpha = S7::new_property(S7::class_any, default = NULL)
   )
 )
 
@@ -551,7 +574,11 @@ grob_loop <- S7::new_class(
     foot = .unit_prop("vl_unit(0, \"mm\")"),
     angle = S7::new_property(S7::class_double, default = 0),
     width = S7::new_property(S7::class_double, default = 1),
-    arrow = S7::new_property(S7::class_any, default = NULL)
+    arrow = S7::new_property(S7::class_any, default = NULL),
+    ecol = S7::new_property(S7::class_any, default = NULL),
+    elwd = S7::new_property(S7::class_any, default = NULL),
+    elty = S7::new_property(S7::class_any, default = NULL),
+    ealpha = S7::new_property(S7::class_any, default = NULL)
   )
 )
 grob_path <- S7::new_class(

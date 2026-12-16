@@ -1,5 +1,6 @@
-# Per-element `col` and `fill` on the batched marks: rect_grob(),
-# circle_grob(), points_grob() and segments_grob().
+# Per-element `col`, `fill`, `lwd`, `lty` and `alpha` on the batched marks:
+# rect_grob(), roundrect_grob(), circle_grob(), points_grob(), hexagon_grob(),
+# sector_grob(), segments_grob() and loop_grob().
 
 test_that("per-element fills paint overlapping circles in row order", {
   g <- circle_grob(
@@ -169,4 +170,239 @@ test_that("per-element colours draw alike on every backend", {
   )
   s <- draw(draw(white_scene(2, 2, dpi = 72), r), g)
   expect_backend_parity(s, dpi = 72, label = "per-element colours")
+})
+
+test_that("every batched mark takes width, line type and opacity per element", {
+  # the right rect's thick black edge reaches its top, the left one has none
+  r <- rect_grob(
+    c(0.25, 0.75),
+    0.5,
+    0.4,
+    0.8,
+    lwd = c(0, 20),
+    gp = vl_gpar(fill = "red", col = "black")
+  )
+  s <- draw(white_scene(2, 1, dpi = 50), r)
+  expect_equal(px(s, 25, 9)[1:3], c(255L, 0L, 0L))
+  expect_equal(px(s, 75, 9)[1:3], c(0L, 0L, 0L))
+  # a half-transparent circle beside an opaque one
+  c2 <- circle_grob(
+    c(0.25, 0.75),
+    0.5,
+    0.2,
+    alpha = c(1, 0.5),
+    gp = vl_gpar(fill = "blue", col = NA)
+  )
+  s <- draw(white_scene(2, 1, dpi = 50), c2)
+  expect_equal(px(s, 25, 25)[1:3], c(0L, 0L, 255L))
+  expect_lte(abs(px(s, 75, 25)[1] - 128L), 2L)
+  # a blank line type strokes nothing
+  sg <- segments_grob(
+    0.1,
+    c(0.3, 0.7),
+    0.9,
+    c(0.3, 0.7),
+    gp = vl_gpar(col = "black", lwd = 6, lty = c("solid", "blank"))
+  )
+  s <- draw(white_scene(1, 1, dpi = 50), sg)
+  expect_equal(px(s, 25, 35)[1:3], c(0L, 0L, 0L))
+  expect_equal(px(s, 25, 15)[1:3], c(255L, 255L, 255L))
+  # hexagons and sectors take a stroke per element along with their fill
+  h <- hexagon_grob(
+    c(0.25, 0.75),
+    0.5,
+    size = 8,
+    fill = c("red", "blue"),
+    col = c("red", "black"),
+    lwd = c(1, 30)
+  )
+  s <- draw(white_scene(2, 1, dpi = 50), h)
+  # inside the right hexagon's edge lies its thick stroke
+  expect_equal(px(s, 25, 15)[1:3], c(255L, 0L, 0L))
+  expect_equal(px(s, 75, 15)[1:3], c(0L, 0L, 0L))
+  sc <- sector_grob(
+    c(0.25, 0.75),
+    0.5,
+    0,
+    0.4,
+    fill = "red",
+    alpha = c(1, 0.5),
+    gp = vl_gpar(col = NA)
+  )
+  s <- draw(white_scene(2, 1, dpi = 50), sc)
+  expect_equal(px(s, 30, 25)[1:3], c(255L, 0L, 0L))
+  expect_equal(px(s, 80, 25)[1:3], c(255L, 127L, 127L), tolerance = 2)
+  # loops and rounded rects too
+  l <- loop_grob(c(0.25, 0.75), 0.5, size = 10, col = c("red", "blue"), lwd = 3)
+  svg <- scene_svg(draw(white_scene(2, 1, dpi = 50), l))
+  expect_match(svg, "#ff0000")
+  expect_match(svg, "#0000ff")
+  rr <- roundrect_grob(
+    c(0.25, 0.75),
+    0.5,
+    0.4,
+    0.8,
+    fill = c("red", "blue"),
+    gp = vl_gpar(col = NA)
+  )
+  s <- draw(white_scene(2, 1, dpi = 50), rr)
+  expect_equal(px(s, 25, 25)[1:3], c(255L, 0L, 0L))
+  expect_equal(px(s, 75, 25)[1:3], c(0L, 0L, 255L))
+})
+
+test_that("a width, line type or opacity vector in gp is taken per element", {
+  g <- points_grob(
+    1:3 / 4,
+    0.5,
+    gp = vl_gpar(
+      lwd = c(1, 2, 3),
+      alpha = c(1, 0.5, 1),
+      lty = c("solid", "dashed", "solid")
+    )
+  )
+  expect_equal(g@elwd, c(1, 2, 3))
+  expect_equal(g@ealpha, c(1, 0.5, 1))
+  expect_equal(g@elty, list("solid", "dashed", "solid"))
+  expect_null(g@gp@lwd)
+  expect_null(g@gp@alpha)
+  expect_null(g@gp@lty)
+  # a numeric gp lty is one dash pattern, not one line type per element
+  d <- points_grob(1:3 / 4, 0.5, gp = vl_gpar(lty = c(4, 2)))
+  expect_null(d@elty)
+  expect_equal(d@gp@lty, c(4, 2))
+  # an explicit lty list holds a dash pattern per element
+  l <- segments_grob(0, 0:1, 1, 0:1, lty = list(c(4, 2), "solid"))
+  expect_equal(l@elty, list(c(4, 2), "solid"))
+})
+
+test_that("one style is stored in gp and draws as gp alone does", {
+  marks <- list(
+    function(...) rect_grob(c(0.25, 0.75), 0.5, 0.4, 0.8, ...),
+    function(...) roundrect_grob(c(0.25, 0.75), 0.5, 0.4, 0.8, ...),
+    function(...) circle_grob(c(0.25, 0.75), 0.5, 0.2, ...),
+    function(...) points_grob(c(0.25, 0.75), 0.5, ...),
+    function(...) hexagon_grob(c(0.25, 0.75), 0.5, size = 8, ...),
+    function(...) sector_grob(c(0.25, 0.75), 0.5, 0, 0.4, ...)
+  )
+  for (mk in marks) {
+    a <- mk(col = "navy", fill = "gold", lwd = 3, lty = "dashed", alpha = 0.7)
+    b <- mk(
+      gp = vl_gpar(
+        col = "navy",
+        fill = "gold",
+        lwd = 3,
+        lty = "dashed",
+        alpha = 0.7
+      )
+    )
+    expect_identical(a@gp, b@gp)
+    expect_null(a@efill)
+    expect_null(a@elty)
+    expect_identical(
+      scene_svg(draw(white_scene(2, 1), a)),
+      scene_svg(draw(white_scene(2, 1), b))
+    )
+  }
+  for (mk in list(
+    function(...) segments_grob(0.1, c(0.3, 0.7), 0.9, c(0.3, 0.7), ...),
+    function(...) loop_grob(c(0.25, 0.75), 0.5, size = 10, ...)
+  )) {
+    b <- mk(gp = vl_gpar(col = "navy", lwd = 3, lty = "dashed", alpha = 0.7))
+    expect_null(b@ecol)
+    expect_null(b@elwd)
+  }
+})
+
+test_that("a style of the wrong length is an error naming the argument", {
+  expect_snapshot(error = TRUE, {
+    points_grob(1:3, 1, gp = vl_gpar(lwd = c(1, 2)))
+    hexagon_grob(1:3, 1, alpha = c(0.5, 1))
+    segments_grob(0, 1:3, 1, 1:3, lty = c("solid", "dashed"))
+    sector_grob(1:3, 1, gp = vl_gpar(col = c("red", "blue")))
+    loop_grob(1:3, 1, lwd = c(1, 2))
+    points_grob(1:3, 1, lty = c("solid", "zigzag", "dashed"))
+    rect_grob(alpha = 2)
+  })
+})
+
+test_that("a grob that draws in one style rejects a style vector in gp", {
+  expect_snapshot(error = TRUE, {
+    lines_grob(c(0.2, 0.8), 0.5, gp = vl_gpar(col = c("red", "blue")))
+    polygon_grob(
+      c(0.1, 0.9, 0.5),
+      c(0.1, 0.1, 0.9),
+      gp = vl_gpar(fill = c("red", "blue"))
+    )
+    text_grob(c("a", "b"), c(0.2, 0.8), 0.5, gp = vl_gpar(alpha = c(0.5, 1)))
+  })
+})
+
+test_that("a hexagon or sector without a fill does not inherit one", {
+  h <- hexagon_grob(0.5, 0.5, size = 8, gp = vl_gpar(col = NA))
+  s <- white_scene(1, 1, dpi = 50) |>
+    push(vl_viewport(gp = vl_gpar(fill = "red"))) |>
+    draw(h)
+  expect_equal(px(s, 25, 25)[1:3], c(255L, 255L, 255L))
+})
+
+test_that("a viewport's alpha fades a hexagon's per-element fill", {
+  h <- hexagon_grob(
+    c(0.25, 0.75),
+    0.5,
+    size = 8,
+    fill = c("black", "black"),
+    gp = vl_gpar(col = NA)
+  )
+  s <- white_scene(2, 1, dpi = 50) |>
+    push(vl_viewport(gp = vl_gpar(alpha = 0.5))) |>
+    draw(h)
+  expect_lte(abs(px(s, 25, 25)[1] - 128L), 2L)
+})
+
+test_that("a large point cloud with per-element widths strokes each width", {
+  n <- 12000
+  g <- circle_grob(
+    c(0.25, 0.75, rep(-1, n - 2)),
+    0.5,
+    vl_unit(4, "mm"),
+    lwd = c(0, 40, rep(1, n - 2)),
+    gp = vl_gpar(fill = "white", col = "black")
+  )
+  s <- draw(white_scene(2, 1, dpi = 50), g)
+  # the left circle has no stroke, the right one a thick one inside its edge
+  expect_equal(px(s, 25, 19)[1:3], c(255L, 255L, 255L))
+  expect_equal(px(s, 75, 19)[1:3], c(0L, 0L, 0L))
+})
+
+test_that("edit_node() takes width, line type and opacity per element", {
+  s <- draw(white_scene(), points_grob(c(0.25, 0.75), 0.5, name = "p"))
+  e <- get_node(
+    edit_node(s, "p", lwd = c(1, 3), lty = "dashed", alpha = 0.5),
+    "p"
+  )
+  expect_equal(e@elwd, c(1, 3))
+  expect_equal(e@gp@lty, "dashed")
+  expect_equal(e@gp@alpha, 0.5)
+  # a gp value replaces the per-element one
+  e2 <- get_node(
+    edit_node(s, "p", lwd = c(1, 3)) |> edit_node("p", gp = vl_gpar(lwd = 2)),
+    "p"
+  )
+  expect_null(e2@elwd)
+  expect_equal(e2@gp@lwd, 2)
+  expect_error(edit_node(s, "p", alpha = c(1, 0.5, 1)), "length 1 or 2")
+})
+
+test_that("a scene spec from before hexagons took a style per element still reads", {
+  h <- hexagon_grob(c(0.25, 0.75), 0.5, size = 8, fill = c("red", "blue"))
+  spec <- as_scene_spec(draw(white_scene(2, 1, dpi = 50), h))
+  hx <- spec$root$children$items[[1]]
+  # the older form: the per-element fill under `fill`, all of the style slots
+  # absent
+  hx$fill <- hx$efill
+  hx$efill <- NULL
+  spec$root$children$items[[1]] <- hx
+  s <- from_scene_spec(spec)
+  expect_equal(px(s, 25, 25)[1:3], c(255L, 0L, 0L))
+  expect_equal(px(s, 75, 25)[1:3], c(0L, 0L, 255L))
 })
