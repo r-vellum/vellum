@@ -497,3 +497,91 @@ test_that("the fill-only point sprite respects clipping", {
   expect_true(all(fast[seq_len(floor(0.19 * h)), , 1:3] == 1))
   expect_true(all(fast[, seq_len(floor(0.19 * w)), 1:3] == 1))
 })
+
+# A styled batch is stamped from sprites as a whole: a run of one colour is
+# often a single point, too few for the sprite path run by run.
+test_that("a styled point cloud stamps the sprites a one-colour cloud does", {
+  pal <- c("#e41a1c", "#377eb8", "#4daf4a", "#984ea3", NA)
+  set.seed(3)
+  # 250 x 200 grid, centres 5 px apart: no two circles touch, so paint order
+  # cannot change a pixel. Each colour has the 10,000 points a one-colour
+  # cloud needs for its sprite.
+  x <- (rep(0:249, 200) + 0.5) / 250
+  y <- (rep(0:199, each = 250) + 0.5) / 200
+  g <- sample(rep(1:5, each = 10000))
+  pts <- function(i, fill) {
+    points_grob(
+      x[i],
+      y[i],
+      size = vl_unit(0.2, "mm"),
+      shape = "circle",
+      fill = fill,
+      col = "black",
+      gp = vl_gpar(lwd = 0.5)
+    )
+  }
+  sc <- function(grobs) {
+    Reduce(draw, grobs, vl_scene(25 / 3, 20 / 3, dpi = 150))
+  }
+  withr::local_options(vellum.cache = FALSE)
+  styled <- scene_raster(sc(list(pts(seq_along(g), pal[g]))))
+  per_colour <- scene_raster(sc(lapply(1:5, function(k) {
+    pts(which(g == k), pal[k])
+  })))
+  expect_identical(styled, per_colour)
+})
+
+# Many large sprites would take more memory than they save time, so a styled
+# batch over the sprite byte budget draws run by run, as two batches below
+# the sprite minimum do.
+test_that("a styled cloud of many colours and large circles draws without sprites", {
+  withr::local_options(vellum.cache = FALSE)
+  set.seed(5)
+  n <- 10000
+  x <- runif(n)
+  y <- runif(n)
+  # 30 colours of 24 px circles: about 86 MB of sprites
+  pal <- grDevices::hcl.colors(30)
+  g <- sample(30, n, TRUE)
+  pts <- function(i) {
+    points_grob(
+      x[i],
+      y[i],
+      size = vl_unit(24 / 100 * 25.4, "mm"),
+      shape = "circle",
+      fill = pal[g[i]],
+      col = "black",
+      gp = vl_gpar(lwd = 0.5)
+    )
+  }
+  scene <- function(...) Reduce(draw, list(...), vl_scene(4, 4, dpi = 100))
+  whole <- scene_raster(scene(pts(seq_len(n))))
+  halves <- scene_raster(scene(pts(1:5000), pts(5001:n)))
+  expect_identical(whole, halves)
+})
+
+test_that("a styled point cloud paints its points in element order", {
+  withr::local_options(vellum.cache = FALSE)
+  set.seed(4)
+  n <- 10000
+  x <- c(runif(n, 0, 0.4), 0.7, 0.7)
+  y <- c(runif(n), 0.5, 0.5)
+  centre <- function(last) {
+    fill <- c(
+      rep("grey50", n),
+      if (last == "blue") c("red", "blue") else c("blue", "red")
+    )
+    g <- points_grob(
+      x,
+      y,
+      size = vl_unit(2, "mm"),
+      shape = "circle",
+      fill = fill,
+      col = NA
+    )
+    r <- scene_raster(draw(vl_scene(2, 2, dpi = 100), g))
+    r[1:3, 141, 101]
+  }
+  expect_equal(centre("blue"), c(0L, 0L, 255L))
+  expect_equal(centre("red"), c(255L, 0L, 0L))
+})

@@ -697,6 +697,33 @@ pub trait RenderBackend {
         }
     }
 
+    /// Whether [`Self::draw_styled_circles`] may take a styled circle batch of
+    /// `n` elements. The walk asks before it gathers the batch's colours, so a
+    /// backend without a batched path pays nothing.
+    fn wants_styled_circles(&self, _n: usize) -> bool {
+        false
+    }
+
+    /// Draw a batch of circles whose solid fill and stroke colour vary per
+    /// element, in element order: `fill[i]` and `stroke[i]` are element `i`'s
+    /// colours (`None` paints nothing), stroked with the shared `style`.
+    /// Returns `false`, having drawn nothing, when the backend has no batched
+    /// path for this batch; the walk then draws it run by run of equal style.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_styled_circles(
+        &mut self,
+        _cx: &[f64],
+        _cy: &[f64],
+        _r: &[f64],
+        _fill: &[Option<Rgba>],
+        _stroke: &[Option<Rgba>],
+        _style: &StrokeStyle,
+        _transform: Transform,
+        _clip: &Clip,
+    ) -> bool {
+        false
+    }
+
     /// Announce that the primitives that follow, up to the next
     /// `set_element_key` or `begin_marker`, paint one point marker: glyph
     /// `shape` (the `points_grob()` code) of radius `r` centred at `(cx, cy)`,
