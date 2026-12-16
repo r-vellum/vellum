@@ -116,3 +116,25 @@ test_that("a ggplot renders through vellum without error", {
   expect_no_error(render_grid(p, f, width = 6, height = 4, dpi = 100))
   expect_gt(file.size(f), 0)
 })
+
+test_that("text keeps grid's bold and italic faces", {
+  g <- grid::textGrob(
+    c("a", "b", "c", "d"),
+    x = c(0.2, 0.4, 0.6, 0.8),
+    gp = grid::gpar(fontface = c("plain", "bold", "italic", "bold.italic"))
+  )
+  s <- as_vellum(g, 3, 1, dpi = 72)
+  faces <- vapply(
+    .node_children(.materialize(s)),
+    function(k) k@gp@fontface %||% "plain",
+    character(1)
+  )
+  expect_equal(faces, c("plain", "bold", "italic", "bold.italic"))
+  # a face set on a parent reaches its children
+  g <- grid::gTree(
+    children = grid::gList(grid::textGrob("a")),
+    gp = grid::gpar(fontface = "bold")
+  )
+  s <- as_vellum(g, 1, 1, dpi = 72)
+  expect_equal(.node_children(.materialize(s))[[1]]@gp@fontface, "bold")
+})

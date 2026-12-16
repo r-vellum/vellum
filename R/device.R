@@ -365,6 +365,7 @@ render_grid <- function(
   "linejoin",
   "linemitre",
   "lex",
+  "font",
   "fontface",
   "fontfamily",
   "fontsize",
@@ -1192,9 +1193,12 @@ render_grid <- function(
   if (inherits(gp$fill, c("GridPattern", "GridPatternList"))) {
     gp$fill <- NULL
   }
-  ff <- gp$fontface
+  # grid keeps `gpar(fontface = )` as `font`, 1 to 4 (5, the symbol font,
+  # has no vellum counterpart and is drawn plain).
+  ff <- unname(gp$font %||% gp$fontface)
   if (!is.null(ff) && is.numeric(ff)) {
     ff <- c("plain", "bold", "italic", "bold.italic")[ff]
+    ff[is.na(ff)] <- "plain"
   }
   # lex scales the line width (grid's default lwd is 1).
   lwd <- gp$lwd
