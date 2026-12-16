@@ -460,12 +460,15 @@ render_grid <- function(
 # one with `group = FALSE`, as ggplot2 makes them for a per-bar gradient. Here
 # the boxes are known in device inches, so each gradient is resolved over its
 # box and becomes a vellum gradient in inches. `box` has a row per shape
-# (x0, y0, x1, y1).
+# (x0, y0, x1, y1), in the frame of the current viewport: in a turned viewport
+# grid's box and gradient turn with it, so callers measure the shapes in
+# `.gv_frame()` coordinates.
 .gv_fill <- function(gp, box, acc) {
   fill <- gp$fill
-  if (!inherits(fill, c("GridPattern", "GridPatternList"))) {
+  if (!.gv_has_pattern(gp)) {
     return(gp)
   }
+  angle <- .gv_angle()
   all <- c(
     min(box[, 1L]),
     min(box[, 2L]),
@@ -474,7 +477,7 @@ render_grid <- function(
   )
   if (inherits(fill, "GridPattern")) {
     if (!isFALSE(fill$group)) {
-      gp["fill"] <- list(.gv_gradient(fill, all, acc))
+      gp["fill"] <- list(.gv_gradient(fill, all, acc, angle))
       return(gp)
     }
     fill <- list(fill)
@@ -482,7 +485,7 @@ render_grid <- function(
   n <- nrow(box)
   gp["fill"] <- list(lapply(seq_len(n), function(i) {
     pat <- fill[[((i - 1L) %% length(fill)) + 1L]]
-    .gv_gradient(pat, if (isFALSE(pat$group)) box[i, ] else all, acc)
+    .gv_gradient(pat, if (isFALSE(pat$group)) box[i, ] else all, acc, angle)
   }))
   gp
 }
@@ -490,7 +493,7 @@ render_grid <- function(
 # One grid pattern resolved over `box` (device inches) as a vellum gradient,
 # the way grid's `resolvePattern()` does: in a viewport covering the box. A
 # tiling pattern has no vellum counterpart; it warns once and fills nothing.
-.gv_gradient <- function(pat, box, acc) {
+.gv_gradient <- function(pat, box, acc, angle = 0) {
   if (!inherits(pat, c("GridLinearGradient", "GridRadialGradient"))) {
     if (!"pattern" %in% acc$skipped) {
       acc$skipped <- c(acc$skipped, "pattern")
@@ -503,7 +506,7 @@ render_grid <- function(
   # grid's "none" leaves the area beyond the ends unpainted; vellum pads.
   extend <- if (pat$extend %in% c("repeat", "reflect")) pat$extend else "pad"
   if (inherits(pat, "GridLinearGradient")) {
-    p <- .gv_in_box(box, function() {
+    p <- .gv_in_box(box, angle, function() {
       list(
         grid::deviceLoc(pat$x1, pat$y1, valueOnly = TRUE),
         grid::deviceLoc(pat$x2, pat$y2, valueOnly = TRUE)
@@ -522,7 +525,7 @@ render_grid <- function(
   }
   # grid takes a radius as the shorter of its width and height readings.
   radius <- function(r) min(.cw(r), .ch(r))
-  p <- .gv_in_box(box, function() {
+  p <- .gv_in_box(box, angle, function() {
     list(
       grid::deviceLoc(pat$cx1, pat$cy1, valueOnly = TRUE),
       radius(pat$r1),
@@ -544,9 +547,10 @@ render_grid <- function(
   )
 }
 
-# Run `f` in a viewport covering `box` (device inches), pushed at the page
-# root and popped again, then return to the viewport the walk was in.
-.gv_in_box <- function(box, f) {
+# Run `f` in a viewport covering `box`, pushed at the page root and popped
+# again, then return to the viewport the walk was in. `box` is in the frame
+# turned by `angle` degrees (see `.gv_frame()`), and so is the viewport.
+.gv_in_box <- function(box, angle, f) {
   path <- grid::current.vpPath()
   grid::upViewport(0)
   pushed <- FALSE
@@ -557,14 +561,40 @@ render_grid <- function(
     if (!is.null(path)) grid::downViewport(path, strict = TRUE)
   })
   pushed <- TRUE
+  # grid turns a viewport about its (x, y), here the box's lower-left corner.
+  corner <- .gv_frame(list(x = box[1], y = box[2]), -angle)
   grid::pushViewport(grid::viewport(
-    x = grid::unit(box[1], "in"),
-    y = grid::unit(box[2], "in"),
+    x = grid::unit(corner$x, "in"),
+    y = grid::unit(corner$y, "in"),
     width = grid::unit(box[3] - box[1], "in"),
     height = grid::unit(box[4] - box[2], "in"),
-    just = c(0, 0)
+    just = c(0, 0),
+    angle = angle
   ))
   f()
+}
+
+# Whether `gp` fills with a grid pattern (gradient or tiling).
+.gv_has_pattern <- function(gp) {
+  inherits(gp$fill, c("GridPattern", "GridPatternList"))
+}
+
+# Device-inch points `loc` (a list of x and y) in the frame of a viewport
+# turned by `angle` degrees: turned back by `angle` about the page origin.
+# With no `angle`, the current viewport's, looked up only when `gp` fills
+# with a pattern, the one case that measures shapes in their frame.
+.gv_frame <- function(loc, angle = NULL, gp = NULL) {
+  if (is.null(angle)) {
+    angle <- if (.gv_has_pattern(gp)) .gv_angle() else 0
+  }
+  if (angle == 0) {
+    return(loc)
+  }
+  t <- -angle * pi / 180
+  list(
+    x = loc$x * cos(t) - loc$y * sin(t),
+    y = loc$x * sin(t) + loc$y * cos(t)
+  )
 }
 
 # The bounding boxes of point groups `grp` (index vectors into `loc`).
@@ -650,6 +680,7 @@ render_grid <- function(
   box <- do.call(
     rbind,
     lapply(corners, function(k) {
+      k <- .gv_frame(k, angle)
       c(min(k$x), min(k$y), max(k$x), max(k$y))
     })
   )
@@ -751,7 +782,7 @@ render_grid <- function(
   loc <- .gv_xy(g$x, g$y)
   id <- .gv_ids(g, length(loc$x))
   grp <- .gv_id_groups(id)
-  gp <- .gv_fill(gp, .gv_group_bbox(loc, grp), acc)
+  gp <- .gv_fill(gp, .gv_group_bbox(.gv_frame(loc, gp = gp), grp), acc)
   for (j in seq_along(grp)) {
     k <- grp[[j]]
     if (length(k) >= 3L) {
@@ -777,7 +808,7 @@ render_grid <- function(
     rep(1L, n)
   }
   grp <- .gv_id_groups(pid)
-  gp <- .gv_fill(gp, .gv_group_bbox(loc, grp), acc)
+  gp <- .gv_fill(gp, .gv_group_bbox(.gv_frame(loc, gp = gp), grp), acc)
   for (j in seq_along(grp)) {
     k <- grp[[j]]
     if (length(k) >= 3L) {
@@ -809,6 +840,7 @@ render_grid <- function(
     box <- do.call(
       rbind,
       lapply(locs, function(l) {
+        l <- .gv_frame(l, gp = gp)
         c(min(l$x), min(l$y), max(l$x), max(l$y))
       })
     )
@@ -842,7 +874,8 @@ render_grid <- function(
   loc$x <- rep_len(loc$x, n)
   loc$y <- rep_len(loc$y, n)
   r <- rep_len(r, n)
-  gp <- .gv_fill(gp, .gv_bbox(loc$x, loc$y, abs(r)), acc)
+  fl <- .gv_frame(loc, gp = gp)
+  gp <- .gv_fill(gp, .gv_bbox(fl$x, fl$y, abs(r)), acc)
   box <- .gv_bbox(loc$x, loc$y, abs(r) + .gv_pad(gp))
   for (idx in .gv_groups(gp, n, bbox = box)) {
     .gv_emit(
@@ -869,7 +902,8 @@ render_grid <- function(
   # about its font size.
   font <- rep_len((gp$fontsize %||% 12) * (gp$cex %||% 1), n) / 72
   # pch 21-25 fill a symbol of radius about 0.375 * size.
-  gp <- .gv_fill(gp, .gv_bbox(loc$x, loc$y, 0.375 * abs(size)), acc)
+  fl <- .gv_frame(loc, gp = gp)
+  gp <- .gv_fill(gp, .gv_bbox(fl$x, fl$y, 0.375 * abs(size)), acc)
   box <- .gv_bbox(loc$x, loc$y, pmax(abs(size), font) + .gv_pad(gp))
   groups <- .gv_groups(gp, n, list(.pch = pch, .size = size), bbox = box)
   for (idx in groups) {
