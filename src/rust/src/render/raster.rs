@@ -760,6 +760,16 @@ const SPRITE_MAX_R: f64 = 64.0;
 /// The most distinct (fill, stroke) pairs one batch is stamped with; each
 /// takes up to `SPRITE_PHASES^2` sprites.
 const SPRITE_MAX_PAINTS: usize = 64;
+/// The most bytes one batch's sprites may take if every paint is drawn at
+/// every phase (`paints * SPRITE_PHASES^2 * dim^2 * 4`); a batch over it is
+/// drawn without sprites. 32 MiB holds the sprites of any one-colour cloud up
+/// to `SPRITE_MAX_R` with a stroke up to 48 px wide (18 MiB at the radius
+/// cap with a 1 px stroke), so a plain cloud is stamped as it always was,
+/// while a styled batch is bounded: 64 paints fit up to a radius of about
+/// 8 px, 5 paints up to about 37 px. Above that the sprites cost more memory
+/// than their speed is worth; unbounded, 64 paints at a 60 px radius would
+/// take about 1 GB.
+const SPRITE_BUDGET: usize = 32 << 20;
 
 /// Whether a stroke can be baked into a circle sprite: solid and undashed.
 fn sprite_pen(st: &StrokeStyle) -> bool {
@@ -831,6 +841,13 @@ impl RasterBackend {
                 (dim, (dim / 2) as f64)
             })
             .collect();
+        let bytes: usize = geometry
+            .iter()
+            .map(|&(dim, _)| phases * (dim as usize).pow(2) * 4)
+            .sum();
+        if bytes > SPRITE_BUDGET {
+            return false;
+        }
         let mut sprites: Vec<Option<Pixmap>> = vec![None; phases * paints.len()];
         let mask = self.mask_for(clip);
         let target = self.targets.last_mut().expect("at least the page target");

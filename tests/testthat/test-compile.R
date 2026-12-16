@@ -531,6 +531,35 @@ test_that("a styled point cloud stamps the sprites a one-colour cloud does", {
   expect_identical(styled, per_colour)
 })
 
+# Many large sprites would take more memory than they save time, so a styled
+# batch over the sprite byte budget draws run by run, as two batches below
+# the sprite minimum do.
+test_that("a styled cloud of many colours and large circles draws without sprites", {
+  withr::local_options(vellum.cache = FALSE)
+  set.seed(5)
+  n <- 10000
+  x <- runif(n)
+  y <- runif(n)
+  # 30 colours of 24 px circles: about 86 MB of sprites
+  pal <- grDevices::hcl.colors(30)
+  g <- sample(30, n, TRUE)
+  pts <- function(i) {
+    points_grob(
+      x[i],
+      y[i],
+      size = vl_unit(24 / 100 * 25.4, "mm"),
+      shape = "circle",
+      fill = pal[g[i]],
+      col = "black",
+      gp = vl_gpar(lwd = 0.5)
+    )
+  }
+  scene <- function(...) Reduce(draw, list(...), vl_scene(4, 4, dpi = 100))
+  whole <- scene_raster(scene(pts(seq_len(n))))
+  halves <- scene_raster(scene(pts(1:5000), pts(5001:n)))
+  expect_identical(whole, halves)
+})
+
 test_that("a styled point cloud paints its points in element order", {
   withr::local_options(vellum.cache = FALSE)
   set.seed(4)
