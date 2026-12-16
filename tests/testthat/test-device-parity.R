@@ -233,6 +233,47 @@ test_that("a character pch is drawn as that character, a dot as a dot", {
   )
 })
 
+test_that("a dot grows with cex but stays at least a pixel", {
+  g <- grid::pointsGrob(
+    npc(c(0.3, 0.7)),
+    npc(c(0.5, 0.5)),
+    pch = ".",
+    gp = grid::gpar(cex = 10)
+  )
+  # cairo snaps the dot to whole pixels, vellum antialiases its edges, so
+  # only the edge pixels differ in colour
+  expect_grid_parity(g, colour = 64, label = "dot at cex 10")
+  # 0.01 inch at 50 dpi is half a pixel: it is drawn a pixel across
+  g <- grid::pointsGrob(npc(0.5), npc(0.5), pch = ".")
+  ink <- nonwhite(as_vellum(g, 1, 1, dpi = 50))
+  expect_gt(ink, 0)
+  expect_lte(ink, 4)
+  # each dot takes its own cex
+  g <- grid::pointsGrob(
+    npc(c(0.3, 0.7)),
+    npc(c(0.5, 0.5)),
+    pch = ".",
+    size = grid::unit(2, "mm"),
+    gp = grid::gpar(cex = c(1, 12))
+  )
+  expect_grid_parity(g, colour = 64, label = "dots with their own cex")
+  # so does each character symbol, a negative pch among them
+  g <- grid::pointsGrob(
+    npc(c(0.3, 0.7)),
+    npc(c(0.5, 0.5)),
+    pch = -0x41L,
+    size = grid::unit(2, "mm"),
+    gp = grid::gpar(cex = c(1, 4))
+  )
+  s <- as_vellum(g, 2, 1, dpi = 72)
+  sizes <- vapply(
+    .node_children(.materialize(s)),
+    function(k) k@gp@fontsize,
+    numeric(1)
+  )
+  expect_equal(sort(sizes), c(12, 48))
+})
+
 test_that("a negative pch is drawn as the Unicode character -pch", {
   g <- grid::pointsGrob(
     npc(0.5),
