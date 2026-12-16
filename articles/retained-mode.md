@@ -77,6 +77,8 @@ get_node(dots, "b")
 #>  @ y     : unit [1:1] 0.5npc
 #>  @ r     : unit [1:1] 0.16npc
 #>  @ sketch: NULL
+#>  @ efill : NULL
+#>  @ ecol  : NULL
 ```
 
 ## Editing a node

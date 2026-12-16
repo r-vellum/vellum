@@ -100,6 +100,8 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  role <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  key <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  meta <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  col <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -191,6 +193,8 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  role <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  key <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  meta <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  col <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -207,6 +211,8 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  role <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  key <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  meta <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  col <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -416,6 +422,25 @@ reaches the backend (nothing drawn changes); it rides on the scene and is
 returned by <code><a href="scene_model.html">scene_model()</a></code>. <code>NULL</code> (default) = none.</p></dd>
 
 
+<dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
+<dd><p>Per-element stroke colour(s) for <code>rect_grob()</code>, <code>circle_grob()</code>,
+<code>points_grob()</code> and <code>segments_grob()</code>, length 1 or the element count.
+<code>NULL</code> (default) uses <code>gp$col</code>, which may likewise be a per-element
+vector. A batch whose elements differ in colour stays one grob and paints
+its elements in order, so overlapping elements of different colours stack
+as they are listed. For the first three, one colour is the same as
+setting it in <code>gp</code>; on <code>segments_grob()</code> an explicit <code>col</code> strokes each
+segment on its own (see <code>lwd</code>).</p></dd>
+
+
+<dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
+<dd><p>Per-element fill colour(s) for <code>rect_grob()</code>, <code>circle_grob()</code>,
+<code>points_grob()</code>, <code>hexagon_grob()</code> and <code>sector_grob()</code>, length 1 or the
+element count. <code>NULL</code> (default) falls back to <code>gp$fill</code>, which may likewise
+be a per-element vector. As with <code>col</code>, elements that differ in fill stay
+one grob and paint in order.</p></dd>
+
+
 <dt id="arg-default-units">default_units<a class="anchor" aria-label="anchor" href="#arg-default-units"></a></dt>
 <dd><p>Unit a <strong>bare numeric</strong> is read in, for the position
 and size arguments (<code>x</code>, <code>y</code>, <code>width</code>, <code>height</code>, <code>x0</code>..<code>y1</code>, <code>r</code>,
@@ -512,11 +537,6 @@ a node's mm size at any page size/dpi. Nested loops on one vertex pass growing
 <code>size</code> (same <code>x</code>/<code>y</code>/<code>angle</code>) for concentric teardrops. Recycled per loop.</p></dd>
 
 
-<dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
-<dd><p>Per-element fill colour(s), length 1 or the number of sectors.
-<code>NULL</code> falls back to <code>gp$fill</code>, which may likewise be a per-sector vector.</p></dd>
-
-
 <dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>
 <dd><p>Hexagon orientation: <code>"flat"</code> (default, flat top/bottom edge)
 or <code>"pointy"</code> (vertex at top). <code>size</code> is the circumradius (centre to vertex).</p></dd>
@@ -552,11 +572,10 @@ bulges away from the vertex, e.g. away from the layout centroid).</p></dd>
 read in <code>default_units</code>).</p></dd>
 
 
-<dt id="arg-col-lwd">col, lwd<a class="anchor" aria-label="anchor" href="#arg-col-lwd"></a></dt>
-<dd><p><strong><code>segments_grob()</code> only</strong> — per-segment stroke colour and
-width, recycled to the segment count, mirroring the per-element <code>fill</code> that
-<code>hexagon_grob()</code> and <code>sector_grob()</code> carry. <code>NULL</code> (default) uses the shared
-<code>gp</code>, and the batch is drawn in one combined stroke exactly as before.</p>
+<dt id="arg-lwd">lwd<a class="anchor" aria-label="anchor" href="#arg-lwd"></a></dt>
+<dd><p><strong><code>segments_grob()</code> only</strong> — per-segment stroke width, recycled
+to the segment count. <code>NULL</code> (default) uses the shared <code>gp</code>, and the batch
+is drawn in one combined stroke exactly as before.</p>
 <p>Reach for these instead of building one grob per segment: varying width or
 colour that way costs an R-side grob each, which is the dominant expense on
 scenes made of many small marks. Note that no backend can stroke segments

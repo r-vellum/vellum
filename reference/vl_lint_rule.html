@@ -150,6 +150,13 @@ and a stroke are present at all.</p></dd>
 double (not an integer — the value overflows a signed 32-bit int once
 red reaches 128). Group alpha is already folded in.</p></dd>
 
+<dt><code>elem_fill</code>, <code>elem_col</code></dt>
+<dd><p>for a batch that takes its colours per
+element (<code>fill</code>/<code>col</code> vectors on <code><a href="grob.html">rect_grob()</a></code>, <code><a href="grob.html">circle_grob()</a></code> or
+<code><a href="grob.html">points_grob()</a></code>), every distinct colour that paints, packed as <code>fill</code>
+and joined by <code>";"</code>; <code>""</code> for any other node. <code>fill</code> and <code>col</code> then
+hold the first of them.</p></dd>
+
 <dt><code>fill_kind</code></dt>
 <dd><p><code>"none"</code>, <code>"solid"</code>, <code>"linear"</code>, <code>"radial"</code>,
 <code>"pattern"</code> or <code>"hatch"</code>. A gradient has no single colour, so a rule

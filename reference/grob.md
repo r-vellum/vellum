@@ -25,6 +25,8 @@ rect_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
   default_units = "npc"
 )
 
@@ -116,6 +118,8 @@ circle_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
   default_units = "npc"
 )
 
@@ -132,6 +136,8 @@ points_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
   default_units = "npc"
 )
 
@@ -355,6 +361,25 @@ text_grob(
   [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md).
   `NULL` (default) = none.
 
+- col:
+
+  Per-element stroke colour(s) for `rect_grob()`, `circle_grob()`,
+  `points_grob()` and `segments_grob()`, length 1 or the element count.
+  `NULL` (default) uses `gp$col`, which may likewise be a per-element
+  vector. A batch whose elements differ in colour stays one grob and
+  paints its elements in order, so overlapping elements of different
+  colours stack as they are listed. For the first three, one colour is
+  the same as setting it in `gp`; on `segments_grob()` an explicit `col`
+  strokes each segment on its own (see `lwd`).
+
+- fill:
+
+  Per-element fill colour(s) for `rect_grob()`, `circle_grob()`,
+  `points_grob()`, `hexagon_grob()` and `sector_grob()`, length 1 or the
+  element count. `NULL` (default) falls back to `gp$fill`, which may
+  likewise be a per-element vector. As with `col`, elements that differ
+  in fill stay one grob and paint in order.
+
 - default_units:
 
   Unit a **bare numeric** is read in, for the position and size
@@ -468,11 +493,6 @@ text_grob(
   size/dpi. Nested loops on one vertex pass growing `size` (same
   `x`/`y`/`angle`) for concentric teardrops. Recycled per loop.
 
-- fill:
-
-  Per-element fill colour(s), length 1 or the number of sectors. `NULL`
-  falls back to `gp$fill`, which may likewise be a per-sector vector.
-
 - orientation:
 
   Hexagon orientation: `"flat"` (default, flat top/bottom edge) or
@@ -512,13 +532,11 @@ text_grob(
   ([`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
   or numeric, read in `default_units`).
 
-- col, lwd:
+- lwd:
 
-  **`segments_grob()` only** — per-segment stroke colour and width,
-  recycled to the segment count, mirroring the per-element `fill` that
-  `hexagon_grob()` and `sector_grob()` carry. `NULL` (default) uses the
-  shared `gp`, and the batch is drawn in one combined stroke exactly as
-  before.
+  **`segments_grob()` only** — per-segment stroke width, recycled to the
+  segment count. `NULL` (default) uses the shared `gp`, and the batch is
+  drawn in one combined stroke exactly as before.
 
   Reach for these instead of building one grob per segment: varying
   width or colour that way costs an R-side grob each, which is the

@@ -131,4 +131,6 @@ rect_grob(gp = vl_gpar(fill = "steelblue", col = "black"), sketch = sketch())
 #>  .. $ preserve_vertices   : logi FALSE
 #>  .. $ seed                : num 1
 #>  .. - attr(*, "class")= chr "vellum_sketch"
+#>  @ efill : NULL
+#>  @ ecol  : NULL
 ```

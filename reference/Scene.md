@@ -84,12 +84,15 @@ unit; see `solve_layout`).
 ### Method `rects`
 
 A whole batch of rectangles in one call, sharing one gpar. Coordinates
-and per-coordinate unit codes are parallel slices.
+and per-coordinate unit codes are parallel slices. `efill`/`ecol` are
+flat per-element RGBA streams over the gpar's fill and colour (empty =
+the gpar's for every element).
 
 ### Method `circles`
 
 A whole batch of circles in one call, sharing one gpar (also used for
-`points`, with the radius carrying the marker size).
+`points`, with the radius carrying the marker size). `efill`/`ecol` as
+for `rects`.
 
 ### Method `markers`
 
@@ -98,7 +101,7 @@ each element carries a `shape` code (0 circle, 1 square, 2 triangle, 3
 diamond, 4 plus, 5 cross, 6 triangle_down, 7 star); `size` is the marker
 radius. Filled shapes fill+stroke per gpar; plus/cross are stroke-only.
 (circle_grob / default points use the faster `circles` path; this is for
-shape variety.)
+shape variety.) `efill`/`ecol` as for `rects`.
 
 ### Method `hexagons`
 

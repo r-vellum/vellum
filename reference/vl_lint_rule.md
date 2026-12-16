@@ -83,6 +83,18 @@ vl_lint_rules()
       an integer — the value overflows a signed 32-bit int once red
       reaches 128). Group alpha is already folded in.
 
+  `elem_fill`, `elem_col`
+
+  :   for a batch that takes its colours per element (`fill`/`col`
+      vectors on
+      [`rect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+      [`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+      or
+      [`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)),
+      every distinct colour that paints, packed as `fill` and joined by
+      `";"`; `""` for any other node. `fill` and `col` then hold the
+      first of them.
+
   `fill_kind`
 
   :   `"none"`, `"solid"`, `"linear"`, `"radial"`, `"pattern"` or

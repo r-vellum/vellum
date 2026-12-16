@@ -244,7 +244,7 @@ to exactly one class:
 |----|----|
 | schedule | drives |
 | `frac` | x/y and all coordinate geometry, widths and heights, angles, path vertices, text rotation, dash phase — **and every discrete attribute's halfway snap** (`lty`, `lineend`, labels, a variant mismatch) |
-| `frac_col` | `fill`, `col`, the stroke paint, and per-element colour vectors (hexagon and sector fills) |
+| `frac_col` | `fill`, `col`, the stroke paint, and per-element colour vectors (rect, circle and point `col`/`fill`, hexagon and sector fills; a single colour blends into per-element ones) |
 | `frac_size` | `lwd`, marker size, circle and corner radius, hexagon extent, `linemitre` |
 | `frac_alpha` | `alpha`, **including the enter/exit fade** — a keyed element appearing or leaving fades on this curve |
 

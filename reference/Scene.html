@@ -167,13 +167,16 @@ unit; see <code>solve_layout</code>).</p>
 <div class="section">
 <h3 id="method-rects">Method <code>rects</code><a class="anchor" aria-label="anchor" href="#method-rects"></a></h3>
 <p>A whole batch of rectangles in one call, sharing one gpar. Coordinates and
-per-coordinate unit codes are parallel slices.</p>
+per-coordinate unit codes are parallel slices. <code>efill</code>/<code>ecol</code> are flat
+per-element RGBA streams over the gpar's fill and colour (empty = the
+gpar's for every element).</p>
 </div>
 
 <div class="section">
 <h3 id="method-circles">Method <code>circles</code><a class="anchor" aria-label="anchor" href="#method-circles"></a></h3>
 <p>A whole batch of circles in one call, sharing one gpar (also used for
-<code>points</code>, with the radius carrying the marker size).</p>
+<code>points</code>, with the radius carrying the marker size). <code>efill</code>/<code>ecol</code> as
+for <code>rects</code>.</p>
 </div>
 
 <div class="section">
@@ -182,7 +185,8 @@ per-coordinate unit codes are parallel slices.</p>
 element carries a <code>shape</code> code (0 circle, 1 square, 2 triangle, 3 diamond,
 4 plus, 5 cross, 6 triangle_down, 7 star); <code>size</code> is the marker radius.
 Filled shapes fill+stroke per gpar; plus/cross are stroke-only. (circle_grob
-/ default points use the faster <code>circles</code> path; this is for shape variety.)</p>
+/ default points use the faster <code>circles</code> path; this is for shape variety.)
+<code>efill</code>/<code>ecol</code> as for <code>rects</code>.</p>
 </div>
 
 <div class="section">
