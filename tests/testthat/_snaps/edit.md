@@ -1,0 +1,27 @@
+# a gp colour edit replaces per-element colours
+
+    Code
+      edit_node(s, "pts", x = c(0.2, 0.5, 0.8))
+    Condition
+      Error in `edit_node()`:
+      ! `fill` must have length 1 or 3 (one per element), not 2.
+      i This grob draws 3 elements.
+
+# edited colours are checked like the constructors' colours
+
+    Code
+      edit_node(s, "pts", fill = c("red", "nocolour"))
+    Condition
+      Error in `edit_node()`:
+      ! `fill` has invalid colour: "nocolour".
+    Code
+      edit_node(s, "pts", efill = c("red", "nocolour"))
+    Condition
+      Error in `edit_node()`:
+      ! `fill` has invalid colour: "nocolour".
+    Code
+      edit_node(s, "pts", fill = c("red", "blue", "green"))
+    Condition
+      Error in `edit_node()`:
+      ! `fill` must have length 1 or 2 (one per element), not 3.
+

@@ -423,6 +423,10 @@ impl Scene {
         // alpha folded in, packed as in `fill`/`col` and joined by ";" ("" for
         // any other node). `fill`/`col` then hold the first of them.
         let (mut elem_fill, mut elem_col) = (Vec::new(), Vec::new());
+        // For a batch with per-element fills: 1 when every element's fill is
+        // opaque once the group alpha is folded in, else 0; -1 for any other
+        // node. A batch covers what is under it only where it is opaque.
+        let mut elem_opaque: Vec<i32> = Vec::new();
 
         let mut acc_stack: Vec<GparAcc> = Vec::new();
         for (i, (vp_id, node)) in self.nodes.iter().enumerate() {
@@ -437,8 +441,18 @@ impl Scene {
                 None => rv.gp_acc.clone(),
             };
             let mut gp = acc.resolve();
-            let (efill, ecol) = match node.elem_style() {
+            let (efill, ecol, eopaque) = match node.elem_style() {
                 Some(st) => {
+                    let opaque = if st.fill.is_empty() {
+                        -1
+                    } else {
+                        let n = node.styled_len().min(st.fill.len());
+                        i32::from(
+                            st.fill[..n]
+                                .iter()
+                                .all(|c| c.with_alpha(acc.alpha).a == 255),
+                        )
+                    };
                     let fills = painting_colours(&st.fill, acc.alpha);
                     let cols = painting_colours(&st.col, acc.alpha);
                     if !st.fill.is_empty() {
@@ -448,9 +462,9 @@ impl Scene {
                         gp.col = cols.first().copied();
                         gp.col_paint = None;
                     }
-                    (joined_rgba(&fills), joined_rgba(&cols))
+                    (joined_rgba(&fills), joined_rgba(&cols), opaque)
                 }
-                None => (String::new(), String::new()),
+                None => (String::new(), String::new(), -1),
             };
             // The union of the node's recorded element geometry.
             let bb = match rec
@@ -574,6 +588,7 @@ impl Scene {
             vy1.push(vb.3);
             elem_fill.push(efill);
             elem_col.push(ecol);
+            elem_opaque.push(eopaque);
             acc_stack.clear();
         }
         list!(
@@ -606,7 +621,8 @@ impl Scene {
             vp_x1 = vx1,
             vp_y1 = vy1,
             elem_fill = elem_fill,
-            elem_col = elem_col
+            elem_col = elem_col,
+            elem_opaque = elem_opaque
         )
     }
 

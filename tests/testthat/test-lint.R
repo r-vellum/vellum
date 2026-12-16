@@ -676,6 +676,81 @@ test_that("lint rules see the colours of a batch coloured per element", {
   expect_match(hit$message, "#F8766D and #00BA38")
 })
 
+test_that("a batch is filled in the background colour only if every element is", {
+  dots <- function(fill) {
+    white_scene(2, 1, dpi = 96) |>
+      draw(circle_grob(
+        c(0.25, 0.75),
+        0.5,
+        0.2,
+        fill = fill,
+        gp = vl_gpar(col = NA)
+      ))
+  }
+  expect_false("invisible_fill" %in% rules_of(vl_lint(dots(c("white", "red")))))
+  expect_false("invisible_fill" %in% rules_of(vl_lint(dots(c("red", "white")))))
+  expect_true(
+    "invisible_fill" %in% rules_of(vl_lint(dots(c("white", "white"))))
+  )
+})
+
+test_that("double_draw tells batches apart by their per-element colours", {
+  bars <- function(fill) {
+    rect_grob(
+      c(0.25, 0.75),
+      0.5,
+      0.3,
+      0.6,
+      fill = fill,
+      gp = vl_gpar(col = NA)
+    )
+  }
+  s <- white_scene(2, 1, dpi = 96) |>
+    draw(bars(c("red", "blue"))) |>
+    draw(bars(c("red", "green")))
+  expect_false("double_draw" %in% rules_of(vl_lint(s)))
+  s <- draw(s, bars(c("red", "green")))
+  expect_true("double_draw" %in% rules_of(vl_lint(s)))
+})
+
+test_that("a batch covers only where its elements are opaque", {
+  under <- circle_grob(
+    0.5,
+    0.5,
+    0.1,
+    gp = vl_gpar(fill = "black", col = NA),
+    name = "dot"
+  )
+  cover <- function(fill) {
+    rect_grob(
+      c(0.5, 0.1),
+      0.5,
+      c(1, 0.1),
+      c(1, 0.1),
+      fill = fill,
+      gp = vl_gpar(col = NA)
+    )
+  }
+  occluded <- function(fill) {
+    s <- white_scene(2, 2, dpi = 96) |> draw(under) |> draw(cover(fill))
+    "occluded" %in% rules_of(vl_lint(s))
+  }
+  expect_false(occluded(c(NA, "red")))
+  expect_false(occluded(c("#FF000080", "red")))
+  expect_true(occluded(c("blue", "red")))
+  # a batch whose union box covers the dot, but no single element does
+  s <- white_scene(2, 2, dpi = 96) |>
+    draw(under) |>
+    draw(rect_grob(
+      c(0.1, 0.9),
+      c(0.1, 0.9),
+      0.1,
+      0.1,
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  expect_false("occluded" %in% rules_of(vl_lint(s)))
+})
+
 test_that("a ggplot2 bar chart coloured by group is not reported invisible", {
   skip_if_not_installed("ggplot2")
   d <- data.frame(g = c("a", "b", "b", "c"))
