@@ -95,6 +95,11 @@ vl_lint_rules()
       `";"`; `""` for any other node. `fill` and `col` then hold the
       first of them.
 
+  `elem_opaque`
+
+  :   for such a batch with per-element fills, `1` when every element's
+      fill is opaque and `0` otherwise; `-1` for any other node.
+
   `fill_kind`
 
   :   `"none"`, `"solid"`, `"linear"`, `"radial"`, `"pattern"` or

@@ -131,6 +131,10 @@ the constructors), and an extent must not be negative. The edited grob must
 still describe a consistent set of elements, so changing how many points a
 grob draws means giving every per-element property (<code>x</code>, <code>y</code>, <code>size</code>, ...)
 the new length; a mismatch is an error at the edit, not later at render.</p>
+<p>A rect, circle, point or segment grob takes its colours as its constructor
+does: <code>col =</code> and <code>fill =</code> set one colour or one per element, and a <code>gp</code>
+colour replaces any per-element colours (a colour vector in <code>gp</code> becomes
+them).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

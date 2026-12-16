@@ -56,3 +56,8 @@ The edited grob must still describe a consistent set of elements, so
 changing how many points a grob draws means giving every per-element
 property (`x`, `y`, `size`, ...) the new length; a mismatch is an error
 at the edit, not later at render.
+
+A rect, circle, point or segment grob takes its colours as its
+constructor does: `col =` and `fill =` set one colour or one per
+element, and a `gp` colour replaces any per-element colours (a colour
+vector in `gp` becomes them).

@@ -157,6 +157,11 @@ element (<code>fill</code>/<code>col</code> vectors on <code><a href="grob.html"
 and joined by <code>";"</code>; <code>""</code> for any other node. <code>fill</code> and <code>col</code> then
 hold the first of them.</p></dd>
 
+<dt><code>elem_opaque</code></dt>
+<dd><p>for such a batch with per-element fills, <code>1</code> when
+every element's fill is opaque and <code>0</code> otherwise; <code>-1</code> for any other
+node.</p></dd>
+
 <dt><code>fill_kind</code></dt>
 <dd><p><code>"none"</code>, <code>"solid"</code>, <code>"linear"</code>, <code>"radial"</code>,
 <code>"pattern"</code> or <code>"hatch"</code>. A gradient has no single colour, so a rule
