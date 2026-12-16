@@ -38,6 +38,7 @@ as_vellum <- function(x, width = 7, height = 7, dpi = 96, bg = "white") {
   acc$grobs <- vector("list", 64L)
   acc$clips <- vector("list", 64L)
   acc$n <- 0L
+  acc$dpi <- dpi
   .gv_walk(grob, acc, list())
   s <- vl_scene(width = width, height = height, dpi = dpi, bg = bg)
   open <- NULL
@@ -987,6 +988,16 @@ render_grid <- function(
     }
     extra$.txtcol <- ifelse(txt, as.character(rep_len(gp$col, n)), "")
   }
+  # A character symbol, the dot among them, is sized by its own cex, which
+  # its grob takes one of.
+  chr <- if (is.character(pch)) {
+    !is.na(pch)
+  } else {
+    !is.na(pch) & (pch >= 32 | pch < 0)
+  }
+  if (length(gp$cex) > 1L && any(chr)) {
+    extra$.cex <- ifelse(chr, rep_len(gp$cex, n), 0)
+  }
   groups <- .gv_groups(gp, n, extra, bbox = box, per = per)
   for (idx in groups) {
     i <- idx[1]
@@ -1001,7 +1012,8 @@ render_grid <- function(
       size[i],
       .gv_gpar_at(gpi, i),
       col = ec$col,
-      fill = ec$fill
+      fill = ec$fill,
+      cex = rep_len(gp$cex %||% 1, n)[i]
     )
   }
 }
@@ -1047,9 +1059,20 @@ render_grid <- function(
 # Draw points `x`, `y` (device inches) as R draws symbol `pch` at `size`
 # (inches) with gpar `vgp`. A character pch, or a number from 32 up, is that
 # character set as text at the font size, and a negative number is the
-# Unicode character -pch, as grid draws it; "." is a dot 0.01 inch across.
-# `col` and `fill`, when given, are per-point colours over `vgp`'s.
-.gv_marker <- function(acc, pch, x, y, size, vgp, col = NULL, fill = NULL) {
+# Unicode character -pch, as grid draws it; "." is a square dot 0.01 inch
+# across times `cex`, and at least one device pixel. `col` and `fill`, when
+# given, are per-point colours over `vgp`'s.
+.gv_marker <- function(
+  acc,
+  pch,
+  x,
+  y,
+  size,
+  vgp,
+  col = NULL,
+  fill = NULL,
+  cex = 1
+) {
   if (is.na(pch)) {
     return(invisible())
   }
@@ -1080,7 +1103,7 @@ render_grid <- function(
         points_grob(
           .in(x),
           .in(y),
-          .in(0.005),
+          .in(max(0.005 * cex, 0.5 / (acc$dpi %||% 72))),
           shape = "square",
           gp = vgp,
           col = NA_character_,
