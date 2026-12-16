@@ -8,6 +8,7 @@
 ^src/rust/target$
 ^src/Makevars$
 ^src/Makevars\.win$
+^\.git$
 ^\.github$
 ^DESIGN\.md$
 ^PERFORMANCE\.md$
