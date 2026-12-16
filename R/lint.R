@@ -48,6 +48,9 @@ NULL
 #'       [points_grob()]), every distinct colour that paints, packed as `fill`
 #'       and joined by `";"`; `""` for any other node. `fill` and `col` then
 #'       hold the first of them.}
+#'     \item{`elem_opaque`}{for such a batch with per-element fills, `1` when
+#'       every element's fill is opaque and `0` otherwise; `-1` for any other
+#'       node.}
 #'     \item{`fill_kind`}{`"none"`, `"solid"`, `"linear"`, `"radial"`,
 #'       `"pattern"` or `"hatch"`. A gradient has no single colour, so a rule
 #'       reasoning about colour must check this before reading `fill`.}
@@ -884,6 +887,8 @@ print.vellum_lint <- function(x, ...) {
         nodes$fill_kind,
         nodes$lwd_px,
         nodes$label,
+        nodes$elem_fill,
+        nodes$elem_col,
         sep = "|"
       )
       dup <- paint & key %in% key[paint & duplicated(key)]
@@ -907,24 +912,46 @@ print.vellum_lint <- function(x, ...) {
       # bounding box. A circle covers only ~79% of its box, so containment in a
       # circle's box says nothing -- reporting on it would be wrong, not merely
       # noisy.
+      #
+      # A cover must be opaque: a translucent solid fill shows what is under
+      # it, and a batch with per-element fills covers only if every element's
+      # fill is opaque. A batch's box is the union over its elements, which
+      # need not be covered at all, so a batch covers what lies inside one of
+      # its elements' own boxes.
       solid <- c("rect", "roundrect", "raster")
       covers <- which(
-        nodes$kind %in% solid & nodes$has_fill == 1L & nodes$alpha >= 1
+        nodes$kind %in%
+          solid &
+          nodes$has_fill == 1L &
+          nodes$alpha >= 1 &
+          (nodes$fill_kind != "solid" | .lint_alpha(nodes$fill) == 255) &
+          nodes$elem_opaque != 0L
       )
       if (!length(covers)) {
         return(NULL)
+      }
+      boxes_of <- function(j) {
+        if (nodes$n[j] <= 1L) {
+          return(nodes[j, c("x0", "y0", "x1", "y1")])
+        }
+        el <- ctx$elements()
+        el[el$node == nodes$node[j], c("x0", "y0", "x1", "y1"), drop = FALSE]
       }
       painted <- (nodes$has_fill == 1L | nodes$has_col == 1L) & nodes$alpha > 0
       hidden <- rep(FALSE, nrow(nodes))
       by <- character(nrow(nodes))
       for (j in covers) {
         # Only what was painted *before* the cover, and never the cover itself.
-        under <- painted &
-          nodes$node < nodes$node[j] &
-          nodes$x0 >= nodes$x0[j] &
-          nodes$y0 >= nodes$y0[j] &
-          nodes$x1 <= nodes$x1[j] &
-          nodes$y1 <= nodes$y1[j]
+        bx <- boxes_of(j)
+        inside <- rep(FALSE, nrow(nodes))
+        for (b in seq_len(nrow(bx))) {
+          inside <- inside |
+            nodes$x0 >= bx$x0[b] &
+              nodes$y0 >= bx$y0[b] &
+              nodes$x1 <= bx$x1[b] &
+              nodes$y1 <= bx$y1[b]
+        }
+        under <- painted & nodes$node < nodes$node[j] & inside
         by[under & !hidden] <- if (nzchar(nodes$name[j])) {
           nodes$name[j]
         } else {
@@ -1092,7 +1119,18 @@ print.vellum_lint <- function(x, ...) {
         nodes$y0 <= nodes$vp_y0 + tol &
         nodes$x1 >= nodes$vp_x1 - tol &
         nodes$y1 >= nodes$vp_y1 - tol
-      same <- solid & nodes$fill == packed & nodes$has_col == 0L & !backdrop
+      # A batch with per-element fills is invisible only if every fill is.
+      efill <- .lint_split(nodes$elem_fill)
+      all_bg <- vapply(
+        efill,
+        function(v) !length(v) || all(v == packed),
+        logical(1)
+      )
+      same <- solid &
+        nodes$fill == packed &
+        all_bg &
+        nodes$has_col == 0L &
+        !backdrop
       vl_lint_finding(
         "invisible_fill",
         "warning",

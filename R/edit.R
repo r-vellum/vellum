@@ -14,6 +14,11 @@
 #' grob draws means giving every per-element property (`x`, `y`, `size`, ...)
 #' the new length; a mismatch is an error at the edit, not later at render.
 #'
+#' A rect, circle, point or segment grob takes its colours as its constructor
+#' does: `col =` and `fill =` set one colour or one per element, and a `gp`
+#' colour replaces any per-element colours (a colour vector in `gp` becomes
+#' them).
+#'
 #' @param scene A [vl_scene()] (or anything with an [as_vellum_scene()] method).
 #' @param name A node name (set via the `name` argument of a grob/viewport).
 #' @param ... Properties to set, e.g. `gp = vl_gpar(col = "red")`.
@@ -135,32 +140,75 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   .check_edited_lengths(node, names(props), call)
 }
 
-# A new `gp` on a grob that takes colours per element (`efill`/`ecol`): a
-# colour it sets replaces the per-element ones, and a colour vector in it
-# becomes the per-element colours, as the constructors take them.
+# Colours on a grob that takes them per element (`efill`/`ecol`, as rect,
+# circle, point and segment grobs do). They are edited as the constructors
+# take them: `col =` and `fill =` (one colour, or one per element), or a
+# colour in a new `gp`, which replaces the per-element ones; a colour vector
+# in it becomes them. The element count is the edit's own when it changes
+# the geometry too.
 .edit_elem_colours <- function(node, props, call) {
-  gp <- props$gp
-  if (
-    is.null(gp) ||
-      !"efill" %in% S7::prop_names(node) &&
-        !"ecol" %in% S7::prop_names(node)
-  ) {
+  own <- intersect(c("ecol", "efill"), S7::prop_names(node))
+  if (!length(own)) {
     return(props)
   }
-  st <- .elem_style(gp, .batch_n(node, call = call), call = call)
+  given <- list(col = props$col, fill = props$fill)
+  if ("ecol" %in% own && !"col" %in% S7::prop_names(node)) {
+    props$col <- NULL
+  } else {
+    given$col <- NULL
+  }
+  if ("efill" %in% own && !"fill" %in% S7::prop_names(node)) {
+    props$fill <- NULL
+  } else {
+    given$fill <- NULL
+  }
+  for (e in intersect(own, names(props))) {
+    v <- props[[e]]
+    if (!is.null(v)) .check_colour(v, sub("^e", "", e), call = call)
+  }
+  if (is.null(props$gp) && !length(Filter(Negate(is.null), given))) {
+    return(props)
+  }
+  gp <- props$gp %||% node@gp
+  st <- .elem_style(
+    gp,
+    .edit_target_n(node, props, call),
+    col = given$col,
+    fill = given$fill,
+    call = call
+  )
   props$gp <- st$gp
   for (f in c("col", "fill")) {
     e <- paste0("e", f)
-    if (!e %in% S7::prop_names(node) || e %in% names(props)) {
+    if (!e %in% own || e %in% names(props)) {
       next
     }
     if (!is.null(st[[f]])) {
       props[[e]] <- st[[f]]
-    } else if (!is.null(S7::prop(gp, f))) {
+    } else if (!is.null(given[[f]]) || !is.null(S7::prop(gp, f))) {
       props[e] <- list(NULL)
     }
   }
+  # a segment's explicit `col` strokes each segment on its own, as in
+  # `segments_grob()`
+  if (S7::S7_inherits(node, grob_segments) && length(given$col) == 1L) {
+    props$ecol <- rep_len(given$col, .edit_target_n(node, props, call))
+    props$gp@col <- NULL
+  }
   props
+}
+
+# The element count an edit leaves a batched grob with: the length its edited
+# per-element properties agree on, else the grob's own.
+.edit_target_n <- function(node, props, call) {
+  elems <- .batch_props[[attr(S7::S7_class(node), "name")]]
+  sizes <- vapply(
+    props[intersect(names(props), elems)],
+    function(v) if (is.null(v)) 1L else .vsize(v),
+    1L
+  )
+  sizes <- unique(sizes[sizes != 1L])
+  if (length(sizes) == 1L) sizes else .batch_n(node, call = call)
 }
 
 # Recheck a grob's element count after an edit, the way the constructor counts
@@ -219,7 +267,7 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
     if (length(unique(v)) == 1L) {
       upd[[nm]] <- rep_len(v, n)
     } else {
-      .check_elem_len(v, n, nm, call)
+      .check_elem_len(v, n, sub("^e", "", nm), call)
     }
   }
   if (!is.null(node@keys)) {

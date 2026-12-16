@@ -50,6 +50,9 @@ element (\code{fill}/\code{col} vectors on \code{\link[=rect_grob]{rect_grob()}}
 \code{\link[=points_grob]{points_grob()}}), every distinct colour that paints, packed as \code{fill}
 and joined by \code{";"}; \code{""} for any other node. \code{fill} and \code{col} then
 hold the first of them.}
+\item{\code{elem_opaque}}{for such a batch with per-element fills, \code{1} when
+every element's fill is opaque and \code{0} otherwise; \code{-1} for any other
+node.}
 \item{\code{fill_kind}}{\code{"none"}, \code{"solid"}, \code{"linear"}, \code{"radial"},
 \code{"pattern"} or \code{"hatch"}. A gradient has no single colour, so a rule
 reasoning about colour must check this before reading \code{fill}.}

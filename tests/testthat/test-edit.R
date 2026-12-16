@@ -222,12 +222,46 @@ test_that("a gp colour edit replaces per-element colours", {
   e <- edit_node(s, "pts", gp = vl_gpar(fill = c("black", "green")))
   expect_equal(get_node(e, "pts")@efill, c("black", "green"))
   # a new element count needs as many colours
-  expect_error(edit_node(s, "pts", x = c(0.2, 0.5, 0.8)), "efill")
+  expect_snapshot(
+    edit_node(s, "pts", x = c(0.2, 0.5, 0.8)),
+    error = TRUE
+  )
   e <- edit_node(
     s,
     "pts",
     x = c(0.2, 0.5, 0.8),
-    efill = c("red", "blue", "red")
+    fill = c("red", "blue", "red")
   )
-  expect_length(get_node(e, "pts")@efill, 3L)
+  expect_equal(get_node(e, "pts")@efill, c("red", "blue", "red"))
+  # or a colour vector in a new gp, counted against the new elements
+  e <- edit_node(
+    s,
+    "pts",
+    x = c(0.2, 0.5, 0.8),
+    gp = vl_gpar(fill = c("red", "blue", "green"))
+  )
+  expect_equal(get_node(e, "pts")@efill, c("red", "blue", "green"))
+})
+
+test_that("edited colours are checked like the constructors' colours", {
+  s <- white_scene(2, 1, dpi = 50) |>
+    draw(points_grob(
+      c(0.25, 0.75),
+      0.5,
+      fill = c("red", "blue"),
+      name = "pts"
+    )) |>
+    draw(segments_grob(0.1, c(0.3, 0.7), 0.9, c(0.3, 0.7), name = "segs"))
+  expect_snapshot(error = TRUE, {
+    edit_node(s, "pts", fill = c("red", "nocolour"))
+    edit_node(s, "pts", efill = c("red", "nocolour"))
+    edit_node(s, "pts", fill = c("red", "blue", "green"))
+  })
+  # one colour goes into the gpar, as in the constructor
+  g <- get_node(edit_node(s, "pts", col = "navy"), "pts")
+  expect_equal(g@gp@col, "navy")
+  expect_null(g@ecol)
+  # a segment's `col` strokes each segment, as in `segments_grob()`
+  g <- get_node(edit_node(s, "segs", col = "red"), "segs")
+  expect_equal(g@ecol, c("red", "red"))
 })
