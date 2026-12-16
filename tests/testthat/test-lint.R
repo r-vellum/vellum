@@ -647,6 +647,42 @@ test_that("cvd_collision catches a palette that collapses", {
   expect_match(hit$message, "deuteranopia")
 })
 
+test_that("lint rules see the colours of a batch coloured per element", {
+  s <- white_scene(4, 2, dpi = 96) |>
+    draw(rect_grob(
+      x = c(0.25, 0.75),
+      y = 0.5,
+      width = 0.4,
+      height = 0.8,
+      fill = c("red", "blue"),
+      gp = vl_gpar(col = NA),
+      name = "bars"
+    ))
+  found <- vl_lint(s)
+  expect_false("invisible" %in% rules_of(found))
+  # the ggplot2 palette's red and green, both in one batch
+  bars <- white_scene(6, 3, dpi = 96) |>
+    draw(rect_grob(
+      x = c(0.2, 0.5, 0.8),
+      y = 0.3,
+      width = 0.06,
+      height = 0.5,
+      fill = c("#F8766D", "#00BA38", "#619CFF"),
+      gp = vl_gpar(col = NA)
+    ))
+  hit <- vl_lint(bars)
+  hit <- hit[hit$rule == "cvd_collision", , drop = FALSE]
+  expect_equal(nrow(hit), 1L)
+  expect_match(hit$message, "#F8766D and #00BA38")
+})
+
+test_that("a ggplot2 bar chart coloured by group is not reported invisible", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(g = c("a", "b", "b", "c"))
+  p <- ggplot2::ggplot(d, ggplot2::aes(g, fill = g)) + ggplot2::geom_bar()
+  expect_false("invisible" %in% rules_of(vl_lint(as_vellum(p, 4, 3))))
+})
+
 test_that("cvd_collision leaves CVD-safe palettes alone", {
   # The case that matters most: a rule that flags Okabe-Ito or viridis is
   # a rule nobody will leave switched on. Okabe-Ito's closest pair holds at

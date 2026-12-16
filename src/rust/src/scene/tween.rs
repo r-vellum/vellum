@@ -108,11 +108,49 @@ fn lerp_rgba_vec(a: &[Rgba], b: &[Rgba], t: f64) -> Vec<Rgba> {
 }
 
 /// A per-element style between two keyframes: each colour field as
-/// `lerp_rgba_vec` takes it.
-fn lerp_style(a: &ElemStyle, b: &ElemStyle, t: f64) -> ElemStyle {
+/// `lerp_rgba_vec` takes it. A keyframe that gives a field one colour in its
+/// gpar (`agp`/`bgp`) rather than per element counts as that colour on every
+/// element, so a single colour blends into per-element ones instead of
+/// snapping at the midpoint.
+fn lerp_style(
+    a: &ElemStyle,
+    agp: &PartialGpar,
+    b: &ElemStyle,
+    bgp: &PartialGpar,
+    t: f64,
+) -> ElemStyle {
+    let fill_of = |g: &PartialGpar| match &g.fill {
+        Inh::Set(Some(Paint::Solid(c))) => Some(*c),
+        Inh::Set(None) => Some(Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 0,
+        }),
+        _ => None,
+    };
+    let col_of = |g: &PartialGpar| match g.col {
+        Inh::Set(Some(c)) => Some(c),
+        Inh::Set(None) => Some(Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 0,
+        }),
+        Inh::Inherit => None,
+    };
+    let field = |av: &[Rgba], ac: Option<Rgba>, bv: &[Rgba], bc: Option<Rgba>| {
+        let widen = |v: &[Rgba], c: Option<Rgba>, n: usize| match c {
+            Some(c) if v.is_empty() => vec![c; n],
+            _ => v.to_vec(),
+        };
+        let av = widen(av, ac, bv.len());
+        let bv = widen(bv, bc, av.len());
+        lerp_rgba_vec(&av, &bv, t)
+    };
     ElemStyle {
-        fill: lerp_rgba_vec(&a.fill, &b.fill, t),
-        col: lerp_rgba_vec(&a.col, &b.col, t),
+        fill: field(&a.fill, fill_of(agp), &b.fill, fill_of(bgp)),
+        col: field(&a.col, col_of(agp), &b.col, col_of(bgp)),
     }
 }
 
@@ -457,7 +495,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
-            style: lerp_style(astyle, bstyle, fr.col),
+            style: lerp_style(astyle, agp, bstyle, bgp, fr.col),
         },
         (
             Node::Circles {
@@ -490,7 +528,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
-            style: lerp_style(astyle, bstyle, fr.col),
+            style: lerp_style(astyle, agp, bstyle, bgp, fr.col),
         },
         (
             Node::Markers {
@@ -525,7 +563,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
-            style: lerp_style(astyle, bstyle, fr.col),
+            style: lerp_style(astyle, agp, bstyle, bgp, fr.col),
         },
         (
             Node::Hexagons {

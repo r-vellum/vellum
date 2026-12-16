@@ -202,3 +202,32 @@ test_that("edit_node reads a line's cap as millimetres", {
   l <- get_node(edit_node(s, "l", start_cap = 2), "l")
   expect_equal(l@start_cap, vl_unit(2, "mm"))
 })
+
+test_that("a gp colour edit replaces per-element colours", {
+  s <- white_scene(2, 1, dpi = 50) |>
+    draw(points_grob(
+      c(0.25, 0.75),
+      0.5,
+      size = 6,
+      fill = c("red", "blue"),
+      gp = vl_gpar(col = NA),
+      name = "pts"
+    ))
+  e <- edit_node(s, "pts", gp = vl_gpar(fill = "green", col = NA))
+  g <- get_node(e, "pts")
+  expect_null(g@efill)
+  expect_equal(g@gp@fill, "green")
+  expect_equal(px(e, 75, 25)[1:3], c(0L, 255L, 0L))
+  # a colour vector in the new gp becomes the per-element colours
+  e <- edit_node(s, "pts", gp = vl_gpar(fill = c("black", "green")))
+  expect_equal(get_node(e, "pts")@efill, c("black", "green"))
+  # a new element count needs as many colours
+  expect_error(edit_node(s, "pts", x = c(0.2, 0.5, 0.8)), "efill")
+  e <- edit_node(
+    s,
+    "pts",
+    x = c(0.2, 0.5, 0.8),
+    efill = c("red", "blue", "red")
+  )
+  expect_length(get_node(e, "pts")@efill, 3L)
+})

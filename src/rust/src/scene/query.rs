@@ -419,6 +419,10 @@ impl Scene {
         // unclipped viewport reports the whole page as its clip, so a mark
         // escaping its viewport is only visible by comparing against this.
         let (mut vx0, mut vy0, mut vx1, mut vy1) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        // A batch with per-element colours: each distinct painting colour, group
+        // alpha folded in, packed as in `fill`/`col` and joined by ";" ("" for
+        // any other node). `fill`/`col` then hold the first of them.
+        let (mut elem_fill, mut elem_col) = (Vec::new(), Vec::new());
 
         let mut acc_stack: Vec<GparAcc> = Vec::new();
         for (i, (vp_id, node)) in self.nodes.iter().enumerate() {
@@ -432,7 +436,22 @@ impl Scene {
                 Some(g) => rv.gp_acc.apply(g),
                 None => rv.gp_acc.clone(),
             };
-            let gp = acc.resolve();
+            let mut gp = acc.resolve();
+            let (efill, ecol) = match node.elem_style() {
+                Some(st) => {
+                    let fills = painting_colours(&st.fill, acc.alpha);
+                    let cols = painting_colours(&st.col, acc.alpha);
+                    if !st.fill.is_empty() {
+                        gp.fill = fills.first().map(|c| Paint::Solid(*c));
+                    }
+                    if !st.col.is_empty() {
+                        gp.col = cols.first().copied();
+                        gp.col_paint = None;
+                    }
+                    (joined_rgba(&fills), joined_rgba(&cols))
+                }
+                None => (String::new(), String::new()),
+            };
             // The union of the node's recorded element geometry.
             let bb = match rec
                 .get(i)
@@ -553,6 +572,8 @@ impl Scene {
             vy0.push(vb.1);
             vx1.push(vb.2);
             vy1.push(vb.3);
+            elem_fill.push(efill);
+            elem_col.push(ecol);
             acc_stack.clear();
         }
         list!(
@@ -583,7 +604,9 @@ impl Scene {
             vp_x0 = vx0,
             vp_y0 = vy0,
             vp_x1 = vx1,
-            vp_y1 = vy1
+            vp_y1 = vy1,
+            elem_fill = elem_fill,
+            elem_col = elem_col
         )
     }
 
@@ -889,4 +912,22 @@ impl Scene {
         }
         -1
     }
+}
+
+/// The distinct colours of a per-element colour vector that paint anything
+/// once the group `alpha` is folded in, in first-appearance order.
+fn painting_colours(v: &[Rgba], alpha: f64) -> Vec<Rgba> {
+    let mut seen = std::collections::HashSet::new();
+    v.iter()
+        .map(|c| c.with_alpha(alpha))
+        .filter(|c| c.a > 0 && seen.insert((c.r, c.g, c.b, c.a)))
+        .collect()
+}
+
+/// Colours packed as in the lint table's `fill`/`col`, joined by ";".
+fn joined_rgba(v: &[Rgba]) -> String {
+    v.iter()
+        .map(|&c| format!("{}", pack_rgba(c) as u64))
+        .collect::<Vec<_>>()
+        .join(";")
 }

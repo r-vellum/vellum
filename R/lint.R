@@ -43,6 +43,11 @@ NULL
 #'     \item{`col`, `fill`}{stroke and fill colour as `0xRRGGBBAA` packed into a
 #'       double (not an integer — the value overflows a signed 32-bit int once
 #'       red reaches 128). Group alpha is already folded in.}
+#'     \item{`elem_fill`, `elem_col`}{for a batch that takes its colours per
+#'       element (`fill`/`col` vectors on [rect_grob()], [circle_grob()] or
+#'       [points_grob()]), every distinct colour that paints, packed as `fill`
+#'       and joined by `";"`; `""` for any other node. `fill` and `col` then
+#'       hold the first of them.}
 #'     \item{`fill_kind`}{`"none"`, `"solid"`, `"linear"`, `"radial"`,
 #'       `"pattern"` or `"hatch"`. A gradient has no single colour, so a rule
 #'       reasoning about colour must check this before reading `fill`.}
@@ -1241,8 +1246,13 @@ print.vellum_lint <- function(x, ...) {
       # is the composite with whatever is behind it, which is not the value in
       # this table, so claiming anything about it would be guesswork.
       opaque <- function(v) v[.lint_alpha(v) == 255]
-      fills <- opaque(nodes$fill[nodes$fill_kind == "solid"])
-      strokes <- opaque(nodes$col[nodes$has_col == 1L & nodes$kind != "text"])
+      efill <- .lint_split(nodes$elem_fill)
+      ecol <- .lint_split(nodes$elem_col)
+      fills <- opaque(c(nodes$fill[nodes$fill_kind == "solid"], unlist(efill)))
+      strokes <- opaque(c(
+        nodes$col[nodes$has_col == 1L & nodes$kind != "text"],
+        unlist(ecol)
+      ))
       cols <- unique(c(fills, strokes))
       if (length(cols) < 2L) {
         return(NULL)
@@ -1276,7 +1286,9 @@ print.vellum_lint <- function(x, ...) {
             nodes$fill %in%
               c(a, b) &
               nodes$fill_kind == "solid" |
-              nodes$col %in% c(a, b) & nodes$has_col == 1L
+              nodes$col %in% c(a, b) & nodes$has_col == 1L |
+              vapply(efill, function(v) any(v %in% c(a, b)), logical(1)) |
+              vapply(ecol, function(v) any(v %in% c(a, b)), logical(1))
           )
           out <- .lint_bind(
             out,
@@ -1386,6 +1398,12 @@ print.vellum_lint <- function(x, ...) {
 
 # The alpha channel alone, vectorised over a packed column.
 .lint_alpha <- function(v) as.numeric(v) %% 256
+
+# The `elem_fill`/`elem_col` column as a list of packed colours per node
+# (`numeric(0)` for a node without per-element colours).
+.lint_split <- function(v) {
+  lapply(strsplit(v, ";", fixed = TRUE), as.numeric)
+}
 
 # Overlapping pairs of rows of a node table, as a two-column matrix of row
 # indices (empty when nothing collides). The sweep lives in Rust because the
