@@ -359,6 +359,35 @@ test_that("overlapping elements paint in row order, whatever their style", {
   expect_equal(px(s, 72, 36)[1:3], c(255L, 0L, 0L))
 })
 
+test_that("a colour-mapped scatter is one grob in row order", {
+  set.seed(1)
+  n <- 400
+  g <- grid::pointsGrob(
+    npc(runif(n)),
+    npc(runif(n)),
+    pch = rep(c(16, 21, 17), length.out = n),
+    size = grid::unit(8, "pt"),
+    gp = grid::gpar(
+      col = sample(c("red", "blue", "darkgreen", "orange"), n, TRUE),
+      fill = sample(c("gold", "purple"), n, TRUE)
+    )
+  )
+  expect_grid_parity(g, label = "colour-mapped scatter")
+  # with one pch, the colours ride along per point in one grob
+  g$pch <- 21
+  expect_grid_parity(g, label = "colour-mapped filled scatter")
+  expect_length(.node_children(.materialize(as_vellum(g, 2, 2))), 1L)
+  g <- grid::rectGrob(
+    npc(runif(50)),
+    npc(runif(50)),
+    npc(0.1),
+    npc(0.1),
+    gp = grid::gpar(fill = sample(c("red", "blue"), 50, TRUE), col = "black")
+  )
+  expect_grid_parity(g, label = "colour-mapped rects")
+  expect_length(.node_children(.materialize(as_vellum(g, 2, 2))), 1L)
+})
+
 # Other grobs.
 
 test_that("rounded rects, X-splines and Bezier curves are drawn", {

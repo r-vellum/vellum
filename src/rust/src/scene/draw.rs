@@ -453,6 +453,10 @@ impl Scene {
             // batch never leaks its last key onto a later, keyless node.
             b.set_element_key(None);
             match node {
+                // A batch with per-element colours draws in runs of one style.
+                _ if node.elem_style().is_some() => {
+                    draw_styled(b, node, node_gp, &rv.gp_acc, vp, t, &clip)
+                }
                 Node::Rect { .. } => draw_rect(b, node, &gp, vp, t, &clip),
                 Node::RoundRect { .. } => draw_round_rect(b, node, &gp, vp, t, &clip),
                 Node::Lines { .. } => {

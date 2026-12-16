@@ -155,8 +155,9 @@ grob <- S7::new_class(
 
 # The per-element properties of each batched grob class, in the order their
 # constructor arguments appear. Per-element *style* vectors (hexagon/sector
-# `fill`, segment `col`/`lwd`) are not listed: like a `gp` colour vector they
-# cycle over the elements rather than define how many there are.
+# `fill`, rect/circle/point `efill`/`ecol`, segment `ecol`/`elwd`) are not
+# listed: like a `gp` colour vector they cycle over the elements rather than
+# define how many there are.
 .batch_props <- list(
   grob_rect = c("x", "y", "width", "height"),
   grob_roundrect = c("x", "y", "width", "height", "r"),
@@ -203,7 +204,9 @@ grob_rect <- S7::new_class(
     y = .unit_prop(),
     width = .unit_prop("vl_unit(1, \"npc\")"),
     height = .unit_prop("vl_unit(1, \"npc\")"),
-    sketch = S7::new_property(S7::class_any, default = NULL)
+    sketch = S7::new_property(S7::class_any, default = NULL),
+    efill = S7::new_property(S7::class_any, default = NULL),
+    ecol = S7::new_property(S7::class_any, default = NULL)
   )
 )
 grob_roundrect <- S7::new_class(
@@ -252,7 +255,9 @@ grob_circle <- S7::new_class(
     x = .unit_prop(),
     y = .unit_prop(),
     r = .unit_prop("vl_unit(0.25, \"npc\")"),
-    sketch = S7::new_property(S7::class_any, default = NULL)
+    sketch = S7::new_property(S7::class_any, default = NULL),
+    efill = S7::new_property(S7::class_any, default = NULL),
+    ecol = S7::new_property(S7::class_any, default = NULL)
   )
 )
 grob_points <- S7::new_class(
@@ -264,7 +269,9 @@ grob_points <- S7::new_class(
     y = .unit_prop(),
     size = .unit_prop("vl_unit(2, \"mm\")"),
     shape = S7::new_property(S7::class_character, default = "circle"),
-    sketch = S7::new_property(S7::class_any, default = NULL)
+    sketch = S7::new_property(S7::class_any, default = NULL),
+    efill = S7::new_property(S7::class_any, default = NULL),
+    ecol = S7::new_property(S7::class_any, default = NULL)
   ),
   # Guard the shape here too (not only in points_grob): an unknown shape reaching
   # the compile method would otherwise map to NA and fail with a cryptic `if(NA)`.

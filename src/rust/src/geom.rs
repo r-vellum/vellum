@@ -55,6 +55,9 @@ pub type Recording = Vec<Vec<Vec<Part>>>;
 pub struct GeomSink {
     t: Transform,
     node: usize,
+    /// Added to every element index: a batch drawn in runs (a per-element
+    /// style) records run `s..e` at its place in the whole batch.
+    base: usize,
     rec: Recording,
 }
 
@@ -63,6 +66,7 @@ impl GeomSink {
         GeomSink {
             t: Transform::identity(),
             node: 0,
+            base: 0,
             rec: vec![Vec::new(); n_nodes],
         }
     }
@@ -74,6 +78,12 @@ impl GeomSink {
         }
         self.node = node;
         self.t = t;
+        self.base = 0;
+    }
+
+    /// Number the elements recorded next from `base` (see the field).
+    pub fn set_base(&mut self, base: usize) {
+        self.base = base;
     }
 
     pub fn finish(self) -> Recording {
@@ -81,6 +91,7 @@ impl GeomSink {
     }
 
     fn push(&mut self, elem: usize, part: Part) {
+        let elem = elem + self.base;
         let node = &mut self.rec[self.node];
         if node.len() <= elem {
             node.resize(elem + 1, Vec::new());

@@ -32,6 +32,8 @@ rect_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
   default_units = "npc"
 )
 
@@ -123,6 +125,8 @@ circle_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
   default_units = "npc"
 )
 
@@ -139,6 +143,8 @@ points_grob(
   role = NULL,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  fill = NULL,
   default_units = "npc"
 )
 
@@ -325,6 +331,21 @@ of its values, a \code{NULL} list-column entry leaving its field out). It never
 reaches the backend (nothing drawn changes); it rides on the scene and is
 returned by \code{\link[=scene_model]{scene_model()}}. \code{NULL} (default) = none.}
 
+\item{col}{Per-element stroke colour(s) for \code{rect_grob()}, \code{circle_grob()},
+\code{points_grob()} and \code{segments_grob()}, length 1 or the element count.
+\code{NULL} (default) uses \code{gp$col}, which may likewise be a per-element
+vector. A batch whose elements differ in colour stays one grob and paints
+its elements in order, so overlapping elements of different colours stack
+as they are listed. For the first three, one colour is the same as
+setting it in \code{gp}; on \code{segments_grob()} an explicit \code{col} strokes each
+segment on its own (see \code{lwd}).}
+
+\item{fill}{Per-element fill colour(s) for \code{rect_grob()}, \code{circle_grob()},
+\code{points_grob()}, \code{hexagon_grob()} and \code{sector_grob()}, length 1 or the
+element count. \code{NULL} (default) falls back to \code{gp$fill}, which may likewise
+be a per-element vector. As with \code{col}, elements that differ in fill stay
+one grob and paint in order.}
+
 \item{default_units}{Unit a \strong{bare numeric} is read in, for the position
 and size arguments (\code{x}, \code{y}, \code{width}, \code{height}, \code{x0}..\code{y1}, \code{r},
 \code{r0}/\code{r1}), as grid's \code{default.units}. Defaults to \code{"npc"} in every
@@ -402,9 +423,6 @@ numeric is \code{mm}), resolved to a device length \strong{at render} so the loo
 a node's mm size at any page size/dpi. Nested loops on one vertex pass growing
 \code{size} (same \code{x}/\code{y}/\code{angle}) for concentric teardrops. Recycled per loop.}
 
-\item{fill}{Per-element fill colour(s), length 1 or the number of sectors.
-\code{NULL} falls back to \code{gp$fill}, which may likewise be a per-sector vector.}
-
 \item{orientation}{Hexagon orientation: \code{"flat"} (default, flat top/bottom edge)
 or \code{"pointy"} (vertex at top). \code{size} is the circumradius (centre to vertex).}
 
@@ -428,10 +446,9 @@ bulges away from the vertex, e.g. away from the layout centroid).}
 \item{x0, y0, x1, y1}{Segment start/end coordinates (\code{\link[=vl_unit]{vl_unit()}} or numeric,
 read in \code{default_units}).}
 
-\item{col, lwd}{\strong{\code{segments_grob()} only} — per-segment stroke colour and
-width, recycled to the segment count, mirroring the per-element \code{fill} that
-\code{hexagon_grob()} and \code{sector_grob()} carry. \code{NULL} (default) uses the shared
-\code{gp}, and the batch is drawn in one combined stroke exactly as before.
+\item{lwd}{\strong{\code{segments_grob()} only} — per-segment stroke width, recycled
+to the segment count. \code{NULL} (default) uses the shared \code{gp}, and the batch
+is drawn in one combined stroke exactly as before.
 
 Reach for these instead of building one grob per segment: varying width or
 colour that way costs an R-side grob each, which is the dominant expense on

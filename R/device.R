@@ -357,7 +357,8 @@ render_grid <- function(
 # may only gather elements of one style while that does not lift an earlier
 # element over a later one it overlaps. `bbox` (an n x 4 matrix of x0, y0,
 # x1, y1 in inches) says where each element can paint; without it only runs
-# of consecutive elements are batched.
+# of consecutive elements are batched. The fields named in `per` do not split
+# batches: the grob takes them per element (see `.gv_per()`).
 .gv_style_fields <- c(
   "col",
   "fill",
@@ -374,7 +375,7 @@ render_grid <- function(
   "fontsize",
   "lineheight"
 )
-.gv_groups <- function(gp, n, extra = list(), bbox = NULL) {
+.gv_groups <- function(gp, n, extra = list(), bbox = NULL, per = character()) {
   if (n == 0L) {
     return(list())
   }
@@ -392,7 +393,7 @@ render_grid <- function(
     match(v, unique(v))
   }
   cols <- list()
-  for (f in .gv_style_fields) {
+  for (f in setdiff(.gv_style_fields, per)) {
     if (!is.null(gp[[f]])) cols[[f]] <- code(gp[[f]])
   }
   for (nm in names(extra)) {
@@ -411,6 +412,32 @@ render_grid <- function(
     return(Map(seq.int, ends - runs + 1L, ends))
   }
   unname(split(seq_len(n), .gv_batches(key, bbox)))
+}
+
+# The colour fields of `gp` that vary per element and that a rect, circle,
+# point or segment batch takes per element (`col`/`fill` vectors) rather than
+# splitting into one grob per colour. A list of resolved gradient fills does
+# not qualify.
+.gv_per <- function(gp) {
+  Filter(
+    function(f) {
+      v <- gp[[f]]
+      !is.null(v) && !is.object(v) && !is.list(v) && length(v) > 1L
+    },
+    c("col", "fill")
+  )
+}
+
+# The `per` colours of elements `idx` (of `n`), as `col`/`fill` arguments: a
+# vector where they differ, else NULL, leaving the one value to the batch's
+# gpar.
+.gv_elem_at <- function(gp, per, idx, n) {
+  out <- list()
+  for (f in per) {
+    v <- rep_len(gp[[f]], n)[idx]
+    if (length(unique(v)) > 1L) out[[f]] <- v
+  }
+  out
 }
 
 # Assign elements (in paint order, style codes `key`, extents `bbox`) to
@@ -661,7 +688,9 @@ render_grid <- function(
   gp <- .gv_fill(gp, .gv_bbox(cx, cy, abs(w) / 2, abs(h) / 2), acc)
   pad <- .gv_pad(gp)
   box <- .gv_bbox(cx, cy, abs(w) / 2 + pad, abs(h) / 2 + pad)
-  for (idx in .gv_groups(gp, n, bbox = box)) {
+  per <- .gv_per(gp)
+  for (idx in .gv_groups(gp, n, bbox = box, per = per)) {
+    ec <- .gv_elem_at(gp, per, idx, n)
     .gv_emit(
       acc,
       rect_grob(
@@ -669,7 +698,9 @@ render_grid <- function(
         .in(cy[idx]),
         .in(abs(w[idx])),
         .in(abs(h[idx])),
-        gp = .gv_gpar_at(gp, idx[1])
+        gp = .gv_gpar_at(gp, idx[1]),
+        col = ec$col,
+        fill = ec$fill
       )
     )
   }
@@ -794,7 +825,8 @@ render_grid <- function(
     pmax(a$x, b$x) + pad,
     pmax(a$y, b$y) + pad
   )
-  for (idx in .gv_groups(gp, n, bbox = box)) {
+  per <- intersect(.gv_per(gp), "col")
+  for (idx in .gv_groups(gp, n, bbox = box, per = per)) {
     .gv_emit(
       acc,
       segments_grob(
@@ -803,7 +835,8 @@ render_grid <- function(
         .in(b$x[idx]),
         .in(b$y[idx]),
         arrow = .gv_arrow(g$arrow),
-        gp = .gv_gpar_at(gp, idx[1])
+        gp = .gv_gpar_at(gp, idx[1]),
+        col = .gv_elem_at(gp, per, idx, n)$col
       )
     )
   }
@@ -908,14 +941,18 @@ render_grid <- function(
   fl <- .gv_frame(loc, gp = gp)
   gp <- .gv_fill(gp, .gv_bbox(fl$x, fl$y, abs(r)), acc)
   box <- .gv_bbox(loc$x, loc$y, abs(r) + .gv_pad(gp))
-  for (idx in .gv_groups(gp, n, bbox = box)) {
+  per <- .gv_per(gp)
+  for (idx in .gv_groups(gp, n, bbox = box, per = per)) {
+    ec <- .gv_elem_at(gp, per, idx, n)
     .gv_emit(
       acc,
       circle_grob(
         .in(loc$x[idx]),
         .in(loc$y[idx]),
         .in(r[idx]),
-        gp = .gv_gpar_at(gp, idx[1])
+        gp = .gv_gpar_at(gp, idx[1]),
+        col = ec$col,
+        fill = ec$fill
       )
     )
   }
@@ -936,18 +973,32 @@ render_grid <- function(
   fl <- .gv_frame(loc, gp = gp)
   gp <- .gv_fill(gp, .gv_bbox(fl$x, fl$y, 0.375 * abs(size)), acc)
   box <- .gv_bbox(loc$x, loc$y, pmax(abs(size), font) + .gv_pad(gp))
-  groups <- .gv_groups(gp, n, list(.pch = pch, .size = size), bbox = box)
+  per <- .gv_per(gp)
+  extra <- list(.pch = pch, .size = size)
+  if ("col" %in% per) {
+    # A character symbol is set as text, which takes one colour per grob.
+    txt <- if (is.character(pch)) {
+      !startsWith(pch, ".")
+    } else {
+      !is.na(pch) & pch >= 32 & pch != 46
+    }
+    extra$.txtcol <- ifelse(txt, as.character(rep_len(gp$col, n)), "")
+  }
+  groups <- .gv_groups(gp, n, extra, bbox = box, per = per)
   for (idx in groups) {
     i <- idx[1]
     gpi <- gp
     gpi$fontsize <- (gp$fontsize %||% 12) * (gp$cex %||% 1)
+    ec <- .gv_elem_at(gp, per, idx, n)
     .gv_marker(
       acc,
       pch[i],
       loc$x[idx],
       loc$y[idx],
       size[i],
-      .gv_gpar_at(gpi, i)
+      .gv_gpar_at(gpi, i),
+      col = ec$col,
+      fill = ec$fill
     )
   }
 }
@@ -993,25 +1044,33 @@ render_grid <- function(
 # Draw points `x`, `y` (device inches) as R draws symbol `pch` at `size`
 # (inches) with gpar `vgp`. A character pch, or a number from 32 up, is that
 # character set as text at the font size; "." is a dot 0.01 inch across.
-.gv_marker <- function(acc, pch, x, y, size, vgp) {
+# `col` and `fill`, when given, are per-point colours over `vgp`'s.
+.gv_marker <- function(acc, pch, x, y, size, vgp, col = NULL, fill = NULL) {
   if (is.na(pch)) {
     return(invisible())
   }
-  col <- vgp@col %||% "black"
+  col <- col %||% vgp@col %||% "black"
+  fill <- fill %||% vgp@fill
   if (is.numeric(pch) && pch >= 32) {
     pch <- intToUtf8(pch)
   }
   if (is.character(pch)) {
     ch <- substr(pch, 1L, 1L)
     if (ch == ".") {
-      vgp@col <- NA_character_
-      vgp@fill <- col
       .gv_emit(
         acc,
-        points_grob(.in(x), .in(y), .in(0.005), shape = "square", gp = vgp)
+        points_grob(
+          .in(x),
+          .in(y),
+          .in(0.005),
+          shape = "square",
+          gp = vgp,
+          col = NA_character_,
+          fill = col
+        )
       )
     } else if (nzchar(ch)) {
-      vgp@col <- col
+      vgp@col <- col[1]
       .gv_emit(acc, text_grob(ch, .in(x), .in(y), gp = vgp))
     }
     return(invisible())
@@ -1020,24 +1079,12 @@ render_grid <- function(
   if (is.null(spec)) {
     return(invisible())
   }
-  switch(
+  paint <- switch(
     spec$style,
-    open = {
-      vgp@col <- col
-      vgp@fill <- NA_character_
-    },
-    bare = {
-      vgp@col <- NA_character_
-      vgp@fill <- col
-    },
-    solid = {
-      vgp@col <- col
-      vgp@fill <- col
-    },
-    filled = {
-      vgp@col <- col
-      vgp@fill <- vgp@fill %||% NA_character_
-    }
+    open = list(col = col, fill = NA_character_),
+    bare = list(col = NA_character_, fill = col),
+    solid = list(col = col, fill = col),
+    filled = list(col = col, fill = fill %||% NA_character_)
   )
   r <- spec$r * size
   for (part in spec$parts) {
@@ -1050,13 +1097,18 @@ render_grid <- function(
           .in(y),
           size = .in(r * part$f),
           shape = part$shape,
-          gp = vgp
+          gp = vgp,
+          col = paint$col,
+          fill = paint$fill
         )
       )
       next
     }
-    m <- length(tri$x)
+    pcol <- rep_len(paint$col, length(x))
+    pfill <- rep_len(paint$fill, length(x))
     for (k in seq_along(x)) {
+      vgp@col <- pcol[k]
+      vgp@fill <- pfill[k]
       .gv_emit(
         acc,
         path_grob(

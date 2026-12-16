@@ -90,9 +90,14 @@ test_that("primitive input is validated with helpful errors", {
   expect_error(
     .scene_to_backend(
       vl_scene(1, 1, dpi = 50) |>
-        draw(rect_grob(gp = vl_gpar(col = c("red", "blue"))))
+        draw(lines_grob(1:2, 1:2, gp = vl_gpar(col = c("red", "blue"))))
     ),
     "single value"
+  )
+  # a batched mark takes a colour per element, but not more of them
+  expect_error(
+    rect_grob(gp = vl_gpar(col = c("red", "blue"))),
+    "one per element"
   )
   expect_error(
     .scene_to_backend(

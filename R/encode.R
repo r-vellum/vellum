@@ -179,6 +179,19 @@
   as.integer(m)
 }
 
+# A per-element colour vector (`efill`/`ecol`) as a flat RGBA int vector,
+# empty when there is none (the shared gp applies). `NA` is transparent, which
+# paints nothing. The backend folds the gp alpha in as it resolves each
+# element's gpar.
+.elem_rgba <- function(cols, n) {
+  if (is.null(cols)) {
+    return(integer(0))
+  }
+  cols <- rep_len(cols, n)
+  cols[is.na(cols)] <- "transparent"
+  as.integer(grDevices::col2rgb(cols, alpha = TRUE))
+}
+
 # Per-segment line widths in R `lwd` units (empty = use the shared gp).
 .seg_lwds <- function(node, n) {
   w <- node@elwd
