@@ -39,3 +39,15 @@ hit_test(scene, x, y, units = c("npc", "px"))
 
 The hit node's `name` (character); `NA_character_` if the topmost grob
 there is unnamed; or `NULL` if nothing is drawn at the point.
+
+## Details
+
+It answers from the compiled scene a render uses, so it shares the
+render cache and the recorded geometry with
+[`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
+and
+[`vl_brush()`](https://r-vellum.github.io/vellum/reference/vl_brush.md):
+a scene that was drawn is not compiled again. Unlike those it reports
+the grob's `name`, not an element's `key`, and it tests every drawn
+grob, keyed or not. A grob in a masked viewport is tested by its own
+geometry; the mask does not hide it from the test.

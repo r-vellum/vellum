@@ -42,11 +42,6 @@ Whether the page backend should enable the glyph-bitmap fast path for
 this render: mode 2 (on) always, mode 1 (auto) above the glyph
 threshold, mode 0 (off) never, as this scene's render options say.
 
-### Method `set_pick`
-
-Set the hit-test pick id applied to subsequently-emitted primitives (one
-per grob; the R side assigns ids in paint order). See `hit_test`.
-
 ### Method `set_meta`
 
 Set the semantic metadata applied to subsequently-emitted primitives
@@ -413,11 +408,11 @@ Render and return the RGBA of device pixel `(x, y)` as `c(r, g, b, a)`.
 
 ### Method `hit_test`
 
-Hit-test: return the pick id of the topmost primitive covering device
-pixel `(x, y)`, or -1 if none. Reads the recorded geometry (see
-`recording`): nodes are tested topmost-first, a fill by its fill rule, a
-round mark by its disc, a text label by its (rotated) box, and a line or
-segment by a band of half its stroke width (at least 2 px, so a hairline
-stays clickable). A candidate counts only if the pixel survives its
-viewport's clip, tested with the same aliased clip mask the renderer
-builds.
+Hit-test: the name of the grob that drew the topmost primitive covering
+device pixel `(x, y)`: `NA` when it has none, `NULL` when nothing is
+drawn there. Reads the recorded geometry (see `recording`): nodes are
+tested topmost-first, a fill by its fill rule, a round mark by its disc,
+a text label by its (rotated) box, and a line or segment by a band of
+half its stroke width (at least 2 px, so a hairline stays clickable). A
+candidate counts only if the pixel survives its viewport's clip, tested
+with the same aliased clip mask the renderer builds.

@@ -120,12 +120,6 @@ render: mode 2 (on) always, mode 1 (auto) above the glyph threshold, mode 0
 </div>
 
 <div class="section">
-<h3 id="method-set-pick">Method <code>set_pick</code><a class="anchor" aria-label="anchor" href="#method-set-pick"></a></h3>
-<p>Set the hit-test pick id applied to subsequently-emitted primitives (one
-per grob; the R side assigns ids in paint order). See <code>hit_test</code>.</p>
-</div>
-
-<div class="section">
 <h3 id="method-set-meta">Method <code>set_meta</code><a class="anchor" aria-label="anchor" href="#method-set-meta"></a></h3>
 <p>Set the semantic metadata applied to subsequently-emitted primitives (one
 per grob). Empty strings clear a field. Emitted by vector backends.</p>
@@ -515,8 +509,9 @@ wedge (centre included for a pie slice), not the outer-radius disc.</p>
 
 <div class="section">
 <h3 id="method-hit-test">Method <code>hit_test</code><a class="anchor" aria-label="anchor" href="#method-hit-test"></a></h3>
-<p>Hit-test: return the pick id of the topmost primitive covering device pixel
-<code>(x, y)</code>, or -1 if none. Reads the recorded geometry (see <code>recording</code>):
+<p>Hit-test: the name of the grob that drew the topmost primitive covering
+device pixel <code>(x, y)</code>: <code>NA</code> when it has none, <code>NULL</code> when nothing is
+drawn there. Reads the recorded geometry (see <code>recording</code>):
 nodes are tested topmost-first, a fill by its fill rule, a round mark by
 its disc, a text label by its (rotated) box, and a line or segment by a
 band of half its stroke width (at least 2 px, so a hairline stays

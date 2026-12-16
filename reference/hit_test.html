@@ -124,6 +124,15 @@ up) or <code>"px"</code> (device pixels, top-left origin, y down).</p></dd>
     <p>The hit node's <code>name</code> (character); <code>NA_character_</code> if the topmost grob
 there is unnamed; or <code>NULL</code> if nothing is drawn at the point.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>It answers from the compiled scene a render uses, so it shares the render
+cache and the recorded geometry with <code><a href="vl_nearest.html">vl_nearest()</a></code> and <code><a href="vl_brush.html">vl_brush()</a></code>: a scene
+that was drawn is not compiled again. Unlike those it reports the grob's
+<code>name</code>, not an element's <code>key</code>, and it tests every drawn grob, keyed or not.
+A grob in a masked viewport is tested by its own geometry; the mask does not
+hide it from the test.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
