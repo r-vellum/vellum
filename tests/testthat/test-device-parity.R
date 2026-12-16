@@ -233,6 +233,25 @@ test_that("a character pch is drawn as that character, a dot as a dot", {
   )
 })
 
+test_that("a negative pch is drawn as the Unicode character -pch", {
+  g <- grid::pointsGrob(
+    npc(0.5),
+    npc(0.5),
+    pch = -0x41L,
+    gp = grid::gpar(fontsize = 40)
+  )
+  ink <- nonwhite(as_vellum(g, 1, 1, dpi = 100))
+  expect_gt(ink, 200)
+  expect_identical(
+    nonwhite(as_vellum(grid::editGrob(g, pch = "A"), 1, 1, dpi = 100)),
+    ink
+  )
+  # a control character has no glyph: left out, with one warning
+  g <- grid::pointsGrob(npc(c(0.3, 0.7)), npc(c(0.5, 0.5)), pch = c(-1, -130))
+  expect_snapshot(s <- as_vellum(g, 1, 1, dpi = 100))
+  expect_equal(nonwhite(s), 0)
+})
+
 # Graphical parameters inherited down the tree.
 
 test_that("nested alpha and lex multiply as grid's do", {
