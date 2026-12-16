@@ -574,6 +574,34 @@ test_that("rects and rasters turn with a rotated viewport", {
   expect_grid_parity(g, label = "rotated viewport")
 })
 
+test_that("a gradient turns with a rotated viewport", {
+  lin <- grid::linearGradient(c("red", "blue"))
+  rad <- grid::radialGradient(c("yellow", "darkgreen"), cx1 = 0.2)
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::rectGrob(
+        npc(0.3),
+        width = npc(0.35),
+        height = npc(0.6),
+        gp = grid::gpar(fill = lin, col = NA)
+      ),
+      grid::polygonGrob(
+        npc(c(0.55, 0.9, 0.9)),
+        npc(c(0.2, 0.2, 0.8)),
+        gp = grid::gpar(fill = lin, col = NA)
+      ),
+      grid::circleGrob(
+        npc(0.5),
+        npc(0.85),
+        npc(0.12),
+        gp = grid::gpar(fill = rad, col = NA)
+      )
+    ),
+    vp = grid::viewport(width = 0.7, height = 0.7, angle = 45)
+  )
+  expect_grid_parity(g, colour = 8, label = "turned gradients")
+})
+
 test_that("text turns with a rotated viewport", {
   g <- grid::textGrob(
     "WWWWWWWW",
