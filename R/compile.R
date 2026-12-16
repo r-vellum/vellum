@@ -181,8 +181,7 @@ S7::method(compile, grob_rect) <- function(node, scene) {
       sk$disable_multi,
       sk$preserve,
       sk$seed,
-      .elem_rgba(node@efill, n),
-      .elem_rgba(node@ecol, n),
+      .elem_style_enc(node, n),
       .keys_vec(node, n)
     )
   })
@@ -204,8 +203,13 @@ S7::method(compile, grob_roundrect) <- function(node, scene) {
     if (!length(kv)) {
       kv <- rep("", n)
     }
-    # Rounded rects are typically few (keys/labels); one FFI call each, shared gpar.
+    # Rounded rects are typically few (keys/labels); one FFI call each, sharing
+    # one gpar unless the grob carries a per-element style.
+    es <- .elem_style_enc(node, n)
     for (i in seq_len(n)) {
+      if (!is.null(es)) {
+        g <- .gp4(.elem_gp_at(node, i), scene)
+      }
       scene$roundrect(
         ex$value[i],
         ey$value[i],
@@ -360,8 +364,7 @@ S7::method(compile, grob_polygon) <- function(node, scene) {
       sk$disable_multi,
       sk$preserve,
       sk$seed,
-      .elem_rgba(node@efill, n),
-      .elem_rgba(node@ecol, n),
+      .elem_style_enc(node, n),
       .keys_vec(node, n)
     )
   })
@@ -411,12 +414,43 @@ S7::method(compile, grob_points) <- function(node, scene) {
         sk$disable_multi,
         sk$preserve,
         sk$seed,
-        .elem_rgba(node@efill, n),
-        .elem_rgba(node@ecol, n),
+        .elem_style_enc(node, n),
         .keys_vec(node, n)
       )
     })
   }
+}
+
+# The gpar of a hexagon or sector batch: without a fill of its own, shared or
+# per element, it fills nothing rather than inherit one. The fill is a
+# transparent colour rather than none, so the SVG keeps a fill a pointer can
+# land on.
+.gp_fill_none <- function(node) {
+  gp <- node@gp
+  if (is.null(gp@fill) && is.null(node@efill)) {
+    gp@fill <- "transparent"
+  }
+  gp
+}
+
+# Element `i`'s gpar for a grob drawn one element per backend call
+# (roundrects): the shared `gp` with the element's own style set over it.
+.elem_gp_at <- function(node, i) {
+  gp <- node@gp
+  for (f in .elem_fields) {
+    v <- S7::prop(node, paste0("e", f))
+    if (is.null(v)) {
+      next
+    }
+    v <- v[[(i - 1L) %% length(v) + 1L]]
+    if (identical(f, "lwd") && is.na(v)) {
+      v <- 0
+    }
+    if (!(identical(f, "alpha") && is.na(v))) {
+      S7::prop(gp, f) <- v
+    }
+  }
+  gp
 }
 
 S7::method(compile, grob_hexagon) <- function(node, scene) {
@@ -434,37 +468,7 @@ S7::method(compile, grob_hexagon) <- function(node, scene) {
       ew <- list(value = numeric(0), code = integer(0), offset = numeric(0))
       eh <- list(value = numeric(0), code = integer(0), offset = numeric(0))
     }
-    # Per-hex fill: the binned-count colour mesh. Falls back to gp$fill, then
-    # transparent. col2rgb(alpha=TRUE) flattens column-major -> per-hex RGBA
-    # contiguous (chunks of 4 on the Rust side). Fold the uniform gp$alpha into
-    # the per-hex fill alpha (the fill bypasses the shared-gpar resolve).
-    cols <- node@fill
-    if (is.null(cols)) {
-      cols <- node@gp@fill
-    }
-    # A gradient/pattern/hatch is not a per-element colour. Send an *empty* fill
-    # vector so the backend falls back to the shared `gp` paint for every element
-    # -- which is what lets a batched mark take the full paint model at all. (An
-    # NA-filled vector would not do: that means "explicitly transparent".)
-    paint_fill <- .is_paint(cols)
-    if (paint_fill) {
-      frgba <- integer(0)
-    } else {
-      if (is.null(cols)) {
-        cols <- NA
-      }
-      cols <- rep_len(cols, n)
-      cols[is.na(cols)] <- "transparent"
-      m <- grDevices::col2rgb(cols, alpha = TRUE)
-      a <- node@gp@alpha
-      if (!is.null(a) && !is.na(a)) {
-        m[4L, ] <- round(m[4L, ] * a)
-      }
-      frgba <- as.integer(m)
-    }
-    # The per-element fill above carries the colour; keep a (possibly vector)
-    # `gp$fill` out of the shared paint, which takes a single value.
-    g <- .gp4(if (paint_fill) node@gp else .gp_without_fill(node@gp), scene)
+    g <- .gp4(.gp_fill_none(node), scene)
     scene$hexagons(
       ex$value,
       ey$value,
@@ -481,13 +485,13 @@ S7::method(compile, grob_hexagon) <- function(node, scene) {
       ew$offset,
       eh$code,
       eh$offset,
-      frgba,
       identical(node@orientation, "flat"),
+      g$fill,
       g$col,
       g$lwd,
       g$alpha,
       g$stroke,
-      if (paint_fill) g$fill else NULL,
+      .elem_style_enc(node, n),
       .keys_vec(node, n)
     )
   })
@@ -502,35 +506,7 @@ S7::method(compile, grob_sector) <- function(node, scene) {
     er1 <- .coord(node@r1, "native", n)
     th0 <- vctrs::vec_recycle(as.numeric(node@theta0), n)
     th1 <- vctrs::vec_recycle(as.numeric(node@theta1), n)
-    # Per-sector fill (like hexagons): explicit `fill`, else gp$fill, else none.
-    # col2rgb(alpha=TRUE) -> contiguous RGBA quads; fold the uniform gp$alpha in.
-    cols <- node@fill
-    if (is.null(cols)) {
-      cols <- node@gp@fill
-    }
-    # A gradient/pattern/hatch is not a per-element colour. Send an *empty* fill
-    # vector so the backend falls back to the shared `gp` paint for every element
-    # -- which is what lets a batched mark take the full paint model at all. (An
-    # NA-filled vector would not do: that means "explicitly transparent".)
-    paint_fill <- .is_paint(cols)
-    if (paint_fill) {
-      frgba <- integer(0)
-    } else {
-      if (is.null(cols)) {
-        cols <- NA
-      }
-      cols <- rep_len(cols, n)
-      cols[is.na(cols)] <- "transparent"
-      m <- grDevices::col2rgb(cols, alpha = TRUE)
-      a <- node@gp@alpha
-      if (!is.null(a) && !is.na(a)) {
-        m[4L, ] <- round(m[4L, ] * a)
-      }
-      frgba <- as.integer(m)
-    }
-    # The per-element fill above carries the colour; keep a (possibly vector)
-    # `gp$fill` out of the shared paint, which takes a single value.
-    g <- .gp4(if (paint_fill) node@gp else .gp_without_fill(node@gp), scene)
+    g <- .gp4(.gp_fill_none(node), scene)
     a <- .encode_arrow(node@arrow)
     sk <- .encode_sketch(node@sketch)
     scene$sectors(
@@ -548,7 +524,7 @@ S7::method(compile, grob_sector) <- function(node, scene) {
       er0$offset,
       er1$code,
       er1$offset,
-      frgba,
+      g$fill,
       g$col,
       g$lwd,
       g$alpha,
@@ -567,7 +543,7 @@ S7::method(compile, grob_sector) <- function(node, scene) {
       sk$disable_multi,
       sk$preserve,
       sk$seed,
-      if (paint_fill) g$fill else NULL,
+      .elem_style_enc(node, n),
       .keys_vec(node, n)
     )
   })
@@ -606,7 +582,8 @@ S7::method(compile, grob_loop) <- function(node, scene) {
       a$angle,
       a$len,
       a$ends,
-      a$closed
+      a$closed,
+      .elem_style_enc(node, n)
     )
   })
 }
@@ -661,8 +638,7 @@ S7::method(compile, grob_segments) <- function(node, scene) {
       sk$disable_multi,
       sk$preserve,
       sk$seed,
-      .seg_cols(node, n),
-      .seg_lwds(node, n),
+      .elem_style_enc(node, n),
       .keys_vec(node, n)
     )
   })

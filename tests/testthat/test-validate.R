@@ -94,17 +94,12 @@ test_that("primitive input is validated with helpful errors", {
     ),
     "single value"
   )
-  # a batched mark takes a colour per element, but not more of them
+  # a batched mark takes its style per element, but not more of it
   expect_error(
     rect_grob(gp = vl_gpar(col = c("red", "blue"))),
     "one per element"
   )
-  expect_error(
-    .scene_to_backend(
-      vl_scene(1, 1, dpi = 50) |> draw(rect_grob(gp = vl_gpar(lwd = c(1, 2))))
-    ),
-    "single number"
-  )
+  expect_error(rect_grob(gp = vl_gpar(lwd = c(1, 2))), "one per element")
 })
 
 test_that("scene dimensions must be finite and positive", {

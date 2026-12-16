@@ -145,6 +145,11 @@ from_scene_spec <- function(spec) {
     if ("fontweight" %in% names(props) && is.null(props$fontweight)) {
       props$fontweight <- NULL
     }
+    # Likewise an unset per-element style property (`efill`, `ecol`, ...).
+    unset <- names(props) %in%
+      paste0("e", .elem_fields) &
+      vapply(props, is.null, logical(1))
+    props <- props[!unset]
     return(c(list(`_t` = "s7", class = cls), lapply(props, .spec_encode)))
   }
   if (
@@ -281,7 +286,7 @@ from_scene_spec <- function(spec) {
           i = "It may come from a newer vellum, or the spec may be corrupt."
         ))
       }
-      do.call(ctor, lapply(body, .spec_decode))
+      do.call(ctor, .spec_upgrade(x$class, lapply(body, .spec_decode)))
     },
     cli::cli_abort("Unknown spec node type {.val {tag}}.")
   )
@@ -292,6 +297,35 @@ from_scene_spec <- function(spec) {
     attributes(out) <- c(attributes(out), a)
   }
   out
+}
+
+# Properties of a grob as an older vellum wrote them, in today's form. A
+# hexagon or sector stored its per-element fill as `fill`, a gradient or
+# pattern included; that is now `efill`, with a paint in `gp`.
+.spec_upgrade <- function(cls, args) {
+  if (cls %in% c("grob_hexagon", "grob_sector") && "fill" %in% names(args)) {
+    fill <- args$fill
+    args$fill <- NULL
+    if (.is_paint(fill)) {
+      gp <- args$gp %||% vl_gpar()
+      gp@fill <- fill
+      args$gp <- gp
+    } else if (length(fill) == 1L) {
+      gp <- args$gp %||% vl_gpar()
+      gp@fill <- fill
+      args$gp <- gp
+    } else {
+      args$efill <- fill
+      # the per-element fill won over a colour vector in `gp`, which no longer
+      # has a place there
+      gp <- args$gp
+      if (!is.null(gp) && length(gp@fill) > 1L && !.is_paint(gp@fill)) {
+        gp@fill <- NULL
+        args$gp <- gp
+      }
+    }
+  }
+  args
 }
 
 # An atomic node's values, with names restored when the spec carries them.

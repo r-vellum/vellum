@@ -288,6 +288,7 @@ contour_grob <- function(
   vp = NULL,
   role = NULL
 ) {
+  .check_gp_single(gp, "contour_grob")
   if (!nrow(contours)) {
     return(list())
   }
@@ -430,6 +431,7 @@ svg_grob <- function(
   role = NULL,
   default_units = "npc"
 ) {
+  .check_gp_single(gp, "svg_grob")
   du <- .check_default_units(default_units)
   empty <- function() {
     path_grob(

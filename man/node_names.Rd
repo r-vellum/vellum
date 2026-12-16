@@ -43,8 +43,9 @@ still describe a consistent set of elements, so changing how many points a
 grob draws means giving every per-element property (\code{x}, \code{y}, \code{size}, ...)
 the new length; a mismatch is an error at the edit, not later at render.
 
-A rect, circle, point or segment grob takes its colours as its constructor
-does: \verb{col =} and \verb{fill =} set one colour or one per element, and a \code{gp}
-colour replaces any per-element colours (a colour vector in \code{gp} becomes
-them).
+A batched grob (rect, roundrect, circle, point, hexagon, sector, segment or
+loop) takes its style as its constructor does: \verb{col =}, \verb{fill =}, \verb{lwd =},
+\verb{lty =} and \verb{alpha =} set one value or one per element, and a value in a new
+\code{gp} replaces the per-element ones for its field (a per-element vector in
+\code{gp} becomes them).
 }

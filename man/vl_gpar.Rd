@@ -37,17 +37,21 @@ run a ramp along. A \code{\link[=vl_hatch]{vl_hatch()}} is fill-only and is an e
 
 \item{fill}{Fill colour, or a gradient from \code{\link[=linear_gradient]{linear_gradient()}} /
 \code{\link[=radial_gradient]{radial_gradient()}}. A colour (for \code{col} or \code{fill}) may be a vector, which
-batched grobs recycle per element, but not an empty one: use \code{NA} for no
-paint or \code{NULL} to inherit.}
+the batched grobs take per element (see \strong{Per-element style} in
+\link{grob}), but not an empty one: use \code{NA} for no paint or \code{NULL} to
+inherit.}
 
-\item{lwd}{Line width (1 == 1/96 inch), non-negative; \code{0} draws no stroke.}
+\item{lwd}{Line width (1 == 1/96 inch), non-negative; \code{0} draws no stroke.
+A vector is taken per element by the batched grobs, as a colour is.}
 
-\item{alpha}{Opacity multiplier in \verb{[0, 1]}.}
+\item{alpha}{Opacity multiplier in \verb{[0, 1]}. A vector is taken per element
+by the batched grobs, as a colour is.}
 
 \item{lty}{Line type: a name (\code{"solid"}, \code{"dashed"}, \code{"dotted"}, \code{"dotdash"},
 \code{"longdash"}, \code{"twodash"}), an integer code \code{0:6}, a hex dash string (e.g.
 \code{"44"}), or a numeric vector of on/off dash lengths. Dash lengths scale with
-\code{lwd}.}
+\code{lwd}. A character vector of several line types, or a list of them, is
+taken per element by the batched grobs.}
 
 \item{lineend}{Line cap: \code{"round"} (default), \code{"butt"}, or \code{"square"}.}
 

@@ -443,18 +443,24 @@ impl Scene {
             let mut gp = acc.resolve();
             let (efill, ecol, eopaque) = match node.elem_style() {
                 Some(st) => {
+                    let n = node.styled_len();
+                    // Each element's colour as painted: its own opacity and the
+                    // group alpha folded in.
+                    let painted = |v: &[Rgba]| -> Vec<Rgba> {
+                        v.iter()
+                            .take(n)
+                            .enumerate()
+                            .map(|(i, c)| c.with_alpha(acc.alpha * st.alpha_at(i)))
+                            .collect()
+                    };
+                    let (efills, ecols) = (painted(&st.fill), painted(&st.col));
                     let opaque = if st.fill.is_empty() {
                         -1
                     } else {
-                        let n = node.styled_len().min(st.fill.len());
-                        i32::from(
-                            st.fill[..n]
-                                .iter()
-                                .all(|c| c.with_alpha(acc.alpha).a == 255),
-                        )
+                        i32::from(efills.iter().all(|c| c.a == 255))
                     };
-                    let fills = painting_colours(&st.fill, acc.alpha);
-                    let cols = painting_colours(&st.col, acc.alpha);
+                    let fills = painting_colours(&efills, 1.0);
+                    let cols = painting_colours(&ecols, 1.0);
                     if !st.fill.is_empty() {
                         gp.fill = fills.first().map(|c| Paint::Solid(*c));
                     }

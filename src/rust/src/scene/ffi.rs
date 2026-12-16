@@ -544,9 +544,9 @@ impl Scene {
     }
 
     /// A whole batch of rectangles in one call, sharing one gpar. Coordinates and
-    /// per-coordinate unit codes are parallel slices. `efill`/`ecol` are flat
-    /// per-element RGBA streams over the gpar's fill and colour (empty = the
-    /// gpar's for every element).
+    /// per-coordinate unit codes are parallel slices. `estyle` is the
+    /// per-element style over the gpar (see `ElemStyle::from_robj`; `NULL` =
+    /// the gpar's for every element).
     #[allow(clippy::too_many_arguments)]
     fn rects(
         &mut self,
@@ -577,8 +577,7 @@ impl Scene {
         sdisable_multi: bool,
         spreserve: bool,
         sseed: f64,
-        efill: &[i32],
-        ecol: &[i32],
+        estyle: Robj,
         keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
@@ -606,16 +605,13 @@ impl Scene {
             sketch,
             gp,
             keys,
-            style: ElemStyle {
-                fill: rgba_quads(efill),
-                col: rgba_quads(ecol),
-            },
+            style: ElemStyle::from_robj(&estyle),
         });
     }
 
     /// A whole batch of circles in one call, sharing one gpar (also used for
-    /// `points`, with the radius carrying the marker size). `efill`/`ecol` as
-    /// for `rects`.
+    /// `points`, with the radius carrying the marker size). `estyle` as for
+    /// `rects`.
     #[allow(clippy::too_many_arguments)]
     fn circles(
         &mut self,
@@ -643,8 +639,7 @@ impl Scene {
         sdisable_multi: bool,
         spreserve: bool,
         sseed: f64,
-        efill: &[i32],
-        ecol: &[i32],
+        estyle: Robj,
         keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
@@ -670,10 +665,7 @@ impl Scene {
             sketch,
             gp,
             keys,
-            style: ElemStyle {
-                fill: rgba_quads(efill),
-                col: rgba_quads(ecol),
-            },
+            style: ElemStyle::from_robj(&estyle),
         });
     }
 
@@ -682,7 +674,7 @@ impl Scene {
     /// 4 plus, 5 cross, 6 triangle_down, 7 star); `size` is the marker radius.
     /// Filled shapes fill+stroke per gpar; plus/cross are stroke-only. (circle_grob
     /// / default points use the faster `circles` path; this is for shape variety.)
-    /// `efill`/`ecol` as for `rects`.
+    /// `estyle` as for `rects`.
     #[allow(clippy::too_many_arguments)]
     fn markers(
         &mut self,
@@ -711,8 +703,7 @@ impl Scene {
         sdisable_multi: bool,
         spreserve: bool,
         sseed: f64,
-        efill: &[i32],
-        ecol: &[i32],
+        estyle: Robj,
         keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
@@ -739,17 +730,12 @@ impl Scene {
             sketch,
             gp,
             keys,
-            style: ElemStyle {
-                fill: rgba_quads(efill),
-                col: rgba_quads(ecol),
-            },
+            style: ElemStyle::from_robj(&estyle),
         });
     }
 
     /// A batch of hexagons for hex-binning. `flat` picks flat-top vs pointy-top;
-    /// `fill` is a flat per-hex RGBA stream (`[r,g,b,a, r,g,b,a, ...]`, one quad per
-    /// hex); `col`/`lwd`/`alpha`/`stroke` give the *uniform* stroke (the gpar's fill
-    /// is unused — fill is per element). Geometry: if `w`/`h` are empty each hex is
+    /// `estyle` is the per-element style over the gpar, as for `rects`. Geometry: if `w`/`h` are empty each hex is
     /// regular with circumradius `size`; otherwise `w`/`h` are the per-hex full
     /// width/height (corner-to-corner along each axis), resolved per-axis so a hex
     /// can tile a non-square lattice, and `size` is ignored.
@@ -771,25 +757,16 @@ impl Scene {
         woff: &[f64],
         hu: &[i32],
         hoff: &[f64],
-        fill: &[i32],
         flat: bool,
+        fill: Robj,
         col: Robj,
         lwd: Robj,
         alpha: Robj,
         stroke: Robj,
-        gfill: Robj,
+        estyle: Robj,
         keys: Vec<String>,
     ) {
-        let gp = PartialGpar::from_robj(&gfill, &col, &lwd, &alpha, &stroke);
-        let fill = fill
-            .chunks_exact(4)
-            .map(|c| Rgba {
-                r: c[0].clamp(0, 255) as u8,
-                g: c[1].clamp(0, 255) as u8,
-                b: c[2].clamp(0, 255) as u8,
-                a: c[3].clamp(0, 255) as u8,
-            })
-            .collect();
+        let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
         self.emit_node(Node::Hexagons {
             x: x.to_vec(),
             y: y.to_vec(),
@@ -801,19 +778,18 @@ impl Scene {
             su: codes_off(su, soff),
             wu: codes_off(wu, woff),
             hu: codes_off(hu, hoff),
-            fill,
             flat,
             gp,
             keys,
+            style: ElemStyle::from_robj(&estyle),
         });
     }
 
     /// A batch of annular sectors (pie/donut/rose wedges). `(x,y)` is the centre,
     /// `r0`/`r1` the inner/outer radius, `theta0`/`theta1` the start/end angle in
-    /// **radians** (0 at 3 o'clock, CCW). `fill` is a flat per-sector RGBA stream
-    /// (one quad per sector, like `hexagons`); `col`/`lwd`/`alpha`/`stroke` give the
-    /// uniform stroke. `r0=0` ⇒ pie slice; `r0=r1` ⇒ an arc outline (no fill).
-    #[allow(clippy::too_many_arguments)]
+    /// **radians** (0 at 3 o'clock, CCW). `estyle` is the per-element style
+    /// over the gpar, as for `rects`. `r0=0` ⇒ pie slice; `r0=r1` ⇒ an arc
+    /// outline (no fill).
     #[allow(clippy::too_many_arguments)]
     fn sectors(
         &mut self,
@@ -831,7 +807,7 @@ impl Scene {
         r0off: &[f64],
         r1u: &[i32],
         r1off: &[f64],
-        fill: &[i32],
+        fill: Robj,
         col: Robj,
         lwd: Robj,
         alpha: Robj,
@@ -850,19 +826,10 @@ impl Scene {
         sdisable_multi: bool,
         spreserve: bool,
         sseed: f64,
-        gfill: Robj,
+        estyle: Robj,
         keys: Vec<String>,
     ) {
-        let gp = PartialGpar::from_robj(&gfill, &col, &lwd, &alpha, &stroke);
-        let fill = fill
-            .chunks_exact(4)
-            .map(|c| Rgba {
-                r: c[0].clamp(0, 255) as u8,
-                g: c[1].clamp(0, 255) as u8,
-                b: c[2].clamp(0, 255) as u8,
-                a: c[3].clamp(0, 255) as u8,
-            })
-            .collect();
+        let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
         let sketch = sketch_from(
             sroughness,
             sbowing,
@@ -886,11 +853,11 @@ impl Scene {
             yu: codes_off(yu, yoff),
             r0u: codes_off(r0u, r0off),
             r1u: codes_off(r1u, r1off),
-            fill,
             arrow: arrow_from(aangle, alen, aends, aclosed),
             sketch,
             gp,
             keys,
+            style: ElemStyle::from_robj(&estyle),
         });
     }
 
@@ -934,8 +901,7 @@ impl Scene {
         sdisable_multi: bool,
         spreserve: bool,
         sseed: f64,
-        ecols: &[i32],
-        elwds: &[f64],
+        estyle: Robj,
         keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &lwd, &alpha, &stroke);
@@ -970,20 +936,12 @@ impl Scene {
             sketch,
             gp,
             keys,
-            cols: ecols
-                .chunks_exact(4)
-                .map(|c| Rgba {
-                    r: c[0].clamp(0, 255) as u8,
-                    g: c[1].clamp(0, 255) as u8,
-                    b: c[2].clamp(0, 255) as u8,
-                    a: c[3].clamp(0, 255) as u8,
-                })
-                .collect(),
-            lwds: elwds.to_vec(),
+            style: ElemStyle::from_robj(&estyle),
         });
     }
 
     /// A batch of self-loops (cubic-Bézier teardrops). See `Node::Loop`.
+    /// `estyle` as for `rects`.
     #[allow(clippy::too_many_arguments)]
     fn add_loop(
         &mut self,
@@ -1009,6 +967,7 @@ impl Scene {
         alen: f64,
         aends: i32,
         aclosed: bool,
+        estyle: Robj,
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &lwd, &alpha, &stroke);
         self.emit_node(Node::Loop {
@@ -1024,6 +983,7 @@ impl Scene {
             width: width.to_vec(),
             arrow: arrow_from(aangle, alen, aends, aclosed),
             gp,
+            style: ElemStyle::from_robj(&estyle),
         });
     }
 
@@ -2062,17 +2022,6 @@ pub(super) fn pair(s: &[f64], default: (f64, f64)) -> (f64, f64) {
 /// An R `NULL` as an `Robj` (used to mean "inherit" for gpar fields).
 /// A flat `[r, g, b, a, r, g, b, a, ...]` stream (0-255) as colours, one per
 /// quad.
-fn rgba_quads(v: &[i32]) -> Vec<Rgba> {
-    v.chunks_exact(4)
-        .map(|c| Rgba {
-            r: c[0].clamp(0, 255) as u8,
-            g: c[1].clamp(0, 255) as u8,
-            b: c[2].clamp(0, 255) as u8,
-            a: c[3].clamp(0, 255) as u8,
-        })
-        .collect()
-}
-
 fn rnull() -> Robj {
     Robj::from(NULL)
 }
