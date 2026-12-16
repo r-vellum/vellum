@@ -115,6 +115,33 @@ test_that("a clip = 'on' viewport clips its children as grid does", {
   expect_grid_parity(g, label = "clipping")
 })
 
+test_that("a viewport turned by 90 or 270 degrees clips as grid does", {
+  for (angle in c(90, 270, 180)) {
+    g <- grid::gTree(
+      children = grid::gList(
+        grid::rectGrob(
+          width = 3,
+          height = 0.3,
+          gp = grid::gpar(fill = "blue")
+        )
+      ),
+      vp = grid::viewport(
+        x = 0.4,
+        width = 0.5,
+        height = 0.8,
+        angle = angle,
+        clip = "on"
+      )
+    )
+    # grid cannot clip at 180 degrees: it warns and draws unclipped
+    if (angle == 180) {
+      suppressWarnings(expect_grid_parity(g, label = "no clip at 180"))
+    } else {
+      expect_grid_parity(g, label = paste("clip at", angle))
+    }
+  }
+})
+
 test_that("data outside a ggplot panel is clipped to the panel", {
   skip_if_not_installed("ggplot2")
   p <- ggplot2::ggplot(data.frame(x = c(0, 10), y = 5), ggplot2::aes(x, y)) +

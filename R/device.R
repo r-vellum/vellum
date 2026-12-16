@@ -179,8 +179,10 @@ render_grid <- function(
 # The clip rectangle grid applies in the current viewport, c(x0, y0, x1, y1) in
 # device inches, or NULL when nothing clips. In grid, clip = "on" replaces the
 # parent's region rather than intersecting it, "off" clears it and "inherit"
-# keeps it, so the nearest ancestor that does not inherit decides. A rotated
-# viewport cannot clip (grid warns and inherits). `current.viewport()$clip` is
+# keeps it, so the nearest ancestor that does not inherit decides. A viewport
+# turned by 90 or 270 degrees clips to its turned extent; one at most other
+# angles cannot clip (grid warns and inherits, see `.gv_vp_rect()`).
+# `current.viewport()$clip` is
 # TRUE for "on", NA for "off" and FALSE for "inherit".
 .gv_clip_now <- function() {
   path <- grid::current.vpPath()
@@ -215,17 +217,18 @@ render_grid <- function(
 }
 
 # The current viewport's extent, c(x0, y0, x1, y1) in device inches, or NULL
-# when the viewport is rotated.
+# when grid cannot clip to it. grid clips a turned viewport only when the
+# angles pushed so far add up to exactly 0, 90, 270 or 360 degrees (not 180,
+# nor -90 or 450); it warns and inherits otherwise.
 .gv_vp_rect <- function() {
+  if (!grid::current.rotation() %in% c(0, 90, 270, 360)) {
+    return(NULL)
+  }
   loc <- grid::deviceLoc(
     grid::unit(c(0, 1, 1, 0), "npc"),
     grid::unit(c(0, 0, 1, 1), "npc"),
     valueOnly = TRUE
   )
-  tol <- 1e-6
-  if (abs(loc$y[2] - loc$y[1]) > tol || abs(loc$x[4] - loc$x[1]) > tol) {
-    return(NULL)
-  }
   c(min(loc$x), min(loc$y), max(loc$x), max(loc$y))
 }
 
