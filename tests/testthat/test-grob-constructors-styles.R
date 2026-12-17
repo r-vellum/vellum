@@ -597,3 +597,23 @@ test_that("vl_lint() judges each label by its own opacity", {
   expect_equal(sum(lint(c(0, 0)) == "invisible"), 2L)
   expect_equal(sum(lint(c(0, 1)) == "invisible"), 1L)
 })
+
+test_that("a fitted label tells native-text SVG the size it was fitted to", {
+  g <- text_grob(
+    "a fairly long label that needs to be fitted into a box",
+    0.5,
+    0.5,
+    width = vl_unit(1, "in"),
+    height = vl_unit(0.3, "in"),
+    fit = TRUE
+  )
+  s <- draw(vl_scene(3, 2, dpi = 100, bg = "white"), g)
+  # one <text> per wrapped line, all at one size
+  size <- unique(as.numeric(svg_attr(svg_texts(s), "font-size")))
+  expect_length(size, 1L)
+  # shrunk from the default 12 pt (16.67 px at 100 dpi), to the size its glyphs
+  # are drawn at
+  expect_lt(size, 12 * 100 / 72)
+  glyph <- unique(vellum:::.scene_to_backend(s)$lint_table()$font_px)
+  expect_equal(size, glyph, tolerance = 1e-6)
+})

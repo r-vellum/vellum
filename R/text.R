@@ -818,6 +818,7 @@ vl_strheight <- function(
       )
       ent_all[i] <- sh$ent
       labels[i] <- sh$label
+      fontsize[i] <- sh$size
     }
   } else {
     sh <- .shape_text_set(
@@ -831,6 +832,8 @@ vl_strheight <- function(
     )
     ent_all[keep] <- sh$ent
     labels[keep] <- sh$label
+    # auto-fit may have picked a smaller size than the one asked for
+    fontsize <- sh$size
   }
   # Drawn labels: those kept that shaped to >= 1 glyph (drops e.g. control chars).
   drawn <- which(keep)
@@ -889,7 +892,8 @@ vl_strheight <- function(
 
 # Shape labels that share one font: `.compose_plain_batch()` for unwrapped
 # labels, else each wrapped to `wrap$width` (and auto-fit, if asked). Returns
-# `list(ent, label)`: each label's shaped entry, and the label as drawn.
+# `list(ent, label, size)`: each label's shaped entry, the label as drawn, and
+# the font size they were shaped at (the fitted one under auto-fit).
 .shape_text_set <- function(
   labels,
   family,
@@ -911,7 +915,11 @@ vl_strheight <- function(
       features,
       lineheight
     )
-    return(list(ent = shaped[match(labels, uniq)], label = labels))
+    return(list(
+      ent = shaped[match(labels, uniq)],
+      label = labels,
+      size = fontsize
+    ))
   }
   # Auto-fit picks ONE size for the whole grob -- the smallest any label needs.
   # Per-label sizes would render fine (glyph sizes are per glyph) but a row of
@@ -957,7 +965,7 @@ vl_strheight <- function(
     character(1)
   )
   m <- match(labels, uniq)
-  list(ent = shaped[m], label = wrapped_lab[m])
+  list(ent = shaped[m], label = wrapped_lab[m], size = fontsize)
 }
 
 # Shape one label and hand it to the backend with a baseline path. The glyph
