@@ -153,7 +153,10 @@ baseline.
 Add a whole batch of pre-shaped text labels in one call (one shaping
 pass on the R side, one FFI here). Glyphs are flat across all labels,
 split by `nper` (glyph count per label); positions/sizes/rot/labels are
-per-label; font + just + colour are shared. `lineheight` is the labels'
+per-label; just is shared. `family`, `face` and `size` hold one value
+for every label or one per label. `col`/`alpha` are the shared colour
+and opacity; `estyle` is the per-label style over them (`col`, `alpha`;
+see `ElemStyle::from_robj`, `NULL` = none). `lineheight` is the labels'
 line pitch as a multiple of `size` (their gp's `lineheight`).
 
 ### Method `texts_rich`

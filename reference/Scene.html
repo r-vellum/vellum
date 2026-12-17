@@ -15,7 +15,7 @@ S7 layer (vl_scene(), grobs, render()), which compiles to this object."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -243,8 +243,11 @@ the line box against the baseline.</p>
 <p>Add a whole batch of pre-shaped text labels in one call (one shaping pass
 on the R side, one FFI here). Glyphs are flat across all labels, split by
 <code>nper</code> (glyph count per label); positions/sizes/rot/labels are per-label;
-font + just + colour are shared. <code>lineheight</code> is the labels' line pitch
-as a multiple of <code>size</code> (their gp's <code>lineheight</code>).</p>
+just is shared. <code>family</code>, <code>face</code> and <code>size</code> hold one value for every
+label or one per label. <code>col</code>/<code>alpha</code> are the shared colour and opacity;
+<code>estyle</code> is the per-label style over them (<code>col</code>, <code>alpha</code>; see
+<code>ElemStyle::from_robj</code>, <code>NULL</code> = none). <code>lineheight</code> is the labels' line
+pitch as a multiple of <code>size</code> (their gp's <code>lineheight</code>).</p>
 </div>
 
 <div class="section">

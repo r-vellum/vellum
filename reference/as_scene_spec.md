@@ -33,8 +33,11 @@ from_scene_spec(spec)
 scene uses per-element style that vellum 0.20.0 and earlier cannot read
 (any per-element `col`, `fill`, `lwd`, `lty` or `alpha` but the `col`
 and `lwd` of
-[`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)),
-and `1` otherwise. `from_scene_spec()`: a `vellum_scene`.
+[`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+and a
+[`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)'s
+per-label style), and `1` otherwise. `from_scene_spec()`: a
+`vellum_scene`.
 
 ## Details
 

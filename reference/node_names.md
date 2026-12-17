@@ -61,4 +61,6 @@ A batched grob (rect, roundrect, circle, point, hexagon, sector, segment
 or loop) takes its style as its constructor does: `col =`, `fill =`,
 `lwd =`, `lty =` and `alpha =` set one value or one per element, and a
 value in a new `gp` replaces the per-element ones for its field (a
-per-element vector in `gp` becomes them).
+per-element vector in `gp` becomes them). A text grob takes `col =`,
+`alpha =`, `fontsize =`, `fontface =` and `fontfamily =` per label the
+same way.

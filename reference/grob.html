@@ -19,7 +19,7 @@ with render(). Coordinates accept a vl_unit() vector or a bare numeric
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -376,6 +376,11 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  fit <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  key <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  meta <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  col <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  alpha <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fontsize <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fontface <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fontfamily <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -464,7 +469,8 @@ returned by <code><a href="scene_model.html">scene_model()</a></code>. <code>NUL
 <dt id="arg-col-lwd-lty-alpha">col, lwd, lty, alpha<a class="anchor" aria-label="anchor" href="#arg-col-lwd-lty-alpha"></a></dt>
 <dd><p>Stroke colour, line width, line type and opacity
 of each element of a batched mark (see <strong>Per-element style</strong>): one value,
-or one per element. <code>NULL</code> (default) uses the value in <code>gp</code>. An <code>lty</code>
+or one per element. <code>NULL</code> (default) uses the value in <code>gp</code>. For
+<code>text_grob()</code>, <code>col</code> and <code>alpha</code> are each label's colour and opacity. An <code>lty</code>
 given per element holds one line type per entry: a character vector of
 names or hex strings, a vector of integer codes, or a list, which can
 also hold a numeric vector of dash lengths.</p>
@@ -670,7 +676,13 @@ line of each paragraph left as-is).</p></dd>
 <dd><p>Auto-fit sizing. <code>FALSE</code> (default) keeps <code>gp$fontsize</code>. <code>TRUE</code>
 shrinks the font — never grows it — until the wrapped block fits
 <code>width</code> × <code>height</code>, down to a floor of 4 pt; a number sets that floor
-instead. Requires <code>width</code>.</p></dd>
+instead. Requires <code>width</code>, and one font for every label.</p></dd>
+
+
+<dt id="arg-fontsize-fontface-fontfamily">fontsize, fontface, fontfamily<a class="anchor" aria-label="anchor" href="#arg-fontsize-fontface-fontfamily"></a></dt>
+<dd><p><strong><code>text_grob()</code> only</strong>: each label's
+font size (points), face and family (see <strong>Per-element style</strong>): one
+value, or one per label. <code>NULL</code> (default) uses the value in <code>gp</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -739,6 +751,12 @@ overlapping elements stack as they are listed. An element's <code>alpha</code>
 multiplies the alpha of the viewports above it, as <code>gp$alpha</code> does. A
 missing value (<code>NA</code>) draws nothing for a colour, a width or a line type, and
 keeps the opacity of the enclosing viewports for <code>alpha</code>.</p>
+<p><code>text_grob()</code> takes <code>col</code>, <code>alpha</code>, <code>fontsize</code>, <code>fontface</code> and
+<code>fontfamily</code> per label under the same rules: an argument of that name or a
+vector in <code>gp</code>, of length 1 or one per label. A label with a missing
+<code>fontsize</code> or <code>col</code> draws nothing. A <code>gp$fontsize</code> per label is scaled by
+<code>gp$cex</code>, and <code>gp$fontweight</code> applies to every label. Auto-fit (<code>fit</code>)
+picks one size for every label, so it needs one font.</p>
 <p>The other grobs draw in one style, so a vector in their <code>gp</code> is an error.</p>
     </div>
 

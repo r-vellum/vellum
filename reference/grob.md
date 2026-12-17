@@ -301,6 +301,11 @@ text_grob(
   fit = FALSE,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  alpha = NULL,
+  fontsize = NULL,
+  fontface = NULL,
+  fontfamily = NULL,
   default_units = "npc"
 )
 ```
@@ -403,10 +408,11 @@ text_grob(
 
   Stroke colour, line width, line type and opacity of each element of a
   batched mark (see **Per-element style**): one value, or one per
-  element. `NULL` (default) uses the value in `gp`. An `lty` given per
-  element holds one line type per entry: a character vector of names or
-  hex strings, a vector of integer codes, or a list, which can also hold
-  a numeric vector of dash lengths.
+  element. `NULL` (default) uses the value in `gp`. For `text_grob()`,
+  `col` and `alpha` are each label's colour and opacity. An `lty` given
+  per element holds one line type per entry: a character vector of names
+  or hex strings, a vector of integer codes, or a list, which can also
+  hold a numeric vector of dash lengths.
 
   On `segments_grob()` and `loop_grob()` these are the whole style (they
   have no fill), and on `segments_grob()` an explicit value strokes each
@@ -639,7 +645,13 @@ text_grob(
   Auto-fit sizing. `FALSE` (default) keeps `gp$fontsize`. `TRUE` shrinks
   the font — never grows it — until the wrapped block fits `width` ×
   `height`, down to a floor of 4 pt; a number sets that floor instead.
-  Requires `width`.
+  Requires `width`, and one font for every label.
+
+- fontsize, fontface, fontfamily:
+
+  **`text_grob()` only**: each label's font size (points), face and
+  family (see **Per-element style**): one value, or one per label.
+  `NULL` (default) uses the value in `gp`.
 
 ## Value
 
@@ -718,6 +730,13 @@ order, so overlapping elements stack as they are listed. An element's
 `alpha` multiplies the alpha of the viewports above it, as `gp$alpha`
 does. A missing value (`NA`) draws nothing for a colour, a width or a
 line type, and keeps the opacity of the enclosing viewports for `alpha`.
+
+`text_grob()` takes `col`, `alpha`, `fontsize`, `fontface` and
+`fontfamily` per label under the same rules: an argument of that name or
+a vector in `gp`, of length 1 or one per label. A label with a missing
+`fontsize` or `col` draws nothing. A `gp$fontsize` per label is scaled
+by `gp$cex`, and `gp$fontweight` applies to every label. Auto-fit
+(`fit`) picks one size for every label, so it needs one font.
 
 The other grobs draw in one style, so a vector in their `gp` is an
 error.
