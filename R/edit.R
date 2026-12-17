@@ -18,7 +18,8 @@
 #' loop) takes its style as its constructor does: `col =`, `fill =`, `lwd =`,
 #' `lty =` and `alpha =` set one value or one per element, and a value in a new
 #' `gp` replaces the per-element ones for its field (a per-element vector in
-#' `gp` becomes them).
+#' `gp` becomes them). A text grob takes `col =`, `alpha =`, `fontsize =`,
+#' `fontface =` and `fontfamily =` per label the same way.
 #'
 #' @param scene A [vl_scene()] (or anything with an [as_vellum_scene()] method).
 #' @param name A node name (set via the `name` argument of a grob/viewport).
@@ -142,13 +143,14 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
 }
 
 # The style a batched grob takes per element (`efill`, `ecol`, `elwd`,
-# `elty`, `ealpha`). It is edited as the constructors take it: `col =`,
+# `elty`, `ealpha`, and a text grob's `efontsize`, `efontface`,
+# `efontfamily`). It is edited as the constructors take it: `col =`,
 # `fill =`, `lwd =`, `lty =` and `alpha =` (one value, or one per element),
 # or a new `gp`, whose value for a field replaces the per-element ones; a
 # per-element vector in it becomes them. The element count is the edit's own
 # when it changes the geometry too.
 .edit_elem_style <- function(node, props, call) {
-  own <- intersect(paste0("e", .elem_fields), S7::prop_names(node))
+  own <- intersect(paste0("e", .all_elem_fields), S7::prop_names(node))
   if (!length(own)) {
     return(props)
   }
@@ -179,6 +181,9 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
     lwd = given$lwd,
     lty = given$lty,
     alpha = given$alpha,
+    fontsize = given$fontsize,
+    fontface = given$fontface,
+    fontfamily = given$fontfamily,
     fields = fields,
     # a segment's explicit style strokes each segment on its own, as in
     # `segments_grob()`
@@ -203,7 +208,11 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
 # The element count an edit leaves a batched grob with: the length its edited
 # per-element properties agree on, else the grob's own.
 .edit_target_n <- function(node, props, call) {
-  elems <- .batch_props[[attr(S7::S7_class(node), "name")]]
+  elems <- if (S7::S7_inherits(node, grob_text)) {
+    c("x", "y")
+  } else {
+    .batch_props[[attr(S7::S7_class(node), "name")]]
+  }
   sizes <- vapply(
     props[intersect(names(props), elems)],
     function(v) if (is.null(v)) 1L else .vsize(v),
@@ -261,7 +270,7 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   }
   # The per-element style comes one value per element; a set that holds one
   # value follows the new count.
-  for (nm in intersect(paste0("e", .elem_fields), S7::prop_names(node))) {
+  for (nm in intersect(paste0("e", .all_elem_fields), S7::prop_names(node))) {
     v <- S7::prop(node, nm)
     if (is.null(v) || length(v) == n) {
       next

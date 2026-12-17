@@ -712,52 +712,58 @@ S7::method(compile, grob_raster) <- function(node, scene) {
 S7::method(compile, grob_text) <- function(node, scene) {
   .with_vp(node, scene, {
     hv <- .just_to_hv(node@just)
-    # Rich (markdown) labels take the multi-run path: one styled label composed
-    # into per-glyph colour/size/baseline, drawn at each position. Plain character
-    # labels keep the fast single-style batch path unchanged.
-    # Rich labels take the multi-run path: a single `vellum_label` (composed once,
-    # drawn at every position) or a list of them (one per datum). Plain character
-    # labels keep the fast single-style batch path.
-    rich <- .is_rich_label(node@label)
     n <- .batch_n(node)
-    if (rich) {
-      if (n == 0L) {
-        return(invisible())
-      }
-      x <- vctrs::vec_recycle(node@x, n)
-      y <- vctrs::vec_recycle(node@y, n)
-      rot <- vctrs::vec_recycle(node@rot, n)
-      .draw_richtext_batch(
-        scene,
-        node@label,
-        x,
-        y,
-        hv[1],
-        hv[2],
-        rot,
-        node@gp@fontfamily %||% "",
-        .gp_face(node@gp),
-        .gp_fontsize(node@gp),
-        node@gp@col,
-        node@gp@alpha,
-        .gp_halo(node@gp),
-        .gp_features(node@gp),
-        keys = .keys_or_null(node, n),
-        lineheight = .gp_lineheight(node@gp)
-      )
-      return(invisible())
-    }
-    labels <- .text_labels(node@label) # seam: rich labels -> strings (plain = identity)
     if (n == 0L) {
       return(invisible())
     }
+    st <- .text_style(node, n)
+    keys <- .keys_or_null(node, n)
+    # Rich labels take the multi-run path: a single `vellum_label` (composed
+    # once, drawn at every position) or a list of them (one per datum). Their
+    # colour is baked into each glyph, so labels of different styles are drawn
+    # in runs of consecutive equal style, which keeps the paint order.
+    if (.is_rich_label(node@label)) {
+      x <- vctrs::vec_recycle(node@x, n)
+      y <- vctrs::vec_recycle(node@y, n)
+      rot <- vctrs::vec_recycle(node@rot, n)
+      lab <- node@label
+      for (i in .style_runs(st, n)) {
+        one <- function(v) if (length(v) > 1L) v[i[1L]] else v
+        size <- one(st$fontsize)
+        # A missing size or colour draws nothing, as in the plain path.
+        if (is.na(size) || (!is.null(st$col) && is.na(st$col[i[1L]]))) {
+          next
+        }
+        .draw_richtext_batch(
+          scene,
+          if (S7::S7_inherits(lab, vellum_label)) lab else lab[i],
+          x[i],
+          y[i],
+          hv[1],
+          hv[2],
+          rot[i],
+          one(st$family),
+          one(st$face),
+          size,
+          if (is.null(st$col)) node@gp@col else st$col[i[1L]],
+          .text_alpha(node@gp@alpha, st$alpha, i[1L]),
+          .gp_halo(node@gp),
+          .gp_features(node@gp),
+          keys = keys[i],
+          lineheight = .gp_lineheight(node@gp)
+        )
+      }
+      return(invisible())
+    }
+    labels <- .text_labels(node@label) # seam: rich labels -> strings (plain = identity)
     lab <- vctrs::vec_recycle(labels, n)
     x <- vctrs::vec_recycle(node@x, n)
     y <- vctrs::vec_recycle(node@y, n)
     rot <- vctrs::vec_recycle(node@rot, n)
-    # One shaping pass for all labels (repeats shaped once); see .draw_text_batch.
-    # `col` is passed through as-is (NULL = inherit the viewport's gp$col, like
-    # every other primitive; the root default is black, so plain text stays black).
+    # One shaping pass per font for all labels (repeats shaped once); see
+    # .draw_text_batch. `col` is passed through as-is (NULL = inherit the
+    # viewport's gp$col, like every other primitive; the root default is
+    # black, so plain text stays black).
     .draw_text_batch(
       scene,
       lab,
@@ -766,18 +772,70 @@ S7::method(compile, grob_text) <- function(node, scene) {
       hv[1],
       hv[2],
       rot,
-      node@gp@fontfamily %||% "",
-      .gp_face(node@gp),
-      .gp_fontsize(node@gp),
+      st$family,
+      st$face,
+      st$fontsize,
       node@gp@col,
       node@gp@alpha,
       .gp_halo(node@gp),
       .gp_features(node@gp),
       .text_wrap(node),
-      keys = .keys_or_null(node, n),
-      lineheight = .gp_lineheight(node@gp)
+      keys = keys,
+      lineheight = .gp_lineheight(node@gp),
+      ecol = st$col,
+      ealpha = st$alpha
     )
   })
+}
+
+# A text grob's font and per-label style, each recycled to its `n` labels or
+# one shared value: `family`, `face` (with the gp's weight) and `fontsize`
+# (scaled by the gp's `cex`), and the per-label `col` and `alpha`, NULL when
+# the labels share the gp's.
+.text_style <- function(node, n) {
+  gp <- node@gp
+  per <- function(v) if (is.null(v)) NULL else rep_len(v, n)
+  family <- per(node@efontfamily) %||% (gp@fontfamily %||% "")
+  family[is.na(family)] <- ""
+  face <- if (is.null(node@efontface)) {
+    .gp_face(gp)
+  } else {
+    f <- rep_len(node@efontface, n)
+    if (is.null(gp@fontweight)) f else paste0(f, "@", gp@fontweight)
+  }
+  size <- if (is.null(node@efontsize)) {
+    .gp_fontsize(gp)
+  } else {
+    rep_len(as.numeric(node@efontsize), n) * (gp@cex %||% 1)
+  }
+  list(
+    family = family,
+    face = face,
+    fontsize = size,
+    col = per(node@ecol),
+    alpha = per(node@ealpha)
+  )
+}
+
+# The runs of consecutive labels that share every style value in `st` (as
+# from `.text_style()`), as a list of index vectors in label order.
+.style_runs <- function(st, n) {
+  vary <- Filter(function(v) length(v) > 1L, st)
+  if (!length(vary)) {
+    return(list(seq_len(n)))
+  }
+  key <- do.call(paste, c(lapply(vary, as.character), sep = "\r"))
+  r <- cumsum(c(TRUE, key[-1L] != key[-n]))
+  unname(split(seq_len(n), r))
+}
+
+# Label `i`'s opacity: its own alpha over the shared one, which a missing
+# per-label alpha keeps.
+.text_alpha <- function(shared, ealpha, i) {
+  if (is.null(ealpha) || is.na(ealpha[i])) {
+    return(shared)
+  }
+  ealpha[i] * (shared %||% 1)
 }
 
 S7::method(compile, grob_textpath) <- function(node, scene) {

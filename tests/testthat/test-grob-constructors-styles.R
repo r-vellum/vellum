@@ -1,6 +1,7 @@
 # Per-element `col`, `fill`, `lwd`, `lty` and `alpha` on the batched marks:
 # rect_grob(), roundrect_grob(), circle_grob(), points_grob(), hexagon_grob(),
-# sector_grob(), segments_grob() and loop_grob().
+# sector_grob(), segments_grob() and loop_grob(); and per-label `col`,
+# `alpha`, `fontsize`, `fontface` and `fontfamily` on text_grob().
 
 test_that("per-element fills paint overlapping circles in row order", {
   g <- circle_grob(
@@ -333,7 +334,7 @@ test_that("a grob that draws in one style rejects a style vector in gp", {
       c(0.1, 0.1, 0.9),
       gp = vl_gpar(fill = c("red", "blue"))
     )
-    text_grob(c("a", "b"), c(0.2, 0.8), 0.5, gp = vl_gpar(alpha = c(0.5, 1)))
+    text_grob(c("a", "b"), c(0.2, 0.8), 0.5, gp = vl_gpar(lwd = c(1, 2)))
   })
 })
 
@@ -405,4 +406,214 @@ test_that("a scene spec from before hexagons took a style per element still read
   s <- from_scene_spec(spec)
   expect_equal(px(s, 25, 25)[1:3], c(255L, 0L, 0L))
   expect_equal(px(s, 75, 25)[1:3], c(0L, 0L, 255L))
+})
+
+# The `<text>` elements of a scene's SVG, in paint order.
+svg_texts <- function(scene) {
+  svg <- scene_svg(scene)
+  regmatches(svg, gregexpr("<text [^>]*>", svg))[[1]]
+}
+
+svg_attr <- function(tags, name) {
+  pat <- paste0(".* ", name, "=\"([^\"]*)\".*")
+  sub(pat, "\\1", tags)
+}
+
+test_that("text_grob() takes colour, opacity and font size per label", {
+  g <- text_grob(
+    c("a", "b", "c"),
+    x = c(0.2, 0.5, 0.8),
+    col = c("red", "blue", "green"),
+    alpha = c(1, 0.5, NA),
+    fontsize = c(10, 20, 30)
+  )
+  expect_equal(g@ecol, c("red", "blue", "green"))
+  expect_equal(g@ealpha, c(1, 0.5, NA))
+  expect_equal(g@efontsize, c(10, 20, 30))
+  expect_null(g@gp@col)
+  tags <- svg_texts(draw(white_scene(3, 1, dpi = 72), g))
+  # one <text> per label, in label order
+  expect_equal(svg_attr(tags, "fill"), c("#ff0000", "#0000ff", "#00ff00"))
+  expect_equal(as.numeric(svg_attr(tags, "font-size")), c(10, 20, 30))
+  expect_equal(
+    as.numeric(svg_attr(tags, "fill-opacity")),
+    c(1, 0.5, 1),
+    tolerance = 0.01
+  )
+})
+
+test_that("a colour, opacity or font vector in gp is taken per label", {
+  g <- text_grob(
+    c("a", "b"),
+    gp = vl_gpar(
+      col = c("red", "blue"),
+      alpha = c(0.5, 1),
+      fontsize = c(8, 16),
+      fontface = c(2, 1),
+      fontfamily = c("serif", "sans")
+    )
+  )
+  expect_equal(g@ecol, c("red", "blue"))
+  expect_equal(g@ealpha, c(0.5, 1))
+  expect_equal(g@efontsize, c(8, 16))
+  expect_equal(g@efontface, c("bold", "plain"))
+  expect_equal(g@efontfamily, c("serif", "sans"))
+  expect_null(g@gp@col)
+  expect_null(g@gp@fontsize)
+  expect_null(g@gp@fontface)
+})
+
+test_that("one text style is stored in gp and draws as gp alone does", {
+  a <- text_grob(
+    c("a", "b"),
+    c(0.3, 0.7),
+    col = "navy",
+    alpha = 0.7,
+    fontsize = 14,
+    fontface = "bold",
+    fontfamily = "serif"
+  )
+  b <- text_grob(
+    c("a", "b"),
+    c(0.3, 0.7),
+    gp = vl_gpar(
+      col = "navy",
+      alpha = 0.7,
+      fontsize = 14,
+      fontface = "bold",
+      fontfamily = "serif"
+    )
+  )
+  expect_identical(a@gp, b@gp)
+  expect_null(a@ecol)
+  expect_null(a@efontsize)
+  expect_identical(
+    scene_svg(draw(white_scene(2, 1), a)),
+    scene_svg(draw(white_scene(2, 1), b))
+  )
+})
+
+test_that("labels of different fonts draw and measure as each font alone", {
+  mixed <- text_grob(
+    c("Wide label", "x"),
+    fontsize = c(8, 24),
+    fontface = c("plain", "bold")
+  )
+  small <- text_grob("Wide label", gp = vl_gpar(fontsize = 8))
+  big <- text_grob("x", gp = vl_gpar(fontsize = 24, fontface = "bold"))
+  mm <- function(u) vctrs::field(u, "value")
+  expect_equal(
+    mm(grobwidth(mixed)),
+    max(mm(grobwidth(small)), mm(grobwidth(big)))
+  )
+  expect_equal(mm(grobheight(mixed)), mm(grobheight(big)))
+  # each label's glyphs are the ones it gets drawn alone
+  one <- function(g) svg_texts(draw(white_scene(2, 1), g))
+  tags <- one(mixed)
+  expect_equal(tags[[1]], one(small))
+  expect_equal(tags[[2]], one(big))
+  # gp$cex scales a per-label size as it scales gp$fontsize
+  cexed <- text_grob(c("a", "b"), fontsize = c(8, 24), gp = vl_gpar(cex = 2))
+  expect_equal(
+    as.numeric(svg_attr(
+      svg_texts(draw(white_scene(2, 1), cexed)),
+      "font-size"
+    )),
+    c(16, 48) * 100 / 72,
+    tolerance = 1e-6
+  )
+})
+
+test_that("a label with a missing colour or size draws nothing", {
+  g <- text_grob(
+    c("a", "b", "c"),
+    x = c(0.2, 0.5, 0.8),
+    col = c("red", NA, "blue"),
+    fontsize = c(10, 10, NA)
+  )
+  tags <- svg_texts(draw(white_scene(2, 1), g))
+  expect_length(tags, 1L)
+  expect_equal(svg_attr(tags, "fill"), "#ff0000")
+})
+
+test_that("per-label colours draw on the raster backend and for rich labels", {
+  big <- function(lab) {
+    text_grob(
+      lab,
+      x = c(0.25, 0.75),
+      col = c("red", "blue"),
+      gp = vl_gpar(fontsize = 60, fontface = "bold")
+    )
+  }
+  for (lab in list(c("\u2588", "\u2588"), list(md("\u2588"), md("\u2588")))) {
+    s <- draw(white_scene(2, 1, dpi = 50), big(lab))
+    expect_equal(px(s, 25, 25)[1:3], c(255L, 0L, 0L))
+    expect_equal(px(s, 75, 25)[1:3], c(0L, 0L, 255L))
+  }
+})
+
+test_that("a text style of the wrong length is an error naming the argument", {
+  expect_snapshot(error = TRUE, {
+    text_grob(c("a", "b", "c"), col = c("red", "blue"))
+    text_grob(c("a", "b"), gp = vl_gpar(fontsize = c(8, 9, 10)))
+    text_grob(c("a", "b"), fontface = c("bold", "heavy"))
+    text_grob(c("a", "b"), fontsize = c(8, -1))
+    text_grob(c("a", "b"), fontsize = c(8, 12), width = 20, fit = TRUE)
+  })
+})
+
+test_that("a scene spec with per-label text style is version 2 and reads back", {
+  g <- text_grob(c("a", "b"), col = c("red", "blue"), fontsize = c(8, 12))
+  spec <- as_scene_spec(draw(white_scene(), g))
+  expect_identical(spec$version, 2L)
+  expect_identical(as_scene_spec(from_scene_spec(spec)), spec)
+  plain <- as_scene_spec(draw(white_scene(), text_grob(c("a", "b"))))
+  expect_identical(plain$version, 1L)
+})
+
+test_that("edit_node() takes colour, opacity and font per label", {
+  s <- draw(white_scene(), text_grob(c("a", "b"), name = "t"))
+  e <- get_node(edit_node(s, "t", col = c("red", "blue"), fontsize = 9), "t")
+  expect_equal(e@ecol, c("red", "blue"))
+  expect_equal(e@gp@fontsize, 9)
+  e2 <- get_node(
+    edit_node(s, "t", col = c("red", "blue")) |>
+      edit_node("t", gp = vl_gpar(col = "black")),
+    "t"
+  )
+  expect_null(e2@ecol)
+  expect_equal(e2@gp@col, "black")
+  expect_error(edit_node(s, "t", alpha = c(1, 0.5, 1)), "length 1 or 2")
+})
+
+test_that("vl_lint() judges each label by its own opacity", {
+  lint <- function(alpha) {
+    s <- draw(
+      white_scene(2, 1),
+      text_grob(c("a", "b"), c(0.2, 0.8), alpha = alpha)
+    )
+    vl_lint(s)$rule
+  }
+  expect_equal(sum(lint(c(0, 0)) == "invisible"), 2L)
+  expect_equal(sum(lint(c(0, 1)) == "invisible"), 1L)
+})
+
+test_that("a fitted label tells native-text SVG the size it was fitted to", {
+  g <- text_grob(
+    "a fairly long label that needs to be fitted into a box",
+    0.5,
+    0.5,
+    width = vl_unit(1, "in"),
+    height = vl_unit(0.3, "in"),
+    fit = TRUE
+  )
+  s <- draw(vl_scene(3, 2, dpi = 100, bg = "white"), g)
+  # one <text> per wrapped line, all at one size
+  size <- unique(as.numeric(svg_attr(svg_texts(s), "font-size")))
+  expect_length(size, 1L)
+  # shrunk from the default 12 pt (16.67 px at 100 dpi), to the size its glyphs
+  # are drawn at
+  expect_lt(size, 12 * 100 / 72)
+  glyph <- unique(vellum:::.scene_to_backend(s)$lint_table()$font_px)
+  expect_equal(size, glyph, tolerance = 1e-6)
 })

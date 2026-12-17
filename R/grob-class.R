@@ -523,7 +523,13 @@ grob_text <- S7::new_class(
     width = S7::new_property(S7::class_double, default = NA_real_),
     height = S7::new_property(S7::class_double, default = NA_real_),
     align = S7::new_property(S7::class_character, default = "left"),
-    fit = S7::new_property(S7::class_double, default = NA_real_)
+    fit = S7::new_property(S7::class_double, default = NA_real_),
+    # Per-label style (see `text_grob()`), NULL when every label shares `gp`.
+    ecol = S7::new_property(S7::class_any, default = NULL),
+    ealpha = S7::new_property(S7::class_any, default = NULL),
+    efontsize = S7::new_property(S7::class_any, default = NULL),
+    efontface = S7::new_property(S7::class_any, default = NULL),
+    efontfamily = S7::new_property(S7::class_any, default = NULL)
   )
 )
 grob_textpath <- S7::new_class(

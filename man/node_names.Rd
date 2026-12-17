@@ -47,5 +47,6 @@ A batched grob (rect, roundrect, circle, point, hexagon, sector, segment or
 loop) takes its style as its constructor does: \verb{col =}, \verb{fill =}, \verb{lwd =},
 \verb{lty =} and \verb{alpha =} set one value or one per element, and a value in a new
 \code{gp} replaces the per-element ones for its field (a per-element vector in
-\code{gp} becomes them).
+\code{gp} becomes them). A text grob takes \verb{col =}, \verb{alpha =}, \verb{fontsize =},
+\verb{fontface =} and \verb{fontfamily =} per label the same way.
 }

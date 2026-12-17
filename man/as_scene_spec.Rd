@@ -18,7 +18,8 @@ from_scene_spec(spec)
 \code{as_scene_spec()}: a nested list, with a \code{version} element: \code{2}
 when the scene uses per-element style that vellum 0.20.0 and earlier
 cannot read (any per-element \code{col}, \code{fill}, \code{lwd}, \code{lty} or \code{alpha} but
-the \code{col} and \code{lwd} of \code{\link[=segments_grob]{segments_grob()}}), and \code{1} otherwise.
+the \code{col} and \code{lwd} of \code{\link[=segments_grob]{segments_grob()}}, and a \code{\link[=text_grob]{text_grob()}}'s
+per-label style), and \code{1} otherwise.
 \code{from_scene_spec()}: a \code{vellum_scene}.
 }
 \description{

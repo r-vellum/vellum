@@ -66,9 +66,39 @@
       ! `gp$fill` must be a single value for `polygon_grob()`, not 2.
       i Only the batched marks take one value per element: `rect_grob()`, `roundrect_grob()`, `circle_grob()`, `points_grob()`, `hexagon_grob()`, `sector_grob()`, `segments_grob()`, and `loop_grob()`.
     Code
-      text_grob(c("a", "b"), c(0.2, 0.8), 0.5, gp = vl_gpar(alpha = c(0.5, 1)))
+      text_grob(c("a", "b"), c(0.2, 0.8), 0.5, gp = vl_gpar(lwd = c(1, 2)))
     Condition
       Error in `text_grob()`:
-      ! `gp$alpha` must be a single value for `text_grob()`, not 2.
+      ! `gp$lwd` must be a single value for `text_grob()`, not 2.
       i Only the batched marks take one value per element: `rect_grob()`, `roundrect_grob()`, `circle_grob()`, `points_grob()`, `hexagon_grob()`, `sector_grob()`, `segments_grob()`, and `loop_grob()`.
+
+# a text style of the wrong length is an error naming the argument
+
+    Code
+      text_grob(c("a", "b", "c"), col = c("red", "blue"))
+    Condition
+      Error in `text_grob()`:
+      ! `col` must have length 1 or 3 (one per element), not 2.
+    Code
+      text_grob(c("a", "b"), gp = vl_gpar(fontsize = c(8, 9, 10)))
+    Condition
+      Error in `text_grob()`:
+      ! `gp$fontsize` must have length 1 or 2 (one per element), not 3.
+    Code
+      text_grob(c("a", "b"), fontface = c("bold", "heavy"))
+    Condition
+      Error in `text_grob()`:
+      ! `fontface` must be one of "plain", "bold", "italic", "bold.italic", "oblique", or "bold.oblique" (or 1 to 4).
+      x Not a font face: "heavy".
+    Code
+      text_grob(c("a", "b"), fontsize = c(8, -1))
+    Condition
+      Error in `text_grob()`:
+      ! `fontsize` must lie in (0, Inf].
+    Code
+      text_grob(c("a", "b"), fontsize = c(8, 12), width = 20, fit = TRUE)
+    Condition
+      Error in `text_grob()`:
+      ! `fit` picks one font size for every label, so `fontsize` must be a single value.
+      i Give `fontsize` one value, or draw each style as its own `text_grob()`.
 

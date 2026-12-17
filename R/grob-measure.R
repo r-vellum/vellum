@@ -29,6 +29,9 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
 .MEASURE_REF_IN <- 12
 .grob_extent <- function(g) {
   if (S7::S7_inherits(g, grob_text)) {
+    if (.text_per_font(g)) {
+      return(.text_extent_by_font(g))
+    }
     fs <- .gp_fontsize(g@gp)
     fam <- g@gp@fontfamily %||% ""
     face <- .gp_face(g@gp)
@@ -157,4 +160,67 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
     (bb[3] - bb[1] + 1) / .MEASURE_DPI * 25.4,
     (bb[4] - bb[2] + 1) / .MEASURE_DPI * 25.4
   )
+}
+
+# Whether a text grob's labels differ in font size, face or family.
+.text_per_font <- function(g) {
+  !is.null(g@efontsize) || !is.null(g@efontface) || !is.null(g@efontfamily)
+}
+
+# The extent of a text grob whose labels differ in font: each font's labels
+# are measured as one grob in that font, and the largest extent wins, as it
+# does among the labels of one font. A label with a missing size draws
+# nothing, so it takes no space.
+.text_extent_by_font <- function(g) {
+  n <- .batch_n(g)
+  if (n == 0L) {
+    return(c(0, 0))
+  }
+  per <- function(v) if (is.null(v)) NULL else rep_len(v, n)
+  fs <- per(g@efontsize)
+  face <- per(g@efontface)
+  fam <- per(g@efontfamily)
+  key <- paste(fs %||% "", face %||% "", fam %||% "", sep = "\r")
+  keep <- if (is.null(fs)) rep(TRUE, n) else !is.na(fs)
+  if (!any(keep)) {
+    return(c(0, 0))
+  }
+  lab <- g@label
+  single <- S7::S7_inherits(lab, vellum_label)
+  if (!single) {
+    lab <- rep_len(lab, n)
+  }
+  x <- vctrs::vec_recycle(g@x, n)
+  y <- vctrs::vec_recycle(g@y, n)
+  groups <- split(which(keep), key[keep])
+  ext <- vapply(
+    groups,
+    function(i) {
+      gp <- g@gp
+      if (!is.null(fs)) {
+        gp@fontsize <- fs[i[1L]]
+      }
+      if (!is.null(face)) {
+        gp@fontface <- face[i[1L]]
+      }
+      if (!is.null(fam)) {
+        gp@fontfamily <- fam[i[1L]]
+      }
+      sub <- S7::set_props(
+        g,
+        label = if (single) lab else lab[i],
+        x = x[i],
+        y = y[i],
+        gp = gp,
+        efontsize = NULL,
+        efontface = NULL,
+        efontfamily = NULL,
+        ecol = NULL,
+        ealpha = NULL
+      )
+      .grob_extent(sub)
+    },
+    numeric(2)
+  )
+  apply(ext, 1L, max)
 }
