@@ -279,8 +279,8 @@ as_unit <- function(x, default = "npc") {
   # `strheight` all scale with it -- see `.gp_fontsize()`. A grob (`data`
   # itself, or `data$grob`) sizes its `char` and `line` units by its own gp
   # font size, cex and lineheight, as the grob draws its text;
-  # font fields given in a `data` list win. A vector gp uses its first
-  # element, as grid does.
+  # font fields given in a `data` list win. A vector gp, or a text grob's
+  # per-label sizes, use the first element, as grid does.
   g <- if (is_grob) {
     data
   } else if (is.list(data) && S7::S7_inherits(data$grob, grob)) {
@@ -291,6 +291,8 @@ as_unit <- function(x, default = "npc") {
     is.null(g) || !is.null(fields$fontsize) || !is.null(fields$cex)
   ) {
     (fields$fontsize %||% 12)[1] * (fields$cex %||% 1)[1]
+  } else if (S7::S7_inherits(g, grob_text) && !is.null(g@efontsize)) {
+    g@efontsize[[1L]] * (g@gp@cex %||% 1)[1]
   } else {
     .gp_fontsize(g@gp)[1]
   }

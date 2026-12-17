@@ -822,6 +822,12 @@ hexagon_grob <- function(
 # The fields of a mark that is only stroked (segments, loops).
 .stroke_fields <- c("col", "lwd", "lty", "alpha")
 
+# The fields a text grob takes per label.
+.text_fields <- c("col", "alpha", "fontsize", "fontface", "fontfamily")
+
+# Every field some grob takes per element, each stored as `e<field>`.
+.all_elem_fields <- c(.elem_fields, "fontsize", "fontface", "fontfamily")
+
 # Whether a `gp` value is a per-element vector rather than one shared value.
 # A numeric `lty` vector is one dash pattern (see `vl_gpar()`), so for `lty`
 # only a character vector or a list counts.
@@ -850,6 +856,21 @@ hexagon_grob <- function(
       allow_na = TRUE,
       call = call
     ),
+    fontsize = .check_range(
+      v,
+      arg,
+      min = 0,
+      inclusive = c(FALSE, TRUE),
+      allow_na = TRUE,
+      call = call
+    ),
+    fontface = .check_fontface(v, arg, call = call),
+    fontfamily = if (!is.character(v)) {
+      cli::cli_abort(
+        "{.arg {arg}} must be a character vector of font families.",
+        call = call
+      )
+    },
     lty = for (l in unique(v)) {
       ok <- (length(l) == 1L && is.na(l)) ||
         !is.null(l) &&
@@ -877,8 +898,9 @@ hexagon_grob <- function(
 # so a one-style grob is stored exactly as before. `own` names the fields
 # whose explicit argument stays per element even when it is one value (a
 # segment's `col` strokes each segment on its own). An `lty` given per element
-# is a list of line types: an atomic vector holds one line type per entry.
-# Returns `list(gp, col, fill, lwd, lty, alpha)`.
+# is a list of line types: an atomic vector holds one line type per entry. A
+# text grob's font fields (`fontsize`, `fontface`, `fontfamily`) follow the
+# same rules. Returns `gp` and one entry per field given per element.
 .elem_style <- function(
   gp,
   n,
@@ -889,9 +911,21 @@ hexagon_grob <- function(
   alpha = NULL,
   fields = .elem_fields,
   own = character(),
+  fontsize = NULL,
+  fontface = NULL,
+  fontfamily = NULL,
   call = parent.frame()
 ) {
-  given <- list(col = col, fill = fill, lwd = lwd, lty = lty, alpha = alpha)
+  given <- list(
+    col = col,
+    fill = fill,
+    lwd = lwd,
+    lty = lty,
+    alpha = alpha,
+    fontsize = fontsize,
+    fontface = fontface,
+    fontfamily = fontfamily
+  )
   out <- list(gp = gp)
   for (f in fields) {
     v <- given[[f]]
@@ -910,10 +944,15 @@ hexagon_grob <- function(
     }
     if (identical(f, "lty")) {
       v <- if (is.list(v)) v else as.list(v)
-    } else if (f %in% c("lwd", "alpha") && is.logical(v) && all(is.na(v))) {
+    } else if (
+      f %in% c("lwd", "alpha", "fontsize") && is.logical(v) && all(is.na(v))
+    ) {
       v <- rep(NA_real_, length(v))
     }
     .check_elem_field(v, f, arg, call)
+    if (identical(f, "fontface")) {
+      v <- .check_fontface(v, arg, call = call)
+    }
     .check_len1n(v, n, arg, call = call)
     if (length(v) == 1L && !(explicit && f %in% own)) {
       S7::prop(out$gp, f) <- if (is.list(v)) v[[1L]] else v
@@ -939,9 +978,15 @@ hexagon_grob <- function(
 
 # Any other grob draws in one style, so its `gp` style fields take one value
 # each. Checked at construction so the error names the argument instead of
-# coming from deep in the compile.
-.check_gp_single <- function(gp, fn, call = parent.frame()) {
-  for (f in .elem_fields) {
+# coming from deep in the compile. `fields` are the ones to check: a text
+# grob takes its colour and opacity per label, so it checks only the rest.
+.check_gp_single <- function(
+  gp,
+  fn,
+  fields = .elem_fields,
+  call = parent.frame()
+) {
+  for (f in fields) {
     v <- S7::prop(gp, f)
     single <- if (identical(f, "lty")) {
       !.gp_per_elem(v, f)
@@ -1233,7 +1278,8 @@ segments_grob <- function(
 #' @param rule Fill rule: `"winding"` (non-zero, default) or `"evenodd"`.
 #' @param col,lwd,lty,alpha Stroke colour, line width, line type and opacity
 #'   of each element of a batched mark (see **Per-element style**): one value,
-#'   or one per element. `NULL` (default) uses the value in `gp`. An `lty`
+#'   or one per element. `NULL` (default) uses the value in `gp`. For
+#'   [text_grob()], `col` and `alpha` are each label's colour and opacity. An `lty`
 #'   given per element holds one line type per entry: a character vector of
 #'   names or hex strings, a vector of integer codes, or a list, which can
 #'   also hold a numeric vector of dash lengths.
@@ -1267,6 +1313,13 @@ segments_grob <- function(
 #' multiplies the alpha of the viewports above it, as `gp$alpha` does. A
 #' missing value (`NA`) draws nothing for a colour, a width or a line type, and
 #' keeps the opacity of the enclosing viewports for `alpha`.
+#'
+#' [text_grob()] takes `col`, `alpha`, `fontsize`, `fontface` and
+#' `fontfamily` per label under the same rules: an argument of that name or a
+#' vector in `gp`, of length 1 or one per label. A label with a missing
+#' `fontsize` or `col` draws nothing. A `gp$fontsize` per label is scaled by
+#' `gp$cex`, and `gp$fontweight` applies to every label. Auto-fit (`fit`)
+#' picks one size for every label, so it needs one font.
 #'
 #' The other grobs draw in one style, so a vector in their `gp` is an error.
 #' @param key Optional data key(s): one per element for the batched marks
@@ -1440,7 +1493,10 @@ raster_grob <- function(
 #' @param fit Auto-fit sizing. `FALSE` (default) keeps `gp$fontsize`. `TRUE`
 #'   shrinks the font — never grows it — until the wrapped block fits
 #'   `width` × `height`, down to a floor of 4 pt; a number sets that floor
-#'   instead. Requires `width`.
+#'   instead. Requires `width`, and one font for every label.
+#' @param fontsize,fontface,fontfamily **`text_grob()` only**: each label's
+#'   font size (points), face and family (see **Per-element style**): one
+#'   value, or one per label. `NULL` (default) uses the value in `gp`.
 #' @export
 text_grob <- function(
   label,
@@ -1459,9 +1515,14 @@ text_grob <- function(
   fit = FALSE,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  alpha = NULL,
+  fontsize = NULL,
+  fontface = NULL,
+  fontfamily = NULL,
   default_units = "npc"
 ) {
-  .check_gp_single(gp, "text_grob")
+  .check_gp_single(gp, "text_grob", setdiff(.elem_fields, .text_fields))
   du <- .check_default_units(default_units)
   # Rich labels (one, or a list of them: one per datum) pass through
   # untouched -- plain strings in such a list are drawn literally; everything
@@ -1479,6 +1540,25 @@ text_grob <- function(
   x <- .as_unit_arg(x, "x", du)
   y <- .as_unit_arg(y, "y", du)
   n <- .text_n(label, x, y)
+  st <- .elem_style(
+    gp,
+    n,
+    col = col,
+    alpha = alpha,
+    fontsize = fontsize,
+    fontface = fontface,
+    fontfamily = fontfamily,
+    fields = .text_fields
+  )
+  if (!isFALSE(fit)) {
+    font <- intersect(c("fontsize", "fontface", "fontfamily"), names(st))
+    if (length(font)) {
+      cli::cli_abort(c(
+        "{.arg fit} picks one font size for every label, so {.arg {font[1]}} must be a single value.",
+        i = "Give {.arg {font[1]}} one value, or draw each style as its own {.fn text_grob}."
+      ))
+    }
+  }
   grob_text(
     label = label,
     x = x,
@@ -1501,13 +1581,18 @@ text_grob <- function(
     } else {
       as.numeric(fit)
     },
-    gp = gp,
+    gp = st$gp,
     name = name,
     vp = vp,
     id = id,
     role = role,
     keys = .recycle_keys(key, n),
-    meta = .recycle_meta(meta, n)
+    meta = .recycle_meta(meta, n),
+    ecol = st$col,
+    ealpha = st$alpha,
+    efontsize = st$fontsize,
+    efontface = st$fontface,
+    efontfamily = st$fontfamily
   )
 }
 

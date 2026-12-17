@@ -754,11 +754,15 @@ vl_strheight <- function(
   out
 }
 
-# Shape and emit many labels that share one font (a vectorised text grob). Unique
-# strings are shaped once via the cache, then one FFI call builds one
-# text node per label from the flat glyph arrays. `x`/`y` are unit vectors
-# recycled to the label count; `rot` is per-label; the rest are shared. Labels may
-# contain "\n" (multi-line); each unique label is composed once.
+# Shape and emit many labels (a vectorised text grob). Unique strings are
+# shaped once per font via the cache, then one FFI call builds one text node
+# per label from the flat glyph arrays. `x`/`y` are unit vectors recycled to
+# the label count; `rot` is per-label. `family`, `fontface` and `fontsize` are
+# one value or one per label: labels are shaped in one pass per distinct font.
+# `ecol`/`ealpha` are per-label colours and opacities over the shared
+# `col`/`alpha` (NULL when the labels share them). A label with a missing size
+# draws nothing. Labels may contain "\n" (multi-line); each unique label is
+# composed once per font.
 .draw_text_batch <- function(
   scene,
   labels,
@@ -776,82 +780,64 @@ vl_strheight <- function(
   features = NULL,
   wrap = NULL,
   keys = NULL,
-  lineheight = .LINEHEIGHT
+  lineheight = .LINEHEIGHT,
+  ecol = NULL,
+  ealpha = NULL
 ) {
   labels <- as.character(labels)
   n <- length(labels)
   keep <- !is.na(labels) & nzchar(labels)
+  per_font <- length(family) > 1L ||
+    length(fontface) > 1L ||
+    length(fontsize) > 1L
+  if (per_font) {
+    family <- rep_len(family, n)
+    family[is.na(family)] <- ""
+    fontface <- rep_len(fontface, n)
+    fontsize <- rep_len(fontsize, n)
+    keep <- keep & !is.na(fontsize)
+  }
   if (!any(keep)) {
     return(invisible())
   }
   scale <- scene$dpi() / 72
-  face <- .rs_face(fontface)
-  uniq <- unique(labels[keep])
-  if (is.null(wrap)) {
-    shaped <- .compose_plain_batch(
-      uniq,
+  # Each label's shaped entry, and the label as drawn (wrapped, if it was).
+  ent_all <- vector("list", n)
+  if (per_font) {
+    font <- paste(family, fontface, format(fontsize, digits = 15), sep = "\r")
+    for (f in unique(font[keep])) {
+      i <- which(keep & font == f)
+      sh <- .shape_text_set(
+        labels[i],
+        family[i[1L]],
+        fontface[i[1L]],
+        fontsize[i[1L]],
+        features,
+        wrap,
+        lineheight
+      )
+      ent_all[i] <- sh$ent
+      labels[i] <- sh$label
+    }
+  } else {
+    sh <- .shape_text_set(
+      labels[keep],
       family,
-      face$italic,
-      face$weight,
+      fontface,
       fontsize,
       features,
+      wrap,
       lineheight
     )
-  } else {
-    # Auto-fit picks ONE size for the whole grob -- the smallest any label needs.
-    # Per-label sizes would render fine (glyph sizes are per glyph) but a row of
-    # labels at four different sizes is a defect, not a feature.
-    if (!is.null(wrap$fit)) {
-      fontsize <- min(vapply(
-        uniq,
-        .fit_size,
-        double(1),
-        width = wrap$width,
-        height = wrap$height,
-        align = wrap$align,
-        family = family,
-        italic = face$italic,
-        weight = face$weight,
-        size = fontsize,
-        min_size = wrap$fit,
-        features = features,
-        lineheight = lineheight,
-        USE.NAMES = FALSE
-      ))
-    }
-    shaped <- lapply(
-      uniq,
-      .compose_wrapped,
-      width = wrap$width,
-      align = wrap$align,
-      family = family,
-      italic = face$italic,
-      weight = face$weight,
-      size = fontsize,
-      features = features,
-      lineheight = lineheight
-    )
-    # The label travelling to the backend is the *wrapped* one, with the chosen
-    # breaks as newlines. It is metadata -- PDF `ToUnicode`, SVG native `<text>`
-    # -- and it has to describe what was actually drawn: the SVG backend splits
-    # it per line and matches the parts against the glyph baselines, so the
-    # unwrapped string would not line up and would cost native text.
-    wrapped_lab <- vapply(
-      shaped,
-      function(e) paste(e$lines, collapse = "\n"),
-      character(1)
-    )
-    labels[keep] <- wrapped_lab[match(labels[keep], uniq)]
-    uniq <- wrapped_lab
+    ent_all[keep] <- sh$ent
+    labels[keep] <- sh$label
   }
-  umap <- match(labels, uniq)
   # Drawn labels: those kept that shaped to >= 1 glyph (drops e.g. control chars).
   drawn <- which(keep)
-  ui <- umap[drawn]
-  nper <- vapply(shaped[ui], `[[`, integer(1), "n")
+  nper <- vapply(ent_all[drawn], `[[`, integer(1), "n")
   ok <- nper > 0L
   drawn <- drawn[ok]
-  ent <- shaped[ui[ok]] # cached entries for drawn labels, in draw order
+  ent <- ent_all[drawn] # cached entries for drawn labels, in draw order
   nper <- nper[ok]
   if (length(drawn) == 0L) {
     return(invisible())
@@ -859,6 +845,13 @@ vl_strheight <- function(
   cx <- .coord(x, "npc", n)
   cy <- .coord(y, "npc", n)
   rot <- vctrs::vec_recycle(as.numeric(rot), n)
+  at <- function(v) if (length(v) > 1L) v[drawn] else v
+  estyle <- if (!is.null(ecol) || !is.null(ealpha)) {
+    list(
+      col = .elem_rgba(if (!is.null(ecol)) ecol[drawn], length(drawn)),
+      alpha = .elem_num(if (!is.null(ealpha)) ealpha[drawn], length(drawn))
+    )
+  }
   # One FFI call builds one text node per label from the flat glyph arrays.
   scene$texts(
     cx$value[drawn],
@@ -880,17 +873,91 @@ vl_strheight <- function(
     unlist(lapply(ent, `[[`, "fpath"), use.names = FALSE),
     unlist(lapply(ent, `[[`, "findex"), use.names = FALSE),
     labels[drawn],
-    family,
-    fontface,
-    fontsize,
+    at(family),
+    at(fontface),
+    as.numeric(at(fontsize)),
     .rs_col_inh(col),
     .rs_num_inh(alpha),
+    estyle,
     .rs_col_inh(halo$col),
     (halo$width %||% 0) * scale,
     if (is.null(keys)) character(0) else keys[drawn],
     lineheight
   )
   invisible()
+}
+
+# Shape labels that share one font: `.compose_plain_batch()` for unwrapped
+# labels, else each wrapped to `wrap$width` (and auto-fit, if asked). Returns
+# `list(ent, label)`: each label's shaped entry, and the label as drawn.
+.shape_text_set <- function(
+  labels,
+  family,
+  fontface,
+  fontsize,
+  features,
+  wrap,
+  lineheight
+) {
+  face <- .rs_face(fontface)
+  uniq <- unique(labels)
+  if (is.null(wrap)) {
+    shaped <- .compose_plain_batch(
+      uniq,
+      family,
+      face$italic,
+      face$weight,
+      fontsize,
+      features,
+      lineheight
+    )
+    return(list(ent = shaped[match(labels, uniq)], label = labels))
+  }
+  # Auto-fit picks ONE size for the whole grob -- the smallest any label needs.
+  # Per-label sizes would render fine (glyph sizes are per glyph) but a row of
+  # labels at four different sizes is a defect, not a feature.
+  if (!is.null(wrap$fit)) {
+    fontsize <- min(vapply(
+      uniq,
+      .fit_size,
+      double(1),
+      width = wrap$width,
+      height = wrap$height,
+      align = wrap$align,
+      family = family,
+      italic = face$italic,
+      weight = face$weight,
+      size = fontsize,
+      min_size = wrap$fit,
+      features = features,
+      lineheight = lineheight,
+      USE.NAMES = FALSE
+    ))
+  }
+  shaped <- lapply(
+    uniq,
+    .compose_wrapped,
+    width = wrap$width,
+    align = wrap$align,
+    family = family,
+    italic = face$italic,
+    weight = face$weight,
+    size = fontsize,
+    features = features,
+    lineheight = lineheight
+  )
+  # The label travelling to the backend is the *wrapped* one, with the chosen
+  # breaks as newlines. It is metadata -- PDF `ToUnicode`, SVG native `<text>`
+  # -- and it has to describe what was actually drawn: the SVG backend splits
+  # it per line and matches the parts against the glyph baselines, so the
+  # unwrapped string would not line up and would cost native text.
+  wrapped_lab <- vapply(
+    shaped,
+    function(e) paste(e$lines, collapse = "\n"),
+    character(1)
+  )
+  m <- match(labels, uniq)
+  list(ent = shaped[m], label = wrapped_lab[m])
 }
 
 # Shape one label and hand it to the backend with a baseline path. The glyph

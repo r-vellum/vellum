@@ -66,7 +66,8 @@ NULL
 #' @return `as_scene_spec()`: a nested list, with a `version` element: `2`
 #'   when the scene uses per-element style that vellum 0.20.0 and earlier
 #'   cannot read (any per-element `col`, `fill`, `lwd`, `lty` or `alpha` but
-#'   the `col` and `lwd` of [segments_grob()]), and `1` otherwise.
+#'   the `col` and `lwd` of [segments_grob()], and a [text_grob()]'s
+#'   per-label style), and `1` otherwise.
 #'   `from_scene_spec()`: a `vellum_scene`.
 #' @seealso [scene_write()], [scene_diff()], [scene_hash()]
 #' @examples
@@ -101,7 +102,7 @@ as_scene_spec <- function(scene) {
   }
   if (identical(x[["_t"]], "s7")) {
     known <- if (identical(x$class, "grob_segments")) c("ecol", "elwd")
-    if (any(setdiff(paste0("e", .elem_fields), known) %in% names(x))) {
+    if (any(setdiff(paste0("e", .all_elem_fields), known) %in% names(x))) {
       return(TRUE)
     }
   }
@@ -171,7 +172,7 @@ from_scene_spec <- function(spec) {
     }
     # Likewise an unset per-element style property (`efill`, `ecol`, ...).
     unset <- names(props) %in%
-      paste0("e", .elem_fields) &
+      paste0("e", .all_elem_fields) &
       vapply(props, is.null, logical(1))
     props <- props[!unset]
     return(c(list(`_t` = "s7", class = cls), lapply(props, .spec_encode)))

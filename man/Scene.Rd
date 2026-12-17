@@ -146,8 +146,11 @@ the line box against the baseline.
 Add a whole batch of pre-shaped text labels in one call (one shaping pass
 on the R side, one FFI here). Glyphs are flat across all labels, split by
 \code{nper} (glyph count per label); positions/sizes/rot/labels are per-label;
-font + just + colour are shared. \code{lineheight} is the labels' line pitch
-as a multiple of \code{size} (their gp's \code{lineheight}).
+just is shared. \code{family}, \code{face} and \code{size} hold one value for every
+label or one per label. \code{col}/\code{alpha} are the shared colour and opacity;
+\code{estyle} is the per-label style over them (\code{col}, \code{alpha}; see
+\code{ElemStyle::from_robj}, \code{NULL} = none). \code{lineheight} is the labels' line
+pitch as a multiple of \code{size} (their gp's \code{lineheight}).
 }
 
 \subsection{Method \code{texts_rich}}{

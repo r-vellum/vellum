@@ -1232,8 +1232,11 @@ impl Scene {
     /// Add a whole batch of pre-shaped text labels in one call (one shaping pass
     /// on the R side, one FFI here). Glyphs are flat across all labels, split by
     /// `nper` (glyph count per label); positions/sizes/rot/labels are per-label;
-    /// font + just + colour are shared. `lineheight` is the labels' line pitch
-    /// as a multiple of `size` (their gp's `lineheight`).
+    /// just is shared. `family`, `face` and `size` hold one value for every
+    /// label or one per label. `col`/`alpha` are the shared colour and opacity;
+    /// `estyle` is the per-label style over them (`col`, `alpha`; see
+    /// `ElemStyle::from_robj`, `NULL` = none). `lineheight` is the labels' line
+    /// pitch as a multiple of `size` (their gp's `lineheight`).
     #[allow(clippy::too_many_arguments)]
     fn texts(
         &mut self,
@@ -1256,11 +1259,12 @@ impl Scene {
         gpath: Vec<String>,
         gface: &[i32],
         label: Vec<String>,
-        family: &str,
-        face: &str,
-        size: f64,
+        family: Vec<String>,
+        face: Vec<String>,
+        size: &[f64],
         col: Robj,
         alpha: Robj,
+        estyle: Robj,
         halo_col: Robj,
         halo_width: f64,
         keys: Vec<String>,
@@ -1268,6 +1272,11 @@ impl Scene {
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &rnull(), &alpha, &rnull());
         let halo = halo_of(&halo_col, halo_width);
+        let style = ElemStyle::from_robj(&estyle);
+        // One value for every label, or one per label: a shared one does not
+        // bound the label count.
+        let at = |i: usize, len: usize| if len > 1 { i } else { 0 };
+        let per_label = |len: usize| if len > 1 { len } else { usize::MAX };
         let nlab = [
             x.len(),
             y.len(),
@@ -1278,6 +1287,10 @@ impl Scene {
             h.len(),
             nper.len(),
             label.len(),
+            per_label(size.len()),
+            per_label(family.len()),
+            per_label(face.len()),
+            style.len(),
         ]
         .into_iter()
         .min()
@@ -1324,13 +1337,17 @@ impl Scene {
                 spans: Vec::new(),
                 halo,
                 label: label[i].clone(),
-                family: family.to_string(),
-                face: face.to_string(),
-                size,
+                family: family.get(at(i, family.len())).cloned().unwrap_or_default(),
+                face: face.get(at(i, face.len())).cloned().unwrap_or_default(),
+                size: size.get(at(i, size.len())).copied().unwrap_or(12.0),
                 lineheight,
                 tpath: None,
                 key: key_at(&keys, i).map(str::to_string),
-                gp: gp.clone(),
+                gp: if style.is_empty() {
+                    gp.clone()
+                } else {
+                    style.gpar_at(&gp, i)
+                },
             });
         }
     }

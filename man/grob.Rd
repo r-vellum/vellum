@@ -308,6 +308,11 @@ text_grob(
   fit = FALSE,
   key = NULL,
   meta = NULL,
+  col = NULL,
+  alpha = NULL,
+  fontsize = NULL,
+  fontface = NULL,
+  fontfamily = NULL,
   default_units = "npc"
 )
 }
@@ -372,7 +377,8 @@ returned by \code{\link[=scene_model]{scene_model()}}. \code{NULL} (default) = n
 
 \item{col, lwd, lty, alpha}{Stroke colour, line width, line type and opacity
 of each element of a batched mark (see \strong{Per-element style}): one value,
-or one per element. \code{NULL} (default) uses the value in \code{gp}. An \code{lty}
+or one per element. \code{NULL} (default) uses the value in \code{gp}. For
+\code{\link[=text_grob]{text_grob()}}, \code{col} and \code{alpha} are each label's colour and opacity. An \code{lty}
 given per element holds one line type per entry: a character vector of
 names or hex strings, a vector of integer codes, or a list, which can
 also hold a numeric vector of dash lengths.
@@ -529,7 +535,11 @@ line of each paragraph left as-is).}
 \item{fit}{Auto-fit sizing. \code{FALSE} (default) keeps \code{gp$fontsize}. \code{TRUE}
 shrinks the font — never grows it — until the wrapped block fits
 \code{width} × \code{height}, down to a floor of 4 pt; a number sets that floor
-instead. Requires \code{width}.}
+instead. Requires \code{width}, and one font for every label.}
+
+\item{fontsize, fontface, fontfamily}{\strong{\code{text_grob()} only}: each label's
+font size (points), face and family (see \strong{Per-element style}): one
+value, or one per label. \code{NULL} (default) uses the value in \code{gp}.}
 }
 \value{
 A grob object.
@@ -606,6 +616,13 @@ overlapping elements stack as they are listed. An element's \code{alpha}
 multiplies the alpha of the viewports above it, as \code{gp$alpha} does. A
 missing value (\code{NA}) draws nothing for a colour, a width or a line type, and
 keeps the opacity of the enclosing viewports for \code{alpha}.
+
+\code{\link[=text_grob]{text_grob()}} takes \code{col}, \code{alpha}, \code{fontsize}, \code{fontface} and
+\code{fontfamily} per label under the same rules: an argument of that name or a
+vector in \code{gp}, of length 1 or one per label. A label with a missing
+\code{fontsize} or \code{col} draws nothing. A \code{gp$fontsize} per label is scaled by
+\code{gp$cex}, and \code{gp$fontweight} applies to every label. Auto-fit (\code{fit})
+picks one size for every label, so it needs one font.
 
 The other grobs draw in one style, so a vector in their \code{gp} is an error.
 }
