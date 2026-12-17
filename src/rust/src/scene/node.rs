@@ -144,6 +144,40 @@ impl ElemStyle {
         g
     }
 
+    /// A style id for each of the first `n` elements: equal ids for elements
+    /// that share every per-element value ([`ElemStyle::same`]), numbered in
+    /// order of first appearance.
+    pub(super) fn style_ids(&self, n: usize) -> Vec<u32> {
+        let rgba = |v: &[Rgba], i: usize| {
+            v.get(i).map_or(0u64, |c| {
+                u64::from_be_bytes([0, 0, 0, 1, c.r, c.g, c.b, c.a])
+            })
+        };
+        let num = |v: &[f64], i: usize| v.get(i).map_or(0u64, |x| x.to_bits());
+        let mut ltys: Vec<&Lty> = Vec::new();
+        let mut seen: HashMap<[u64; 5], u32> = HashMap::new();
+        (0..n)
+            .map(|i| {
+                let lty = self.lty.get(i).map_or(0u64, |l| {
+                    let k = ltys.iter().position(|&m| m == l).unwrap_or_else(|| {
+                        ltys.push(l);
+                        ltys.len() - 1
+                    });
+                    k as u64 + 1
+                });
+                let key = [
+                    rgba(&self.fill, i),
+                    rgba(&self.col, i),
+                    num(&self.lwd, i),
+                    num(&self.alpha, i),
+                    lty,
+                ];
+                let next = seen.len() as u32;
+                *seen.entry(key).or_insert(next)
+            })
+            .collect()
+    }
+
     /// Element `i`'s own opacity, 1 when it has none (the shared alpha then
     /// lives in the gpar).
     pub(super) fn alpha_at(&self, i: usize) -> f64 {
@@ -1231,6 +1265,26 @@ mod tests {
         b: 0,
         a: 0,
     };
+
+    #[test]
+    fn style_ids_number_distinct_styles_in_order_of_appearance() {
+        let st = ElemStyle {
+            col: vec![BLUE, RED, BLUE, RED],
+            alpha: vec![0.5, 0.5, 0.5, 1.0],
+            lty: vec![Lty::Solid, Lty::Solid, Lty::Solid, Lty::Solid],
+            ..Default::default()
+        };
+        assert_eq!(st.style_ids(4), vec![0, 1, 0, 2]);
+        let dashed = ElemStyle {
+            lty: vec![
+                Lty::Dash(vec![4.0, 4.0]),
+                Lty::Solid,
+                Lty::Dash(vec![4.0, 4.0]),
+            ],
+            ..Default::default()
+        };
+        assert_eq!(dashed.style_ids(3), vec![0, 1, 0]);
+    }
 
     #[test]
     fn elements_share_a_style_only_when_every_field_matches() {

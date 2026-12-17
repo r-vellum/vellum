@@ -317,24 +317,28 @@ impl Scene {
         });
     }
 
+    // Rounded rects, one node each. A batch is sent in one call: per-element
+    // geometry, one shared gpar, and the `estyle` list of the batched marks
+    // (see `ElemStyle::from_robj`), whose values each rect takes over the
+    // shared gpar.
     #[allow(clippy::too_many_arguments)]
-    fn roundrect(
+    fn roundrects(
         &mut self,
-        x: f64,
-        y: f64,
-        w: f64,
-        h: f64,
-        r: f64,
-        xu: i32,
-        xoff: f64,
-        yu: i32,
-        yoff: f64,
-        wu: i32,
-        woff: f64,
-        hu: i32,
-        hoff: f64,
-        ru: i32,
-        roff: f64,
+        x: &[f64],
+        y: &[f64],
+        w: &[f64],
+        h: &[f64],
+        r: &[f64],
+        xu: &[i32],
+        xoff: &[f64],
+        yu: &[i32],
+        yoff: &[f64],
+        wu: &[i32],
+        woff: &[f64],
+        hu: &[i32],
+        hoff: &[f64],
+        ru: &[i32],
+        roff: &[f64],
         fill: Robj,
         col: Robj,
         lwd: Robj,
@@ -350,7 +354,8 @@ impl Scene {
         sdisable_multi: bool,
         spreserve: bool,
         sseed: f64,
-        key: String,
+        estyle: Robj,
+        keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
         let sketch = sketch_from(
@@ -365,21 +370,50 @@ impl Scene {
             spreserve,
             sseed,
         );
-        self.emit_node(Node::RoundRect {
-            x,
-            y,
-            w,
-            h,
-            r,
-            xu: Unit::from_code_off(xu, xoff),
-            yu: Unit::from_code_off(yu, yoff),
-            wu: Unit::from_code_off(wu, woff),
-            hu: Unit::from_code_off(hu, hoff),
-            ru: Unit::from_code_off(ru, roff),
-            sketch,
-            key: opt_key(key),
-            gp,
-        });
+        let style = ElemStyle::from_robj(&estyle);
+        let (xu, yu, wu, hu, ru) = (
+            codes_off(xu, xoff),
+            codes_off(yu, yoff),
+            codes_off(wu, woff),
+            codes_off(hu, hoff),
+            codes_off(ru, roff),
+        );
+        let n = [
+            x.len(),
+            y.len(),
+            w.len(),
+            h.len(),
+            r.len(),
+            xu.len(),
+            yu.len(),
+        ]
+        .into_iter()
+        .chain([wu.len(), hu.len(), ru.len()])
+        .min()
+        .unwrap_or(0)
+        .min(style.len());
+        // A run of rects that share a style shares one resolved gpar.
+        let mut run_gp = gp.clone();
+        for i in 0..n {
+            if !style.is_empty() && (i == 0 || !style.same(i - 1, i)) {
+                run_gp = style.gpar_at(&gp, i);
+            }
+            self.emit_node(Node::RoundRect {
+                x: x[i],
+                y: y[i],
+                w: w[i],
+                h: h[i],
+                r: r[i],
+                xu: xu[i],
+                yu: yu[i],
+                wu: wu[i],
+                hu: hu[i],
+                ru: ru[i],
+                sketch: sketch.clone(),
+                key: keys.get(i).cloned().and_then(opt_key),
+                gp: run_gp.clone(),
+            });
+        }
     }
 
     #[allow(clippy::too_many_arguments)]

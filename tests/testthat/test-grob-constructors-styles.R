@@ -251,6 +251,87 @@ test_that("every batched mark takes width, line type and opacity per element", {
   expect_equal(px(s, 75, 25)[1:3], c(0L, 0L, 255L))
 })
 
+test_that("segments of one style draw as one path unless another style lies between", {
+  paths <- function(s) {
+    svg <- scene_svg(s)
+    lengths(regmatches(svg, gregexpr("<path", svg)))
+  }
+  # four apart segments in two alternating colours: one path per colour
+  apart <- white_scene(2, 1) |>
+    draw(segments_grob(
+      c(0.1, 0.3, 0.5, 0.7),
+      0.5,
+      c(0.2, 0.4, 0.6, 0.8),
+      0.5,
+      col = c("red", "blue", "red", "blue"),
+      gp = vl_gpar(lwd = 4)
+    ))
+  expect_equal(paths(apart), 2L)
+  expect_equal(px(apart, 30, 50)[1:3], c(255L, 0L, 0L))
+  expect_equal(px(apart, 70, 50)[1:3], c(0L, 0L, 255L))
+  # a red segment crossing a blue one listed before it still paints over it
+  crossed <- white_scene(1, 1) |>
+    draw(segments_grob(
+      c(0.1, 0.5, 0.1),
+      c(0.2, 0.1, 0.5),
+      c(0.2, 0.5, 0.9),
+      c(0.2, 0.9, 0.5),
+      col = c("red", "blue", "red"),
+      gp = vl_gpar(lwd = 6)
+    ))
+  expect_equal(paths(crossed), 3L)
+  expect_equal(px(crossed, 50, 50)[1:3], c(255L, 0L, 0L))
+  # crossing translucent segments of one style are each stroked on their
+  # own, as grid draws them: the crossing shows the colour twice
+  crossing <- white_scene(1, 1) |>
+    draw(segments_grob(
+      c(0.1, 0.5),
+      c(0.5, 0.1),
+      c(0.9, 0.5),
+      c(0.5, 0.9),
+      alpha = c(0.5, 0.5),
+      gp = vl_gpar(col = "black", lwd = 6)
+    ))
+  expect_equal(px(crossing, 50, 50)[1:3], c(64L, 64L, 64L), tolerance = 1)
+  expect_equal(paths(crossing), 2L)
+})
+
+test_that("rounded rects with a style per element draw as one grob per style does", {
+  x <- c(0.2, 0.4, 0.6, 0.8)
+  styled <- white_scene(2, 1) |>
+    draw(roundrect_grob(
+      x,
+      0.5,
+      0.3,
+      0.6,
+      r = vl_unit(2, "mm"),
+      alpha = c(0.3, 0.9, 0.3, 0.9),
+      lty = c("solid", "dashed", "solid", "dashed"),
+      gp = vl_gpar(fill = "steelblue", lwd = 2)
+    ))
+  split <- white_scene(2, 1)
+  for (i in seq_along(x)) {
+    split <- draw(
+      split,
+      roundrect_grob(
+        x[i],
+        0.5,
+        0.3,
+        0.6,
+        r = vl_unit(2, "mm"),
+        gp = vl_gpar(
+          fill = "steelblue",
+          lwd = 2,
+          alpha = c(0.3, 0.9)[(i - 1) %% 2 + 1],
+          lty = c("solid", "dashed")[(i - 1) %% 2 + 1]
+        )
+      )
+    )
+  }
+  expect_identical(scene_raster(styled), scene_raster(split))
+  expect_identical(scene_svg(styled), scene_svg(split))
+})
+
 test_that("a width, line type or opacity vector in gp is taken per element", {
   g <- points_grob(
     1:3 / 4,

@@ -197,53 +197,42 @@ S7::method(compile, grob_roundrect) <- function(node, scene) {
     er <- .coord(node@r, "npc", n)
     g <- .gp4(node@gp, scene)
     sk <- .encode_sketch(node@sketch)
-    # `.keys_vec()` is empty when the grob has no key at all; the loop below
-    # indexes it per element, so widen it to n empty strings.
-    kv <- .keys_vec(node, n)
-    if (!length(kv)) {
-      kv <- rep("", n)
-    }
-    # Rounded rects are typically few (keys/labels); one FFI call each, sharing
-    # one gpar unless the grob carries a per-element style.
-    es <- .elem_style_enc(node, n)
-    for (i in seq_len(n)) {
-      if (!is.null(es)) {
-        g <- .gp4(.elem_gp_at(node, i), scene)
-      }
-      scene$roundrect(
-        ex$value[i],
-        ey$value[i],
-        ew$value[i],
-        eh$value[i],
-        er$value[i],
-        ex$code[i],
-        ex$offset[i],
-        ey$code[i],
-        ey$offset[i],
-        ew$code[i],
-        ew$offset[i],
-        eh$code[i],
-        eh$offset[i],
-        er$code[i],
-        er$offset[i],
-        g$fill,
-        g$col,
-        g$lwd,
-        g$alpha,
-        g$stroke,
-        sk$roughness,
-        sk$bowing,
-        sk$fill_style,
-        sk$fill_weight,
-        sk$hachure_angle,
-        sk$hachure_gap,
-        sk$curve_tightness,
-        sk$disable_multi,
-        sk$preserve,
-        sk$seed,
-        kv[i]
-      )
-    }
+    # One call for the batch: each rect is its own node, taking its
+    # per-element style over the shared gpar.
+    scene$roundrects(
+      ex$value,
+      ey$value,
+      ew$value,
+      eh$value,
+      er$value,
+      ex$code,
+      ex$offset,
+      ey$code,
+      ey$offset,
+      ew$code,
+      ew$offset,
+      eh$code,
+      eh$offset,
+      er$code,
+      er$offset,
+      g$fill,
+      g$col,
+      g$lwd,
+      g$alpha,
+      g$stroke,
+      sk$roughness,
+      sk$bowing,
+      sk$fill_style,
+      sk$fill_weight,
+      sk$hachure_angle,
+      sk$hachure_gap,
+      sk$curve_tightness,
+      sk$disable_multi,
+      sk$preserve,
+      sk$seed,
+      .elem_style_enc(node, n),
+      .keys_vec(node, n)
+    )
   })
 }
 
@@ -429,26 +418,6 @@ S7::method(compile, grob_points) <- function(node, scene) {
   gp <- node@gp
   if (is.null(gp@fill) && is.null(node@efill)) {
     gp@fill <- "transparent"
-  }
-  gp
-}
-
-# Element `i`'s gpar for a grob drawn one element per backend call
-# (roundrects): the shared `gp` with the element's own style set over it.
-.elem_gp_at <- function(node, i) {
-  gp <- node@gp
-  for (f in .elem_fields) {
-    v <- S7::prop(node, paste0("e", f))
-    if (is.null(v)) {
-      next
-    }
-    v <- v[[(i - 1L) %% length(v) + 1L]]
-    if (identical(f, "lwd") && is.na(v)) {
-      v <- 0
-    }
-    if (!(identical(f, "alpha") && is.na(v))) {
-      S7::prop(gp, f) <- v
-    }
   }
   gp
 }

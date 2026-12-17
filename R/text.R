@@ -805,8 +805,9 @@ vl_strheight <- function(
   ent_all <- vector("list", n)
   if (per_font) {
     font <- paste(family, fontface, format(fontsize, digits = 15), sep = "\r")
-    for (f in unique(font[keep])) {
-      i <- which(keep & font == f)
+    # One pass over the labels groups them by font, so many fonts (a size
+    # per label) cost no more than one scan.
+    for (i in split(which(keep), font[keep])) {
       sh <- .shape_text_set(
         labels[i],
         family[i[1L]],
