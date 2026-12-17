@@ -736,7 +736,16 @@ line type, and keeps the opacity of the enclosing viewports for `alpha`.
 a vector in `gp`, of length 1 or one per label. A label with a missing
 `fontsize` or `col` draws nothing. A `gp$fontsize` per label is scaled
 by `gp$cex`, and `gp$fontweight` applies to every label. Auto-fit
-(`fit`) picks one size for every label, so it needs one font.
+(`fit`) picks one size for every label, so it needs one font. A `"char"`
+or `"line"` unit resolved against such a grob (see
+[`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md))
+uses its base size: the first of a `gp$fontsize` vector, as grid does,
+or a single `gp$fontsize` given with per-label `fontsize`, else the
+default 12 pt; a missing one also falls back to 12 pt. A list of labels
+counts one element per label; a single
+[`md()`](https://r-vellum.github.io/vellum/reference/md.md) or
+[`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) label is
+drawn at every position.
 
 The other grobs draw in one style, so a vector in their `gp` is an
 error.

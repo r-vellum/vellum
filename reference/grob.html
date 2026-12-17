@@ -756,7 +756,12 @@ keeps the opacity of the enclosing viewports for <code>alpha</code>.</p>
 vector in <code>gp</code>, of length 1 or one per label. A label with a missing
 <code>fontsize</code> or <code>col</code> draws nothing. A <code>gp$fontsize</code> per label is scaled by
 <code>gp$cex</code>, and <code>gp$fontweight</code> applies to every label. Auto-fit (<code>fit</code>)
-picks one size for every label, so it needs one font.</p>
+picks one size for every label, so it needs one font. A <code>"char"</code> or
+<code>"line"</code> unit resolved against such a grob (see <code><a href="vl_unit.html">vl_unit()</a></code>) uses its base
+size: the first of a <code>gp$fontsize</code> vector, as grid does, or a single
+<code>gp$fontsize</code> given with per-label <code>fontsize</code>, else the default 12 pt; a
+missing one also falls back to 12 pt. A list of labels counts one element per
+label; a single <code><a href="md.html">md()</a></code> or <code><a href="tex.html">tex()</a></code> label is drawn at every position.</p>
 <p>The other grobs draw in one style, so a vector in their <code>gp</code> is an error.</p>
     </div>
 

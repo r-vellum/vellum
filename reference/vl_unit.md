@@ -31,7 +31,12 @@ is_unit(x)
   or that length), so each string unit measures its own label. Or a grob
   (or `list(grob = )`): `"grobwidth"` / `"grobheight"` measure it, and
   `"char"` / `"line"` take the font size, `cex` and `lineheight` of its
-  own `gp` (the first element of a vector one).
+  own `gp` (the first element of a vector one). A
+  [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  with a font size per label sizes them by its base size: the first of a
+  `gp$fontsize` vector, or a single `gp$fontsize` given alongside a
+  `fontsize` per label, else the default 12 pt (also when that first
+  size is missing), never by a later label's size.
 
 - x:
 
