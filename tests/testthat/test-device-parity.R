@@ -94,6 +94,66 @@ test_that("nested viewports place their children as grid does", {
   expect_grid_parity(g, label = "viewports")
 })
 
+test_that("a gTree's childrenvp is entered only through a vpPath, as in grid", {
+  corner <- grid::viewport(npc(0.25), npc(0.25), npc(0.5), npc(0.5))
+  # a child without a vp draws in the gTree's viewport, not the childrenvp
+  g <- grid::gTree(
+    childrenvp = grid::editViewport(corner, name = "corner"),
+    children = grid::gList(
+      grid::rectGrob(
+        npc(0.75),
+        npc(0.75),
+        npc(0.3),
+        npc(0.3),
+        gp = grid::gpar(fill = "red", col = NA)
+      ),
+      grid::rectGrob(
+        vp = grid::vpPath("corner"),
+        gp = grid::gpar(fill = "blue", col = NA)
+      )
+    )
+  )
+  expect_grid_parity(g, label = "childrenvp")
+  # a path into a tree of children's viewports
+  g <- grid::gTree(
+    childrenvp = grid::vpTree(
+      grid::viewport(npc(0.5), npc(0.5), npc(0.8), npc(0.8), name = "outer"),
+      grid::vpList(grid::editViewport(corner, name = "inner"))
+    ),
+    children = grid::gList(
+      grid::rectGrob(
+        vp = grid::vpPath("outer", "inner"),
+        gp = grid::gpar(fill = "purple", col = NA)
+      )
+    )
+  )
+  expect_grid_parity(g, label = "childrenvp tree")
+})
+
+test_that("a vpPath restores the gpar stored with the viewport, as grid does", {
+  # grid stores the gTree's gpar with its childrenvp; navigating there brings
+  # back green fill, not the yellow of the gTree in between
+  g <- grid::gTree(
+    gp = grid::gpar(fill = "green"),
+    childrenvp = grid::viewport(
+      npc(0.25),
+      npc(0.25),
+      npc(0.5),
+      npc(0.5),
+      name = "corner",
+      gp = grid::gpar(col = NA)
+    ),
+    children = grid::gList(
+      grid::gTree(
+        gp = grid::gpar(fill = "yellow", lwd = 8),
+        children = grid::gList(grid::rectGrob(vp = grid::vpPath("corner")))
+      )
+    )
+  )
+  expect_grid_parity(g, label = "stored gpar")
+  expect_equal(px(as_vellum(g, 2, 2, dpi = 72), 36, 108)[1:3], c(0L, 255L, 0L))
+})
+
 test_that("a clip = 'on' viewport clips its children as grid does", {
   big <- function(fill) {
     grid::rectGrob(width = 3, height = 0.5, gp = grid::gpar(fill = fill))

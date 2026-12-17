@@ -124,23 +124,26 @@ render_grid <- function(
   # grid enters the grob's viewport first, so a gpar the viewport carries
   # applies before the grob's own.
   own_tok <- .gv_enter(grob$vp)
-  gp <- .gv_merge_vp_gp(gp, abs(own_tok))
+  gp <- if (own_tok < 0L) {
+    .gv_navigated_gp(gp, -own_tok, acc)
+  } else {
+    .gv_merge_vp_gp(gp, own_tok)
+  }
   gp <- .gv_merge_gp(gp, grob$gp)
 
   if (inherits(grob, "gTree")) {
-    cvp <- grob$childrenvp
-    cn <- 0L
-    if (!is.null(cvp)) {
-      before <- .vp_depth_now()
-      grid::pushViewport(cvp)
-      cn <- .vp_depth_now() - before
+    # grid pushes the children's viewports and goes straight back up: a child
+    # without a vp draws in the gTree's viewport, and one whose vp is a vpPath
+    # navigates down into them. The viewports stay in grid's tree until their
+    # parent is popped.
+    if (!is.null(grob$childrenvp)) {
+      .gv_push_childrenvp(grob$childrenvp, gp, acc)
     }
     grob <- tryCatch(grid::makeContent(grob), error = function(e) grob)
     kids <- grob$children
     for (nm in (grob$childrenOrder %||% names(kids))) {
       .gv_walk(kids[[nm]], acc, gp)
     }
-    if (cn > 0L) grid::popViewport(cn)
   } else {
     acc$clip <- .gv_clip_now()
     .gv_leaf(grob, acc, gp)
@@ -159,15 +162,80 @@ render_grid <- function(
   }
 }
 
-# Enter a grob's vp: a viewport/stack/list is pushed; a vpPath is navigated.
-# Returns a signed token (>0 pushed, <0 navigated) measuring the depth change.
+# The names on the current viewport path, outermost first.
+.gv_path_names <- function() {
+  p <- grid::current.vpPath()
+  if (is.null(p)) {
+    character()
+  } else {
+    strsplit(as.character(p), "::", fixed = TRUE)[[1]]
+  }
+}
+
+# The names of the outermost viewports in `vp`: those a push places directly
+# under the current viewport.
+.gv_vp_tops <- function(vp) {
+  if (inherits(vp, "vpTree")) {
+    return(.gv_vp_tops(vp$parent))
+  }
+  if (inherits(vp, "vpStack")) {
+    return(.gv_vp_tops(vp[[1]]))
+  }
+  if (inherits(vp, "vpList")) {
+    return(unlist(lapply(vp, .gv_vp_tops), use.names = FALSE))
+  }
+  vp$name
+}
+
+# Push a gTree's childrenvp and go back up, as grid does. grid stores with
+# each pushed viewport the gpar in effect when it was pushed (the gTree's own
+# included) and restores it when a vpPath navigates there, so record the
+# walk's `gp` under the path of each outermost viewport just pushed.
+.gv_push_childrenvp <- function(cvp, gp, acc) {
+  base <- .gv_path_names()
+  grid::pushViewport(cvp)
+  up <- .vp_depth_now() - length(base)
+  if (up > 0L) {
+    grid::upViewport(up)
+  }
+  if (is.null(acc$vp_gp)) {
+    acc$vp_gp <- new.env(parent = emptyenv())
+  }
+  for (top in .gv_vp_tops(cvp)) {
+    assign(paste(c(base, top), collapse = "::"), gp, envir = acc$vp_gp)
+  }
+  invisible()
+}
+
+# The gpar in effect after a vpPath navigated `k` viewports down: the gpar
+# stored when the nearest enclosing childrenvp was pushed, with the gpar of
+# each viewport from there down to the current one. A viewport with no record
+# gets the gpar of the `k` viewports navigated, merged into `gp`.
+.gv_navigated_gp <- function(gp, k, acc) {
+  nms <- .gv_path_names()
+  n <- length(nms)
+  if (!is.null(acc$vp_gp)) {
+    for (j in rev(seq_len(n))) {
+      key <- paste(nms[seq_len(j)], collapse = "::")
+      if (exists(key, envir = acc$vp_gp, inherits = FALSE)) {
+        stored <- get(key, envir = acc$vp_gp, inherits = FALSE)
+        return(.gv_merge_vp_gp(stored, n - j + 1L))
+      }
+    }
+  }
+  .gv_merge_vp_gp(gp, k)
+}
+
+# Enter a grob's vp: a viewport/stack/list is pushed; a vpPath is navigated
+# from the current viewport, strictly, as grid's own drawing does. Returns a
+# signed token (>0 pushed, <0 navigated) measuring the depth change.
 .gv_enter <- function(vp) {
   if (is.null(vp)) {
     return(0L)
   }
   before <- .vp_depth_now()
   if (inherits(vp, "vpPath")) {
-    grid::downViewport(vp)
+    grid::downViewport(vp, strict = TRUE)
     return(-(.vp_depth_now() - before))
   }
   grid::pushViewport(vp)
