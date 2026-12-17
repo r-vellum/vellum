@@ -230,7 +230,8 @@ pub(super) fn draw_lines<B: RenderBackend>(
                         }
                     }
                 }
-                draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
+                let fill = a.fill_at(0, col, gp.alpha);
+                draw_arrows(b, a, &ends, col, fill, &style, t, clip, vp.dpi);
             }
         }
     }
@@ -1157,6 +1158,7 @@ pub(super) fn draw_sectors<B: RenderBackend>(
     // Arrowheads (directed self-loops) accumulate across the batch and
     // are drawn once at the end, tangent to each outer arc's end(s).
     let mut ends: Vec<(f32, f32, f64, f64)> = Vec::new();
+    let mut owner: Vec<usize> = Vec::new();
     for i in 0..n {
         b.set_element_key(key_at(keys, i));
         let cx = vp.x_pos(x[i], xu[i]);
@@ -1204,12 +1206,13 @@ pub(super) fn draw_sectors<B: RenderBackend>(
                 );
                 ends.push((px, py, sgn * t0.sin(), sgn * t0.cos()));
             }
+            owner.resize(ends.len(), i);
         }
     }
     b.set_element_key(None); // arrowheads are batch decoration, unkeyed
     if let (Some(a), Some(col)) = (arrow, gp.col) {
         if !ends.is_empty() {
-            draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
+            draw_batch_arrows(b, a, &ends, &owner, col, gp.alpha, &style, t, clip, vp.dpi);
         }
     }
 }
@@ -1768,14 +1771,17 @@ pub(super) fn draw_segments<B: RenderBackend>(
                     }
                     let mut ends = Vec::new();
                     heads(sx, sy, ex, ey, &mut ends);
-                    draw_arrows(b, a, &ends, c, &st, t, clip, vp.dpi);
+                    let fill = a.fill_at(gi, c, pens[gi].alpha);
+                    draw_arrows(b, a, &ends, c, fill, &st, t, clip, vp.dpi);
                 }
             } else {
                 let mut ends = Vec::new();
-                for &(sx, sy, ex, ey, _) in &segs {
+                let mut owner = Vec::new();
+                for &(sx, sy, ex, ey, gi) in &segs {
                     heads(sx, sy, ex, ey, &mut ends);
+                    owner.resize(ends.len(), gi);
                 }
-                draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
+                draw_batch_arrows(b, a, &ends, &owner, col, gp.alpha, &style, t, clip, vp.dpi);
             }
         }
     }
@@ -1864,6 +1870,7 @@ pub(super) fn draw_loop<B: RenderBackend>(
         .min()
         .unwrap_or(0);
         let mut ends: Vec<(f32, f32, f64, f64)> = Vec::new();
+        let mut owner: Vec<usize> = Vec::new();
         for i in 0..n {
             let cx = vp.x_pos(x[i], xu[i]);
             let cy = vp.y_pos(y[i], yu[i]);
@@ -1903,13 +1910,14 @@ pub(super) fn draw_loop<B: RenderBackend>(
                         (cp[0].1 - cp[1].1) as f64,
                     ));
                 }
+                owner.resize(ends.len(), i);
             }
         }
         // The heads are drawn together, so they carry no element's key.
         b.set_element_key(None);
         if let Some(a) = arrow {
             if !ends.is_empty() {
-                draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
+                draw_batch_arrows(b, a, &ends, &owner, col, gp.alpha, &style, t, clip, vp.dpi);
             }
         }
     }

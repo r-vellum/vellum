@@ -440,6 +440,7 @@ impl Scene {
         alen: f64,
         aends: i32,
         aclosed: bool,
+        afill: Robj,
         sroughness: f64,
         sbowing: f64,
         sfill_style: i32,
@@ -481,7 +482,7 @@ impl Scene {
             scap: cap_scalar(scap, scapu),
             ecap: cap_scalar(ecap, ecapu),
             off: cap_scalar(off, offu),
-            arrow: arrow_from(aangle, alen, aends, aclosed),
+            arrow: arrow_from(aangle, alen, aends, aclosed, &afill),
             sketch,
             hw,
             gp,
@@ -844,6 +845,7 @@ impl Scene {
         alen: f64,
         aends: i32,
         aclosed: bool,
+        afill: Robj,
         sroughness: f64,
         sbowing: f64,
         sfill_style: i32,
@@ -881,7 +883,7 @@ impl Scene {
             yu: codes_off(yu, yoff),
             r0u: codes_off(r0u, r0off),
             r1u: codes_off(r1u, r1off),
-            arrow: arrow_from(aangle, alen, aends, aclosed),
+            arrow: arrow_from(aangle, alen, aends, aclosed, &afill),
             sketch,
             gp,
             keys,
@@ -919,6 +921,7 @@ impl Scene {
         alen: f64,
         aends: i32,
         aclosed: bool,
+        afill: Robj,
         sroughness: f64,
         sbowing: f64,
         sfill_style: i32,
@@ -960,7 +963,7 @@ impl Scene {
             ecapu: codes(ecapu),
             off: off.to_vec(),
             offu: codes(offu),
-            arrow: arrow_from(aangle, alen, aends, aclosed),
+            arrow: arrow_from(aangle, alen, aends, aclosed, &afill),
             sketch,
             gp,
             keys,
@@ -995,6 +998,7 @@ impl Scene {
         alen: f64,
         aends: i32,
         aclosed: bool,
+        afill: Robj,
         estyle: Robj,
         keys: Vec<String>,
     ) {
@@ -1010,7 +1014,7 @@ impl Scene {
             fu: codes_off(fu, foff),
             angle: angle.to_vec(),
             width: width.to_vec(),
-            arrow: arrow_from(aangle, alen, aends, aclosed),
+            arrow: arrow_from(aangle, alen, aends, aclosed, &afill),
             gp,
             style: ElemStyle::from_robj(&estyle),
             keys,
@@ -2014,7 +2018,7 @@ impl Scene {
 }
 
 /// Build an arrow from FFI scalars, or `None` when there is no head (`len <= 0`).
-fn arrow_from(angle: f64, len_in: f64, ends: i32, closed: bool) -> Option<Arrow> {
+fn arrow_from(angle: f64, len_in: f64, ends: i32, closed: bool, fill: &Robj) -> Option<Arrow> {
     if !(len_in > 0.0) || !len_in.is_finite() {
         return None;
     }
@@ -2023,6 +2027,9 @@ fn arrow_from(angle: f64, len_in: f64, ends: i32, closed: bool) -> Option<Arrow>
         len: len_in,
         ends: (ends.clamp(0, 3)) as u8,
         closed,
+        // Flat RGBA quads, one colour or one per element; empty (or `NULL`)
+        // fills each closed head with its line's colour.
+        fill: fill.as_integer_slice().map(rgba_quads).unwrap_or_default(),
     })
 }
 

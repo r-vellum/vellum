@@ -139,7 +139,13 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   }
   props <- .edit_elem_style(node, props, call)
   node <- do.call(S7::set_props, c(list(node), props))
-  .check_edited_lengths(node, names(props), call)
+  node <- .check_edited_lengths(node, names(props), call)
+  # An arrow's fill is one colour or one per element, as in the constructors.
+  if ("arrow" %in% S7::prop_names(node) && !is.null(node@arrow$fill)) {
+    n <- if (S7::S7_inherits(node, grob_lines)) 1L else .batch_n(node)
+    .check_arrow_fill(node@arrow, n, call = call)
+  }
+  node
 }
 
 # The style a batched grob takes per element (`efill`, `ecol`, `elwd`,

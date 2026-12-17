@@ -755,6 +755,7 @@ impl GparAcc {
             // The group alpha folds into a stroke paint exactly as it does a fill.
             col_paint: self.col_paint.clone().map(|p| p.with_alpha(self.alpha)),
             dash_phase: self.dash_phase,
+            alpha: self.alpha,
         }
     }
 
@@ -934,6 +935,9 @@ pub struct Gpar {
     pub col_paint: Option<Paint>,
     /// Dash phase as a multiple of the line width (default 0).
     pub dash_phase: f64,
+    /// The opacity already folded into `fill`, `col` and `col_paint`, for a
+    /// colour a mark resolves itself (an arrowhead's own fill).
+    pub alpha: f64,
 }
 
 impl Gpar {

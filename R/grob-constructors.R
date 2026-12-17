@@ -234,6 +234,7 @@ lines_grob <- function(
   end_cap <- .check_cap(end_cap, "end_cap", scalar = TRUE)
   offset <- .check_cap(offset, "offset", scalar = TRUE, nonneg = FALSE)
   lwd_profile <- .check_vertex_profile(lwd_profile, n, sketch)
+  .check_arrow_fill(arrow, 1L)
   v <- .recycle_elems(
     list(x = .as_unit_arg(x, "x", du), y = .as_unit_arg(y, "y", du)),
     n
@@ -330,18 +331,32 @@ lines_grob <- function(
 #'   (`mm`/`cm`/`in`/`pt`; a bare number is inches). Default `vl_unit(0.25, "in")`.
 #' @param ends Which ends get a head: `"last"` (default), `"first"`, or `"both"`.
 #' @param type `"open"` (a two-barb V) or `"closed"` (a filled triangle).
+#' @param fill The fill of closed heads. `NULL` (default) fills each head with
+#'   its line's colour. Otherwise one colour, or one per element of a
+#'   [segments_grob()], [sector_grob()] or [loop_grob()] (a [lines_grob()]
+#'   takes one); `NA` leaves a head hollow. The head is outlined in the line's
+#'   colour and takes the line's `alpha`, as grid draws a closed head with the
+#'   line's `fill`. Heads with a fill of their own are drawn element by
+#'   element, so a later head covers an earlier one. Open heads have no fill.
 #' @return A `vellum_arrow` object.
 #' @examples
 #' lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
+#' # hollow heads, and one fill per segment
+#' segments_grob(
+#'   0.1, c(0.3, 0.7), 0.9, c(0.3, 0.7),
+#'   arrow = vl_arrow(type = "closed", fill = c(NA, "gold"))
+#' )
 #' @export
 vl_arrow <- function(
   angle = 30,
   length = vl_unit(0.25, "in"),
   ends = c("last", "first", "both"),
-  type = c("open", "closed")
+  type = c("open", "closed"),
+  fill = NULL
 ) {
   ends <- .check_choice(ends, c("last", "first", "both"), "ends")
   type <- .check_choice(type, c("open", "closed"), "type")
+  .check_colour(fill, "fill", allow_null = TRUE)
   .check_scalar(angle, "angle", "numeric")
   .check_range(angle, "angle", min = 0, max = 180, inclusive = c(FALSE, FALSE))
   # The head is sized in device space at render, so only an absolute length
@@ -353,22 +368,47 @@ vl_arrow <- function(
     why = "Arrowheads are sized in device space at render, so a {.val npc}/{.val native} length is not allowed."
   )
   len <- as_unit(length, "in")
-  structure(
-    list(angle = as.numeric(angle), length = len, ends = ends, type = type),
-    class = "vellum_arrow"
-  )
+  a <- list(angle = as.numeric(angle), length = len, ends = ends, type = type)
+  # Left out when unset, so an arrow without a fill is stored (and a scene
+  # spec written) exactly as before.
+  if (!is.null(fill)) {
+    a$fill <- fill
+  }
+  structure(a, class = "vellum_arrow")
 }
 
-# Encode an arrow (or NULL) into the scalars the backend takes.
-.encode_arrow <- function(a) {
-  if (is.null(a)) {
-    return(list(angle = 0, len = 0, ends = 0L, closed = FALSE))
+# An arrow's fill is one colour, or one per element of a batch of `n` (a
+# polyline, `n = 1`, has one).
+.check_arrow_fill <- function(arrow, n, call = parent.frame()) {
+  fill <- arrow$fill
+  if (is.null(fill) || length(fill) %in% c(1L, n)) {
+    return(invisible(arrow))
   }
+  if (n == 1L) {
+    cli::cli_abort(
+      "{.arg arrow$fill} must be a single colour for one line, not {length(fill)}.",
+      call = call
+    )
+  }
+  .check_len1n(fill, n, "arrow$fill", call = call)
+}
+
+# Encode an arrow (or NULL) into the scalars the backend takes, and its fill
+# as RGBA quads: none (each head takes its line's colour), one, or one per
+# element of a batch of `n`.
+.encode_arrow <- function(a, n = 1L) {
+  if (is.null(a)) {
+    return(list(angle = 0, len = 0, ends = 0L, closed = FALSE, fill = NULL))
+  }
+  fill <- a$fill
   list(
     angle = a$angle,
     len = .to_inches(a$length, "length"),
     ends = switch(a$ends, first = 1L, last = 2L, both = 3L),
-    closed = identical(a$type, "closed")
+    closed = identical(a$type, "closed"),
+    fill = if (!is.null(fill)) {
+      .elem_rgba(fill, if (length(fill) == 1L) 1L else n)
+    }
   )
 }
 
@@ -1094,6 +1134,7 @@ sector_grob <- function(
     theta1 = .check_finite_num(theta1, "theta1")
   )
   n <- .elem_n(v)
+  .check_arrow_fill(arrow, n)
   v <- .recycle_elems(v, n)
   .check_radii(v$r0, v$r1)
   st <- .elem_style(gp, n, col, fill, lwd, lty, alpha)
@@ -1173,6 +1214,7 @@ loop_grob <- function(
     width = .check_range(width, "width", min = 0)
   )
   n <- .elem_n(v)
+  .check_arrow_fill(arrow, n)
   v <- .recycle_elems(v, n)
   # A loop is a stroke: it has no fill.
   st <- .elem_style(gp, n, col, NULL, lwd, lty, alpha, fields = .stroke_fields)
@@ -1238,6 +1280,7 @@ segments_grob <- function(
     offset = .check_cap(offset, "offset", nonneg = FALSE)
   )
   n <- .elem_n(v)
+  .check_arrow_fill(arrow, n)
   v <- .recycle_elems(v, n)
   # An explicit style argument is per segment even when it is one value (each
   # segment stroked on its own); a vector in `gp` is per segment too.

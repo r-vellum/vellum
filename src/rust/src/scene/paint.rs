@@ -448,22 +448,20 @@ pub(super) fn draw_sketch_rings<B: RenderBackend>(
     paint_sketch(b, &s, gp, t, clip, vp, o.fill_weight);
 }
 
-/// Append one arrowhead at `(px, py)` whose line travels in direction `(dx, dy)`
-/// (pointing toward the head). Open heads add two barb strokes to `open`; closed
-/// heads add a filled triangle to `fill`.
-fn push_arrow_head(
-    open: &mut PathBuilder,
-    fill: &mut PathBuilder,
+/// The tip and two barb ends of one arrowhead at `(px, py)` whose line
+/// travels in direction `(dx, dy)` (pointing toward the head), or `None` for
+/// a line with no direction.
+fn arrow_head_points(
     a: &Arrow,
     dpi: f64,
     px: f32,
     py: f32,
     dx: f64,
     dy: f64,
-) {
+) -> Option<[(f32, f32); 3]> {
     let mag = (dx * dx + dy * dy).sqrt();
     if mag < 1e-9 {
-        return;
+        return None;
     }
     let (bx, by) = (-dx / mag, -dy / mag); // unit vector back along the line
     let ang = a.angle.to_radians();
@@ -477,6 +475,26 @@ fn push_arrow_head(
         px + ((bx * ca + by * sa) * l) as f32,
         py + ((-bx * sa + by * ca) * l) as f32,
     );
+    Some([(px, py), b1, b2])
+}
+
+/// Append one arrowhead at `(px, py)` whose line travels in direction `(dx, dy)`
+/// (pointing toward the head). Open heads add two barb strokes to `open`; closed
+/// heads add a filled triangle to `fill`.
+#[allow(clippy::too_many_arguments)]
+fn push_arrow_head(
+    open: &mut PathBuilder,
+    fill: &mut PathBuilder,
+    a: &Arrow,
+    dpi: f64,
+    px: f32,
+    py: f32,
+    dx: f64,
+    dy: f64,
+) {
+    let Some([_, b1, b2]) = arrow_head_points(a, dpi, px, py, dx, dy) else {
+        return;
+    };
     if a.closed {
         fill.move_to(px, py);
         fill.line_to(b1.0, b1.1);
@@ -490,9 +508,6 @@ fn push_arrow_head(
     }
 }
 
-/// Draw the arrowheads for a polyline / batch of segments: `ends` is a list of
-/// `(point, incoming-direction)` already resolved to local px. Open barbs stroke
-/// in `col`; closed heads fill with `col` (and outline). Shared by both nodes.
 /// Set one shaped run along a polyline baseline.
 ///
 /// Each glyph keeps the pen position shaping gave it (`gx[i]`, device px) and is
@@ -683,37 +698,225 @@ const TRANSPARENT: Rgba = Rgba {
 /// into the anchor instead).
 static ZERO_GX: [f64; 1] = [0.0];
 
+/// Draw a batch's arrowheads, `owner[k]` being the element head `k` belongs
+/// to. An arrow without a fill of its own draws every head in one pass, filled
+/// with `col`. One with its own fill paints its closed heads as grid does,
+/// head after head in element order, each with its element's fill under
+/// `alpha`: a later head covers an earlier one's outline, and a translucent
+/// overlap shows twice. Drawing each head on its own is slow for many heads,
+/// so they go into layers (see [`head_layers`]) in which no two overlap, and
+/// each layer draws as one pass per fill.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn draw_batch_arrows<B: RenderBackend>(
+    b: &mut B,
+    arrow: &Arrow,
+    ends: &[(f32, f32, f64, f64)],
+    owner: &[usize],
+    col: Rgba,
+    alpha: f64,
+    style: &StrokeStyle,
+    t: Transform,
+    clip: &Clip,
+    dpi: f64,
+) {
+    if !arrow.own_fill() || !arrow.closed {
+        draw_arrows(b, arrow, ends, col, Some(col), style, t, clip, dpi);
+        return;
+    }
+    // Each head's extent, padded by its outline and a pixel of antialiasing.
+    let mitre = match style.join {
+        crate::color::LineJoin::Mitre => style.miter.max(1.0),
+        _ => 1.0,
+    };
+    let pad = style.width * 0.5 * mitre + 1.0;
+    let mut heads = Vec::with_capacity(ends.len());
+    let mut boxes = Vec::with_capacity(ends.len());
+    for (k, &(px, py, dx, dy)) in ends.iter().enumerate() {
+        if let Some(p) = arrow_head_points(arrow, dpi, px, py, dx, dy) {
+            let xs = p.map(|q| q.0);
+            let ys = p.map(|q| q.1);
+            let lo = |v: [f32; 3]| v[0].min(v[1]).min(v[2]);
+            let hi = |v: [f32; 3]| v[0].max(v[1]).max(v[2]);
+            let bx = [lo(xs) - pad, lo(ys) - pad, hi(xs) + pad, hi(ys) + pad];
+            if bx.iter().all(|v| v.is_finite()) {
+                heads.push(k);
+                boxes.push(bx);
+            }
+        }
+    }
+    let layers = head_layers(&boxes);
+    let mut by_layer: Vec<Vec<usize>> = Vec::new();
+    for (j, &l) in layers.iter().enumerate() {
+        if by_layer.len() <= l {
+            by_layer.resize_with(l + 1, Vec::new);
+        }
+        by_layer[l].push(heads[j]);
+    }
+    let mut part: Vec<(f32, f32, f64, f64)> = Vec::new();
+    for layer in &by_layer {
+        // The heads of one layer do not overlap, so heads that share a fill
+        // draw together in any order.
+        let mut fills: Vec<Option<Rgba>> = Vec::new();
+        for &k in layer {
+            let f = arrow.fill_at(owner[k], col, alpha);
+            if !fills.contains(&f) {
+                fills.push(f);
+            }
+        }
+        for f in fills {
+            part.clear();
+            part.extend(
+                layer
+                    .iter()
+                    .filter(|&&k| arrow.fill_at(owner[k], col, alpha) == f)
+                    .map(|&k| ends[k]),
+            );
+            draw_arrows(b, arrow, &part, col, f, style, t, clip, dpi);
+        }
+    }
+}
+
+/// Paint layers for boxes `[x0, y0, x1, y1]` in paint order: each box goes one
+/// layer above the highest layer it overlaps, so the boxes of a layer never
+/// overlap and drawing the layers in turn keeps every overlapping pair in
+/// order. Overlap is judged on a grid of cells; a shared cell counts as an
+/// overlap, which can add a layer but never reorders. Layers count from 0.
+fn head_layers(boxes: &[[f32; 4]]) -> Vec<usize> {
+    const CELLS: usize = 64;
+    if boxes.is_empty() {
+        return Vec::new();
+    }
+    let (mut x0, mut y0) = (f32::INFINITY, f32::INFINITY);
+    let (mut x1, mut y1) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
+    for bx in boxes {
+        x0 = x0.min(bx[0]);
+        y0 = y0.min(bx[1]);
+        x1 = x1.max(bx[2]);
+        y1 = y1.max(bx[3]);
+    }
+    let wx = ((x1 - x0) / CELLS as f32).max(1e-6);
+    let wy = ((y1 - y0) / CELLS as f32).max(1e-6);
+    let cell = |v: f32, lo: f32, w: f32| (((v - lo) / w) as usize).min(CELLS - 1);
+    let mut top = vec![0usize; CELLS * CELLS];
+    boxes
+        .iter()
+        .map(|bx| {
+            let (cx0, cx1) = (cell(bx[0], x0, wx), cell(bx[2], x0, wx));
+            let (cy0, cy1) = (cell(bx[1], y0, wy), cell(bx[3], y0, wy));
+            let mut l = 0;
+            for cy in cy0..=cy1 {
+                for cx in cx0..=cx1 {
+                    l = l.max(top[cy * CELLS + cx]);
+                }
+            }
+            for cy in cy0..=cy1 {
+                for cx in cx0..=cx1 {
+                    top[cy * CELLS + cx] = l + 1;
+                }
+            }
+            l
+        })
+        .collect()
+}
+
+/// Draw arrowheads: `ends` is a list of `(point, incoming-direction)` already
+/// resolved to local px. Open barbs stroke in `col`; closed heads fill with
+/// `fill` (none leaves them hollow) and are outlined in `col`, as grid draws
+/// them.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_arrows<B: RenderBackend>(
     b: &mut B,
     arrow: &Arrow,
     ends: &[(f32, f32, f64, f64)],
     col: Rgba,
+    fill: Option<Rgba>,
     style: &StrokeStyle,
     t: Transform,
     clip: &Clip,
     dpi: f64,
 ) {
     let mut open = PathBuilder::new();
-    let mut fill = PathBuilder::new();
+    let mut heads = PathBuilder::new();
     for &(px, py, dx, dy) in ends {
-        push_arrow_head(&mut open, &mut fill, arrow, dpi, px, py, dx, dy);
+        push_arrow_head(&mut open, &mut heads, arrow, dpi, px, py, dx, dy);
     }
     if let Some(path) = open.finish() {
         if style.width > 0.0 {
             b.stroke_lines(&path, t, col, style, clip);
         }
     }
-    if let Some(path) = fill.finish() {
-        fill_or_hatch(
-            b,
-            &path,
-            t,
-            &ResolvedPaint::Solid(col),
-            FillRule::Winding,
-            clip,
-        );
-        if style.width > 0.0 {
-            b.stroke_lines(&path, t, col, style, clip);
+    if let Some(path) = heads.finish() {
+        if let Some(fill) = fill {
+            fill_or_hatch(
+                b,
+                &path,
+                t,
+                &ResolvedPaint::Solid(fill),
+                FillRule::Winding,
+                clip,
+            );
         }
+        if style.width > 0.0 {
+            // The raster line fast path strokes open polylines and skips a
+            // subpath's closing edge, which a head filled with the line colour
+            // hides; a head with a fill of its own needs its whole outline.
+            if arrow.own_fill() {
+                b.stroke_path(&path, t, col, style, clip);
+            } else {
+                b.stroke_lines(&path, t, col, style, clip);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn overlapping_heads_go_to_later_layers_and_apart_ones_share_one() {
+        let boxes = [
+            [0.0, 0.0, 10.0, 10.0],
+            [5.0, 5.0, 15.0, 15.0],
+            [90.0, 90.0, 100.0, 100.0],
+            [8.0, 8.0, 12.0, 12.0],
+        ];
+        assert_eq!(head_layers(&boxes), vec![0, 1, 0, 2]);
+        assert!(head_layers(&[]).is_empty());
+    }
+
+    #[test]
+    fn an_arrow_fills_heads_with_the_line_colour_unless_it_has_its_own() {
+        let red = Rgba {
+            r: 255,
+            g: 0,
+            b: 0,
+            a: 255,
+        };
+        let blue = Rgba {
+            r: 0,
+            g: 0,
+            b: 255,
+            a: 255,
+        };
+        let clear = Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 0,
+        };
+        let mut a = Arrow {
+            angle: 30.0,
+            len: 0.1,
+            ends: 2,
+            closed: true,
+            fill: Vec::new(),
+        };
+        assert_eq!(a.fill_at(3, red, 0.5), Some(red));
+        a.fill = vec![blue, clear];
+        assert_eq!(a.fill_at(0, red, 0.5).map(|c| c.a), Some(128));
+        assert_eq!(a.fill_at(1, red, 1.0), None);
+        assert_eq!(a.slice(1, 2).fill, vec![clear]);
+        assert_eq!(a.gather(&[1, 0], 2).fill, vec![clear, blue]);
     }
 }

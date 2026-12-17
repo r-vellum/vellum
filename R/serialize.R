@@ -67,7 +67,8 @@ NULL
 #'   when the scene uses per-element style that vellum 0.20.0 and earlier
 #'   cannot read (any per-element `col`, `fill`, `lwd`, `lty` or `alpha` but
 #'   the `col` and `lwd` of [segments_grob()], and a [text_grob()]'s
-#'   per-label style), and `1` otherwise.
+#'   per-label style) or an arrowhead `fill` ([vl_arrow()]), and `1`
+#'   otherwise.
 #'   `from_scene_spec()`: a `vellum_scene`.
 #' @seealso [scene_write()], [scene_diff()], [scene_hash()]
 #' @examples
@@ -92,8 +93,8 @@ as_scene_spec <- function(scene) {
   )
 }
 
-# Whether any grob in an encoded tree carries a per-element style property
-# that a version-1 reader does not know. Encoding drops the unset ones, so
+# Whether any grob in an encoded tree carries a per-element style property, or
+# an arrow a fill, that a version-1 reader does not know. Encoding drops the unset ones, so
 # their presence is the test. Segments took `col` and `lwd` per element
 # before the other batched grobs did, so those two alone stay version 1.
 .spec_has_elem_style <- function(x) {
@@ -105,6 +106,14 @@ as_scene_spec <- function(scene) {
     if (any(setdiff(paste0("e", .all_elem_fields), known) %in% names(x))) {
       return(TRUE)
     }
+  }
+  # An arrowhead's own fill is new too: a version-1 reader would keep it and
+  # silently fill the heads with the line colour.
+  if (
+    identical(x[["_t"]], "list") &&
+      identical(x$attrs$class$v, "vellum_arrow")
+  ) {
+    return("fill" %in% x$names)
   }
   any(vapply(x, .spec_has_elem_style, logical(1)))
 }
