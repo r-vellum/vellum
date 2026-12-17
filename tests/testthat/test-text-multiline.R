@@ -334,13 +334,23 @@ test_that("char and line units take a grob's fontsize and cex", {
       vl_convert(vl_unit(1, u, data = g), "mm")
     )
   }
-  # a vector gp uses its first element, as grid does
+})
+
+test_that("char and line units on a text grob with a size per label use its gp size", {
+  pt_mm <- 25.4 / 72
+  # a size per label leaves gp without one, so the units take the default
+  # 12 pt, scaled by gp's cex, whatever the first label's size
   gv <- text_grob(c("a", "b"), gp = vl_gpar(fontsize = c(10, 20)))
-  expect_equal(vl_convert(vl_unit(1, "char", data = gv), "mm"), 10 * pt_mm)
+  expect_equal(vl_convert(vl_unit(1, "char", data = gv), "mm"), 12 * pt_mm)
   expect_equal(
     vl_convert(vl_unit(1, "line", data = gv), "mm"),
-    10 * 1.2 * pt_mm
+    12 * 1.2 * pt_mm
   )
+  gc <- text_grob(c("a", "b"), fontsize = c(10, 20), gp = vl_gpar(cex = 2))
+  expect_equal(vl_convert(vl_unit(1, "char", data = gc), "mm"), 24 * pt_mm)
+  # a missing first size does not make the unit missing
+  gna <- text_grob(c("a", "b"), fontsize = c(NA, 20))
+  expect_equal(vl_convert(vl_unit(1, "char", data = gna), "mm"), 12 * pt_mm)
 })
 
 # --- long labels -----------------------------------------------------

@@ -1319,7 +1319,10 @@ segments_grob <- function(
 #' vector in `gp`, of length 1 or one per label. A label with a missing
 #' `fontsize` or `col` draws nothing. A `gp$fontsize` per label is scaled by
 #' `gp$cex`, and `gp$fontweight` applies to every label. Auto-fit (`fit`)
-#' picks one size for every label, so it needs one font.
+#' picks one size for every label, so it needs one font. A `"char"` or
+#' `"line"` unit resolved against such a grob (see [vl_unit()]) uses the size
+#' in its `gp`, or the default 12 pt. A list of labels counts one element per
+#' label; a single [md()] or [tex()] label is drawn at every position.
 #'
 #' The other grobs draw in one style, so a vector in their `gp` is an error.
 #' @param key Optional data key(s): one per element for the batched marks

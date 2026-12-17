@@ -20,7 +20,9 @@ recycled to the length of \code{values} (it must have length 1 or that length),
 so each string unit measures its own label. Or a grob (or
 \code{list(grob = )}): \code{"grobwidth"} / \code{"grobheight"} measure it, and
 \code{"char"} / \code{"line"} take the font size, \code{cex} and \code{lineheight} of its own
-\code{gp} (the first element of a vector one).}
+\code{gp} (the first element of a vector one). A \code{\link[=text_grob]{text_grob()}} with a font
+size per label sizes them by the size in its \code{gp}, or the default 12 pt
+when \code{gp} sets none, not by any one label's size.}
 
 \item{x}{An object.}
 }

@@ -552,6 +552,30 @@ test_that("per-label colours draw on the raster backend and for rich labels", {
   }
 })
 
+test_that("a list of rich labels counts one element per label", {
+  g <- text_grob(list(md("**a**"), md("b")), x = 0.5, y = 0.5)
+  expect_equal(.batch_n(g), 2L)
+  # a style per label then matches the label count
+  g <- text_grob(
+    list(md("\u2588"), md("\u2588")),
+    x = 0.5,
+    y = 0.5,
+    col = c("red", "blue"),
+    gp = vl_gpar(fontsize = 60)
+  )
+  expect_equal(g@ecol, c("red", "blue"))
+  # both labels draw at the one position, the second over the first
+  s <- draw(white_scene(1, 1, dpi = 50), g)
+  expect_equal(px(s, 25, 25)[1:3], c(0L, 0L, 255L))
+  # one rich label is still drawn at every position
+  expect_equal(.batch_n(text_grob(md("a"), x = c(0.2, 0.8))), 2L)
+  # a list whose length disagrees with the positions is an error
+  expect_error(
+    text_grob(list(md("a"), md("b")), x = c(0.1, 0.5, 0.9)),
+    "compatible lengths"
+  )
+})
+
 test_that("a text style of the wrong length is an error naming the argument", {
   expect_snapshot(error = TRUE, {
     text_grob(c("a", "b", "c"), col = c("red", "blue"))
