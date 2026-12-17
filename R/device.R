@@ -146,7 +146,7 @@ render_grid <- function(
     }
   } else {
     acc$clip <- .gv_clip_now()
-    .gv_leaf(grob, acc, gp)
+    .gv_with_font(gp, function() .gv_leaf(grob, acc, gp))
   }
   .gv_leave(own_tok, grob$vp)
   invisible()
@@ -356,6 +356,49 @@ render_grid <- function(
 }
 
 # --- leaf conversion --------------------------------------------------------
+
+# Run `f` where grid's own gpar holds the font of `gp`. grid converts a grob's
+# units under the grob's gpar, so "char", "lines" and string widths follow the
+# fontsize a gTree or the grob itself sets; the walk only merges those gpar
+# into `gp`, so the offscreen device knows just the viewports' font. Where
+# they differ, `f` runs in a viewport over the current one that sets it.
+.gv_with_font <- function(gp, f) {
+  font <- gp[c("fontsize", "cex", "lineheight", "fontfamily")]
+  font$font <- gp$font %||% gp$fontface
+  font <- lapply(font[!vapply(font, is.null, logical(1))], `[`, 1L)
+  now <- grid::get.gpar(c(
+    "fontsize",
+    "cex",
+    "lineheight",
+    "fontfamily",
+    "font"
+  ))
+  # A face given by name is matched on grid's number for it.
+  if (is.character(font$font)) {
+    font$font <- grid::gpar(fontface = font$font)$font
+  }
+  same <- vapply(
+    names(font),
+    function(f) identical(unname(font[[f]]), unname(now[[f]][1L])),
+    logical(1)
+  )
+  if (all(same)) {
+    return(f())
+  }
+  # `gp$cex` already holds the viewports' cex, which grid multiplies in
+  # again under the pushed gpar, so divide it out.
+  if (!is.null(font$cex) && now$cex > 0) {
+    font$cex <- font$cex / now$cex
+  }
+  cur <- grid::current.viewport()
+  grid::pushViewport(grid::viewport(
+    xscale = cur$xscale,
+    yscale = cur$yscale,
+    gp = do.call(grid::gpar, font)
+  ))
+  on.exit(grid::popViewport())
+  f()
+}
 
 .gv_leaf <- function(grob, acc, gp) {
   switch(

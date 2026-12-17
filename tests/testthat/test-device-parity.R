@@ -452,6 +452,30 @@ test_that("nested cex multiplies the font size", {
   expect_gt(box[["y1"]] - box[["y0"]], 24)
 })
 
+test_that("font-relative units on shapes follow the grob's inherited font", {
+  # a string width and line height under a gTree's fontsize
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::rectGrob(
+        width = grid::stringWidth("WWWWWWWW"),
+        height = grid::unit(2, "lines"),
+        gp = grid::gpar(fill = "red", col = NA)
+      )
+    ),
+    gp = grid::gpar(fontsize = 20)
+  )
+  expect_grid_parity(g, width = 4, label = "inherited fontsize")
+  # char units under the grob's own fontsize and cex, inside a viewport
+  # that sets cex as well
+  g <- grid::rectGrob(
+    width = grid::unit(10, "char"),
+    height = npc(0.3),
+    gp = grid::gpar(fill = "blue", col = NA, cex = 2, fontsize = 10),
+    vp = grid::viewport(gp = grid::gpar(cex = 0.5))
+  )
+  expect_grid_parity(g, width = 4, label = "own fontsize and cex")
+})
+
 # Paint order.
 
 test_that("overlapping elements paint in row order, whatever their style", {
