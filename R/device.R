@@ -918,7 +918,7 @@ render_grid <- function(
         lines_grob(
           .in(loc$x[k]),
           .in(loc$y[k]),
-          arrow = .gv_arrow(g$arrow),
+          arrow = .gv_arrow(g$arrow, j),
           gp = .gv_gpar_at(gp, j)
         )
       )
@@ -938,7 +938,10 @@ render_grid <- function(
     pmax(a$y, b$y) + pad
   )
   per <- intersect(.gv_per(gp), "col")
-  for (idx in .gv_groups(gp, n, bbox = box, per = per)) {
+  # A segment takes its own arrow, and a vellum batch carries one, so
+  # segments whose arrows differ go to different batches.
+  heads <- .gv_arrow_keys(g$arrow, n)
+  for (idx in .gv_groups(gp, n, extra = heads, bbox = box, per = per)) {
     .gv_emit(
       acc,
       segments_grob(
@@ -946,7 +949,7 @@ render_grid <- function(
         .in(a$y[idx]),
         .in(b$x[idx]),
         .in(b$y[idx]),
-        arrow = .gv_arrow(g$arrow),
+        arrow = .gv_arrow(g$arrow, idx[1]),
         gp = .gv_gpar_at(gp, idx[1]),
         col = .gv_elem_at(gp, per, idx, n)$col
       )
@@ -1030,7 +1033,7 @@ render_grid <- function(
         lines_grob(
           .in(loc$x),
           .in(loc$y),
-          arrow = .gv_arrow(g$arrow),
+          arrow = .gv_arrow(g$arrow, j),
           gp = .gv_gpar_at(gp, j)
         )
       )
@@ -1501,15 +1504,34 @@ render_grid <- function(
   as.character(.gv_just(just, hjust, vjust))
 }
 
-# grid arrow -> vellum vl_arrow().
-.gv_arrow <- function(a) {
+# grid arrow -> vellum vl_arrow(), for element `i` of the grob it is on.
+# grid recycles an arrow's angle, length, ends and type over the lines or
+# segments it draws, as ggplot2 does when it repeats one arrow per segment.
+.gv_arrow <- function(a, i = 1L) {
   if (is.null(a)) {
     return(NULL)
   }
-  ends <- c("first", "last", "both")[a$ends %||% 2L]
-  type <- c("open", "closed")[a$type %||% 1L]
-  len <- tryCatch(vl_unit(.cw(a$length), "in"), error = function(e) {
+  at <- function(v) v[((i - 1L) %% length(v)) + 1L]
+  ends <- c("first", "last", "both")[at(a$ends %||% 2L)]
+  type <- c("open", "closed")[at(a$type %||% 1L)]
+  len <- tryCatch(vl_unit(at(.cw(a$length)), "in"), error = function(e) {
     vl_unit(0.1, "in")
   })
-  vl_arrow(angle = a$angle %||% 30, length = len, ends = ends, type = type)
+  vl_arrow(angle = at(a$angle %||% 30), length = len, ends = ends, type = type)
+}
+
+# The fields of grid arrow `a` that vary over `n` elements, recycled to
+# `n`, as extra batch keys for `.gv_groups()`.
+.gv_arrow_keys <- function(a, n) {
+  if (is.null(a)) {
+    return(list())
+  }
+  keys <- list(
+    .angle = a$angle,
+    .length = .cw(a$length),
+    .ends = a$ends,
+    .type = a$type
+  )
+  keys <- keys[lengths(keys) > 1L]
+  lapply(keys, rep_len, n)
 }

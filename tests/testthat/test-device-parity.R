@@ -643,6 +643,38 @@ test_that("a text-free ggplot matches grid's rendering", {
   expect_grid_parity(p, width = 3, height = 2, label = "ggplot")
 })
 
+test_that("an arrow with per-segment ends and type is drawn as grid draws it", {
+  g <- grid::segmentsGrob(
+    npc(0.1),
+    npc(c(0.3, 0.7)),
+    npc(0.8),
+    npc(c(0.3, 0.7)),
+    arrow = grid::arrow(
+      ends = c("last", "both"),
+      type = c("open", "closed"),
+      length = grid::unit(0.3, "in")
+    ),
+    gp = grid::gpar(fill = "black")
+  )
+  expect_grid_parity(g, width = 3, label = "per-segment arrows")
+  skip_if_not_installed("ggplot2")
+  # ggplot2 repeats the arrow once per segment of a colour-mapped path
+  df <- data.frame(x = 1:10, y = sin(1:10))
+  p <- ggplot2::ggplot(df, ggplot2::aes(x, y, colour = y)) +
+    ggplot2::geom_path(arrow = grid::arrow(type = "closed")) +
+    ggplot2::theme_void() +
+    ggplot2::theme(legend.position = "none")
+  expect_grid_parity(p, width = 4, height = 3, label = "ggplot path arrow")
+  d <- data.frame(x = 1:3, y = 1:3, xend = 2:4, yend = c(3, 1, 2))
+  p <- ggplot2::ggplot(d) +
+    ggplot2::geom_curve(
+      ggplot2::aes(x, y, xend = xend, yend = yend),
+      arrow = grid::arrow()
+    ) +
+    ggplot2::theme_void()
+  expect_grid_parity(p, width = 4, height = 3, label = "ggplot curve arrows")
+})
+
 test_that("a ggplot2 gradient fill spans each bar as grid's does", {
   skip_if_not_installed("ggplot2")
   skip_if(getRversion() < "4.1.0")
