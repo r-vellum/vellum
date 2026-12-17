@@ -98,6 +98,8 @@ follow an arc, a contour, a river or a curved axis.</p>
 <span>  vp <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  id <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  role <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  key <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  meta <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -138,17 +140,38 @@ to the left of the direction of travel.</p></dd>
 
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
-<dd><p>For most grobs, an optional semantic identifier emitted by the SVG
-backend as <code>data-vellum-id</code> (for interactivity, accessibility, and testing;
-ignored by raster/PDF). <strong>For <code>path_grob</code> only</strong>, <code>id</code> instead groups points
-(one value per point) into closed sub-paths: all points sharing an <code>id</code> form
-one sub-path (so a hole is a separate <code>id</code>), in first-appearance order (à la
-grid); <code>NULL</code> makes a single sub-path.</p></dd>
+<dd><p>An optional semantic identifier, emitted by the SVG backend as
+<code>data-vellum-id</code> (for interactivity, accessibility, and testing; ignored
+by raster/PDF).</p></dd>
 
 
 <dt id="arg-role">role<a class="anchor" aria-label="anchor" href="#arg-role"></a></dt>
 <dd><p>Optional ARIA role, emitted by the SVG backend as <code>role=</code> for
 accessibility (ignored by the raster and PDF backends).</p></dd>
+
+
+<dt id="arg-key">key<a class="anchor" aria-label="anchor" href="#arg-key"></a></dt>
+<dd><p>Optional data key(s): one per element for the batched marks
+(points, circles, rects, rounded rects, hexagons, sectors, segments,
+loops, text labels), recycled to the element count like <code>fill</code>, and one
+for a grob that draws one shape (lines, polygons, paths, Béziers, splines,
+rasters, text along a path). Every grob takes one. Emitted by the SVG
+backend as <code>data-key</code> on each element and surfaced by <code><a href="scene_model.html">scene_model()</a></code>,
+<code><a href="vl_nearest.html">vl_nearest()</a></code> and <code><a href="vl_brush.html">vl_brush()</a></code> — the join key a host uses to map an
+interaction back to a datum — and the identity an animation pairs marks
+by. <code>NULL</code> (default) emits nothing (a static render is unchanged).
+Ignored by raster/PDF.</p></dd>
+
+
+<dt id="arg-meta">meta<a class="anchor" aria-label="anchor" href="#arg-meta"></a></dt>
+<dd><p>Optional free-form per-element metadata, one record per
+element as for <code>key</code>: a
+list with one entry (record) per element (recycled), e.g. tooltip text or
+field values, or a data frame with one row per element and one column per
+field (columnar, cheaper for many elements; row <code>i</code> stands for the record
+of its values, a <code>NULL</code> list-column entry leaving its field out). It never
+reaches the backend (nothing drawn changes); it rides on the scene and is
+returned by <code><a href="scene_model.html">scene_model()</a></code>. <code>NULL</code> (default) = none.</p></dd>
 
 
 <dt id="arg-default-units">default_units<a class="anchor" aria-label="anchor" href="#arg-default-units"></a></dt>

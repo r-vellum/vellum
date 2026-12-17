@@ -145,7 +145,7 @@ ring <- cl[cl$level == 0.5 & cl$closed, ]
 display(
   vl_scene(3.6, 3.6, dpi = 96, bg = "white") |>
     push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
-    draw(path_grob(vl_unit(ring$x, "native"), vl_unit(ring$y, "native"), id = ring$id,
+    draw(path_grob(vl_unit(ring$x, "native"), vl_unit(ring$y, "native"), path_id = ring$id,
                    gp = vl_gpar(fill = "#7FB2E599", col = "#1B4F72"))) |>
     pop()
 )
@@ -296,7 +296,7 @@ display(
   vl_scene(2.6, 2.6, dpi = 96, bg = "white") |>
     push(vl_viewport(xscale = c(0, 24), yscale = c(24, 0))) |>
     draw(path_grob(vl_unit(sx, "native"), vl_unit(sy, "native"),
-                   id = rep(seq_along(half@nper), half@nper),
+                   path_id = rep(seq_along(half@nper), half@nper),
                    gp = vl_gpar(fill = "#E67E22", col = "grey20"))) |>
     pop()
 )

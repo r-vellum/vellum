@@ -16,7 +16,11 @@ contour_grob(
   gp = vl_gpar(),
   name = NULL,
   vp = NULL,
-  role = NULL
+  id = NULL,
+  role = NULL,
+  key = NULL,
+  meta = NULL,
+  default_units = "native"
 )
 ```
 
@@ -53,11 +57,24 @@ contour_grob(
   last point back to the first for contours `vl_contour()` marked
   `closed`; open contours are never closed.
 
-- gp, name, vp, role:
+- gp, name, vp, id, role:
 
   Passed to each
   [`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   the contours become.
+
+- key, meta:
+
+  Optional data key and metadata of each contour (see
+  [grob](https://r-vellum.github.io/vellum/reference/grob.md)): one,
+  shared by every contour, or one per contour in the order of
+  `contours$id`.
+
+- default_units:
+
+  The unit `contours`' `x` and `y` are read in. `"native"` (the default)
+  puts them on the viewport's scales, where `vl_contour()` computes
+  them; this is the one constructor whose default is not `"npc"`.
 
 ## Value
 

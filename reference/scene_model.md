@@ -64,8 +64,9 @@ Elements are returned in paint order. Batched marks (points, circles,
 rects, hexagons, sectors, segments) always emit one row per element,
 with `key`/`meta` `NA`/`NULL` when drawn without them, so a plain scene
 still yields a geometry table. Round rects and text emit a row only for
-keyed elements, and paths, lines and polygons one row per grob only when
-keyed.
+keyed elements; loops one row per element only when the grob is keyed;
+and paths, lines, polygons, rasters and text along a path one row per
+grob only when keyed.
 [`vignette("scene-contract")`](https://r-vellum.github.io/vellum/articles/scene-contract.md)
 is the full contract.
 

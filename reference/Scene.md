@@ -122,7 +122,7 @@ A batch of disjoint line segments (stroke only), sharing one gpar.
 ### Method `add_loop`
 
 A batch of self-loops (cubic-Bézier teardrops). See `Node::Loop`.
-`estyle` as for `rects`.
+`estyle` and `keys` as for `rects`.
 
 ### Method `path`
 

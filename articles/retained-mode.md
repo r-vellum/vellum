@@ -363,7 +363,7 @@ holed <- vl_scene(3, 2, dpi = 96, bg = "white") |>
   draw(path_grob(
     x = c(0.1, 0.9, 0.9, 0.1, 0.4, 0.6, 0.6, 0.4),
     y = c(0.1, 0.1, 0.9, 0.9, 0.4, 0.4, 0.6, 0.6),
-    id = rep(1:2, each = 4), rule = "evenodd",
+    path_id = rep(1:2, each = 4), rule = "evenodd",
     gp = vl_gpar(fill = "steelblue"), key = "holed"
   ))
 element_geometry(holed)$ring

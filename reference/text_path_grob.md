@@ -19,6 +19,8 @@ text_path_grob(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 )
 ```
@@ -63,18 +65,42 @@ text_path_grob(
 
 - id:
 
-  For most grobs, an optional semantic identifier emitted by the SVG
-  backend as `data-vellum-id` (for interactivity, accessibility, and
-  testing; ignored by raster/PDF). **For `path_grob` only**, `id`
-  instead groups points (one value per point) into closed sub-paths: all
-  points sharing an `id` form one sub-path (so a hole is a separate
-  `id`), in first-appearance order (à la grid); `NULL` makes a single
-  sub-path.
+  An optional semantic identifier, emitted by the SVG backend as
+  `data-vellum-id` (for interactivity, accessibility, and testing;
+  ignored by raster/PDF).
 
 - role:
 
   Optional ARIA role, emitted by the SVG backend as `role=` for
   accessibility (ignored by the raster and PDF backends).
+
+- key:
+
+  Optional data key(s): one per element for the batched marks (points,
+  circles, rects, rounded rects, hexagons, sectors, segments, loops,
+  text labels), recycled to the element count like `fill`, and one for a
+  grob that draws one shape (lines, polygons, paths, Béziers, splines,
+  rasters, text along a path). Every grob takes one. Emitted by the SVG
+  backend as `data-key` on each element and surfaced by
+  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md),
+  [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
+  and
+  [`vl_brush()`](https://r-vellum.github.io/vellum/reference/vl_brush.md)
+  — the join key a host uses to map an interaction back to a datum — and
+  the identity an animation pairs marks by. `NULL` (default) emits
+  nothing (a static render is unchanged). Ignored by raster/PDF.
+
+- meta:
+
+  Optional free-form per-element metadata, one record per element as for
+  `key`: a list with one entry (record) per element (recycled), e.g.
+  tooltip text or field values, or a data frame with one row per element
+  and one column per field (columnar, cheaper for many elements; row `i`
+  stands for the record of its values, a `NULL` list-column entry
+  leaving its field out). It never reaches the backend (nothing drawn
+  changes); it rides on the scene and is returned by
+  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md).
+  `NULL` (default) = none.
 
 - default_units:
 

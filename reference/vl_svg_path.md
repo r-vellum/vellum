@@ -21,6 +21,8 @@ svg_grob(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 )
 ```
@@ -57,7 +59,7 @@ svg_grob(
   rather than the glyph's ink. `NULL` (default) uses a whole-`<svg>`
   document's own viewBox if present, else the path's ink bounds.
 
-- gp, name, vp, id, role:
+- gp, name, vp, id, role, key, meta:
 
   Passed to the returned
   [`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md).

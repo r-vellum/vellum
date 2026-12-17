@@ -92,7 +92,11 @@ other gridded field.</p>
 <span>  gp <span class="op">=</span> <span class="fu"><a href="vl_gpar.html">vl_gpar</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  vp <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  role <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  id <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  role <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  key <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  meta <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  default_units <span class="op">=</span> <span class="st">"native"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -128,8 +132,21 @@ the last point back to the first for contours <code>vl_contour()</code> marked
 <code>closed</code>; open contours are never closed.</p></dd>
 
 
-<dt id="arg-gp-name-vp-role">gp, name, vp, role<a class="anchor" aria-label="anchor" href="#arg-gp-name-vp-role"></a></dt>
+<dt id="arg-gp-name-vp-id-role">gp, name, vp, id, role<a class="anchor" aria-label="anchor" href="#arg-gp-name-vp-id-role"></a></dt>
 <dd><p>Passed to each <code><a href="grob.html">lines_grob()</a></code> the contours become.</p></dd>
+
+
+<dt id="arg-key-meta">key, meta<a class="anchor" aria-label="anchor" href="#arg-key-meta"></a></dt>
+<dd><p>Optional data key and metadata of each contour (see
+<a href="grob.html">grob</a>): one, shared by every contour, or one per contour in the order of
+<code>contours$id</code>.</p></dd>
+
+
+<dt id="arg-default-units">default_units<a class="anchor" aria-label="anchor" href="#arg-default-units"></a></dt>
+<dd><p>The unit <code>contours</code>' <code>x</code> and <code>y</code> are read in.
+<code>"native"</code> (the default) puts them on the viewport's scales, where
+<code>vl_contour()</code> computes them; this is the one constructor whose default is
+not <code>"npc"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
