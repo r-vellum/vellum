@@ -210,13 +210,13 @@ pub(super) fn draw_lines<B: RenderBackend>(
                 }
             }
             if let Some(a) = arrow {
-                // A head needs its end point and the point next to it: where
-                // that neighbour is missing the end is a lone point, not the
-                // end of a drawn line, and grid draws no head there.
+                // A head needs the line's own end point and the point next to
+                // it, as grid draws it: a missing one means no head at that
+                // end, never one moved in to the nearest finite point.
                 let finite = |q: (f32, f32)| q.0.is_finite() && q.1.is_finite();
                 let mut ends = Vec::new();
                 if a.ends & 2 != 0 {
-                    if let Some(z) = pts.iter().rposition(|&q| finite(q)) {
+                    if let Some(z) = pts.len().checked_sub(1).filter(|&j| finite(pts[j])) {
                         if let Some(w) = z.checked_sub(1).filter(|&j| finite(pts[j])) {
                             let (ex, ey) = pts[z];
                             let (qx, qy) = pts[w];
@@ -225,7 +225,7 @@ pub(super) fn draw_lines<B: RenderBackend>(
                     }
                 }
                 if a.ends & 1 != 0 {
-                    if let Some(a0) = pts.iter().position(|&q| finite(q)) {
+                    if let Some(a0) = Some(0).filter(|&j| j < pts.len() && finite(pts[j])) {
                         if let Some(b0) = Some(a0 + 1).filter(|&j| j < pts.len() && finite(pts[j]))
                         {
                             let (sx, sy) = pts[a0];

@@ -202,6 +202,25 @@ test_that("closed arrowheads take each line's own fill, as grid's do", {
   expect_grid_parity(g, width = 3, label = "head beside a missing point")
   r <- scene_raster(as_vellum(g, 3, 2, dpi = 72))
   expect_equal(sum(r[1, 160:216, 90:110] < 250), 0)
+  # nor does a line whose first or last point is missing, at that end
+  for (fill in list(NULL, "orange")) {
+    for (xy in list(
+      list(x = c(0.1, 0.5, 0.8, NA), y = c(0.3, 0.35, 0.3, 0.3)),
+      list(x = c(NA, 0.1, 0.5, 0.8), y = c(0.3, 0.3, 0.35, 0.3))
+    )) {
+      g <- grid::linesGrob(
+        npc(xy$x),
+        npc(xy$y),
+        arrow = grid::arrow(
+          type = "closed",
+          ends = "both",
+          length = grid::unit(0.3, "in")
+        ),
+        gp = grid::gpar(lwd = 2, fill = fill)
+      )
+      expect_grid_parity(g, width = 3, label = "head beside a missing end")
+    }
+  }
   # a later segment's line crosses an earlier segment's head, as in grid,
   # when the two heads take different fills
   g <- grid::segmentsGrob(

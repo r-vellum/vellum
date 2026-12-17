@@ -221,6 +221,34 @@ test_that("a line end next to a missing point gets no arrowhead", {
   expect_gt(sum(r[1, 20:45, 85:110] < 128), 20)
 })
 
+test_that("a line whose first or last point is missing gets no head at that end", {
+  head_ink <- function(x, y) {
+    s <- white_scene(3, 2, dpi = 72) |>
+      draw(lines_grob(
+        x,
+        y,
+        arrow = vl_arrow(
+          type = "closed",
+          ends = "both",
+          length = vl_unit(0.3, "in")
+        ),
+        gp = vl_gpar(lwd = 2)
+      ))
+    r <- scene_raster(s)
+    # dark pixels off the line, where a head would spread
+    c(
+      left = sum(r[1, 20:60, 60:80] < 128) + sum(r[1, 20:60, 92:115] < 128),
+      right = sum(r[1, 150:180, 60:80] < 128) + sum(r[1, 150:180, 92:115] < 128)
+    )
+  }
+  trail <- head_ink(c(0.1, 0.5, 0.8, NA), c(0.4, 0.4, 0.4, 0.4))
+  expect_equal(unname(trail["right"]), 0)
+  expect_gt(unname(trail["left"]), 20)
+  lead <- head_ink(c(NA, 0.1, 0.5, 0.8), c(0.4, 0.4, 0.4, 0.4))
+  expect_equal(unname(lead["left"]), 0)
+  expect_gt(unname(lead["right"]), 20)
+})
+
 test_that("a Bezier bows away from the straight chord", {
   # Control points pull the curve up; its midpoint sits well above the chord.
   s <- white_scene() |>
