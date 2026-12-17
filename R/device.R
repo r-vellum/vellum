@@ -39,6 +39,7 @@ as_vellum <- function(x, width = 7, height = 7, dpi = 96, bg = "white") {
   acc$clips <- vector("list", 64L)
   acc$n <- 0L
   acc$dpi <- dpi
+  acc$bg <- bg
   .gv_walk(grob, acc, list())
   s <- vl_scene(width = width, height = height, dpi = dpi, bg = bg)
   open <- NULL
@@ -874,15 +875,7 @@ render_grid <- function(
 .gv_lines <- function(g, gp, acc) {
   loc <- .gv_xy(g$x, g$y)
   if (length(loc$x) >= 2L) {
-    .gv_emit(
-      acc,
-      lines_grob(
-        .in(loc$x),
-        .in(loc$y),
-        arrow = .gv_arrow(g$arrow),
-        gp = .gv_gpar_at(gp, 1L)
-      )
-    )
+    .gv_line_set(acc, list(loc), 1L, g$arrow, gp)
   }
 }
 
@@ -910,20 +903,9 @@ render_grid <- function(
   loc <- .gv_xy(g$x, g$y)
   id <- .gv_ids(g, length(loc$x))
   grp <- .gv_id_groups(id)
-  for (j in seq_along(grp)) {
-    k <- grp[[j]]
-    if (length(k) >= 2L) {
-      .gv_emit(
-        acc,
-        lines_grob(
-          .in(loc$x[k]),
-          .in(loc$y[k]),
-          arrow = .gv_arrow(g$arrow, j),
-          gp = .gv_gpar_at(gp, j)
-        )
-      )
-    }
-  }
+  at <- which(lengths(grp) >= 2L)
+  lines <- lapply(grp[at], function(k) list(x = loc$x[k], y = loc$y[k]))
+  .gv_line_set(acc, lines, at, g$arrow, gp)
 }
 
 .gv_segments <- function(g, gp, acc) {
@@ -938,22 +920,36 @@ render_grid <- function(
     pmax(a$y, b$y) + pad
   )
   per <- intersect(.gv_per(gp), "col")
+  native <- .gv_native_arrow(g$arrow, gp, acc$bg)
   # A segment takes its own arrow, and a vellum batch carries one, so
   # segments whose arrows differ go to different batches.
   heads <- .gv_arrow_keys(g$arrow, n)
   for (idx in .gv_groups(gp, n, extra = heads, bbox = box, per = per)) {
+    legs <- list(
+      fx0 = a$x[idx],
+      fy0 = a$y[idx],
+      fx1 = b$x[idx],
+      fy1 = b$y[idx],
+      lx0 = a$x[idx],
+      ly0 = a$y[idx],
+      lx1 = b$x[idx],
+      ly1 = b$y[idx]
+    )
     .gv_emit(
       acc,
       segments_grob(
-        .in(a$x[idx]),
-        .in(a$y[idx]),
-        .in(b$x[idx]),
-        .in(b$y[idx]),
-        arrow = .gv_arrow(g$arrow, idx[1]),
+        .in(legs$fx0),
+        .in(legs$fy0),
+        .in(legs$lx1),
+        .in(legs$ly1),
+        arrow = if (native) .gv_arrow(g$arrow, idx[1]),
         gp = .gv_gpar_at(gp, idx[1]),
         col = .gv_elem_at(gp, per, idx, n)$col
       )
     )
+    if (!native) {
+      .gv_heads(acc, g$arrow, .gv_tips(g$arrow, legs, idx), gp)
+    }
   }
 }
 
@@ -1025,19 +1021,13 @@ render_grid <- function(
     )
     gp <- .gv_fill(gp, box, acc)
   }
+  if (isTRUE(g$open)) {
+    at <- which(vapply(locs, function(l) length(l$x) >= 2L, logical(1)))
+    return(.gv_line_set(acc, locs[at], at, g$arrow, gp))
+  }
   for (j in seq_along(pts)) {
     loc <- locs[[j]]
-    if (isTRUE(g$open) && length(loc$x) >= 2L) {
-      .gv_emit(
-        acc,
-        lines_grob(
-          .in(loc$x),
-          .in(loc$y),
-          arrow = .gv_arrow(g$arrow, j),
-          gp = .gv_gpar_at(gp, j)
-        )
-      )
-    } else if (length(loc$x) >= 3L) {
+    if (length(loc$x) >= 3L) {
       .gv_emit(
         acc,
         polygon_grob(.in(loc$x), .in(loc$y), gp = .gv_gpar_at(gp, j))
@@ -1502,6 +1492,251 @@ render_grid <- function(
 # strings), so non-standard justifications survive instead of snapping to thirds.
 .gv_just_names <- function(just, hjust, vjust) {
   as.character(.gv_just(just, hjust, vjust))
+}
+
+# Whether vellum draws grid arrow `a` on lines styled `gp` as grid does.
+# grid fills a closed head with the line's fill and outlines it in the line's
+# colour; vellum fills it with the colour. A line with no fill of its own
+# fills its heads with the device's starting fill, the page background `bg`.
+# So the two agree on open heads, and on closed ones whose fill is their
+# colour, as ggplot2's are by default. A pattern fill is left to vellum's
+# heads.
+.gv_native_arrow <- function(a, gp, bg) {
+  if (is.null(a) || all((a$type %||% 1L) == 1L)) {
+    return(TRUE)
+  }
+  fill <- gp$fill %||% bg
+  if (is.object(fill) || is.list(fill)) {
+    return(TRUE)
+  }
+  col <- gp$col %||% "black"
+  n <- max(length(fill), length(col))
+  rgba <- function(v) grDevices::col2rgb(rep_len(v, n), alpha = TRUE)
+  identical(rgba(fill), rgba(col))
+}
+
+# Lines `lines` (each a list of x, y in device inches), elements `at` of a
+# grob styled `gp` with grid arrow `a`: one vellum line each, and their heads.
+# Where vellum's heads would take the wrong fill, the lines run to their
+# tips, as grid's do, and the heads are drawn over them.
+.gv_line_set <- function(acc, lines, at, a, gp) {
+  if (!length(lines)) {
+    return(invisible())
+  }
+  native <- .gv_native_arrow(a, gp, acc$bg)
+  for (j in seq_along(lines)) {
+    .gv_emit(
+      acc,
+      lines_grob(
+        .in(lines[[j]]$x),
+        .in(lines[[j]]$y),
+        arrow = if (native) .gv_arrow(a, at[j]),
+        gp = .gv_gpar_at(gp, at[j])
+      )
+    )
+  }
+  if (!native) {
+    .gv_heads(acc, a, .gv_tips(a, .gv_line_legs(lines), at), gp)
+  }
+  invisible()
+}
+
+# The end legs of `lines`: the first runs from point 1 (`fx0`, `fy0`) to
+# point 2 (`fx1`, `fy1`), the last from the next-to-last point (`lx0`, `ly0`)
+# to the last (`lx1`, `ly1`). A segment's two legs are the segment.
+.gv_line_legs <- function(lines) {
+  pick <- function(f, at) {
+    vapply(lines, function(l) l[[f]][at(length(l[[f]]))], numeric(1))
+  }
+  one <- function(k) 1L
+  two <- function(k) 2L
+  prev <- function(k) k - 1L
+  last <- function(k) k
+  list(
+    fx0 = pick("x", one),
+    fy0 = pick("y", one),
+    fx1 = pick("x", two),
+    fy1 = pick("y", two),
+    lx0 = pick("x", prev),
+    ly0 = pick("y", prev),
+    lx1 = pick("x", last),
+    ly1 = pick("y", last)
+  )
+}
+
+# Grid arrow `a` for elements `e`, as grid recycles its fields: head length
+# (inches), half-angle (radians), ends (1 first, 2 last, 3 both) and whether
+# the head is closed.
+.gv_arrow_at <- function(a, e) {
+  m <- max(e, 1L)
+  list(
+    len = rep_len(.cw(a$length), m)[e],
+    ang = rep_len(a$angle %||% 30, m)[e] * pi / 180,
+    ends = rep_len(a$ends %||% 2L, m)[e],
+    closed = rep_len(a$type %||% 1L, m)[e] == 2L
+  )
+}
+
+# The heads arrow `a` puts on lines with legs `legs` (elements `e`): each
+# tip, the direction its leg travels into it, and the element it belongs to,
+# in element order.
+.gv_tips <- function(a, legs, e) {
+  p <- .gv_arrow_at(a, e)
+  f <- p$ends != 2L
+  l <- p$ends != 1L
+  o <- order(c(which(f), which(l)))
+  list(
+    px = c(legs$fx0[f], legs$lx1[l])[o],
+    py = c(legs$fy0[f], legs$ly1[l])[o],
+    dx = c(legs$fx0[f] - legs$fx1[f], legs$lx1[l] - legs$lx0[l])[o],
+    dy = c(legs$fy0[f] - legs$fy1[f], legs$ly1[l] - legs$ly0[l])[o],
+    e = c(e[f], e[l])[o]
+  )
+}
+
+# `gp` reduced to elements `e`: every per-element field picked out, as
+# `.gv_gpar_at()` recycles it.
+.gv_sub_gp <- function(gp, e) {
+  for (f in names(gp)) {
+    v <- gp[[f]]
+    if (!is.object(v) && length(v) > 1L) {
+      gp[f] <- list(v[((e - 1L) %% length(v)) + 1L])
+    }
+  }
+  gp
+}
+
+# Draw grid's arrowheads at `tips` (see `.gv_tips()`) where vellum's own
+# would take the wrong fill (see `.gv_native_arrow()`). Each head takes its
+# element's gpar and arrow angle, length and type; its barbs reach `length`
+# back from the tip at `angle` either side. grid paints head after head, so
+# where heads overlap a later one covers an earlier one's outline and a
+# translucent fill shows twice; one path would paint the overlap once. So
+# the heads go into layers (see `.gv_layers()`) in which no two overlap, and
+# each layer draws as one grob per style: a path with a ring per closed head
+# and segments for open barbs. The lines are drawn before all their heads,
+# so a later line that crosses an earlier head runs under it, not over it.
+.gv_heads <- function(acc, a, tips, gp) {
+  d <- sqrt(tips$dx^2 + tips$dy^2)
+  # A line with a missing coordinate draws no head, as grid skips it.
+  ok <- !is.na(d) & d > 1e-12
+  if (!any(ok)) {
+    return(invisible())
+  }
+  e <- tips$e[ok]
+  p <- .gv_arrow_at(a, e)
+  px <- tips$px[ok]
+  py <- tips$py[ok]
+  bx <- -tips$dx[ok] / d[ok]
+  by <- -tips$dy[ok] / d[ok]
+  ca <- cos(p$ang)
+  sa <- sin(p$ang)
+  b1x <- px + p$len * (bx * ca - by * sa)
+  b1y <- py + p$len * (bx * sa + by * ca)
+  b2x <- px + p$len * (bx * ca + by * sa)
+  b2y <- py + p$len * (-bx * sa + by * ca)
+  # Nor does a head whose length or angle is missing.
+  fin <- is.finite(b1x + b1y + b2x + b2y)
+  if (!all(fin)) {
+    if (!any(fin)) {
+      return(invisible())
+    }
+    e <- e[fin]
+    p <- lapply(p, `[`, fin)
+    px <- px[fin]
+    py <- py[fin]
+    b1x <- b1x[fin]
+    b1y <- b1y[fin]
+    b2x <- b2x[fin]
+    b2y <- b2y[fin]
+  }
+  # Turn every ring the same way, so heads that overlap add up under the
+  # winding rule instead of cutting holes in each other.
+  flip <- (b1x - px) * (b2y - py) - (b1y - py) * (b2x - px) < 0
+  tmp <- b1x[flip]
+  b1x[flip] <- b2x[flip]
+  b2x[flip] <- tmp
+  tmp <- b1y[flip]
+  b1y[flip] <- b2y[flip]
+  b2y[flip] <- tmp
+  if (is.null(gp$fill)) {
+    gp$fill <- acc$bg
+  }
+  hgp <- .gv_sub_gp(gp, e)
+  pad <- .gv_pad(hgp)
+  box <- cbind(
+    pmin(px, b1x, b2x) - pad,
+    pmin(py, b1y, b2y) - pad,
+    pmax(px, b1x, b2x) + pad,
+    pmax(py, b1y, b2y) + pad
+  )
+  layer <- .gv_layers(box)
+  groups <- list()
+  for (l in seq_len(max(layer))) {
+    k <- which(layer == l)
+    sub <- .gv_sub_gp(hgp, k)
+    by <- .gv_groups(sub, length(k), bbox = box[k, , drop = FALSE])
+    groups <- c(groups, lapply(by, function(g) k[g]))
+  }
+  for (g in groups) {
+    egp <- .gv_gpar_at(hgp, g[1])
+    cl <- g[p$closed[g]]
+    op <- g[!p$closed[g]]
+    if (length(cl)) {
+      .gv_emit(
+        acc,
+        path_grob(
+          .in(as.vector(rbind(px[cl], b1x[cl], b2x[cl]))),
+          .in(as.vector(rbind(py[cl], b1y[cl], b2y[cl]))),
+          path_id = rep(seq_along(cl), each = 3L),
+          gp = egp
+        )
+      )
+    }
+    if (length(op)) {
+      .gv_emit(
+        acc,
+        segments_grob(
+          .in(c(b1x[op], b2x[op])),
+          .in(c(b1y[op], b2y[op])),
+          .in(c(px[op], px[op])),
+          .in(c(py[op], py[op])),
+          gp = egp
+        )
+      )
+    }
+  }
+  invisible()
+}
+
+# Paint layers for boxes `bbox` (an n x 4 matrix of x0, y0, x1, y1) in paint
+# order: each box goes one layer above the highest layer it overlaps, so the
+# boxes of a layer never overlap, and drawing the layers in turn keeps every
+# overlapping pair in order. Overlap is judged on a grid of cells, as in
+# `.gv_batches()`; a shared cell counts as an overlap, which can add a layer
+# but never reorders.
+.gv_layers <- function(bbox, cells = 256L) {
+  n <- nrow(bbox)
+  xr <- range(bbox[, c(1L, 3L)])
+  yr <- range(bbox[, c(2L, 4L)])
+  cell_of <- function(v, r) {
+    w <- max(r[2] - r[1], 1e-9) / cells
+    pmin.int(pmax.int(as.integer(floor((v - r[1]) / w)) + 1L, 1L), cells)
+  }
+  cx0 <- cell_of(bbox[, 1L], xr)
+  cx1 <- cell_of(bbox[, 3L], xr)
+  cy0 <- cell_of(bbox[, 2L], yr)
+  cy1 <- cell_of(bbox[, 4L], yr)
+  top <- matrix(0L, cells, cells)
+  layer <- integer(n)
+  for (i in seq_len(n)) {
+    cx <- cx0[i]:cx1[i]
+    cy <- cy0[i]:cy1[i]
+    l <- max(top[cx, cy]) + 1L
+    layer[i] <- l
+    top[cx, cy] <- l
+  }
+  layer
 }
 
 # grid arrow -> vellum vl_arrow(), for element `i` of the grob it is on.

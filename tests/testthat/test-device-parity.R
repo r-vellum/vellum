@@ -71,6 +71,125 @@ test_that("lines, polylines and segments keep grid's width, ends and dashes", {
   expect_grid_parity(g, label = "lines")
 })
 
+test_that("closed arrowheads take each line's own fill, as grid's do", {
+  head <- grid::arrow(type = "closed", length = grid::unit(0.3, "in"))
+  # one fill per segment, outlined in the shared colour
+  g <- grid::segmentsGrob(
+    npc(0.1),
+    npc(c(0.2, 0.5, 0.8)),
+    npc(0.8),
+    npc(c(0.2, 0.5, 0.8)),
+    arrow = head,
+    gp = grid::gpar(col = "black", fill = c("red", "green", "blue"), lwd = 2)
+  )
+  cmp <- expect_grid_parity(g, width = 3, label = "segment fills")
+  expect_lt(cmp$colour, 15)
+  s <- as_vellum(g, 3, 2, dpi = 72)
+  # inside each head, behind its tip
+  expect_equal(px(s, 163, 115)[1:3], c(255L, 0L, 0L))
+  expect_equal(px(s, 163, 29)[1:3], c(0L, 0L, 255L))
+  # with no fill a closed head is filled with the page background
+  g <- grid::linesGrob(
+    npc(c(0.1, 0.8)),
+    npc(0.5),
+    arrow = grid::arrow(
+      type = "closed",
+      ends = "both",
+      length = grid::unit(0.4, "in")
+    ),
+    gp = grid::gpar(col = "red")
+  )
+  expect_grid_parity(g, width = 3, label = "hollow heads")
+  # the line runs to the tip, under the head: a transparent or translucent
+  # head shows it
+  for (fill in c("transparent", "#FF000080")) {
+    g <- grid::linesGrob(
+      npc(c(0.1, 0.75)),
+      npc(0.5),
+      arrow = grid::arrow(
+        type = "closed",
+        length = grid::unit(0.6, "in"),
+        angle = 35
+      ),
+      gp = grid::gpar(fill = fill, lwd = 4)
+    )
+    expect_grid_parity(g, label = paste("line under a", fill, "head"))
+  }
+  expect_equal(
+    px(as_vellum(g, 2, 2, dpi = 72), 95, 72)[1:3],
+    c(128L, 0L, 0L),
+    tolerance = 0.05
+  )
+  # a segment with a missing coordinate draws no line and no head
+  g <- grid::segmentsGrob(
+    npc(c(0.1, NA, 0.1)),
+    npc(c(0.2, 0.5, 0.8)),
+    npc(0.8),
+    npc(c(0.2, 0.5, 0.8)),
+    arrow = grid::arrow(type = "closed"),
+    gp = grid::gpar(fill = "red")
+  )
+  expect_grid_parity(g, label = "missing coordinate")
+  # so over a grey rect such a head shows white, as grid's does
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::rectGrob(gp = grid::gpar(fill = "grey50", col = NA)),
+      grid::segmentsGrob(
+        npc(0.1),
+        npc(0.5),
+        npc(0.8),
+        npc(0.5),
+        arrow = grid::arrow(type = "closed", length = grid::unit(0.4, "in")),
+        gp = grid::gpar(col = "black", lwd = 2)
+      )
+    )
+  )
+  expect_grid_parity(g, width = 3, label = "head over a rect")
+  expect_equal(
+    px(as_vellum(g, 3, 2, dpi = 72), 160, 72)[1:3],
+    c(255L, 255L, 255L)
+  )
+  # overlapping heads paint one after the other, as grid's do: a translucent
+  # overlap shows twice, and the later head covers the earlier one's outline
+  for (fill in c("#FF000080", "red")) {
+    g <- grid::segmentsGrob(
+      npc(c(0.1, 0.1)),
+      npc(c(0.5, 0.53)),
+      npc(c(0.75, 0.82)),
+      npc(c(0.5, 0.53)),
+      arrow = grid::arrow(
+        type = "closed",
+        length = grid::unit(0.6, "in"),
+        angle = 35
+      ),
+      gp = grid::gpar(fill = fill, col = "black", lwd = 4)
+    )
+    cmp <- expect_grid_parity(g, label = paste("overlapping heads", fill))
+    expect_lt(cmp$colour, if (fill == "red") 6 else 14)
+  }
+  # where both translucent heads cover the page, off the lines, it is red
+  # painted twice
+  g$gp$fill <- "#FF000080"
+  expect_equal(
+    px(as_vellum(g, 2, 2, dpi = 72), 95, 77)[1:3],
+    c(255L, 64L, 64L),
+    tolerance = 0.05
+  )
+  # per-line fill, angle and colour on a polyline
+  g <- grid::polylineGrob(
+    npc(c(0.1, 0.8, 0.1, 0.8)),
+    npc(c(0.3, 0.3, 0.7, 0.7)),
+    id = c(1, 1, 2, 2),
+    arrow = grid::arrow(
+      angle = c(20, 40),
+      type = "closed",
+      length = grid::unit(0.4, "in")
+    ),
+    gp = grid::gpar(col = c("black", "grey40"), fill = c("orange", "purple"))
+  )
+  expect_grid_parity(g, width = 3, label = "polyline heads")
+})
+
 # Viewports and clipping.
 
 test_that("nested viewports place their children as grid does", {
