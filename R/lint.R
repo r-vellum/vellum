@@ -943,18 +943,35 @@ print.vellum_lint <- function(x, ...) {
       painted <- (nodes$has_fill == 1L | nodes$has_col == 1L) & nodes$alpha > 0
       hidden <- rep(FALSE, nrow(nodes))
       by <- character(nrow(nodes))
+      x0 <- nodes$x0
+      y0 <- nodes$y0
+      x1 <- nodes$x1
+      y1 <- nodes$y1
       for (j in covers) {
         # Only what was painted *before* the cover, and never the cover itself.
-        bx <- boxes_of(j)
-        inside <- rep(FALSE, nrow(nodes))
-        for (b in seq_len(nrow(bx))) {
-          inside <- inside |
-            nodes$x0 >= bx$x0[b] &
-              nodes$y0 >= bx$y0[b] &
-              nodes$x1 <= bx$x1[b] &
-              nodes$y1 <= bx$y1[b]
+        cand <- which(painted & nodes$node < nodes$node[j])
+        if (!length(cand)) {
+          next
         }
-        under <- painted & nodes$node < nodes$node[j] & inside
+        # A batch has thousands of element boxes and a scene a handful of
+        # nodes before it, so each node is tested against all the boxes at
+        # once rather than each box against all the nodes.
+        bx <- boxes_of(j)
+        bx0 <- bx$x0
+        by0 <- bx$y0
+        bx1 <- bx$x1
+        by1 <- bx$y1
+        inside <- vapply(
+          cand,
+          function(i) {
+            isTRUE(any(
+              x0[i] >= bx0 & y0[i] >= by0 & x1[i] <= bx1 & y1[i] <= by1
+            ))
+          },
+          logical(1)
+        )
+        under <- rep(FALSE, nrow(nodes))
+        under[cand[inside]] <- TRUE
         by[under & !hidden] <- if (nzchar(nodes$name[j])) {
           nodes$name[j]
         } else {
