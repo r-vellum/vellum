@@ -1369,6 +1369,83 @@ fn segment_pen(
     }
 }
 
+/// Batches of elements to draw together, in paint order, for elements in
+/// paint order with style ids `ids` and extents `boxes` (`[x0, y0, x1, y1]`).
+/// An element joins the latest batch of its style unless a later batch
+/// painted where it may paint; then it opens a new batch. So no element is
+/// lifted over a later one of another style it may overlap, and elements of
+/// one style that are not separated by such an overlap share a batch.
+/// Overlap is judged on a grid of cells, each remembering the latest batch
+/// that painted into it: a shared cell counts as an overlap, which can split a
+/// batch needlessly but never reorders. A box spanning many cells is taken to
+/// overlap everything drawn so far, which keeps the cost linear.
+pub(super) fn style_batches(ids: &[u32], boxes: &[[f32; 4]]) -> Vec<Vec<usize>> {
+    const CELLS: usize = 64;
+    const WIDE: usize = 256;
+    let n = ids.len().min(boxes.len());
+    let mut out: Vec<Vec<usize>> = Vec::new();
+    if n == 0 {
+        return out;
+    }
+    let (mut x0, mut y0) = (f32::INFINITY, f32::INFINITY);
+    let (mut x1, mut y1) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
+    for bx in &boxes[..n] {
+        x0 = x0.min(bx[0]);
+        y0 = y0.min(bx[1]);
+        x1 = x1.max(bx[2]);
+        y1 = y1.max(bx[3]);
+    }
+    // Square cells, so a flat or tall layout keeps its elements' boxes small
+    // in cells along its short side too.
+    let w = ((x1 - x0).max(y1 - y0) / CELLS as f32).max(1e-6);
+    let cell = |v: f32, lo: f32| (((v - lo) / w).max(0.0) as usize).min(CELLS - 1);
+    // Per cell, 1 + the latest batch that painted into it (0: none).
+    let mut top = vec![0usize; CELLS * CELLS];
+    // 1 + the latest batch of a wide element, which every cell is under.
+    let mut floor = 0usize;
+    // 1 + the latest batch of each style.
+    let mut latest: Vec<usize> = Vec::new();
+    for i in 0..n {
+        let bx = boxes[i];
+        let (cx0, cx1) = (cell(bx[0], x0), cell(bx[2], x0));
+        let (cy0, cy1) = (cell(bx[1], y0), cell(bx[3], y0));
+        let wide = (cx1 - cx0 + 1) * (cy1 - cy0 + 1) > WIDE;
+        let mut above = floor;
+        if wide {
+            above = above.max(top.iter().copied().max().unwrap_or(0));
+        } else {
+            for cy in cy0..=cy1 {
+                for cx in cx0..=cx1 {
+                    above = above.max(top[cy * CELLS + cx]);
+                }
+            }
+        }
+        let id = ids[i] as usize;
+        if latest.len() <= id {
+            latest.resize(id + 1, 0);
+        }
+        let b = if latest[id] > 0 && latest[id] >= above {
+            latest[id]
+        } else {
+            out.push(Vec::new());
+            latest[id] = out.len();
+            out.len()
+        };
+        out[b - 1].push(i);
+        if wide {
+            floor = floor.max(b);
+        } else {
+            for cy in cy0..=cy1 {
+                for cx in cx0..=cx1 {
+                    let c = &mut top[cy * CELLS + cx];
+                    *c = (*c).max(b);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Draw a [`Node::Segments`]. `pens` holds each segment's resolved gpar when
 /// the batch has a per-element style (see [`elem_gpars`]), else it is empty.
 #[allow(clippy::too_many_arguments)]
@@ -1399,6 +1476,7 @@ pub(super) fn draw_segments<B: RenderBackend>(
         arrow,
         sketch,
         keys,
+        style: estyle,
         ..
     } = node
     else {
@@ -1595,11 +1673,40 @@ pub(super) fn draw_segments<B: RenderBackend>(
         let Some(col) = gp.col.or(per_el.then_some(Rgba::BLACK)) else {
             return;
         };
-        // Per-element stroke style forces one stroke per segment --
-        // there is no "stroke each differently in one call" anywhere,
-        // so this is inherent, not a missed optimisation. The win is
-        // on the R side: one grob instead of N.
-        if per_el {
+        if per_el && (keys.is_empty() || !b.wants_element_keys()) {
+            // Segments of one style draw as one path, as a one-style batch
+            // does, in batches that never lift a segment over a later one of
+            // another style it may overlap (see `style_batches`).
+            let ids = estyle.style_ids(n);
+            let boxes: Vec<[f32; 4]> = segs
+                .iter()
+                .map(|&(sx, sy, ex, ey, gi)| {
+                    let pad = pens.get(gi).map_or(0.0, |g| g.lwd_px(vp.dpi)) * 0.75 + 1.0;
+                    [
+                        sx.min(ex) - pad,
+                        sy.min(ey) - pad,
+                        sx.max(ex) + pad,
+                        sy.max(ey) + pad,
+                    ]
+                })
+                .collect();
+            let seg_ids: Vec<u32> = segs.iter().map(|s| ids[s.4]).collect();
+            for batch in style_batches(&seg_ids, &boxes) {
+                let (c, st) = segment_pen(pens, segs[batch[0]].4, col, &style, vp);
+                if st.width <= 0.0 || c.a == 0 {
+                    continue;
+                }
+                let mut pb = PathBuilder::new();
+                for &k in &batch {
+                    push_seg(&mut pb, k);
+                }
+                if let Some(path) = pb.finish() {
+                    b.stroke_lines(&path, t, c, &st, clip);
+                }
+            }
+        } else if per_el {
+            // Keyed for a backend that tags elements: each segment on its own
+            // so it carries its `data-key`.
             for (k, &(_, _, _, _, gi)) in segs.iter().enumerate() {
                 let (c, st) = segment_pen(pens, gi, col, &style, vp);
                 if st.width <= 0.0 || c.a == 0 {
@@ -1880,4 +1987,25 @@ pub(super) fn draw_path<B: RenderBackend>(
 fn far_box(cx: f64, cy: f64, pw: f64, ph: f64) -> bool {
     let lim = crate::units::PRECISE_PX;
     cx.abs() + pw.abs() / 2.0 > lim || cy.abs() + ph.abs() / 2.0 > lim
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn elements_of_one_style_share_a_batch_unless_another_style_lies_between() {
+        let near = [0.0, 0.0, 1.0, 1.0];
+        let far = [100.0, 100.0, 101.0, 101.0];
+        // a, b, a apart from each other: the two a's draw together, after b
+        let apart = style_batches(&[0, 1, 0], &[near, far, [50.0, 50.0, 51.0, 51.0]]);
+        assert_eq!(apart, vec![vec![0, 2], vec![1]]);
+        // a, b, a where the second a overlaps b: it must paint after b
+        let over = style_batches(&[0, 1, 0], &[near, far, far]);
+        assert_eq!(over, vec![vec![0], vec![1], vec![2]]);
+        // a wide element is taken to overlap everything before it
+        let wide = style_batches(&[0, 1, 0], &[near, [0.0, 0.0, 101.0, 101.0], far]);
+        assert_eq!(wide, vec![vec![0], vec![1], vec![2]]);
+        assert!(style_batches(&[], &[]).is_empty());
+    }
 }

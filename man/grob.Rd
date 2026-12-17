@@ -612,7 +612,10 @@ that names the argument, raised when the grob is built.
 One value is the same as setting it in \code{gp}, so a one-style grob is stored
 and drawn exactly as one built with \code{gp} alone. A batch whose elements
 differ in style stays one grob and paints its elements in order, so
-overlapping elements stack as they are listed. An element's \code{alpha}
+overlapping elements of different styles stack as they are listed.
+Elements that share a style may be drawn together, as a one-style grob
+draws them, so where two of them overlap a translucent colour is laid
+down once. An element's \code{alpha}
 multiplies the alpha of the viewports above it, as \code{gp$alpha} does. A
 missing value (\code{NA}) draws nothing for a colour, a width or a line type, and
 keeps the opacity of the enclosing viewports for \code{alpha}.
