@@ -11,7 +11,11 @@ NULL
 # The format is a plain nested list -- R's own containers, no dependency -- so a
 # caller can write it as RDS, hand it to jsonlite, or send it over a wire.
 
-.SPEC_VERSION <- 1L
+# The newest spec version this vellum reads. A scene is written at the lowest
+# version that can hold it: per-element style (`efill`, `ecol`, ...) needs 2, so
+# older vellum asks to be upgraded rather than failing on an unknown property,
+# while every other scene stays version 1 and readable by older vellum.
+.SPEC_VERSION <- 2L
 
 # Classes the reader is allowed to construct. Deserialising a scene means
 # building R objects from a file, so the class name is looked up in a fixed table
@@ -59,7 +63,10 @@ NULL
 #'
 #' @param scene A [vl_scene()], or anything with an [as_vellum_scene()] method.
 #' @param spec A list from `as_scene_spec()`.
-#' @return `as_scene_spec()`: a nested list, with a `version` element.
+#' @return `as_scene_spec()`: a nested list, with a `version` element: `2`
+#'   when the scene uses per-element style that vellum 0.20.0 and earlier
+#'   cannot read (any per-element `col`, `fill`, `lwd`, `lty` or `alpha` but
+#'   the `col` and `lwd` of [segments_grob()]), and `1` otherwise.
 #'   `from_scene_spec()`: a `vellum_scene`.
 #' @seealso [scene_write()], [scene_diff()], [scene_hash()]
 #' @examples
@@ -71,17 +78,34 @@ NULL
 #' @export
 as_scene_spec <- function(scene) {
   scene <- as_vellum_scene(scene)
-  root <- .materialize(scene)
+  root <- .spec_encode(.materialize(scene))
   list(
-    version = .SPEC_VERSION,
+    version = if (.spec_has_elem_style(root)) 2L else 1L,
     width = .spec_encode(scene@width),
     height = .spec_encode(scene@height),
     dpi = .spec_encode(scene@dpi),
     bg = scene@bg,
     title = scene@title,
     desc = scene@desc,
-    root = .spec_encode(root)
+    root = root
   )
+}
+
+# Whether any grob in an encoded tree carries a per-element style property
+# that a version-1 reader does not know. Encoding drops the unset ones, so
+# their presence is the test. Segments took `col` and `lwd` per element
+# before the other batched grobs did, so those two alone stay version 1.
+.spec_has_elem_style <- function(x) {
+  if (!is.list(x)) {
+    return(FALSE)
+  }
+  if (identical(x[["_t"]], "s7")) {
+    known <- if (identical(x$class, "grob_segments")) c("ecol", "elwd")
+    if (any(setdiff(paste0("e", .elem_fields), known) %in% names(x))) {
+      return(TRUE)
+    }
+  }
+  any(vapply(x, .spec_has_elem_style, logical(1)))
 }
 
 #' @rdname as_scene_spec
