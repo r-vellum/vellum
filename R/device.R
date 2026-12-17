@@ -935,18 +935,13 @@ render_grid <- function(
       lx1 = b$x[idx],
       ly1 = b$y[idx]
     )
-    ends <- if (native) {
-      list(fx = legs$fx0, fy = legs$fy0, lx = legs$lx1, ly = legs$ly1)
-    } else {
-      .gv_trim(g$arrow, legs, idx)
-    }
     .gv_emit(
       acc,
       segments_grob(
-        .in(ends$fx),
-        .in(ends$fy),
-        .in(ends$lx),
-        .in(ends$ly),
+        .in(legs$fx0),
+        .in(legs$fy0),
+        .in(legs$lx1),
+        .in(legs$ly1),
         arrow = if (native) .gv_arrow(g$arrow, idx[1]),
         gp = .gv_gpar_at(gp, idx[1]),
         col = .gv_elem_at(gp, per, idx, n)$col
@@ -1522,22 +1517,13 @@ render_grid <- function(
 
 # Lines `lines` (each a list of x, y in device inches), elements `at` of a
 # grob styled `gp` with grid arrow `a`: one vellum line each, and their heads.
-# Where vellum's heads would take the wrong fill, the lines stop at the base
-# of their closed heads, as grid's do, and the heads are drawn after them.
+# Where vellum's heads would take the wrong fill, the lines run to their
+# tips, as grid's do, and the heads are drawn over them.
 .gv_line_set <- function(acc, lines, at, a, gp) {
   if (!length(lines)) {
     return(invisible())
   }
   native <- .gv_native_arrow(a, gp, acc$bg)
-  if (!native) {
-    legs <- .gv_line_legs(lines)
-    ends <- .gv_trim(a, legs, at)
-    for (j in seq_along(lines)) {
-      k <- length(lines[[j]]$x)
-      lines[[j]]$x[c(1L, k)] <- c(ends$fx[j], ends$lx[j])
-      lines[[j]]$y[c(1L, k)] <- c(ends$fy[j], ends$ly[j])
-    }
-  }
   for (j in seq_along(lines)) {
     .gv_emit(
       acc,
@@ -1550,7 +1536,7 @@ render_grid <- function(
     )
   }
   if (!native) {
-    .gv_heads(acc, a, .gv_tips(a, legs, at), gp)
+    .gv_heads(acc, a, .gv_tips(a, .gv_line_legs(lines), at), gp)
   }
   invisible()
 }
@@ -1589,22 +1575,6 @@ render_grid <- function(
     ends = rep_len(a$ends %||% 2L, m)[e],
     closed = rep_len(a$type %||% 1L, m)[e] == 2L
   )
-}
-
-# The end points of lines with legs `legs` (elements `e`), each end under a
-# closed head moved back along its leg to the head's base: grid stops a line
-# there, so it does not show through a hollow head.
-.gv_trim <- function(a, legs, e) {
-  p <- .gv_arrow_at(a, e)
-  back <- ifelse(p$closed, p$len * cos(p$ang), 0)
-  move <- function(x0, y0, x1, y1, by) {
-    d <- sqrt((x1 - x0)^2 + (y1 - y0)^2)
-    f <- ifelse(d > 1e-12, by / d, 0)
-    list(x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f)
-  }
-  first <- move(legs$fx0, legs$fy0, legs$fx1, legs$fy1, back * (p$ends != 2L))
-  last <- move(legs$lx1, legs$ly1, legs$lx0, legs$ly0, back * (p$ends != 1L))
-  list(fx = first$x, fy = first$y, lx = last$x, ly = last$y)
 }
 
 # The heads arrow `a` puts on lines with legs `legs` (elements `e`): each
@@ -1648,7 +1618,8 @@ render_grid <- function(
 # so a later line that crosses an earlier head runs under it, not over it.
 .gv_heads <- function(acc, a, tips, gp) {
   d <- sqrt(tips$dx^2 + tips$dy^2)
-  ok <- d > 1e-12
+  # A line with a missing coordinate draws no head, as grid skips it.
+  ok <- !is.na(d) & d > 1e-12
   if (!any(ok)) {
     return(invisible())
   }
@@ -1664,6 +1635,21 @@ render_grid <- function(
   b1y <- py + p$len * (bx * sa + by * ca)
   b2x <- px + p$len * (bx * ca + by * sa)
   b2y <- py + p$len * (-bx * sa + by * ca)
+  # Nor does a head whose length or angle is missing.
+  fin <- is.finite(b1x + b1y + b2x + b2y)
+  if (!all(fin)) {
+    if (!any(fin)) {
+      return(invisible())
+    }
+    e <- e[fin]
+    p <- lapply(p, `[`, fin)
+    px <- px[fin]
+    py <- py[fin]
+    b1x <- b1x[fin]
+    b1y <- b1y[fin]
+    b2x <- b2x[fin]
+    b2y <- b2y[fin]
+  }
   # Turn every ring the same way, so heads that overlap add up under the
   # winding rule instead of cutting holes in each other.
   flip <- (b1x - px) * (b2y - py) - (b1y - py) * (b2x - px) < 0

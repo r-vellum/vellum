@@ -88,8 +88,7 @@ test_that("closed arrowheads take each line's own fill, as grid's do", {
   # inside each head, behind its tip
   expect_equal(px(s, 163, 115)[1:3], c(255L, 0L, 0L))
   expect_equal(px(s, 163, 29)[1:3], c(0L, 0L, 255L))
-  # with no fill a closed head is filled with the page background, and the
-  # line stops at its base
+  # with no fill a closed head is filled with the page background
   g <- grid::linesGrob(
     npc(c(0.1, 0.8)),
     npc(0.5),
@@ -101,6 +100,36 @@ test_that("closed arrowheads take each line's own fill, as grid's do", {
     gp = grid::gpar(col = "red")
   )
   expect_grid_parity(g, width = 3, label = "hollow heads")
+  # the line runs to the tip, under the head: a transparent or translucent
+  # head shows it
+  for (fill in c("transparent", "#FF000080")) {
+    g <- grid::linesGrob(
+      npc(c(0.1, 0.75)),
+      npc(0.5),
+      arrow = grid::arrow(
+        type = "closed",
+        length = grid::unit(0.6, "in"),
+        angle = 35
+      ),
+      gp = grid::gpar(fill = fill, lwd = 4)
+    )
+    expect_grid_parity(g, label = paste("line under a", fill, "head"))
+  }
+  expect_equal(
+    px(as_vellum(g, 2, 2, dpi = 72), 95, 72)[1:3],
+    c(128L, 0L, 0L),
+    tolerance = 0.05
+  )
+  # a segment with a missing coordinate draws no line and no head
+  g <- grid::segmentsGrob(
+    npc(c(0.1, NA, 0.1)),
+    npc(c(0.2, 0.5, 0.8)),
+    npc(0.8),
+    npc(c(0.2, 0.5, 0.8)),
+    arrow = grid::arrow(type = "closed"),
+    gp = grid::gpar(fill = "red")
+  )
+  expect_grid_parity(g, label = "missing coordinate")
   # so over a grey rect such a head shows white, as grid's does
   g <- grid::gTree(
     children = grid::gList(
@@ -138,10 +167,11 @@ test_that("closed arrowheads take each line's own fill, as grid's do", {
     cmp <- expect_grid_parity(g, label = paste("overlapping heads", fill))
     expect_lt(cmp$colour, if (fill == "red") 6 else 14)
   }
-  # where both translucent heads cover the page it is red painted twice
+  # where both translucent heads cover the page, off the lines, it is red
+  # painted twice
   g$gp$fill <- "#FF000080"
   expect_equal(
-    px(as_vellum(g, 2, 2, dpi = 72), 95, 72)[1:3],
+    px(as_vellum(g, 2, 2, dpi = 72), 95, 77)[1:3],
     c(255L, 64L, 64L),
     tolerance = 0.05
   )
