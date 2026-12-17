@@ -933,28 +933,64 @@ print.vellum_lint <- function(x, ...) {
       if (!length(covers)) {
         return(NULL)
       }
+      x0 <- nodes$x0
+      y0 <- nodes$y0
+      x1 <- nodes$x1
+      y1 <- nodes$y1
+      # The boxes a cover hides things inside: its own box, or for a batch
+      # each of its elements' boxes.
       boxes_of <- function(j) {
         if (nodes$n[j] <= 1L) {
-          return(nodes[j, c("x0", "y0", "x1", "y1")])
+          return(list(x0 = x0[j], y0 = y0[j], x1 = x1[j], y1 = y1[j]))
         }
         el <- ctx$elements()
-        el[el$node == nodes$node[j], c("x0", "y0", "x1", "y1"), drop = FALSE]
+        k <- el$node == nodes$node[j]
+        list(x0 = el$x0[k], y0 = el$y0[k], x1 = el$x1[k], y1 = el$y1[k])
       }
       painted <- (nodes$has_fill == 1L | nodes$has_col == 1L) & nodes$alpha > 0
       hidden <- rep(FALSE, nrow(nodes))
       by <- character(nrow(nodes))
       for (j in covers) {
         # Only what was painted *before* the cover, and never the cover itself.
-        bx <- boxes_of(j)
-        inside <- rep(FALSE, nrow(nodes))
-        for (b in seq_len(nrow(bx))) {
-          inside <- inside |
-            nodes$x0 >= bx$x0[b] &
-              nodes$y0 >= bx$y0[b] &
-              nodes$x1 <= bx$x1[b] &
-              nodes$y1 <= bx$y1[b]
+        cand <- which(painted & nodes$node < nodes$node[j])
+        if (!length(cand)) {
+          next
         }
-        under <- painted & nodes$node < nodes$node[j] & inside
+        bx <- boxes_of(j)
+        # Loop over the shorter of the cover's boxes and the candidates,
+        # comparing each against all of the other at once: a single rect
+        # covers with one box and many candidates, a batch with thousands of
+        # boxes and few candidates. Either way the R-level loop stays short.
+        if (length(bx$x0) <= length(cand)) {
+          cx0 <- x0[cand]
+          cy0 <- y0[cand]
+          cx1 <- x1[cand]
+          cy1 <- y1[cand]
+          inside <- rep(FALSE, length(cand))
+          for (b in seq_along(bx$x0)) {
+            inside <- inside |
+              (cx0 >= bx$x0[b] &
+                cy0 >= bx$y0[b] &
+                cx1 <= bx$x1[b] &
+                cy1 <= bx$y1[b])
+          }
+          inside <- inside & !is.na(inside)
+        } else {
+          inside <- vapply(
+            cand,
+            function(i) {
+              isTRUE(any(
+                x0[i] >= bx$x0 &
+                  y0[i] >= bx$y0 &
+                  x1[i] <= bx$x1 &
+                  y1[i] <= bx$y1
+              ))
+            },
+            logical(1)
+          )
+        }
+        under <- rep(FALSE, nrow(nodes))
+        under[cand[inside]] <- TRUE
         by[under & !hidden] <- if (nzchar(nodes$name[j])) {
           nodes$name[j]
         } else {
