@@ -36,8 +36,10 @@
 #'   `list(grob = )`): `"grobwidth"` / `"grobheight"` measure it, and
 #'   `"char"` / `"line"` take the font size, `cex` and `lineheight` of its own
 #'   `gp` (the first element of a vector one). A [text_grob()] with a font
-#'   size per label sizes them by the size in its `gp`, or the default 12 pt
-#'   when `gp` sets none, not by any one label's size.
+#'   size per label sizes them by its base size: the first of a
+#'   `gp$fontsize` vector, or a single `gp$fontsize` given alongside a
+#'   `fontsize` per label, else the default 12 pt (also when that first size
+#'   is missing), never by a later label's size.
 #' @return A `unit` vector.
 #' @examples
 #' vl_unit(1:3, "native")
@@ -282,8 +284,8 @@ as_unit <- function(x, default = "npc") {
   # itself, or `data$grob`) sizes its `char` and `line` units by its own gp
   # font size, cex and lineheight, as the grob draws its text;
   # font fields given in a `data` list win. A vector gp uses its first element,
-  # as grid does. A text grob with a size per label has one size to give only
-  # in its gp, so it uses the gp's size (or the default), never one label's.
+  # as grid does. A text grob with a size per label keeps its base size in
+  # its gp (see `.elem_style()`), so the gp's size applies there too.
   g <- if (is_grob) {
     data
   } else if (is.list(data) && S7::S7_inherits(data$grob, grob)) {

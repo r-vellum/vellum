@@ -623,8 +623,10 @@ vector in \code{gp}, of length 1 or one per label. A label with a missing
 \code{fontsize} or \code{col} draws nothing. A \code{gp$fontsize} per label is scaled by
 \code{gp$cex}, and \code{gp$fontweight} applies to every label. Auto-fit (\code{fit})
 picks one size for every label, so it needs one font. A \code{"char"} or
-\code{"line"} unit resolved against such a grob (see \code{\link[=vl_unit]{vl_unit()}}) uses the size
-in its \code{gp}, or the default 12 pt. A list of labels counts one element per
+\code{"line"} unit resolved against such a grob (see \code{\link[=vl_unit]{vl_unit()}}) uses its base
+size: the first of a \code{gp$fontsize} vector, as grid does, or a single
+\code{gp$fontsize} given with per-label \code{fontsize}, else the default 12 pt; a
+missing one also falls back to 12 pt. A list of labels counts one element per
 label; a single \code{\link[=md]{md()}} or \code{\link[=tex]{tex()}} label is drawn at every position.
 
 The other grobs draw in one style, so a vector in their \code{gp} is an error.

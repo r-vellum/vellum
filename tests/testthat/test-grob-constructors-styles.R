@@ -459,7 +459,8 @@ test_that("a colour, opacity or font vector in gp is taken per label", {
   expect_equal(g@efontface, c("bold", "plain"))
   expect_equal(g@efontfamily, c("serif", "sans"))
   expect_null(g@gp@col)
-  expect_null(g@gp@fontsize)
+  # the first size stays in gp as the grob's base size, for char units
+  expect_equal(g@gp@fontsize, 8)
   expect_null(g@gp@fontface)
 })
 
