@@ -957,11 +957,22 @@ hexagon_grob <- function(
     if (length(v) == 1L && !(explicit && f %in% own)) {
       S7::prop(out$gp, f) <- if (is.list(v)) v[[1L]] else v
     } else {
-      S7::prop(out$gp, f) <- NULL
+      # A text grob keeps a base font size in gp, for `char` and `line` units
+      # resolved against it: gp's own size, or the first of a gp vector, as
+      # grid takes it (none when that is missing, so the default applies).
+      S7::prop(out$gp, f) <- if (identical(f, "fontsize")) {
+        .base_fontsize(S7::prop(gp, f))
+      }
       out[f] <- list(rep_len(v, n))
     }
   }
   out
+}
+
+# The first of font sizes `v` when it is a finite number, else NULL.
+.base_fontsize <- function(v) {
+  v <- suppressWarnings(as.numeric(v[1L]))
+  if (length(v) && is.finite(v)) v
 }
 
 # The constructors that take a per-element style.
@@ -1319,7 +1330,12 @@ segments_grob <- function(
 #' vector in `gp`, of length 1 or one per label. A label with a missing
 #' `fontsize` or `col` draws nothing. A `gp$fontsize` per label is scaled by
 #' `gp$cex`, and `gp$fontweight` applies to every label. Auto-fit (`fit`)
-#' picks one size for every label, so it needs one font.
+#' picks one size for every label, so it needs one font. A `"char"` or
+#' `"line"` unit resolved against such a grob (see [vl_unit()]) uses its base
+#' size: the first of a `gp$fontsize` vector, as grid does, or a single
+#' `gp$fontsize` given with per-label `fontsize`, else the default 12 pt; a
+#' missing one also falls back to 12 pt. A list of labels counts one element per
+#' label; a single [md()] or [tex()] label is drawn at every position.
 #'
 #' The other grobs draw in one style, so a vector in their `gp` is an error.
 #' @param key Optional data key(s): one per element for the batched marks

@@ -343,6 +343,40 @@ test_that("char and line units take a grob's fontsize and cex", {
   )
 })
 
+test_that("char and line units on a text grob with a size per label use its base size", {
+  pt_mm <- 25.4 / 72
+  # a size per label from the fontsize argument: the default 12 pt, scaled
+  # by gp's cex, whatever the first label's size
+  gc <- text_grob(c("a", "b"), fontsize = c(10, 20), gp = vl_gpar(cex = 2))
+  expect_equal(vl_convert(vl_unit(1, "char", data = gc), "mm"), 24 * pt_mm)
+  # with a single gp$fontsize beside it, that size
+  gs <- text_grob(
+    c("a", "b"),
+    fontsize = c(10, 20),
+    gp = vl_gpar(fontsize = 30)
+  )
+  expect_equal(vl_convert(vl_unit(1, "char", data = gs), "mm"), 30 * pt_mm)
+  expect_equal(gs@efontsize, c(10, 20))
+  # a missing first size does not make the unit missing
+  gna <- text_grob(c("a", "b"), fontsize = c(NA, 20))
+  expect_equal(vl_convert(vl_unit(1, "char", data = gna), "mm"), 12 * pt_mm)
+  # the base size does not draw: each label keeps its own size
+  expect_identical(
+    scene_svg(draw(white_scene(2, 1), gs)),
+    scene_svg(draw(
+      white_scene(2, 1),
+      text_grob(c("a", "b"), fontsize = c(10, 20))
+    ))
+  )
+  # and an edit of another per-label style keeps the sizes
+  s <- draw(
+    white_scene(),
+    text_grob(c("a", "b"), fontsize = c(10, 20), name = "t")
+  )
+  e <- get_node(edit_node(s, "t", col = c("red", "blue")), "t")
+  expect_equal(e@efontsize, c(10, 20))
+})
+
 # --- long labels -----------------------------------------------------
 
 test_that("a label over 10,000 bytes compiles", {

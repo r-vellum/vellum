@@ -171,6 +171,7 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   if (is.null(props$gp) && !length(Filter(Negate(is.null), given))) {
     return(props)
   }
+  new_gp <- !is.null(props$gp)
   gp <- props$gp %||% node@gp
   stroke_only <- S7::S7_inherits(node, grob_segments)
   st <- .elem_style(
@@ -198,7 +199,12 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
     }
     if (!is.null(st[[f]])) {
       props[[e]] <- st[[f]]
-    } else if (!is.null(given[[f]]) || !is.null(S7::prop(gp, f))) {
+    } else if (
+      !is.null(given[[f]]) ||
+        (new_gp && !is.null(S7::prop(gp, f)))
+    ) {
+      # A value given, or one in a new gp, replaces the per-element ones; the
+      # grob's own gp may hold a base size (a text grob's) alongside them.
       props[e] <- list(NULL)
     }
   }

@@ -177,7 +177,7 @@ grob <- S7::new_class(
 )
 
 # Element count of a built batched grob (see `.elem_n()`). Text has its own rule
-# (a rich label does not count towards n), so it goes through `.text_n()`.
+# (a single rich label does not count towards n), so it goes through `.text_n()`.
 .batch_n <- function(node, call = parent.frame()) {
   if (S7::S7_inherits(node, grob_text)) {
     return(.text_n(node@label, node@x, node@y, call = call))
@@ -473,8 +473,7 @@ S7::method(.label_compose, vellum_md_label) <- function(
 }
 
 # Is `label` rich (a single `vellum_label`, or a non-empty list of them -- one
-# per datum)? Rich labels are drawn at every position, so they don't count
-# towards the element count.
+# per datum)?
 .is_rich_label <- function(label) {
   S7::S7_inherits(label, vellum_label) ||
     (is.list(label) &&
@@ -487,12 +486,15 @@ S7::method(.label_compose, vellum_md_label) <- function(
 }
 
 # Element count of a text grob: the common length of `label`, `x` and `y` under
-# length-1 recycling (rich labels recycle to the positions and so count only
-# `x`/`y`). It matches what `compile()` hands the backend, one text node per
+# length-1 recycling. A single rich label is drawn at every position, so it
+# counts only `x`/`y`; a list of labels is one per datum and counts its length.
+# It matches what `compile()` hands the backend, one text node per
 # element, so per-element `key`/`meta` recycle to the same n R-side.
 .text_n <- function(label, x, y, call = parent.frame()) {
   vals <- list(x = x, y = y)
-  if (!.is_rich_label(label)) {
+  if (is.list(label)) {
+    vals <- c(list(label = label), vals)
+  } else if (!S7::S7_inherits(label, vellum_label)) {
     vals <- c(list(label = .text_labels(label)), vals)
   }
   .elem_n(vals, call = call)
