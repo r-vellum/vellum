@@ -143,7 +143,9 @@ extent, and a mark can leave it.</p></dd>
 
 <dt><code>alpha</code>, <code>has_fill</code>, <code>has_col</code></dt>
 <dd><p>the group alpha, and whether a fill
-and a stroke are present at all.</p></dd>
+and a stroke are present at all. For a batch with per-element <code>alpha</code>,
+<code>alpha</code> is its most opaque element's, so it is <code>0</code> only when no
+element paints.</p></dd>
 
 <dt><code>col</code>, <code>fill</code></dt>
 <dd><p>stroke and fill colour as <code>0xRRGGBBAA</code> packed into a
@@ -151,16 +153,16 @@ double (not an integer — the value overflows a signed 32-bit int once
 red reaches 128). Group alpha is already folded in.</p></dd>
 
 <dt><code>elem_fill</code>, <code>elem_col</code></dt>
-<dd><p>for a batch that takes its colours per
-element (<code>fill</code>/<code>col</code> vectors on <code><a href="grob.html">rect_grob()</a></code>, <code><a href="grob.html">circle_grob()</a></code> or
-<code><a href="grob.html">points_grob()</a></code>), every distinct colour that paints, packed as <code>fill</code>
-and joined by <code>";"</code>; <code>""</code> for any other node. <code>fill</code> and <code>col</code> then
-hold the first of them.</p></dd>
+<dd><p>for a batch that takes its colours or
+opacities per element (<code>fill</code>, <code>col</code> or <code>alpha</code> vectors on
+<code><a href="grob.html">rect_grob()</a></code>, <code><a href="grob.html">circle_grob()</a></code>, <code><a href="grob.html">points_grob()</a></code> and the other batched
+grobs), every distinct colour that paints, with each element's
+opacity folded in, packed as <code>fill</code> and joined by <code>";"</code>; <code>""</code> for any
+other node. <code>fill</code> and <code>col</code> then hold the first of them.</p></dd>
 
 <dt><code>elem_opaque</code></dt>
-<dd><p>for such a batch with per-element fills, <code>1</code> when
-every element's fill is opaque and <code>0</code> otherwise; <code>-1</code> for any other
-node.</p></dd>
+<dd><p>for such a batch with a solid fill, <code>1</code> when every
+element's fill is opaque and <code>0</code> otherwise; <code>-1</code> for any other node.</p></dd>
 
 <dt><code>fill_kind</code></dt>
 <dd><p><code>"none"</code>, <code>"solid"</code>, <code>"linear"</code>, <code>"radial"</code>,
@@ -168,7 +170,8 @@ node.</p></dd>
 reasoning about colour must check this before reading <code>fill</code>.</p></dd>
 
 <dt><code>lwd_px</code></dt>
-<dd><p>stroke width in device pixels.</p></dd>
+<dd><p>stroke width in device pixels; for a batch with
+per-element <code>lwd</code>, its thinnest positive width.</p></dd>
 
 <dt><code>font_px</code></dt>
 <dd><p>text size in device pixels; <code>0</code> for everything else.</p></dd>

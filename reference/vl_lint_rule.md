@@ -75,7 +75,8 @@ vl_lint_rules()
   `alpha`, `has_fill`, `has_col`
 
   :   the group alpha, and whether a fill and a stroke are present at
-      all.
+      all. For a batch with per-element `alpha`, `alpha` is its most
+      opaque element's, so it is `0` only when no element paints.
 
   `col`, `fill`
 
@@ -85,20 +86,20 @@ vl_lint_rules()
 
   `elem_fill`, `elem_col`
 
-  :   for a batch that takes its colours per element (`fill`/`col`
-      vectors on
+  :   for a batch that takes its colours or opacities per element
+      (`fill`, `col` or `alpha` vectors on
       [`rect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-      [`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
-      or
-      [`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)),
-      every distinct colour that paints, packed as `fill` and joined by
-      `";"`; `""` for any other node. `fill` and `col` then hold the
+      [`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+      [`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+      and the other batched grobs), every distinct colour that paints,
+      with each element's opacity folded in, packed as `fill` and joined
+      by `";"`; `""` for any other node. `fill` and `col` then hold the
       first of them.
 
   `elem_opaque`
 
-  :   for such a batch with per-element fills, `1` when every element's
-      fill is opaque and `0` otherwise; `-1` for any other node.
+  :   for such a batch with a solid fill, `1` when every element's fill
+      is opaque and `0` otherwise; `-1` for any other node.
 
   `fill_kind`
 
@@ -108,7 +109,8 @@ vl_lint_rules()
 
   `lwd_px`
 
-  :   stroke width in device pixels.
+  :   stroke width in device pixels; for a batch with per-element `lwd`,
+      its thinnest positive width.
 
   `font_px`
 
