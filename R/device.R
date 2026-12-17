@@ -919,10 +919,12 @@ render_grid <- function(
     pmax(a$x, b$x) + pad,
     pmax(a$y, b$y) + pad
   )
-  # Heads filled with each segment's own fill take it per element, so a
-  # fill per segment does not split the batches.
+  # A segment's fill stays a batch key: grid draws each segment's line and
+  # then its head, so a later line crosses over an earlier head. Batches split
+  # where a segment of another fill overlaps (`bbox` holds the head), which
+  # keeps that order where it shows.
   head_fill <- !.gv_native_arrow(g$arrow, gp, acc$bg)
-  per <- intersect(.gv_per(gp), if (head_fill) c("col", "fill") else "col")
+  per <- intersect(.gv_per(gp), "col")
   # A segment takes its own arrow, and a vellum batch carries one, so
   # segments whose arrows differ go to different batches.
   heads <- .gv_arrow_keys(g$arrow, n)

@@ -202,6 +202,25 @@ test_that("an arrow fill is one colour, or one per element", {
   expect_false("fill" %in% names(vl_arrow()))
 })
 
+test_that("a line end next to a missing point gets no arrowhead", {
+  # the last point stands alone after an NA: grid draws no head there
+  s <- white_scene(3, 2, dpi = 72) |>
+    draw(lines_grob(
+      c(0.1, 0.5, NA, 0.8),
+      c(0.3, 0.35, 0.4, 0.3),
+      arrow = vl_arrow(
+        type = "closed",
+        ends = "both",
+        length = vl_unit(0.3, "in")
+      ),
+      gp = vl_gpar(lwd = 2)
+    ))
+  r <- scene_raster(s)
+  expect_equal(sum(r[1, 160:216, 90:110] < 250), 0)
+  # the first end, with its neighbour, keeps its head
+  expect_gt(sum(r[1, 20:45, 85:110] < 128), 20)
+})
+
 test_that("a Bezier bows away from the straight chord", {
   # Control points pull the curve up; its midpoint sits well above the chord.
   s <- white_scene() |>
