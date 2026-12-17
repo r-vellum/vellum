@@ -492,6 +492,8 @@ pub(super) enum Node {
         gp: PartialGpar,
         /// Per-element style over `gp` (see [`ElemStyle`]).
         style: ElemStyle,
+        /// Per-element data keys (see `Rects.keys`).
+        keys: Vec<String>,
     },
     /// A general path: `nper` gives the point count of each closed sub-path
     /// (consecutive runs of `x`/`y`), filled by the winding or even-odd rule.
@@ -522,6 +524,8 @@ pub(super) enum Node {
         wu: Unit,
         hu: Unit,
         interpolate: bool,
+        /// Optional data key (see `Lines.key`).
+        key: Option<String>,
     },
     /// Opens an isolated compositing layer (paired with `GroupEnd`), optionally
     /// modulated by mask `mask` (an index into `Scene::masks`), composited at group
@@ -906,6 +910,7 @@ impl Node {
                 width,
                 arrow,
                 gp,
+                keys,
                 ..
             } => Node::Loop {
                 x: sl(x),
@@ -920,6 +925,7 @@ impl Node {
                 width: sl(width),
                 arrow: arrow.clone(),
                 gp: gp.clone(),
+                keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
             },
             _ => self.clone(),
@@ -989,17 +995,17 @@ impl Node {
             | Node::Lines { key, .. }
             | Node::Polygon { key, .. }
             | Node::Text { key, .. }
-            | Node::Path { key, .. } => key.as_deref().is_some_and(|k| !k.is_empty()),
+            | Node::Path { key, .. }
+            | Node::Image { key, .. } => key.as_deref().is_some_and(|k| !k.is_empty()),
             Node::Rects { keys, .. }
             | Node::Circles { keys, .. }
             | Node::Markers { keys, .. }
             | Node::Hexagons { keys, .. }
             | Node::Sectors { keys, .. }
-            | Node::Segments { keys, .. } => keys.iter().any(|k| !k.is_empty()),
+            | Node::Segments { keys, .. }
+            | Node::Loop { keys, .. } => keys.iter().any(|k| !k.is_empty()),
             Node::Rect { .. }
             | Node::Circle { .. }
-            | Node::Loop { .. }
-            | Node::Image { .. }
             | Node::GroupStart { .. }
             | Node::GroupEnd
             | Node::SubrasterStart { .. }

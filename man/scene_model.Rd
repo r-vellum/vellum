@@ -50,7 +50,9 @@ Elements are returned in paint order. Batched marks (points, circles, rects,
 hexagons, sectors, segments) always emit one row per element, with
 \code{key}/\code{meta} \code{NA}/\code{NULL} when drawn without them, so a plain scene still
 yields a geometry table. Round rects and text emit a row only for keyed
-elements, and paths, lines and polygons one row per grob only when keyed.
+elements; loops one row per element only when the grob is keyed; and paths,
+lines, polygons, rasters and text along a path one row per grob only when
+keyed.
 \code{vignette("scene-contract")} is the full contract.
 }
 \seealso{

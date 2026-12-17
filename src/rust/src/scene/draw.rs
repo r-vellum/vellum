@@ -380,6 +380,7 @@ impl Scene {
                     wu,
                     hu,
                     interpolate,
+                    key,
                 } => {
                     if !layer.keeps(i, node, panel_stack.last().copied().unwrap_or_default()) {
                         continue;
@@ -400,6 +401,7 @@ impl Scene {
                     if has_meta {
                         b.begin_node(&attrs);
                     }
+                    b.set_element_key(key.as_deref());
                     b.draw_image(
                         rgba,
                         *iw,
@@ -412,6 +414,7 @@ impl Scene {
                         vp.transform,
                         &clip,
                     );
+                    b.set_element_key(None);
                     if has_meta {
                         b.end_node();
                     }

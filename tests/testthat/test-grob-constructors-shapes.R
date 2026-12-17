@@ -374,7 +374,7 @@ test_that("an even-odd path leaves a hole that winding fills", {
       draw(path_grob(
         c(o$x, i$x),
         c(o$y, i$y),
-        id = rep(1:2, each = 64),
+        path_id = rep(1:2, each = 64),
         rule = rule,
         gp = vl_gpar(fill = "steelblue", col = NA)
       ))
@@ -411,7 +411,7 @@ test_that("SVG path emits fill-rule for even-odd; PDF renders", {
     draw(path_grob(
       c(o$x, i$x),
       c(o$y, i$y),
-      id = rep(1:2, each = 64),
+      path_id = rep(1:2, each = 64),
       rule = "evenodd",
       gp = vl_gpar(fill = "steelblue", col = NA)
     ))
@@ -419,14 +419,62 @@ test_that("SVG path emits fill-rule for even-odd; PDF renders", {
   expect_pdf_renders(s)
 })
 
-test_that("path_grob rejects an id of the wrong length", {
+test_that("path_grob takes a semantic id and groups rings by path_id", {
+  sq <- c(0.1, 0.9, 0.9, 0.1)
+  hole <- c(0.4, 0.6, 0.6, 0.4)
+  g <- path_grob(
+    c(sq, hole),
+    c(sq[c(1, 1, 3, 3)], hole[c(1, 1, 3, 3)]),
+    path_id = rep(1:2, each = 4),
+    rule = "evenodd",
+    id = "donut",
+    gp = vl_gpar(fill = "black", col = NA)
+  )
+  expect_equal(g@nper, c(4L, 4L))
+  expect_equal(g@id, "donut")
+  s <- draw(white_scene(), g)
+  expect_match(scene_svg(s), 'data-vellum-id="donut"')
+  expect_equal(px(s, 50, 50)[1:3], c(255L, 255L, 255L)) # the hole
+  expect_equal(px(s, 20, 50)[1:3], c(0L, 0L, 0L))
+  expect_error(path_grob(sq, sq, id = c("a", "b")), "single value")
+})
+
+test_that("an id with one value per point still groups rings, with a warning", {
+  withr::local_options(rlib_warning_verbosity = "verbose")
+  x <- c(0.1, 0.9, 0.9, 0.1, 0.4, 0.6, 0.6, 0.4)
+  y <- c(0.1, 0.1, 0.9, 0.9, 0.4, 0.4, 0.6, 0.6)
+  expect_warning(
+    old <- path_grob(x, y, id = rep(1:2, each = 4)),
+    class = "vellum_deprecated_path_id"
+  )
+  new <- path_grob(x, y, path_id = rep(1:2, each = 4))
+  expect_identical(old, new)
+  expect_null(old@id)
+  # a package that still passes `id` does not warn its users
+  pkg <- new.env(parent = asNamespace("stats"))
+  expect_no_warning(eval(
+    quote(path_grob(x, y, id = rep(1:2, each = 4))),
+    list(x = x, y = y),
+    pkg
+  ))
+})
+
+test_that("svg_grob gives its path the id, key and meta", {
+  star <- "M12 2 L15 9 L22 9.3 L16.5 13.8 L18.5 21 L12 17 L5.5 21 L7.5 13.8 L2 9.3 L9 9 Z"
+  g <- svg_grob(star, id = "star", key = "k", meta = list(list(n = 1)))
+  expect_equal(g@id, "star")
+  expect_equal(g@keys, "k")
+  expect_equal(g@meta, list(list(n = 1)))
+})
+
+test_that("path_grob rejects a path_id of the wrong length", {
   expect_error(
-    path_grob(c(0, 1, 1), c(0, 0, 1), id = c(1, 1)),
+    path_grob(c(0, 1, 1), c(0, 0, 1), path_id = c(1, 1)),
     "one value per point"
   )
 })
 
-test_that("path_grob groups non-consecutive ids into one sub-path (grid-style)", {
+test_that("path_grob groups non-consecutive path ids into one sub-path (grid-style)", {
   ring <- function(r, n = 32) {
     a <- seq(0, 2 * pi, length.out = n)
     list(x = 0.5 + r * cos(a), y = 0.5 + r * sin(a))
@@ -441,7 +489,7 @@ test_that("path_grob groups non-consecutive ids into one sub-path (grid-style)",
     draw(path_grob(
       xv,
       yv,
-      id = idv,
+      path_id = idv,
       rule = "evenodd",
       gp = vl_gpar(fill = "steelblue", col = NA)
     ))

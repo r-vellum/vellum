@@ -104,6 +104,8 @@ bezier_grob(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 )
 
@@ -118,6 +120,8 @@ spline_grob(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 )
 
@@ -225,6 +229,8 @@ loop_grob(
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 )
 
@@ -255,12 +261,13 @@ segments_grob(
 path_grob(
   x,
   y,
-  id = NULL,
+  path_id = NULL,
   rule = c("winding", "evenodd"),
   sketch = NULL,
   gp = vl_gpar(),
   name = NULL,
   vp = NULL,
+  id = NULL,
   role = NULL,
   key = NULL,
   meta = NULL,
@@ -279,6 +286,8 @@ raster_grob(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 )
 
@@ -334,24 +343,26 @@ happens when the grob is built, and a viewport has no size in
 
 \item{vp}{Optional \code{\link[=vl_viewport]{vl_viewport()}} to draw this grob inside.}
 
-\item{id}{For most grobs, an optional semantic identifier emitted by the SVG
-backend as \code{data-vellum-id} (for interactivity, accessibility, and testing;
-ignored by raster/PDF). \strong{For \code{path_grob} only}, \code{id} instead groups points
-(one value per point) into closed sub-paths: all points sharing an \code{id} form
-one sub-path (so a hole is a separate \code{id}), in first-appearance order (à la
-grid); \code{NULL} makes a single sub-path.}
+\item{id}{An optional semantic identifier, emitted by the SVG backend as
+\code{data-vellum-id} (for interactivity, accessibility, and testing; ignored
+by raster/PDF).}
 
 \item{role}{Optional ARIA role, emitted by the SVG backend as \verb{role=} for
 accessibility (ignored by the raster and PDF backends).}
 
-\item{key}{Optional per-element data key(s) for the batched marks
-(\code{points_grob}, \code{circle_grob}, \code{rect_grob}, \code{segments_grob}, \code{hexagon_grob},
-\code{sector_grob}), recycled to the element count like \code{fill}. Emitted by the SVG
-backend as \code{data-key} on each element and surfaced by \code{\link[=scene_model]{scene_model()}} — the
-join key a host uses to map an interaction back to a datum. \code{NULL} (default)
-emits nothing (a static render is unchanged). Ignored by raster/PDF.}
+\item{key}{Optional data key(s): one per element for the batched marks
+(points, circles, rects, rounded rects, hexagons, sectors, segments,
+loops, text labels), recycled to the element count like \code{fill}, and one
+for a grob that draws one shape (lines, polygons, paths, Béziers, splines,
+rasters, text along a path). Every grob takes one. Emitted by the SVG
+backend as \code{data-key} on each element and surfaced by \code{\link[=scene_model]{scene_model()}},
+\code{\link[=vl_nearest]{vl_nearest()}} and \code{\link[=vl_brush]{vl_brush()}} — the join key a host uses to map an
+interaction back to a datum — and the identity an animation pairs marks
+by. \code{NULL} (default) emits nothing (a static render is unchanged).
+Ignored by raster/PDF.}
 
-\item{meta}{Optional free-form per-element metadata for the batched marks: a
+\item{meta}{Optional free-form per-element metadata, one record per
+element as for \code{key}: a
 list with one entry (record) per element (recycled), e.g. tooltip text or
 field values, or a data frame with one row per element and one column per
 field (columnar, cheaper for many elements; row \code{i} stands for the record
@@ -482,6 +493,13 @@ bulges away from the vertex, e.g. away from the layout centroid).}
 
 \item{x0, y0, x1, y1}{Segment start/end coordinates (\code{\link[=vl_unit]{vl_unit()}} or numeric,
 read in \code{default_units}).}
+
+\item{path_id}{\strong{\code{path_grob()} only}: groups points (one value per point)
+into closed sub-paths, as \code{id} does in grid's \code{\link[grid:pathGrob]{grid::pathGrob()}}: all
+points sharing a \code{path_id} form one sub-path (so a hole is a separate
+\code{path_id}), in first-appearance order. \code{NULL} makes a single sub-path. Before it existed,
+\code{id} did this; an \code{id} with one value per point still does, with a
+deprecation warning.}
 
 \item{rule}{Fill rule: \code{"winding"} (non-zero, default) or \code{"evenodd"}.}
 

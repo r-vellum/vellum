@@ -71,6 +71,99 @@ test_that("rich (markdown) labels can be keyed too", {
   expect_equal(scene_model(s)$elements$key, c("m1", "m2"))
 })
 
+test_that("loops, rasters, text paths, Béziers and splines can carry a key", {
+  img <- matrix(c("red", "blue", "blue", "red"), 2)
+  th <- seq(0, pi, length.out = 20)
+  s <- white_scene(5, 3, dpi = 96) |>
+    draw(loop_grob(
+      c(0.2, 0.4),
+      0.2,
+      size = 8,
+      key = c("loop-1", "loop-2"),
+      meta = list(list(n = 1), list(n = 2)),
+      name = "lp"
+    )) |>
+    draw(raster_grob(
+      img,
+      0.8,
+      0.2,
+      0.1,
+      0.2,
+      key = "img-1",
+      meta = list(list(src = "m"))
+    )) |>
+    draw(text_path_grob(
+      "along a curve",
+      x = 0.5 + 0.2 * cos(th),
+      y = 0.5 + 0.3 * sin(th),
+      key = "tp-1"
+    )) |>
+    draw(bezier_grob(c(0.1, 0.3, 0.5), c(0.9, 0.6, 0.9), key = "bz-1")) |>
+    draw(spline_grob(c(0.6, 0.7, 0.9), c(0.9, 0.7, 0.9), key = "sp-1"))
+  el <- scene_model(s)$elements
+  expect_equal(el$key, c("loop-1", "loop-2", "img-1", "tp-1", "bz-1", "sp-1"))
+  expect_equal(el$mark, c("loop", "loop", "raster", "textpath", "line", "line"))
+  expect_equal(el$meta[[2]], list(n = 2))
+  expect_equal(el$meta[[3]], list(src = "m"))
+  expect_true(all(el$x1 > el$x0))
+  # they reach the SVG, the pick table and the true-geometry queries
+  svg <- scene_svg(s)
+  for (k in el$key) {
+    expect_true(
+      grepl(sprintf('data-key="%s"', k), svg, fixed = TRUE),
+      label = k
+    )
+  }
+  expect_setequal(element_geometry(s)$key, el$key)
+  expect_equal(vl_nearest(s, 0.8, 0.2)$key, "img-1")
+  expect_equal(vl_nearest(s, 0.2, 0.2, max_dist = 40)$key, "loop-1")
+  expect_equal(
+    unique(element_geometry(s)$kind),
+    c("loop", "raster", "text", "line")
+  )
+})
+
+test_that("unkeyed loops and rasters stay out of the element table", {
+  s <- white_scene(4, 2, dpi = 96) |>
+    draw(loop_grob(c(0.2, 0.4), 0.5, size = 8)) |>
+    draw(raster_grob(matrix(c("red", "blue"), 1), 0.8, 0.5, 0.1, 0.2))
+  expect_equal(nrow(scene_model(s)$elements), 0L)
+  expect_equal(nrow(element_geometry(s)), 0L)
+})
+
+test_that("contour_grob keys each contour and takes an id", {
+  g <- outer(
+    seq(-3, 3, length.out = 40),
+    seq(-3, 3, length.out = 40),
+    function(x, y) {
+      exp(-(x^2 + y^2) / 2)
+    }
+  )
+  cl <- vl_contour(g, levels = c(0.3, 0.7))
+  gs <- contour_grob(
+    cl,
+    id = "iso",
+    key = c("lo", "hi"),
+    meta = list(list(level = 0.3), list(level = 0.7))
+  )
+  expect_length(gs, 2L)
+  expect_equal(vapply(gs, function(x) x@keys, ""), c("lo", "hi"))
+  expect_equal(gs[[2]]@meta, list(list(level = 0.7)))
+  expect_equal(gs[[1]]@id, "iso")
+  # the default reads the contours on the viewport's scales; another unit is
+  # taken as asked
+  expect_equal(
+    vctrs::field(gs[[1]]@x, "unit")[1],
+    vctrs::field(vl_unit(1, "native"), "unit")
+  )
+  npc <- contour_grob(cl, default_units = "npc")
+  expect_equal(
+    vctrs::field(npc[[1]]@x, "unit")[1],
+    vctrs::field(vl_unit(1, "npc"), "unit")
+  )
+  expect_error(contour_grob(cl, key = c("a", "b", "c")), "length 1 or 2")
+})
+
 test_that("unkeyed marks stay out of the element table", {
   # A plot is full of unkeyed axis text and gridlines; they must not become
   # thousands of phantom elements.
@@ -328,7 +421,7 @@ holed_scene <- function() {
     draw(path_grob(
       x = c(0.1, 0.9, 0.9, 0.1, 0.4, 0.6, 0.6, 0.4),
       y = c(0.1, 0.1, 0.9, 0.9, 0.4, 0.4, 0.6, 0.6),
-      id = rep(1:2, each = 4),
+      path_id = rep(1:2, each = 4),
       rule = "evenodd",
       key = "holed"
     ))
@@ -417,7 +510,7 @@ test_that("the centre of an even-odd donut's hole is not a hit", {
     draw(path_grob(
       x = c(0.1, 0.9, 0.9, 0.1, 0.4, 0.6, 0.6, 0.4),
       y = c(0.1, 0.1, 0.9, 0.9, 0.4, 0.4, 0.6, 0.6),
-      id = rep(1:2, each = 4),
+      path_id = rep(1:2, each = 4),
       rule = "evenodd",
       name = "donut"
     ))
@@ -433,7 +526,7 @@ test_that("a winding path is a hole only where its rings cancel", {
       draw(path_grob(
         x = c(0.1, 0.9, 0.9, 0.1, inner_x),
         y = c(0.1, 0.1, 0.9, 0.9, inner_y),
-        id = rep(1:2, each = 4),
+        path_id = rep(1:2, each = 4),
         rule = "winding",
         key = "w"
       ))
@@ -868,7 +961,7 @@ test_that("a region in a polygon's hole does not meet the polygon", {
     draw(path_grob(
       x = c(10, 90, 90, 10, 40, 60, 60, 40) / 100,
       y = c(10, 10, 90, 90, 40, 40, 60, 60) / 100,
-      id = rep(1:2, each = 4),
+      path_id = rep(1:2, each = 4),
       rule = "evenodd",
       key = "donut"
     ))

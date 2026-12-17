@@ -856,3 +856,24 @@ test_that("one colour blends into per-element colours", {
   expect_gt(left(fr[[1]])[3], 30)
   expect_gt(left(fr[[2]])[1], 30)
 })
+
+test_that("keyed loops pair by key, not by their order in the batch", {
+  skip_if_not_installed("png")
+  loops <- function(x, key) {
+    loop_grob(
+      x,
+      0.3,
+      size = 12,
+      angle = pi / 2,
+      key = key,
+      gp = vl_gpar(col = "black", lwd = 4)
+    )
+  }
+  a <- panel_scene(loops(c(0.2, 0.8), c("p", "q")))
+  b <- panel_scene(loops(c(0.8, 0.2), c("q", "p")))
+  fr <- tween_frames(list(a, b), 0.5)[[1]]
+  # each loop stays where it is; paired by order they would meet in the middle
+  dark <- function(cols) sum(fr[, cols, 1] < 0.5)
+  expect_gt(dark(15:35), 0)
+  expect_equal(dark(50:70), 0)
+})

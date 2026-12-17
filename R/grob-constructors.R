@@ -219,10 +219,10 @@ lines_grob <- function(
   .check_gp_single(gp, "lines_grob")
   du <- .check_default_units(default_units)
   n <- .coord_n(x, y)
-  # `id` here is the accessibility identifier, NOT a grouping variable — unlike
-  # `path_grob(id=)`, which splits points into rings. Passing a grouping vector
-  # by analogy would draw one polyline through every group, joining them with
-  # straight lines; catch it rather than silently drawing that.
+  # `id` is the semantic identifier, NOT a grouping variable like
+  # `path_grob(path_id=)`, which splits points into rings. Passing a grouping
+  # vector by analogy would draw one polyline through every group, joining
+  # them with straight lines; catch it rather than silently drawing that.
   if (length(id) > 1L) {
     cli::cli_abort(c(
       "{.arg id} is an accessibility identifier and must be a single value.",
@@ -554,6 +554,8 @@ bezier_grob <- function(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 ) {
   .check_gp_single(gp, "bezier_grob")
@@ -574,7 +576,9 @@ bezier_grob <- function(
     name = name,
     vp = vp,
     id = id,
-    role = role
+    role = role,
+    key = key,
+    meta = meta
   )
 }
 
@@ -594,6 +598,8 @@ spline_grob <- function(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 ) {
   .check_gp_single(gp, "spline_grob")
@@ -613,7 +619,9 @@ spline_grob <- function(
     name = name,
     vp = vp,
     id = id,
-    role = role
+    role = role,
+    key = key,
+    meta = meta
   )
 }
 
@@ -1094,6 +1102,8 @@ loop_grob <- function(
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 ) {
   du <- .check_default_units(default_units)
@@ -1126,7 +1136,9 @@ loop_grob <- function(
     ecol = st$col,
     elwd = st$lwd,
     elty = st$lty,
-    ealpha = st$alpha
+    ealpha = st$alpha,
+    keys = .recycle_keys(key, n),
+    meta = .recycle_meta(meta, n)
   )
 }
 
@@ -1209,12 +1221,15 @@ segments_grob <- function(
 }
 
 #' @rdname grob
-#' @param id For most grobs, an optional semantic identifier emitted by the SVG
-#'   backend as `data-vellum-id` (for interactivity, accessibility, and testing;
-#'   ignored by raster/PDF). **For `path_grob` only**, `id` instead groups points
-#'   (one value per point) into closed sub-paths: all points sharing an `id` form
-#'   one sub-path (so a hole is a separate `id`), in first-appearance order (à la
-#'   grid); `NULL` makes a single sub-path.
+#' @param id An optional semantic identifier, emitted by the SVG backend as
+#'   `data-vellum-id` (for interactivity, accessibility, and testing; ignored
+#'   by raster/PDF).
+#' @param path_id **`path_grob()` only**: groups points (one value per point)
+#'   into closed sub-paths, as `id` does in grid's [grid::pathGrob()]: all
+#'   points sharing a `path_id` form one sub-path (so a hole is a separate
+#'   `path_id`), in first-appearance order. `NULL` makes a single sub-path. Before it existed,
+#'   `id` did this; an `id` with one value per point still does, with a
+#'   deprecation warning.
 #' @param rule Fill rule: `"winding"` (non-zero, default) or `"evenodd"`.
 #' @param col,lwd,lty,alpha Stroke colour, line width, line type and opacity
 #'   of each element of a batched mark (see **Per-element style**): one value,
@@ -1254,13 +1269,18 @@ segments_grob <- function(
 #' keeps the opacity of the enclosing viewports for `alpha`.
 #'
 #' The other grobs draw in one style, so a vector in their `gp` is an error.
-#' @param key Optional per-element data key(s) for the batched marks
-#'   (`points_grob`, `circle_grob`, `rect_grob`, `segments_grob`, `hexagon_grob`,
-#'   `sector_grob`), recycled to the element count like `fill`. Emitted by the SVG
-#'   backend as `data-key` on each element and surfaced by [scene_model()] — the
-#'   join key a host uses to map an interaction back to a datum. `NULL` (default)
-#'   emits nothing (a static render is unchanged). Ignored by raster/PDF.
-#' @param meta Optional free-form per-element metadata for the batched marks: a
+#' @param key Optional data key(s): one per element for the batched marks
+#'   (points, circles, rects, rounded rects, hexagons, sectors, segments,
+#'   loops, text labels), recycled to the element count like `fill`, and one
+#'   for a grob that draws one shape (lines, polygons, paths, Béziers, splines,
+#'   rasters, text along a path). Every grob takes one. Emitted by the SVG
+#'   backend as `data-key` on each element and surfaced by [scene_model()],
+#'   [vl_nearest()] and [vl_brush()] — the join key a host uses to map an
+#'   interaction back to a datum — and the identity an animation pairs marks
+#'   by. `NULL` (default) emits nothing (a static render is unchanged).
+#'   Ignored by raster/PDF.
+#' @param meta Optional free-form per-element metadata, one record per
+#'   element as for `key`: a
 #'   list with one entry (record) per element (recycled), e.g. tooltip text or
 #'   field values, or a data frame with one row per element and one column per
 #'   field (columnar, cheaper for many elements; row `i` stands for the record
@@ -1271,12 +1291,13 @@ segments_grob <- function(
 path_grob <- function(
   x,
   y,
-  id = NULL,
+  path_id = NULL,
   rule = c("winding", "evenodd"),
   sketch = NULL,
   gp = vl_gpar(),
   name = NULL,
   vp = NULL,
+  id = NULL,
   role = NULL,
   key = NULL,
   meta = NULL,
@@ -1286,19 +1307,27 @@ path_grob <- function(
   rule <- .check_choice(rule, c("winding", "evenodd"), "rule")
   du <- .check_default_units(default_units)
   n <- .coord_n(x, y)
+  # `id` once grouped the points into sub-paths. One value per point is still
+  # read that way; one value is the semantic id every other grob takes.
+  if (is.null(path_id) && length(id) > 1L && length(id) == n) {
+    .deprecated_path_id(rlang::caller_env())
+    path_id <- id
+    id <- NULL
+  }
+  .check_semantic_id(id)
   v <- .recycle_elems(
     list(x = .as_unit_arg(x, "x", du), y = .as_unit_arg(y, "y", du)),
     n
   )
   xu <- v$x
   yu <- v$y
-  if (is.null(id)) {
+  if (is.null(path_id)) {
     nper <- n
   } else {
-    if (length(id) != n) {
-      cli::cli_abort("{.arg id} must have one value per point ({n}).")
+    if (length(path_id) != n) {
+      cli::cli_abort("{.arg path_id} must have one value per point ({n}).")
     }
-    grp <- match(id, unique(id)) # group index in first-appearance order
+    grp <- match(path_id, unique(path_id)) # group index in first-appearance order
     ord <- order(grp, seq_along(grp)) # stable: gather each id's points together
     xu <- xu[ord]
     yu <- yu[ord]
@@ -1313,10 +1342,42 @@ path_grob <- function(
     gp = gp,
     name = name,
     vp = vp,
+    id = id,
     role = role,
     keys = .recycle_keys(key, 1L),
     meta = .recycle_meta(meta, 1L)
   )
+}
+
+# Warn that `path_grob()` read an `id` with one value per point as `path_id`.
+# Soft: only code run outside a package (a script, the console) or in vellum
+# itself is told, so a package that still passes `id` does not warn its users;
+# and only once per session.
+.deprecated_path_id <- function(env) {
+  top <- topenv(env)
+  if (isNamespace(top) && !identical(environmentName(top), "vellum")) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "Grouping points into sub-paths with {.arg id} in {.fn path_grob} is deprecated.",
+      i = "Use {.arg path_id}; {.arg id} is now the semantic id, as in every other grob."
+    ),
+    class = "vellum_deprecated_path_id",
+    .frequency = "once",
+    .frequency_id = "vellum_path_grob_id"
+  )
+}
+
+# A semantic id is one value (or none).
+.check_semantic_id <- function(id, call = parent.frame()) {
+  if (length(id) > 1L) {
+    cli::cli_abort(
+      "{.arg id} must be a single value, not {length(id)}.",
+      call = call
+    )
+  }
+  invisible(id)
 }
 
 #' @rdname grob
@@ -1341,6 +1402,8 @@ raster_grob <- function(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 ) {
   du <- .check_default_units(default_units)
@@ -1358,7 +1421,9 @@ raster_grob <- function(
     name = name,
     vp = vp,
     id = id,
-    role = role
+    role = role,
+    keys = .recycle_keys(key, 1L),
+    meta = .recycle_meta(meta, 1L)
   )
 }
 
@@ -1503,6 +1568,8 @@ text_path_grob <- function(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 ) {
   .check_gp_single(gp, "text_path_grob")
@@ -1521,7 +1588,9 @@ text_path_grob <- function(
     name = name,
     vp = vp,
     id = id,
-    role = role
+    role = role,
+    keys = .recycle_keys(key, 1L),
+    meta = .recycle_meta(meta, 1L)
   )
 }
 

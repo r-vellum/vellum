@@ -156,7 +156,7 @@ stroke_to_path <- function(
   path_grob(
     x = vl_unit(ox / dpi * 25.4, "mm"),
     y = vl_unit((px_h - oy) / dpi * 25.4, "mm"),
-    id = rep(seq_len(nsub), lens),
+    path_id = rep(seq_len(nsub), lens),
     rule = "winding",
     gp = vl_gpar(fill = style@col %||% "black", col = NA),
     name = grob@name

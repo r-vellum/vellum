@@ -10,9 +10,12 @@
 # positionally, in paint order. Two families:
 #   * batched (rect/point/circle/hexagon/sector/segment) — one row per element,
 #     always (keys may be NA), mirroring the batched arms of `element_table()`.
-#   * single-shape (path/lines/polygon) — one row per grob, and only
-#     when keyed (mirroring `element_table()`'s `key.is_some()` guard); a single
-#     sf feature's polygon/linestring is one such element.
+#   * single-shape (path/lines/polygon/raster/text path) — one row per grob,
+#     and only when keyed (mirroring `element_table()`'s `key.is_some()`
+#     guard); a single sf feature's polygon/linestring is one such element.
+#   * batched only when keyed (loop) — one row per element, but only when the
+#     grob has keys at all: a graph's unkeyed self-loops stay out, as
+#     `element_table()` leaves out a loop batch without keys.
 #   * batched-but-keyed-only (text, roundrect) — a vectorised text/roundrect grob
 #     compiles to one node per label/box, each carrying its own key, and
 #     `element_table()` emits only the keyed ones (`Node::Text`/`Node::RoundRect`
@@ -46,13 +49,20 @@
     "roundrect"
   } else if (S7::S7_inherits(node, grob_text)) {
     "text"
+  } else if (S7::S7_inherits(node, grob_textpath)) {
+    "textpath"
+  } else if (S7::S7_inherits(node, grob_raster)) {
+    "raster"
+  } else if (S7::S7_inherits(node, grob_loop)) {
+    "loop"
   } else {
     NA_character_
   }
 }
 
-.SM_SINGLE <- c("path", "line", "polygon")
+.SM_SINGLE <- c("path", "line", "polygon", "raster", "textpath")
 .SM_KEYED_BATCH <- c("text", "roundrect")
+.SM_KEYED_GROB <- "loop"
 
 # Element count of a batched keyable grob: the same `.batch_n()` that its
 # constructor recycles `key`/`meta` to and that `compile()` draws, so the walk
@@ -83,7 +93,9 @@
 #' hexagons, sectors, segments) always emit one row per element, with
 #' `key`/`meta` `NA`/`NULL` when drawn without them, so a plain scene still
 #' yields a geometry table. Round rects and text emit a row only for keyed
-#' elements, and paths, lines and polygons one row per grob only when keyed.
+#' elements; loops one row per element only when the grob is keyed; and paths,
+#' lines, polygons, rasters and text along a path one row per grob only when
+#' keyed.
 #' `vignette("scene-contract")` is the full contract.
 #'
 #' @param scene A [vl_scene()] (or anything coercible via `as_vellum_scene()`).
@@ -170,6 +182,8 @@ scene_model <- function(scene, meta = c("records", "columns")) {
       keys <- k[keep]
       meta <- .sm_meta(node@meta, n, which(keep))
       n <- length(keys)
+    } else if (mark %in% .SM_KEYED_GROB && is.null(node@keys)) {
+      return(invisible())
     } else if (mark %in% .SM_SINGLE) {
       # A single-shape mark: one element, and only in scene_model when keyed
       # (element_table() skips unkeyed paths/lines/polygons).

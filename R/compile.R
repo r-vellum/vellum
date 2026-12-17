@@ -583,7 +583,8 @@ S7::method(compile, grob_loop) <- function(node, scene) {
       a$len,
       a$ends,
       a$closed,
-      .elem_style_enc(node, n)
+      .elem_style_enc(node, n),
+      .keys_vec(node, n)
     )
   })
 }
@@ -702,7 +703,8 @@ S7::method(compile, grob_raster) <- function(node, scene) {
       ew$offset,
       eh$code,
       eh$offset,
-      isTRUE(node@interpolate)
+      isTRUE(node@interpolate),
+      .key1(node)
     )
   })
 }
@@ -799,7 +801,8 @@ S7::method(compile, grob_textpath) <- function(node, scene) {
       node@gp@col,
       node@gp@alpha,
       .gp_halo(node@gp),
-      .gp_features(node@gp)
+      .gp_features(node@gp),
+      key = .key1(node)
     )
   })
 }

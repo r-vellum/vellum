@@ -366,7 +366,7 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'
 #'\subsection{Method `add_loop`}{
 #'A batch of self-loops (cubic-Bézier teardrops). See `Node::Loop`.
-#'`estyle` as for `rects`.
+#'`estyle` and `keys` as for `rects`.
 #'}
 #'
 #'\subsection{Method `path`}{
@@ -688,15 +688,15 @@ Scene$sectors <- function(x, y, r0, r1, theta0, theta1, xu, xoff, yu, yoff, r0u,
 
 Scene$segments <- function(x0, y0, x1, y1, x0u, x0off, y0u, y0off, x1u, x1off, y1u, y1off, scap, ecap, scapu, ecapu, off, offu, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys) .Call(wrap__Scene__segments, self, x0, y0, x1, y1, x0u, x0off, y0u, y0off, x1u, x1off, y1u, y1off, scap, ecap, scapu, ecapu, off, offu, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, estyle, keys)
 
-Scene$add_loop <- function(x, y, size, foot, angle, width, xu, xoff, yu, yoff, su, soff, fu, foff, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, estyle) .Call(wrap__Scene__add_loop, self, x, y, size, foot, angle, width, xu, xoff, yu, yoff, su, soff, fu, foff, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, estyle)
+Scene$add_loop <- function(x, y, size, foot, angle, width, xu, xoff, yu, yoff, su, soff, fu, foff, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, estyle, keys) .Call(wrap__Scene__add_loop, self, x, y, size, foot, angle, width, xu, xoff, yu, yoff, su, soff, fu, foff, col, lwd, alpha, stroke, aangle, alen, aends, aclosed, estyle, keys)
 
 Scene$path <- function(x, y, xu, xoff, yu, yoff, nper, evenodd, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, key) .Call(wrap__Scene__path, self, x, y, xu, xoff, yu, yoff, nper, evenodd, fill, col, lwd, alpha, stroke, sroughness, sbowing, sfill_style, sfill_weight, shachure_angle, shachure_gap, scurve_tightness, sdisable_multi, spreserve, sseed, key)
 
-Scene$image <- function(rgba, iw, ih, x, y, w, h, xu, xoff, yu, yoff, wu, woff, hu, hoff, interpolate) .Call(wrap__Scene__image, self, rgba, iw, ih, x, y, w, h, xu, xoff, yu, yoff, wu, woff, hu, hoff, interpolate)
+Scene$image <- function(rgba, iw, ih, x, y, w, h, xu, xoff, yu, yoff, wu, woff, hu, hoff, interpolate, key) .Call(wrap__Scene__image, self, rgba, iw, ih, x, y, w, h, xu, xoff, yu, yoff, wu, woff, hu, hoff, interpolate, key)
 
 Scene$text <- function(x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, key) .Call(wrap__Scene__text, self, x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, key)
 
-Scene$text_path <- function(px, py, pxu, pxoff, pyu, pyoff, offset, hjust, vjust, w, h, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width) .Call(wrap__Scene__text_path, self, px, py, pxu, pxoff, pyu, pyoff, offset, hjust, vjust, w, h, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width)
+Scene$text_path <- function(px, py, pxu, pxoff, pyu, pyoff, offset, hjust, vjust, w, h, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, key) .Call(wrap__Scene__text_path, self, px, py, pxu, pxoff, pyu, pyoff, offset, hjust, vjust, w, h, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, key)
 
 Scene$texts <- function(x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, keys, lineheight) .Call(wrap__Scene__texts, self, x, y, xu, xoff, yu, yoff, rot, hjust, vjust, w, h, nper, gid, gx, gy, gsize, gpath, gface, label, family, face, size, col, alpha, halo_col, halo_width, keys, lineheight)
 
