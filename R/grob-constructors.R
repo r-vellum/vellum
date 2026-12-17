@@ -1309,10 +1309,7 @@ segments_grob <- function(
 #' One value is the same as setting it in `gp`, so a one-style grob is stored
 #' and drawn exactly as one built with `gp` alone. A batch whose elements
 #' differ in style stays one grob and paints its elements in order, so
-#' overlapping elements of different styles stack as they are listed.
-#' Elements that share a style may be drawn together, as a one-style grob
-#' draws them, so where two of them overlap a translucent colour is laid
-#' down once. An element's `alpha`
+#' overlapping elements stack as they are listed. An element's `alpha`
 #' multiplies the alpha of the viewports above it, as `gp$alpha` does. A
 #' missing value (`NA`) draws nothing for a colour, a width or a line type, and
 #' keeps the opacity of the enclosing viewports for `alpha`.

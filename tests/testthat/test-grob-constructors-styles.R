@@ -281,24 +281,19 @@ test_that("segments of one style draw as one path unless another style lies betw
     ))
   expect_equal(paths(crossed), 3L)
   expect_equal(px(crossed, 50, 50)[1:3], c(255L, 0L, 0L))
-  # translucent segments of one style overlap as in a one-style grob
-  one <- function(...) {
-    white_scene(1, 1) |>
-      draw(segments_grob(
-        c(0.1, 0.5),
-        c(0.5, 0.1),
-        c(0.9, 0.5),
-        c(0.5, 0.9),
-        ...
-      ))
-  }
-  expect_identical(
-    scene_raster(one(
+  # crossing translucent segments of one style are each stroked on their
+  # own, as grid draws them: the crossing shows the colour twice
+  crossing <- white_scene(1, 1) |>
+    draw(segments_grob(
+      c(0.1, 0.5),
+      c(0.5, 0.1),
+      c(0.9, 0.5),
+      c(0.5, 0.9),
       alpha = c(0.5, 0.5),
       gp = vl_gpar(col = "black", lwd = 6)
-    )),
-    scene_raster(one(gp = vl_gpar(col = "black", lwd = 6, alpha = 0.5)))
-  )
+    ))
+  expect_equal(px(crossing, 50, 50)[1:3], c(64L, 64L, 64L), tolerance = 1)
+  expect_equal(paths(crossing), 2L)
 })
 
 test_that("rounded rects with a style per element draw as one grob per style does", {

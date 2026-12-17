@@ -1371,10 +1371,11 @@ fn segment_pen(
 
 /// Batches of elements to draw together, in paint order, for elements in
 /// paint order with style ids `ids` and extents `boxes` (`[x0, y0, x1, y1]`).
-/// An element joins the latest batch of its style unless a later batch
-/// painted where it may paint; then it opens a new batch. So no element is
-/// lifted over a later one of another style it may overlap, and elements of
-/// one style that are not separated by such an overlap share a batch.
+/// An element joins the latest batch of its style unless that batch or a
+/// later one painted where it may paint; then it opens a new batch. So no
+/// element is lifted over a later one of another style it may overlap, and
+/// no two elements of a batch overlap: each is stroked as if on its own, as
+/// grid draws them, and a translucent overlap shows twice.
 /// Overlap is judged on a grid of cells, each remembering the latest batch
 /// that painted into it: a shared cell counts as an overlap, which can split a
 /// batch needlessly but never reorders. A box spanning many cells is taken to
@@ -1424,7 +1425,7 @@ pub(super) fn style_batches(ids: &[u32], boxes: &[[f32; 4]]) -> Vec<Vec<usize>> 
         if latest.len() <= id {
             latest.resize(id + 1, 0);
         }
-        let b = if latest[id] > 0 && latest[id] >= above {
+        let b = if latest[id] > above {
             latest[id]
         } else {
             out.push(Vec::new());
@@ -1674,9 +1675,11 @@ pub(super) fn draw_segments<B: RenderBackend>(
             return;
         };
         if per_el && (keys.is_empty() || !b.wants_element_keys()) {
-            // Segments of one style draw as one path, as a one-style batch
-            // does, in batches that never lift a segment over a later one of
-            // another style it may overlap (see `style_batches`).
+            // Segments of one style that do not overlap draw as one path, in
+            // batches that keep every overlapping pair in element order and
+            // never put two overlapping segments in one path, so a
+            // translucent crossing shows twice as grid draws it (see
+            // `style_batches`).
             let ids = estyle.style_ids(n);
             let boxes: Vec<[f32; 4]> = segs
                 .iter()
@@ -2006,6 +2009,9 @@ mod tests {
         // a wide element is taken to overlap everything before it
         let wide = style_batches(&[0, 1, 0], &[near, [0.0, 0.0, 101.0, 101.0], far]);
         assert_eq!(wide, vec![vec![0], vec![1], vec![2]]);
+        // two overlapping elements of one style never share a path
+        let same = style_batches(&[0, 0, 0], &[near, near, far]);
+        assert_eq!(same, vec![vec![0], vec![1, 2]]);
         assert!(style_batches(&[], &[]).is_empty());
     }
 }
