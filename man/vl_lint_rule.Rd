@@ -41,22 +41,25 @@ Not the same as the clip box — an unclipped viewport still has an
 extent, and a mark can leave it.}
 \item{\code{n}}{how many elements the node draws.}
 \item{\code{alpha}, \code{has_fill}, \code{has_col}}{the group alpha, and whether a fill
-and a stroke are present at all.}
+and a stroke are present at all. For a batch with per-element \code{alpha},
+\code{alpha} is its most opaque element's, so it is \code{0} only when no
+element paints.}
 \item{\code{col}, \code{fill}}{stroke and fill colour as \verb{0xRRGGBBAA} packed into a
 double (not an integer — the value overflows a signed 32-bit int once
 red reaches 128). Group alpha is already folded in.}
-\item{\code{elem_fill}, \code{elem_col}}{for a batch that takes its colours per
-element (\code{fill}/\code{col} vectors on \code{\link[=rect_grob]{rect_grob()}}, \code{\link[=circle_grob]{circle_grob()}} or
-\code{\link[=points_grob]{points_grob()}}), every distinct colour that paints, packed as \code{fill}
-and joined by \code{";"}; \code{""} for any other node. \code{fill} and \code{col} then
-hold the first of them.}
-\item{\code{elem_opaque}}{for such a batch with per-element fills, \code{1} when
-every element's fill is opaque and \code{0} otherwise; \code{-1} for any other
-node.}
+\item{\code{elem_fill}, \code{elem_col}}{for a batch that takes its colours or
+opacities per element (\code{fill}, \code{col} or \code{alpha} vectors on
+\code{\link[=rect_grob]{rect_grob()}}, \code{\link[=circle_grob]{circle_grob()}}, \code{\link[=points_grob]{points_grob()}} and the other batched
+grobs), every distinct colour that paints, with each element's
+opacity folded in, packed as \code{fill} and joined by \code{";"}; \code{""} for any
+other node. \code{fill} and \code{col} then hold the first of them.}
+\item{\code{elem_opaque}}{for such a batch with a solid fill, \code{1} when every
+element's fill is opaque and \code{0} otherwise; \code{-1} for any other node.}
 \item{\code{fill_kind}}{\code{"none"}, \code{"solid"}, \code{"linear"}, \code{"radial"},
 \code{"pattern"} or \code{"hatch"}. A gradient has no single colour, so a rule
 reasoning about colour must check this before reading \code{fill}.}
-\item{\code{lwd_px}}{stroke width in device pixels.}
+\item{\code{lwd_px}}{stroke width in device pixels; for a batch with
+per-element \code{lwd}, its thinnest positive width.}
 \item{\code{font_px}}{text size in device pixels; \code{0} for everything else.}
 \item{\code{notdef}}{how many characters of a text node shaped to glyph 0 —
 no font on this machine has them, and they will render as tofu boxes.}

@@ -15,7 +15,10 @@ from_scene_spec(spec)
 \item{spec}{A list from \code{as_scene_spec()}.}
 }
 \value{
-\code{as_scene_spec()}: a nested list, with a \code{version} element.
+\code{as_scene_spec()}: a nested list, with a \code{version} element: \code{2}
+when the scene uses per-element style that vellum 0.20.0 and earlier
+cannot read (any per-element \code{col}, \code{fill}, \code{lwd}, \code{lty} or \code{alpha} but
+the \code{col} and \code{lwd} of \code{\link[=segments_grob]{segments_grob()}}), and \code{1} otherwise.
 \code{from_scene_spec()}: a \code{vellum_scene}.
 }
 \description{

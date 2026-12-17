@@ -337,6 +337,26 @@ test_that("hairline catches a stroke thinner than half a pixel", {
   expect_false("hairline" %in% rules_of(vl_lint(ok)))
 })
 
+test_that("hairline reads per-element stroke widths", {
+  segs <- function(lwd) {
+    vl_scene(2, 2, dpi = 100) |>
+      draw(segments_grob(
+        0.1,
+        c(0.3, 0.7),
+        0.9,
+        c(0.3, 0.7),
+        lwd = lwd,
+        gp = vl_gpar(col = "black")
+      ))
+  }
+  found <- vl_lint(segs(c(0.1, 0.1)))
+  expect_true("hairline" %in% rules_of(found))
+  expect_match(found$message[found$rule == "hairline"], "0.10 px")
+  # one thin element is enough
+  expect_true("hairline" %in% rules_of(vl_lint(segs(c(2, 0.1)))))
+  expect_false("hairline" %in% rules_of(vl_lint(segs(c(2, 1)))))
+})
+
 test_that("bleed catches a mark escaping a viewport that does not clip", {
   s <- vl_scene(4, 3, dpi = 96) |>
     push(vl_viewport(
@@ -674,6 +694,39 @@ test_that("lint rules see the colours of a batch coloured per element", {
   hit <- hit[hit$rule == "cvd_collision", , drop = FALSE]
   expect_equal(nrow(hit), 1L)
   expect_match(hit$message, "#F8766D and #00BA38")
+})
+
+test_that("invisible reads per-element opacities", {
+  dots <- function(alpha) {
+    white_scene(2, 1, dpi = 96) |>
+      draw(circle_grob(
+        c(0.25, 0.75),
+        0.5,
+        0.2,
+        alpha = alpha,
+        gp = vl_gpar(fill = "red", col = NA)
+      ))
+  }
+  expect_true("invisible" %in% rules_of(vl_lint(dots(c(0, 0)))))
+  # one visible element keeps the batch visible
+  expect_false("invisible" %in% rules_of(vl_lint(dots(c(0, 1)))))
+})
+
+test_that("a batch with per-element opacities covers what is under it only where opaque", {
+  covered <- function(alpha) {
+    s <- white_scene(2, 2, dpi = 96) |>
+      draw(rect_grob(width = 0.2, height = 0.2, gp = vl_gpar(fill = "blue"))) |>
+      draw(rect_grob(
+        x = c(0.5, 0.5),
+        width = 0.6,
+        height = 0.6,
+        alpha = alpha,
+        gp = vl_gpar(fill = "red", col = NA)
+      ))
+    "occluded" %in% rules_of(vl_lint(s))
+  }
+  expect_true(covered(c(1, 1)))
+  expect_false(covered(c(0.5, 0.5)))
 })
 
 test_that("a batch is filled in the background colour only if every element is", {

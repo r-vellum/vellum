@@ -463,9 +463,50 @@ impl Scene {
                 None => rv.gp_acc.clone(),
             };
             let mut gp = acc.resolve();
+            // A batch reports its most opaque element's alpha (it is invisible
+            // only if every element is) and its thinnest positive stroke width
+            // (it has a hairline if any element is one).
+            let mut node_alpha = acc.alpha;
+            let mut node_lwd = gp.lwd_px(self.dpi) as f64;
             let (efill, ecol, eopaque) = match node.elem_style() {
                 Some(st) => {
                     let n = node.styled_len();
+                    if !st.alpha.is_empty() {
+                        node_alpha = (0..n)
+                            .map(|i| acc.alpha * st.alpha_at(i))
+                            .fold(0.0, f64::max);
+                    }
+                    if !st.lwd.is_empty() {
+                        let thinnest = (0..n)
+                            .map(|i| match st.lwd.get(i).filter(|w| w.is_finite()) {
+                                Some(&w) => w.max(0.0) * self.dpi / 96.0,
+                                None => node_lwd,
+                            })
+                            .filter(|&w| w > 0.0)
+                            .fold(f64::INFINITY, f64::min);
+                        node_lwd = if thinnest.is_finite() { thinnest } else { 0.0 };
+                    }
+                    // Per-element opacities fade a shared solid colour element
+                    // by element, so the shared colour stands in for each one.
+                    let per_alpha = !st.alpha.is_empty();
+                    let shared_fill = match &acc.fill {
+                        Some(Paint::Solid(c)) if per_alpha => vec![*c; n],
+                        _ => Vec::new(),
+                    };
+                    let shared_col = match acc.col {
+                        Some(c) if per_alpha && acc.col_paint.is_none() => vec![c; n],
+                        _ => Vec::new(),
+                    };
+                    let fill_src = if st.fill.is_empty() {
+                        &shared_fill
+                    } else {
+                        &st.fill
+                    };
+                    let col_src = if st.col.is_empty() {
+                        &shared_col
+                    } else {
+                        &st.col
+                    };
                     // Each element's colour as painted: its own opacity and the
                     // group alpha folded in.
                     let painted = |v: &[Rgba]| -> Vec<Rgba> {
@@ -475,18 +516,18 @@ impl Scene {
                             .map(|(i, c)| c.with_alpha(acc.alpha * st.alpha_at(i)))
                             .collect()
                     };
-                    let (efills, ecols) = (painted(&st.fill), painted(&st.col));
-                    let opaque = if st.fill.is_empty() {
+                    let (efills, ecols) = (painted(fill_src), painted(col_src));
+                    let opaque = if fill_src.is_empty() {
                         -1
                     } else {
                         i32::from(efills.iter().all(|c| c.a == 255))
                     };
                     let fills = painting_colours(&efills, 1.0);
                     let cols = painting_colours(&ecols, 1.0);
-                    if !st.fill.is_empty() {
+                    if !fill_src.is_empty() {
                         gp.fill = fills.first().map(|c| Paint::Solid(*c));
                     }
-                    if !st.col.is_empty() {
+                    if !col_src.is_empty() {
                         gp.col = cols.first().copied();
                         gp.col_paint = None;
                     }
@@ -527,7 +568,7 @@ impl Scene {
             cx1.push(clip.2);
             cy1.push(clip.3);
             nelem.push(node_count(node) as i32);
-            alpha.push(acc.alpha);
+            alpha.push(node_alpha);
             has_fill.push(i32::from(gp.fill.is_some()));
             has_col.push(i32::from(gp.col.is_some_and(|c| c.a > 0)));
             // Text-only fields; 0 / "" elsewhere.
@@ -606,7 +647,7 @@ impl Scene {
             };
             fill_kind.push(fk.to_string());
             fill_rgba.push(pack_rgba(fc));
-            lwd_px.push(gp.lwd_px(self.dpi) as f64);
+            lwd_px.push(node_lwd);
             vp_ix.push(*vp_id as i32);
             let (ox, oy) = vp.origin;
             let vb = dev_bbox(vp, -ox, -oy, vp.w - ox, vp.h - oy);

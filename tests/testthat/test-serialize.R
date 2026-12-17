@@ -99,6 +99,27 @@ test_that("a scene holding a function refuses to serialize", {
   expect_error(as_scene_spec(s), "cannot be serialized")
 })
 
+test_that("a scene spec is version 2 only when it uses per-element style", {
+  plain <- vl_scene(2, 2) |>
+    draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato")))
+  expect_identical(as_scene_spec(plain)$version, 1L)
+  # segments took `col` and `lwd` per element before version 2
+  segs <- vl_scene(2, 2) |>
+    draw(segments_grob(0, c(0.2, 0.4), 1, c(0.2, 0.4), col = c("red", "blue")))
+  expect_identical(as_scene_spec(segs)$version, 1L)
+  faded <- vl_scene(2, 2) |>
+    draw(segments_grob(0, c(0.2, 0.4), 1, c(0.2, 0.4), alpha = c(0.5, 1)))
+  expect_identical(as_scene_spec(faded)$version, 2L)
+  styled <- vl_scene(2, 2) |>
+    draw(circle_grob(c(0.3, 0.7), 0.5, 0.1, fill = c("red", "blue")))
+  spec <- as_scene_spec(styled)
+  expect_identical(spec$version, 2L)
+  expect_identical(as_scene_spec(from_scene_spec(spec)), spec)
+  # a spec newer than this vellum asks for an upgrade
+  spec$version <- 3L
+  expect_error(from_scene_spec(spec), "Upgrade vellum")
+})
+
 test_that("an unreadable spec errors clearly", {
   expect_error(from_scene_spec(list(a = 1)), "version")
   expect_error(from_scene_spec(list(version = 999L)), "Upgrade vellum")

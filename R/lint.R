@@ -39,22 +39,25 @@ NULL
 #'       extent, and a mark can leave it.}
 #'     \item{`n`}{how many elements the node draws.}
 #'     \item{`alpha`, `has_fill`, `has_col`}{the group alpha, and whether a fill
-#'       and a stroke are present at all.}
+#'       and a stroke are present at all. For a batch with per-element `alpha`,
+#'       `alpha` is its most opaque element's, so it is `0` only when no
+#'       element paints.}
 #'     \item{`col`, `fill`}{stroke and fill colour as `0xRRGGBBAA` packed into a
 #'       double (not an integer — the value overflows a signed 32-bit int once
 #'       red reaches 128). Group alpha is already folded in.}
-#'     \item{`elem_fill`, `elem_col`}{for a batch that takes its colours per
-#'       element (`fill`/`col` vectors on [rect_grob()], [circle_grob()] or
-#'       [points_grob()]), every distinct colour that paints, packed as `fill`
-#'       and joined by `";"`; `""` for any other node. `fill` and `col` then
-#'       hold the first of them.}
-#'     \item{`elem_opaque`}{for such a batch with per-element fills, `1` when
-#'       every element's fill is opaque and `0` otherwise; `-1` for any other
-#'       node.}
+#'     \item{`elem_fill`, `elem_col`}{for a batch that takes its colours or
+#'       opacities per element (`fill`, `col` or `alpha` vectors on
+#'       [rect_grob()], [circle_grob()], [points_grob()] and the other batched
+#'       grobs), every distinct colour that paints, with each element's
+#'       opacity folded in, packed as `fill` and joined by `";"`; `""` for any
+#'       other node. `fill` and `col` then hold the first of them.}
+#'     \item{`elem_opaque`}{for such a batch with a solid fill, `1` when every
+#'       element's fill is opaque and `0` otherwise; `-1` for any other node.}
 #'     \item{`fill_kind`}{`"none"`, `"solid"`, `"linear"`, `"radial"`,
 #'       `"pattern"` or `"hatch"`. A gradient has no single colour, so a rule
 #'       reasoning about colour must check this before reading `fill`.}
-#'     \item{`lwd_px`}{stroke width in device pixels.}
+#'     \item{`lwd_px`}{stroke width in device pixels; for a batch with
+#'       per-element `lwd`, its thinnest positive width.}
 #'     \item{`font_px`}{text size in device pixels; `0` for everything else.}
 #'     \item{`notdef`}{how many characters of a text node shaped to glyph 0 —
 #'       no font on this machine has them, and they will render as tofu boxes.}
