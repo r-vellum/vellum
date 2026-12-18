@@ -745,7 +745,13 @@ default 12 pt; a missing one also falls back to 12 pt. A list of labels
 counts one element per label; a single
 [`md()`](https://r-vellum.github.io/vellum/reference/md.md) or
 [`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) label is
-drawn at every position.
+drawn at every position. Labels with a size per label are shaped at
+their size rounded to 1/64 pt and scaled to it, so a continuous size per
+label costs one shaping pass per 1/64 pt rather than one per label. Each
+glyph keeps its exact size; a glyph's advance can differ by up to 1/64
+pt from shaping at the exact size (the rounding HarfBuzz applies to
+every advance), which can add up to about half a point at the end of a
+40-character label at 30 pt.
 
 The other grobs draw in one style, so a vector in their `gp` is an
 error.
