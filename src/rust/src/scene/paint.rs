@@ -857,14 +857,7 @@ pub(super) fn draw_arrows<B: RenderBackend>(
             );
         }
         if style.width > 0.0 {
-            // The raster line fast path strokes open polylines and skips a
-            // subpath's closing edge, which a head filled with the line colour
-            // hides; a head with a fill of its own needs its whole outline.
-            if arrow.own_fill() {
-                b.stroke_path(&path, t, col, style, clip);
-            } else {
-                b.stroke_lines(&path, t, col, style, clip);
-            }
+            b.stroke_lines(&path, t, col, style, clip);
         }
     }
 }
