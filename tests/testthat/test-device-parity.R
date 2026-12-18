@@ -71,6 +71,26 @@ test_that("lines, polylines and segments keep grid's width, ends and dashes", {
   expect_grid_parity(g, label = "lines")
 })
 
+test_that("segments recycle their start and end points, as grid does", {
+  # one end shared by three segments, at either end
+  g <- grid::segmentsGrob(
+    npc(c(0.1, 0.1, 0.1)),
+    npc(c(0.2, 0.5, 0.8)),
+    npc(0.9),
+    npc(0.5),
+    gp = grid::gpar(lwd = 4)
+  )
+  expect_grid_parity(g, label = "shared end")
+  g <- grid::segmentsGrob(
+    npc(0.1),
+    npc(0.5),
+    npc(0.9),
+    npc(c(0.2, 0.5, 0.8)),
+    gp = grid::gpar(lwd = 4)
+  )
+  expect_grid_parity(g, label = "shared start")
+})
+
 test_that("closed arrowheads take each line's own fill, as grid's do", {
   head <- grid::arrow(type = "closed", length = grid::unit(0.3, "in"))
   # one fill per segment, outlined in the shared colour

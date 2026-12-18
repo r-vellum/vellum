@@ -911,7 +911,10 @@ render_grid <- function(
 .gv_segments <- function(g, gp, acc) {
   a <- .gv_xy(g$x0, g$y0)
   b <- .gv_xy(g$x1, g$y1)
-  n <- length(a$x)
+  # grid recycles the start and end points to the longer of the two.
+  n <- max(length(a$x), length(b$x))
+  a <- lapply(a, rep_len, n)
+  b <- lapply(b, rep_len, n)
   pad <- .gv_pad(gp, g$arrow)
   box <- cbind(
     pmin(a$x, b$x) - pad,
