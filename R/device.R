@@ -1347,7 +1347,20 @@ render_grid <- function(
   gp$fontsize <- fs
   rot <- (g$rot %||% 0) + .gv_angle()
   just <- .gv_just_names(g$just, g$hjust, g$vjust)
-  for (idx in .gv_groups(gp, n)) {
+  # text_grob() takes a size and a colour per label, so labels that differ
+  # only in those (ggplot2's geom_text() with a mapped size or colour) stay
+  # one grob, and a size per label is shaped once per 1/64 pt.
+  per <- character()
+  if (length(unique(rep_len(fs, n))) > 1L) {
+    per <- "fontsize"
+  }
+  col <- gp$col
+  if (
+    !is.null(col) && !is.object(col) && length(unique(rep_len(col, n))) > 1L
+  ) {
+    per <- c(per, "col")
+  }
+  for (idx in .gv_groups(gp, n, per = per)) {
     .gv_emit(
       acc,
       text_grob(
@@ -1356,7 +1369,9 @@ render_grid <- function(
         .in(loc$y[idx]),
         just = just,
         rot = rep_len(rot, n)[idx],
-        gp = .gv_gpar_at(gp, idx[1])
+        gp = .gv_gpar_at(gp, idx[1]),
+        fontsize = if ("fontsize" %in% per) rep_len(fs, n)[idx],
+        col = if ("col" %in% per) rep_len(col, n)[idx]
       )
     )
   }

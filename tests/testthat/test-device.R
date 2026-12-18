@@ -118,6 +118,31 @@ test_that("a ggplot renders through vellum without error", {
   expect_gt(file.size(f), 0)
 })
 
+test_that("labels with a size and a colour each stay one text grob", {
+  x <- seq(0.1, 0.9, length.out = 8)
+  g <- grid::textGrob(
+    LETTERS[1:8],
+    x = x,
+    gp = grid::gpar(fontsize = 8:15, cex = 1.5, col = rainbow(8))
+  )
+  s <- as_vellum(g, 4, 1, dpi = 72)
+  expect_length(.node_children(.materialize(s)), 1L)
+  # drawn as one label per grob at its own size and colour
+  ref <- vl_scene(4, 1, dpi = 72, bg = "white")
+  for (i in 1:8) {
+    ref <- draw(
+      ref,
+      text_grob(
+        LETTERS[i],
+        vl_unit(x[i] * 4, "in"),
+        vl_unit(0.5, "in"),
+        gp = vl_gpar(fontsize = (7 + i) * 1.5, col = rainbow(8)[i])
+      )
+    )
+  }
+  expect_identical(scene_raster(s), scene_raster(ref))
+})
+
 test_that("text keeps grid's bold and italic faces", {
   g <- grid::textGrob(
     c("a", "b", "c", "d"),
