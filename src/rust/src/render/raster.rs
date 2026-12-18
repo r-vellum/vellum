@@ -997,7 +997,22 @@ impl RenderBackend for RasterBackend {
         // The current subpath's vertices, stroked when the next one starts.
         let mut pts: Vec<(f32, f32)> = Vec::new();
         let mut prev: Option<(f32, f32)> = None;
+        let mut start: Option<tiny_skia::Point> = None;
         for seg in path.segments() {
+            // A closed subpath (a closed arrowhead) is stroked as the open
+            // polyline back to its start: with round caps and joins the cap at
+            // that vertex covers what the join would.
+            let seg = match seg {
+                PathSegment::MoveTo(p) => {
+                    start = Some(p);
+                    seg
+                }
+                PathSegment::Close => match (start, prev) {
+                    (Some(s), Some((x, y))) if (s.x, s.y) != (x, y) => PathSegment::LineTo(s),
+                    _ => continue,
+                },
+                _ => seg,
+            };
             match seg {
                 PathSegment::MoveTo(p) => {
                     stroke_polyline(target, &pts, &paint, &sk, transform, mask.as_deref());
@@ -1045,7 +1060,7 @@ impl RenderBackend for RasterBackend {
                     }
                     prev = Some((p.x, p.y));
                 }
-                // Lines/segments are polylines only; curves/closes shouldn't occur,
+                // Lines/segments are polylines only; curves shouldn't occur,
                 // but track the endpoint so any stragglers connect sensibly.
                 PathSegment::QuadTo(_, p) | PathSegment::CubicTo(_, _, p) => {
                     prev = Some((p.x, p.y))

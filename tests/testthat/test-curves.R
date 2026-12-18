@@ -76,6 +76,41 @@ test_that("a closed arrowhead takes the arrow's fill, outlined in the line colou
   )
 })
 
+test_that("a closed arrowhead is outlined along all three edges in raster", {
+  # A wide outline shows the outer half of each edge. The reference draws the
+  # same head as a polygon, filled and outlined in the line colour.
+  tip <- c(0.9, 0.7) * 144
+  dir <- tip - c(0.1, 0.3) * 144
+  dir <- dir / sqrt(sum(dir^2))
+  barb <- function(a) {
+    r <- matrix(c(cos(a), sin(a), -sin(a), cos(a)), 2)
+    tip - 36 * drop(r %*% dir)
+  }
+  b1 <- barb(pi / 6)
+  b2 <- barb(-pi / 6)
+  line <- segments_grob(0.1, 0.3, 0.9, 0.7, gp = vl_gpar(lwd = 10))
+  head <- vl_scene(2, 2, dpi = 72) |>
+    draw(line) |>
+    draw(segments_grob(
+      0.1,
+      0.3,
+      0.9,
+      0.7,
+      arrow = vl_arrow(type = "closed", length = vl_unit(0.5, "in")),
+      gp = vl_gpar(lwd = 10)
+    ))
+  ref <- vl_scene(2, 2, dpi = 72) |>
+    draw(line) |>
+    draw(polygon_grob(
+      vl_unit(c(tip[1], b1[1], b2[1]) / 72, "in"),
+      vl_unit(c(tip[2], b1[2], b2[2]) / 72, "in"),
+      gp = vl_gpar(lwd = 10, fill = "black", linejoin = "round")
+    ))
+  a <- scene_raster(head)[1, , ]
+  b <- scene_raster(ref)[1, , ]
+  expect_lt(sum(abs(a - b) > 64), 10)
+})
+
 test_that("an arrow fill of NA leaves a closed head hollow", {
   s <- head_scene(NA)
   expect_equal(px(s, 165, 44)[1:3], c(255L, 255L, 255L))
