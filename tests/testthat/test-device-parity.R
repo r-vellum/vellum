@@ -255,6 +255,98 @@ test_that("closed arrowheads take each line's own fill, as grid's do", {
   expect_equal(r[1:3, 102, 76], c(0L, 0L, 255L))
 })
 
+test_that("a later segment's line crosses an earlier head of the same fill, as in grid", {
+  seg <- function(col, fill) {
+    grid::segmentsGrob(
+      npc(c(0.1, 0.7)),
+      npc(c(0.5, 0.1)),
+      npc(c(0.8, 0.7)),
+      npc(c(0.5, 0.9)),
+      arrow = grid::arrow(type = "closed", length = grid::unit(0.6, "in")),
+      gp = grid::gpar(col = col, fill = fill, lwd = 3)
+    )
+  }
+  # one fill for both heads, the lines in two colours
+  g <- seg(c("black", "blue"), "red")
+  r <- scene_raster(as_vellum(g, 2, 2, dpi = 72))
+  expect_equal(r[1:3, 102, 76], c(0L, 0L, 255L))
+  expect_grid_parity(g, label = "line over a head of the same fill")
+  # one colour, the heads filled in another
+  g <- seg("blue", "red")
+  r <- scene_raster(as_vellum(g, 2, 2, dpi = 72))
+  expect_equal(r[1:3, 102, 76], c(0L, 0L, 255L))
+  # default heads in one colour paint the same in either order, so their
+  # segments stay one batch
+  s <- as_vellum(seg("blue", "blue"), 2, 2, dpi = 72)
+  expect_length(.node_children(.materialize(s)), 1L)
+  # hundreds of lines through earlier heads keep one batch rather than
+  # one node per segment
+  th <- seq(0, 2 * pi, length.out = 300)
+  g <- grid::segmentsGrob(
+    npc(0.5 + 0.4 * cos(th)),
+    npc(0.5 + 0.4 * sin(th)),
+    npc(rep(0.5, 300)),
+    npc(rep(0.5, 300)),
+    arrow = grid::arrow(type = "closed", length = grid::unit(0.05, "in")),
+    gp = grid::gpar(col = "black", fill = "red")
+  )
+  expect_length(.node_children(.materialize(as_vellum(g, 2, 2))), 1L)
+})
+
+test_that("arrows in one colour given once per segment stay one batch", {
+  # ggplot2 repeats a single colour once per segment
+  th <- seq(0, 2 * pi, length.out = 30)
+  seg <- function(col) {
+    grid::segmentsGrob(
+      npc(0.5 + 0.4 * cos(th)),
+      npc(0.5 + 0.4 * sin(th)),
+      npc(0.5),
+      npc(0.5),
+      arrow = grid::arrow(type = "closed"),
+      gp = grid::gpar(col = col, fill = col)
+    )
+  }
+  s <- as_vellum(seg(rep("black", 30)), 2, 2, dpi = 72)
+  expect_length(.node_children(.materialize(s)), 1L)
+  expect_identical(
+    scene_svg(s),
+    scene_svg(as_vellum(seg("black"), 2, 2, dpi = 72))
+  )
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(x = cos(th), y = sin(th))
+  p <- ggplot2::ggplot(d) +
+    ggplot2::geom_segment(
+      ggplot2::aes(x, y, xend = 0, yend = 0),
+      arrow = grid::arrow(type = "closed")
+    )
+  find_segments <- function(x) {
+    if (inherits(x, "segments")) {
+      return(x)
+    }
+    kids <- if (inherits(x, "gtable")) x$grobs else x$children
+    for (k in kids) {
+      hit <- find_segments(k)
+      if (!is.null(hit)) return(hit)
+    }
+    NULL
+  }
+  segs <- find_segments(ggplot2::ggplotGrob(p))
+  expect_length(segs$gp$col, 30L)
+  expect_length(.node_children(.materialize(as_vellum(segs, 2, 2))), 1L)
+})
+
+test_that("segments with arrows and missing or infinite ends do not stop as_vellum()", {
+  g <- grid::segmentsGrob(
+    npc(c(0.1, NA, 0.2, Inf)),
+    npc(c(0.2, 0.5, 0.8, 0.3)),
+    npc(c(0.9, 0.5)),
+    npc(c(0.5, 0.1)),
+    arrow = grid::arrow(type = "closed"),
+    gp = grid::gpar(col = c("black", "blue"), fill = "red")
+  )
+  expect_type(scene_svg(as_vellum(g, 2, 2)), "character")
+})
+
 # Viewports and clipping.
 
 test_that("nested viewports place their children as grid does", {

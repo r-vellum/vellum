@@ -38,6 +38,15 @@ absolute units, then emitting vellum grobs. \code{render_grid()} does that and
 writes the result. This is the interop path (grid-based graphics rendered by
 vellum's deterministic backend); a native graphics device is future work.
 }
+\details{
+grid draws each segment of a \code{segmentsGrob()} with an arrow line first and
+then its heads, so a later segment's line crosses an earlier segment's
+head. vellum draws a batch of segments' lines before their heads, so
+\code{as_vellum()} starts a new batch where a line crosses an earlier head that
+looks different from it (a head with a fill of its own, or lines in several
+colours). A grob that would need more than 64 such extra batches keeps its
+batches, and there a later line passes under an earlier head.
+}
 \examples{
 \dontrun{
 library(ggplot2)
