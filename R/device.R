@@ -148,7 +148,11 @@ render_grid <- function(
     if (!is.null(grob$childrenvp)) {
       .gv_push_childrenvp(grob$childrenvp, gp, acc)
     }
-    grob <- tryCatch(grid::makeContent(grob), error = function(e) grob)
+    # grid sets the gTree's gpar before makeContent(), so units it converts
+    # there take the gTree's font.
+    grob <- .gv_with_font(gp, function() {
+      tryCatch(grid::makeContent(grob), error = function(e) grob)
+    })
     kids <- grob$children
     for (nm in (grob$childrenOrder %||% names(kids))) {
       .gv_walk(kids[[nm]], acc, gp)
@@ -211,7 +215,15 @@ render_grid <- function(
     acc$vp_gp <- new.env(parent = emptyenv())
   }
   for (top in .gv_vp_tops(cvp)) {
-    assign(paste(c(base, top), collapse = "::"), gp, envir = acc$vp_gp)
+    key <- paste(c(base, top), collapse = "::")
+    # A push replaces the viewport of that name with its whole subtree, so
+    # the records below the old one go with it.
+    old <- ls(acc$vp_gp, all.names = TRUE)
+    rm(
+      list = old[startsWith(old, paste0(key, "::"))],
+      envir = acc$vp_gp
+    )
+    assign(key, gp, envir = acc$vp_gp)
   }
   invisible()
 }
@@ -370,7 +382,10 @@ render_grid <- function(
 # units under the grob's gpar, so "char", "lines" and string widths follow the
 # fontsize a gTree or the grob itself sets; the walk only merges those gpar
 # into `gp`, so the offscreen device knows just the viewports' font. Where
-# they differ, `f` runs in a viewport over the current one that sets it.
+# they differ, `f` runs while grid draws a gTree that carries the font, so
+# grid sets and restores it. No viewport is pushed, so a `makeContent()`
+# method sees the gTree's own viewport, its layout and its children's
+# viewports.
 .gv_with_font <- function(gp, f) {
   font <- gp[c("fontsize", "cex", "lineheight", "fontfamily")]
   font$font <- gp$font %||% gp$fontface
@@ -394,19 +409,40 @@ render_grid <- function(
   if (all(same)) {
     return(f())
   }
-  # `gp$cex` already holds the viewports' cex, which grid multiplies in
-  # again under the pushed gpar, so divide it out.
+  # grid multiplies a gpar's cex into the one in effect, and `gp$cex`
+  # already holds the viewports' cex, so set the ratio.
   if (!is.null(font$cex) && now$cex > 0) {
     font$cex <- font$cex / now$cex
   }
-  cur <- grid::current.viewport()
-  grid::pushViewport(grid::viewport(
-    xscale = cur$xscale,
-    yscale = cur$yscale,
-    gp = do.call(grid::gpar, font)
-  ))
-  on.exit(grid::popViewport())
-  f()
+  # grid sets a gTree's gpar before its makeContent() and pushes no viewport
+  # for a gTree without one, so drawing a gTree that carries the font and
+  # runs `f` from its makeContent() gives `f` the font in grid's own tree.
+  out <- new.env(parent = emptyenv())
+  grid::grid.draw(
+    grid::gTree(
+      gp = do.call(grid::gpar, font),
+      f = f,
+      out = out,
+      cl = "vellum_font_probe"
+    ),
+    recording = FALSE
+  )
+  if (!is.null(out$err)) {
+    stop(out$err)
+  }
+  out$value
+}
+
+# The gTree `.gv_with_font()` draws: its makeContent() runs `f` under the
+# gTree's gpar, keeps the value (or the error, rethrown outside grid's
+# drawing), and leaves nothing to draw.
+#' @exportS3Method grid::makeContent
+makeContent.vellum_font_probe <- function(x) {
+  x$out$value <- tryCatch(x$f(), error = function(e) {
+    x$out$err <- e
+    NULL
+  })
+  grid::setChildren(x, grid::gList())
 }
 
 .gv_leaf <- function(grob, acc, gp) {

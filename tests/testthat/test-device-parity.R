@@ -430,6 +430,40 @@ test_that("a vpPath restores the gpar stored with the viewport, as grid does", {
   expect_equal(px(as_vellum(g, 2, 2, dpi = 72), 36, 108)[1:3], c(0L, 255L, 0L))
 })
 
+test_that("a vpPath finds the gpar of the viewport that replaced an earlier one", {
+  # "x" is pushed with blue fill and gets a child "y"; a later gTree pushes a
+  # new "x" with a "y" of its own, under green fill. grid's x and y are the
+  # new ones, so the rect drawn in x::y is green.
+  y_in_x <- grid::gTree(
+    gp = grid::gpar(fill = "blue"),
+    childrenvp = grid::viewport(name = "y"),
+    vp = grid::vpPath("x")
+  )
+  g <- grid::gTree(
+    children = grid::gList(
+      grid::gTree(
+        childrenvp = grid::viewport(name = "x"),
+        children = grid::gList(y_in_x)
+      ),
+      grid::gTree(
+        gp = grid::gpar(fill = "green"),
+        childrenvp = grid::vpTree(
+          grid::viewport(name = "x"),
+          grid::vpList(grid::viewport(name = "y"))
+        )
+      ),
+      grid::rectGrob(
+        width = 0.5,
+        height = 0.5,
+        vp = grid::vpPath("x", "y"),
+        gp = grid::gpar(col = NA)
+      )
+    )
+  )
+  expect_grid_parity(g, label = "replaced viewport")
+  expect_equal(px(as_vellum(g, 2, 2, dpi = 72), 72, 72)[1:3], c(0L, 255L, 0L))
+})
+
 test_that("a clip = 'on' viewport clips its children as grid does", {
   big <- function(fill) {
     grid::rectGrob(width = 3, height = 0.5, gp = grid::gpar(fill = fill))
@@ -750,6 +784,92 @@ test_that("font-relative units on shapes follow the grob's inherited font", {
     vp = grid::viewport(gp = grid::gpar(cex = 0.5))
   )
   expect_grid_parity(g, width = 4, label = "own fontsize and cex")
+})
+
+test_that("a gTree's makeContent() converts units under the gTree's own font", {
+  # grid sets a gTree's gpar before it calls makeContent(), so a "char"
+  # converted there is a 20 pt character, not the page's 12 pt one
+  registerS3method(
+    "makeContent",
+    "vellum_test_char_tree",
+    function(x) {
+      w <- grid::convertWidth(grid::unit(4, "char"), "in")
+      grid::setChildren(
+        x,
+        grid::gList(
+          grid::rectGrob(width = w, height = w, gp = grid::gpar(col = NA))
+        )
+      )
+    },
+    envir = asNamespace("grid")
+  )
+  g <- grid::gTree(
+    gp = grid::gpar(fontsize = 20, fill = "red"),
+    cl = "vellum_test_char_tree"
+  )
+  expect_grid_parity(g, label = "makeContent under the gTree's font")
+  box <- ink_box(as_vellum(g, 2, 2, dpi = 72))
+  expect_equal(box[["x1"]] - box[["x0"]], 80, tolerance = 0.03)
+})
+
+test_that("a gTree's makeContent() under its own font sees grid's viewport tree", {
+  # the font is set without a viewport of its own, so makeContent() can
+  # navigate into the gTree's childrenvp, read its viewport's layout and
+  # find the viewport path grid gives it
+  rect <- function(w) {
+    grid::rectGrob(
+      width = w,
+      height = grid::unit(0.3, "in"),
+      gp = grid::gpar(col = NA)
+    )
+  }
+  registerS3method(
+    "makeContent",
+    "vellum_test_down_tree",
+    function(x) {
+      grid::downViewport("panel")
+      w <- grid::convertWidth(grid::unit(1, "npc"), "in")
+      grid::upViewport()
+      grid::setChildren(x, grid::gList(rect(w)))
+    },
+    envir = asNamespace("grid")
+  )
+  registerS3method(
+    "makeContent",
+    "vellum_test_layout_tree",
+    function(x) {
+      lay <- grid::current.viewport()$layout
+      w <- grid::unit(if (is.null(lay)) 0.2 else 1.2, "in")
+      grid::setChildren(x, grid::gList(rect(w)))
+    },
+    envir = asNamespace("grid")
+  )
+  registerS3method(
+    "makeContent",
+    "vellum_test_path_tree",
+    function(x) {
+      w <- grid::unit(if (is.null(grid::current.vpPath())) 1 else 0.3, "in")
+      grid::setChildren(x, grid::gList(rect(w)))
+    },
+    envir = asNamespace("grid")
+  )
+  font <- grid::gpar(fontsize = 20, fill = "red")
+  g <- grid::gTree(
+    gp = font,
+    childrenvp = grid::viewport(name = "panel", width = 0.5),
+    cl = "vellum_test_down_tree"
+  )
+  expect_grid_parity(g, label = "makeContent navigating into childrenvp")
+  g <- grid::gTree(
+    vp = grid::viewport(layout = grid::grid.layout(2, 2)),
+    children = grid::gList(grid::gTree(
+      gp = font,
+      cl = "vellum_test_layout_tree"
+    ))
+  )
+  expect_grid_parity(g, label = "makeContent reading the layout")
+  g <- grid::gTree(gp = font, cl = "vellum_test_path_tree")
+  expect_grid_parity(g, label = "makeContent reading the viewport path")
 })
 
 # Paint order.
