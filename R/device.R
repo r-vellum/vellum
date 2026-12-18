@@ -148,7 +148,11 @@ render_grid <- function(
     if (!is.null(grob$childrenvp)) {
       .gv_push_childrenvp(grob$childrenvp, gp, acc)
     }
-    grob <- tryCatch(grid::makeContent(grob), error = function(e) grob)
+    # grid sets the gTree's gpar before makeContent(), so units it converts
+    # there take the gTree's font.
+    grob <- .gv_with_font(gp, function() {
+      tryCatch(grid::makeContent(grob), error = function(e) grob)
+    })
     kids <- grob$children
     for (nm in (grob$childrenOrder %||% names(kids))) {
       .gv_walk(kids[[nm]], acc, gp)
@@ -211,7 +215,15 @@ render_grid <- function(
     acc$vp_gp <- new.env(parent = emptyenv())
   }
   for (top in .gv_vp_tops(cvp)) {
-    assign(paste(c(base, top), collapse = "::"), gp, envir = acc$vp_gp)
+    key <- paste(c(base, top), collapse = "::")
+    # A push replaces the viewport of that name with its whole subtree, so
+    # the records below the old one go with it.
+    old <- ls(acc$vp_gp, all.names = TRUE)
+    rm(
+      list = old[startsWith(old, paste0(key, "::"))],
+      envir = acc$vp_gp
+    )
+    assign(key, gp, envir = acc$vp_gp)
   }
   invisible()
 }
