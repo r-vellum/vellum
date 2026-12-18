@@ -85,7 +85,8 @@ segments_grob() (pass as their arrow = argument)."><meta property="og:image" con
 <span>  angle <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>  length <span class="op">=</span> <span class="fu"><a href="vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="st">"in"</span><span class="op">)</span>,</span>
 <span>  ends <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"last"</span>, <span class="st">"first"</span>, <span class="st">"both"</span><span class="op">)</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"open"</span>, <span class="st">"closed"</span><span class="op">)</span></span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"open"</span>, <span class="st">"closed"</span><span class="op">)</span>,</span>
+<span>  fill <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -109,6 +110,16 @@ segments_grob() (pass as their arrow = argument)."><meta property="og:image" con
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p><code>"open"</code> (a two-barb V) or <code>"closed"</code> (a filled triangle).</p></dd>
+
+
+<dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
+<dd><p>The fill of closed heads. <code>NULL</code> (default) fills each head with
+its line's colour. Otherwise one colour, or one per element of a
+<code><a href="grob.html">segments_grob()</a></code>, <code><a href="grob.html">sector_grob()</a></code> or <code><a href="grob.html">loop_grob()</a></code> (a <code><a href="grob.html">lines_grob()</a></code>
+takes one); <code>NA</code> leaves a head hollow. The head is outlined in the line's
+colour and takes the line's <code>alpha</code>, as grid draws a closed head with the
+line's <code>fill</code>. Heads with a fill of their own are drawn element by
+element, so a later head covers an earlier one. Open heads have no fill.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -160,6 +171,58 @@ segments_grob() (pass as their arrow = argument)."><meta property="og:image" con
 <span class="r-out co"><span class="r-pr">#&gt;</span>  @ offset     : NULL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  @ sketch     : NULL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  @ lwd_profile: NULL</span>
+<span class="r-in"><span><span class="co"># hollow heads, and one fill per segment</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="grob.html">segments_grob</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fl">0.1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">0.7</span><span class="op">)</span>, <span class="fl">0.9</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">0.7</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  arrow <span class="op">=</span> <span class="fu">vl_arrow</span><span class="op">(</span>type <span class="op">=</span> <span class="st">"closed"</span>, fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="st">"gold"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;vellum::grob_segments&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ name     : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ gp       : &lt;vellum::vl_gpar&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ col       : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ fill      : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ lwd       : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ alpha     : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ lty       : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ lineend   : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ linejoin  : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ linemitre : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ fontfamily: NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ fontface  : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ fontweight: NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ fontsize  : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ cex       : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ lineheight: NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ halo_col  : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ halo_width: NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ features  : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ antialias : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ crisp     : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. @ dash_phase: NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ vp       : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ id       : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ role     : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ keys     : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ meta     : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ x0       : unit [1:2] 0.1npc, 0.1npc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ y0       : unit [1:2] 0.3npc, 0.7npc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ x1       : unit [1:2] 0.9npc, 0.9npc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ y1       : unit [1:2] 0.3npc, 0.7npc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ arrow    :List of 5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. $ angle : num 30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. $ length: unit [1:1] 0.25in</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. $ ends  : chr "last"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. $ type  : chr "closed"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. $ fill  : chr [1:2] NA "gold"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  .. - attr(*, "class")= chr "vellum_arrow"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ start_cap: NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ end_cap  : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ offset   : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ sketch   : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ ecol     : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ elwd     : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ elty     : NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  @ ealpha   : NULL</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

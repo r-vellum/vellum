@@ -36,8 +36,9 @@ and `lwd` of
 [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
 and a
 [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)'s
-per-label style), and `1` otherwise. `from_scene_spec()`: a
-`vellum_scene`.
+per-label style) or an arrowhead `fill`
+([`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md)),
+and `1` otherwise. `from_scene_spec()`: a `vellum_scene`.
 
 ## Details
 

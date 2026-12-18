@@ -12,7 +12,8 @@ vl_arrow(
   angle = 30,
   length = vl_unit(0.25, "in"),
   ends = c("last", "first", "both"),
-  type = c("open", "closed")
+  type = c("open", "closed"),
+  fill = NULL
 )
 ```
 
@@ -37,6 +38,22 @@ vl_arrow(
 - type:
 
   `"open"` (a two-barb V) or `"closed"` (a filled triangle).
+
+- fill:
+
+  The fill of closed heads. `NULL` (default) fills each head with its
+  line's colour. Otherwise one colour, or one per element of a
+  [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+  [`sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  or
+  [`loop_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  (a
+  [`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  takes one); `NA` leaves a head hollow. The head is outlined in the
+  line's colour and takes the line's `alpha`, as grid draws a closed
+  head with the line's `fill`. Heads with a fill of their own are drawn
+  element by element, so a later head covers an earlier one. Open heads
+  have no fill.
 
 ## Value
 
@@ -87,4 +104,56 @@ lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
 #>  @ offset     : NULL
 #>  @ sketch     : NULL
 #>  @ lwd_profile: NULL
+# hollow heads, and one fill per segment
+segments_grob(
+  0.1, c(0.3, 0.7), 0.9, c(0.3, 0.7),
+  arrow = vl_arrow(type = "closed", fill = c(NA, "gold"))
+)
+#> <vellum::grob_segments>
+#>  @ name     : NULL
+#>  @ gp       : <vellum::vl_gpar>
+#>  .. @ col       : NULL
+#>  .. @ fill      : NULL
+#>  .. @ lwd       : NULL
+#>  .. @ alpha     : NULL
+#>  .. @ lty       : NULL
+#>  .. @ lineend   : NULL
+#>  .. @ linejoin  : NULL
+#>  .. @ linemitre : NULL
+#>  .. @ fontfamily: NULL
+#>  .. @ fontface  : NULL
+#>  .. @ fontweight: NULL
+#>  .. @ fontsize  : NULL
+#>  .. @ cex       : NULL
+#>  .. @ lineheight: NULL
+#>  .. @ halo_col  : NULL
+#>  .. @ halo_width: NULL
+#>  .. @ features  : NULL
+#>  .. @ antialias : NULL
+#>  .. @ crisp     : NULL
+#>  .. @ dash_phase: NULL
+#>  @ vp       : NULL
+#>  @ id       : NULL
+#>  @ role     : NULL
+#>  @ keys     : NULL
+#>  @ meta     : NULL
+#>  @ x0       : unit [1:2] 0.1npc, 0.1npc
+#>  @ y0       : unit [1:2] 0.3npc, 0.7npc
+#>  @ x1       : unit [1:2] 0.9npc, 0.9npc
+#>  @ y1       : unit [1:2] 0.3npc, 0.7npc
+#>  @ arrow    :List of 5
+#>  .. $ angle : num 30
+#>  .. $ length: unit [1:1] 0.25in
+#>  .. $ ends  : chr "last"
+#>  .. $ type  : chr "closed"
+#>  .. $ fill  : chr [1:2] NA "gold"
+#>  .. - attr(*, "class")= chr "vellum_arrow"
+#>  @ start_cap: NULL
+#>  @ end_cap  : NULL
+#>  @ offset   : NULL
+#>  @ sketch   : NULL
+#>  @ ecol     : NULL
+#>  @ elwd     : NULL
+#>  @ elty     : NULL
+#>  @ ealpha   : NULL
 ```
