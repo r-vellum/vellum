@@ -53,6 +53,17 @@ render_grid(
 
 `as_vellum()`: a `vellum_scene`. `render_grid()`: `path`, invisibly.
 
+## Details
+
+grid draws each segment of a `segmentsGrob()` with an arrow line first
+and then its heads, so a later segment's line crosses an earlier
+segment's head. vellum draws a batch of segments' lines before their
+heads, so `as_vellum()` starts a new batch where a line crosses an
+earlier head that looks different from it (a head with a fill of its
+own, or lines in several colours). A grob that would need more than 64
+such extra batches keeps its batches, and there a later line passes
+under an earlier head.
+
 ## Examples
 
 ``` r
