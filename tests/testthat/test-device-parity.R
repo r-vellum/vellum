@@ -812,6 +812,66 @@ test_that("a gTree's makeContent() converts units under the gTree's own font", {
   expect_equal(box[["x1"]] - box[["x0"]], 80, tolerance = 0.03)
 })
 
+test_that("a gTree's makeContent() under its own font sees grid's viewport tree", {
+  # the font is set without a viewport of its own, so makeContent() can
+  # navigate into the gTree's childrenvp, read its viewport's layout and
+  # find the viewport path grid gives it
+  rect <- function(w) {
+    grid::rectGrob(
+      width = w,
+      height = grid::unit(0.3, "in"),
+      gp = grid::gpar(col = NA)
+    )
+  }
+  registerS3method(
+    "makeContent",
+    "vellum_test_down_tree",
+    function(x) {
+      grid::downViewport("panel")
+      w <- grid::convertWidth(grid::unit(1, "npc"), "in")
+      grid::upViewport()
+      grid::setChildren(x, grid::gList(rect(w)))
+    },
+    envir = asNamespace("grid")
+  )
+  registerS3method(
+    "makeContent",
+    "vellum_test_layout_tree",
+    function(x) {
+      lay <- grid::current.viewport()$layout
+      w <- grid::unit(if (is.null(lay)) 0.2 else 1.2, "in")
+      grid::setChildren(x, grid::gList(rect(w)))
+    },
+    envir = asNamespace("grid")
+  )
+  registerS3method(
+    "makeContent",
+    "vellum_test_path_tree",
+    function(x) {
+      w <- grid::unit(if (is.null(grid::current.vpPath())) 1 else 0.3, "in")
+      grid::setChildren(x, grid::gList(rect(w)))
+    },
+    envir = asNamespace("grid")
+  )
+  font <- grid::gpar(fontsize = 20, fill = "red")
+  g <- grid::gTree(
+    gp = font,
+    childrenvp = grid::viewport(name = "panel", width = 0.5),
+    cl = "vellum_test_down_tree"
+  )
+  expect_grid_parity(g, label = "makeContent navigating into childrenvp")
+  g <- grid::gTree(
+    vp = grid::viewport(layout = grid::grid.layout(2, 2)),
+    children = grid::gList(grid::gTree(
+      gp = font,
+      cl = "vellum_test_layout_tree"
+    ))
+  )
+  expect_grid_parity(g, label = "makeContent reading the layout")
+  g <- grid::gTree(gp = font, cl = "vellum_test_path_tree")
+  expect_grid_parity(g, label = "makeContent reading the viewport path")
+})
+
 # Paint order.
 
 test_that("overlapping elements paint in row order, whatever their style", {

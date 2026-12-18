@@ -382,18 +382,16 @@ render_grid <- function(
 # units under the grob's gpar, so "char", "lines" and string widths follow the
 # fontsize a gTree or the grob itself sets; the walk only merges those gpar
 # into `gp`, so the offscreen device knows just the viewports' font. Where
-# they differ, `f` runs in a viewport over the current one that sets it.
+# they differ, the font is set in grid's gpar state for the call and put back
+# after it, as grid sets a grob's gpar while it draws the grob. The viewport
+# tree is left as it is, so a `makeContent()` method sees the gTree's own
+# viewport, its layout and its children's viewports.
 .gv_with_font <- function(gp, f) {
+  fields <- c("fontsize", "cex", "lineheight", "fontfamily", "font")
   font <- gp[c("fontsize", "cex", "lineheight", "fontfamily")]
   font$font <- gp$font %||% gp$fontface
   font <- lapply(font[!vapply(font, is.null, logical(1))], `[`, 1L)
-  now <- grid::get.gpar(c(
-    "fontsize",
-    "cex",
-    "lineheight",
-    "fontfamily",
-    "font"
-  ))
+  now <- grid::get.gpar(fields)
   # A face given by name is matched on grid's number for it.
   if (is.character(font$font)) {
     font$font <- grid::gpar(fontface = font$font)$font
@@ -406,18 +404,19 @@ render_grid <- function(
   if (all(same)) {
     return(f())
   }
-  # `gp$cex` already holds the viewports' cex, which grid multiplies in
-  # again under the pushed gpar, so divide it out.
+  # grid multiplies a gpar's cex into the one in effect, and `gp$cex`
+  # already holds the viewports' cex, so set the ratio.
   if (!is.null(font$cex) && now$cex > 0) {
     font$cex <- font$cex / now$cex
   }
-  cur <- grid::current.viewport()
-  grid::pushViewport(grid::viewport(
-    xscale = cur$xscale,
-    yscale = cur$yscale,
-    gp = do.call(grid::gpar, font)
-  ))
-  on.exit(grid::popViewport())
+  set_gpar <- get("set.gpar", envir = asNamespace("grid"))
+  set_gpar(do.call(grid::gpar, font), grob = grid::nullGrob())
+  on.exit({
+    cur <- grid::get.gpar("cex")$cex
+    back <- now
+    back$cex <- if (cur > 0) now$cex / cur else now$cex
+    set_gpar(do.call(grid::gpar, back), grob = grid::nullGrob())
+  })
   f()
 }
 
