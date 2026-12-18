@@ -532,7 +532,7 @@ render_grid <- function(
   } else {
     rep(1L, n)
   }
-  if (is.null(bbox) || anyNA(bbox)) {
+  if (is.null(bbox) || !all(is.finite(bbox))) {
     runs <- rle(key)$lengths
     ends <- cumsum(runs)
     return(Map(seq.int, ends - runs + 1L, ends))
@@ -672,8 +672,10 @@ render_grid <- function(
 # y1; `box`, each head's extent, padded by `pad`; and `owner`, the segment
 # each head belongs to. A segment with a missing end draws no head.
 .gv_seg_heads <- function(a, b, arrow, pad) {
-  n <- length(a$x)
+  n <- max(length(a$x), length(b$x))
   at <- function(v) rep_len(v, n)
+  a <- lapply(a, at)
+  b <- lapply(b, at)
   ends <- at(arrow$ends %||% 2L)
   len <- at(.cw(arrow$length)) + pad
   ok <- is.finite(a$x) & is.finite(a$y) & is.finite(b$x) & is.finite(b$y)
@@ -1035,7 +1037,8 @@ render_grid <- function(
   # the lines they cross (a fill of their own, or lines of several colours),
   # that order shows, so the batches split where a line crosses an earlier
   # head, as grid draws it over.
-  heads <- if (!is.null(g$arrow) && (head_fill || length(per))) {
+  several_cols <- length(unique(rep_len(gp$col %||% "black", n))) > 1L
+  heads <- if (!is.null(g$arrow) && (head_fill || several_cols)) {
     .gv_seg_heads(a, b, g$arrow, .gv_pad(gp))
   }
   for (idx in .gv_groups(
