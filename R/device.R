@@ -382,16 +382,21 @@ render_grid <- function(
 # units under the grob's gpar, so "char", "lines" and string widths follow the
 # fontsize a gTree or the grob itself sets; the walk only merges those gpar
 # into `gp`, so the offscreen device knows just the viewports' font. Where
-# they differ, the font is set in grid's gpar state for the call and put back
-# after it, as grid sets a grob's gpar while it draws the grob. The viewport
-# tree is left as it is, so a `makeContent()` method sees the gTree's own
-# viewport, its layout and its children's viewports.
+# they differ, `f` runs while grid draws a gTree that carries the font, so
+# grid sets and restores it. No viewport is pushed, so a `makeContent()`
+# method sees the gTree's own viewport, its layout and its children's
+# viewports.
 .gv_with_font <- function(gp, f) {
-  fields <- c("fontsize", "cex", "lineheight", "fontfamily", "font")
   font <- gp[c("fontsize", "cex", "lineheight", "fontfamily")]
   font$font <- gp$font %||% gp$fontface
   font <- lapply(font[!vapply(font, is.null, logical(1))], `[`, 1L)
-  now <- grid::get.gpar(fields)
+  now <- grid::get.gpar(c(
+    "fontsize",
+    "cex",
+    "lineheight",
+    "fontfamily",
+    "font"
+  ))
   # A face given by name is matched on grid's number for it.
   if (is.character(font$font)) {
     font$font <- grid::gpar(fontface = font$font)$font
@@ -409,15 +414,35 @@ render_grid <- function(
   if (!is.null(font$cex) && now$cex > 0) {
     font$cex <- font$cex / now$cex
   }
-  set_gpar <- get("set.gpar", envir = asNamespace("grid"))
-  set_gpar(do.call(grid::gpar, font), grob = grid::nullGrob())
-  on.exit({
-    cur <- grid::get.gpar("cex")$cex
-    back <- now
-    back$cex <- if (cur > 0) now$cex / cur else now$cex
-    set_gpar(do.call(grid::gpar, back), grob = grid::nullGrob())
+  # grid sets a gTree's gpar before its makeContent() and pushes no viewport
+  # for a gTree without one, so drawing a gTree that carries the font and
+  # runs `f` from its makeContent() gives `f` the font in grid's own tree.
+  out <- new.env(parent = emptyenv())
+  grid::grid.draw(
+    grid::gTree(
+      gp = do.call(grid::gpar, font),
+      f = f,
+      out = out,
+      cl = "vellum_font_probe"
+    ),
+    recording = FALSE
+  )
+  if (!is.null(out$err)) {
+    stop(out$err)
+  }
+  out$value
+}
+
+# The gTree `.gv_with_font()` draws: its makeContent() runs `f` under the
+# gTree's gpar, keeps the value (or the error, rethrown outside grid's
+# drawing), and leaves nothing to draw.
+#' @exportS3Method grid::makeContent
+makeContent.vellum_font_probe <- function(x) {
+  x$out$value <- tryCatch(x$f(), error = function(e) {
+    x$out$err <- e
+    NULL
   })
-  f()
+  grid::setChildren(x, grid::gList())
 }
 
 .gv_leaf <- function(grob, acc, gp) {
