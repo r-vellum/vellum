@@ -1378,7 +1378,13 @@ segments_grob <- function(
 #' size: the first of a `gp$fontsize` vector, as grid does, or a single
 #' `gp$fontsize` given with per-label `fontsize`, else the default 12 pt; a
 #' missing one also falls back to 12 pt. A list of labels counts one element per
-#' label; a single [md()] or [tex()] label is drawn at every position.
+#' label; a single [md()] or [tex()] label is drawn at every position. Labels
+#' with a size per label are shaped at their size rounded to 1/64 pt and scaled
+#' to it, so a continuous size per label costs one shaping pass per 1/64 pt
+#' rather than one per label. Each glyph keeps its exact size; a glyph's
+#' advance can differ by up to 1/64 pt from shaping at the exact size (the
+#' rounding HarfBuzz applies to every advance), which can add up to about half
+#' a point at the end of a 40-character label at 30 pt.
 #'
 #' The other grobs draw in one style, so a vector in their `gp` is an error.
 #' @param key Optional data key(s): one per element for the batched marks

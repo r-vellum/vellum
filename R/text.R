@@ -804,7 +804,18 @@ vl_strheight <- function(
   # Each label's shaped entry, and the label as drawn (wrapped, if it was).
   ent_all <- vector("list", n)
   if (per_font) {
-    font <- paste(family, fontface, format(fontsize, digits = 15), sep = "\r")
+    # Each distinct size costs a shaping call, so a continuous size per label
+    # (a size scale) would shape every label on its own. Unwrapped labels are
+    # shaped at their size rounded to `.SHAPE_QUANTUM` and scaled to it: each
+    # glyph keeps its exact size, and its position moves by less than the
+    # rounding HarfBuzz itself applies to every advance.
+    shape_size <- fontsize
+    if (is.null(wrap)) {
+      q <- round(fontsize / .SHAPE_QUANTUM) * .SHAPE_QUANTUM
+      ok <- !is.na(q) & q > 0
+      shape_size[ok] <- q[ok]
+    }
+    font <- paste(family, fontface, format(shape_size, digits = 15), sep = "\r")
     # One pass over the labels groups them by font, so many fonts (a size
     # per label) cost no more than one scan.
     for (i in split(which(keep), font[keep])) {
@@ -812,14 +823,20 @@ vl_strheight <- function(
         labels[i],
         family[i[1L]],
         fontface[i[1L]],
-        fontsize[i[1L]],
+        shape_size[i[1L]],
         features,
         wrap,
         lineheight
       )
-      ent_all[i] <- sh$ent
       labels[i] <- sh$label
-      fontsize[i] <- sh$size
+      if (is.null(wrap)) {
+        k <- fontsize[i] / shape_size[i]
+        moved <- k != 1
+        sh$ent[moved] <- Map(.scale_shaped, sh$ent[moved], k[moved])
+      } else {
+        fontsize[i] <- sh$size
+      }
+      ent_all[i] <- sh$ent
     }
   } else {
     sh <- .shape_text_set(
@@ -889,6 +906,23 @@ vl_strheight <- function(
     lineheight
   )
   invisible()
+}
+
+# The step, in points, that `.draw_text_batch()` rounds per-label font sizes
+# to for shaping.
+.SHAPE_QUANTUM <- 1 / 64
+
+# A shaped entry (see `.shape_cached()`) scaled by `k`, as shaping at `k`
+# times the size would lay it out.
+.scale_shaped <- function(e, k) {
+  e$w <- e$w * k
+  e$h <- e$h * k
+  if (e$n > 0L) {
+    e$xoff <- e$xoff * k
+    e$yoff <- e$yoff * k
+    e$fsize <- e$fsize * k
+  }
+  e
 }
 
 # Shape labels that share one font: `.compose_plain_batch()` for unwrapped

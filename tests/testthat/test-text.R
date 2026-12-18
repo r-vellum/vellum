@@ -94,6 +94,46 @@ test_that("the shape cache keys on size (no cross-size collision)", {
   expect_gt(ink_w(40), ink_w(12))
 })
 
+test_that("labels with a size each are shaped once per 1/64 pt and keep their size", {
+  rm(
+    list = setdiff(ls(.shape_cache, all.names = TRUE), ".n"),
+    envir = .shape_cache
+  )
+  .shape_cache$.n <- 0L
+  sizes <- seq(20, 20.1, length.out = 200)
+  g <- text_grob(
+    rep("Wavy", 200),
+    x = 0.5,
+    y = 0.5,
+    fontsize = sizes,
+    gp = vl_gpar(col = "black")
+  )
+  svg <- scene_svg(white_scene(2, 1) |> draw(g))
+  # 20 to 20.1 pt rounds to 8 sizes, not 200
+  expect_lte(.shape_cache$.n, 8L)
+  # every label is drawn at its own size, not at the rounded one
+  drawn <- as.numeric(regmatches(
+    svg,
+    gregexpr('(?<=font-size=")[0-9.]+', svg, perl = TRUE)
+  )[[1]])
+  expect_length(drawn, 200L)
+  expect_gt(length(unique(drawn)), 100L)
+  # and lays out as shaping at that size does, to within HarfBuzz's own
+  # rounding of each advance
+  face <- .rs_face("plain")
+  for (s in sizes[c(2, 77, 199)]) {
+    exact <- .shape_cached("Wavy", "", face$italic, face$weight, s)[[1]]
+    q <- round(s * 64) / 64
+    scaled <- .scale_shaped(
+      .shape_cached("Wavy", "", face$italic, face$weight, q)[[1]],
+      s / q
+    )
+    expect_identical(scaled$index, exact$index)
+    expect_lt(max(abs(diff(scaled$xoff) - diff(exact$xoff))), 1 / 64 + 1e-9)
+    expect_equal(scaled$fsize, exact$fsize)
+  }
+})
+
 test_that("the persistent glyph cache is transparent (cold == warm render)", {
   s <- white_scene(2, 1) |>
     draw(text_grob(
