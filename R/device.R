@@ -18,6 +18,14 @@
 #' writes the result. This is the interop path (grid-based graphics rendered by
 #' vellum's deterministic backend); a native graphics device is future work.
 #'
+#' grid draws each segment of a `segmentsGrob()` with an arrow line first and
+#' then its heads, so a later segment's line crosses an earlier segment's
+#' head. vellum draws a batch of segments' lines before their heads, so
+#' `as_vellum()` starts a new batch where a line crosses an earlier head that
+#' looks different from it (a head with a fill of its own, or lines in several
+#' colours). A grob that would need more than 64 such extra batches keeps its
+#' batches, and there a later line passes under an earlier head.
+#'
 #' @param x A grid grob/gTree/gtable, or a ggplot object.
 #' @param width,height Page size in inches.
 #' @param dpi,bg As in [vl_scene()].
@@ -488,7 +496,14 @@ render_grid <- function(
   "fontsize",
   "lineheight"
 )
-.gv_groups <- function(gp, n, extra = list(), bbox = NULL, per = character()) {
+.gv_groups <- function(
+  gp,
+  n,
+  extra = list(),
+  bbox = NULL,
+  per = character(),
+  heads = NULL
+) {
   if (n == 0L) {
     return(list())
   }
@@ -512,20 +527,35 @@ render_grid <- function(
   for (nm in names(extra)) {
     cols[[nm]] <- code(extra[[nm]])
   }
-  if (!length(cols)) {
-    return(list(seq_len(n)))
-  }
-  key <- code(do.call(paste, c(cols, sep = "\036")))
-  if (max(key) == 1L) {
-    return(list(seq_len(n)))
+  key <- if (length(cols)) {
+    code(do.call(paste, c(cols, sep = "\036")))
+  } else {
+    rep(1L, n)
   }
   if (is.null(bbox) || anyNA(bbox)) {
     runs <- rle(key)$lengths
     ends <- cumsum(runs)
     return(Map(seq.int, ends - runs + 1L, ends))
   }
-  unname(split(seq_len(n), .gv_batches(key, bbox)))
+  batch <- if (max(key) == 1L) rep(1L, n) else .gv_batches(key, bbox)
+  if (!is.null(heads)) {
+    # Each batch is a node, and thousands of crossing segments would make
+    # thousands of them; past `.GV_HEAD_SPLITS` more batches the segments
+    # keep their style batches, heads drawn after lines.
+    ordered <- .gv_batches(
+      key,
+      bbox,
+      heads = heads,
+      max_batches = max(batch) + .GV_HEAD_SPLITS
+    )
+    if (!is.null(ordered)) batch <- ordered
+  }
+  unname(split(seq_len(n), batch))
 }
+
+# The most batches `.gv_groups()` adds to keep segments' lines and heads in
+# grid's paint order.
+.GV_HEAD_SPLITS <- 64L
 
 # The colour fields of `gp` that vary per element and that a rect, circle,
 # point or segment batch takes per element (`col`/`fill` vectors) rather than
@@ -559,7 +589,19 @@ render_grid <- function(
 # a new batch. Overlap is judged on a coarse grid of cells, each remembering
 # the latest batch that painted into it: a cell shared is taken as an overlap,
 # which can split a batch needlessly but never reorders overlapping elements.
-.gv_batches <- function(key, bbox, cells = 64L) {
+#
+# `heads`, for segments with arrowheads, is `.gv_seg_heads()`: a batch draws
+# all its lines before all its heads, while grid draws each segment's line
+# and then its heads. So a segment also opens a new batch where its line
+# crosses a head already in the batch it would join. Past `max_batches`
+# batches it gives up and returns NULL.
+.gv_batches <- function(
+  key,
+  bbox,
+  cells = 64L,
+  heads = NULL,
+  max_batches = Inf
+) {
   n <- length(key)
   xr <- range(bbox[, c(1L, 3L)])
   yr <- range(bbox[, c(2L, 4L)])
@@ -575,19 +617,77 @@ render_grid <- function(
   last_of <- integer(max(key))
   batch <- integer(n)
   nb <- 0L
+  if (!is.null(heads)) {
+    # The cells each segment's line passes through, sampled at half a cell,
+    # and the latest batch that drew a head into each cell.
+    s <- heads$seg
+    step <- max(min(diff(xr), diff(yr)) / cells / 2, 1e-9)
+    k <- pmax(
+      2L,
+      ceiling(sqrt((s[, 3L] - s[, 1L])^2 + (s[, 4L] - s[, 2L])^2) / step) + 1L
+    )
+    line_cells <- function(i) {
+      u <- seq(0, 1, length.out = k[i])
+      cx <- cell_of(s[i, 1L] + u * (s[i, 3L] - s[i, 1L]), xr)
+      cy <- cell_of(s[i, 2L] + u * (s[i, 4L] - s[i, 2L]), yr)
+      unique(cx + (cy - 1L) * cells)
+    }
+    hb <- heads$box
+    hx0 <- cell_of(hb[, 1L], xr)
+    hx1 <- cell_of(hb[, 3L], xr)
+    hy0 <- cell_of(hb[, 2L], yr)
+    hy1 <- cell_of(hb[, 4L], yr)
+    head_rows <- split(seq_len(nrow(hb)), factor(heads$owner, seq_len(n)))
+    head_in <- matrix(0L, cells, cells)
+  }
   for (i in seq_len(n)) {
     cx <- cx0[i]:cx1[i]
     cy <- cy0[i]:cy1[i]
     b <- last_of[key[i]]
-    if (b == 0L || b < max(latest[cx, cy])) {
+    if (
+      b == 0L ||
+        b < max(latest[cx, cy]) ||
+        (!is.null(heads) && b == max(head_in[line_cells(i)]))
+    ) {
       nb <- nb + 1L
+      if (nb > max_batches) {
+        return(NULL)
+      }
       b <- nb
       last_of[key[i]] <- b
     }
     batch[i] <- b
     latest[cx, cy] <- b
+    if (!is.null(heads)) {
+      for (h in head_rows[[i]]) {
+        head_in[hx0[h]:hx1[h], hy0[h]:hy1[h]] <- b
+      }
+    }
   }
   batch
+}
+
+# The arrowheads of segments from `a` to `b` (device inches) under grid arrow
+# `arrow`, for `.gv_batches()`: `seg`, the segments as columns x0, y0, x1,
+# y1; `box`, each head's extent, padded by `pad`; and `owner`, the segment
+# each head belongs to. A segment with a missing end draws no head.
+.gv_seg_heads <- function(a, b, arrow, pad) {
+  n <- length(a$x)
+  at <- function(v) rep_len(v, n)
+  ends <- at(arrow$ends %||% 2L)
+  len <- at(.cw(arrow$length)) + pad
+  ok <- is.finite(a$x) & is.finite(a$y) & is.finite(b$x) & is.finite(b$y)
+  first <- which(ok & ends %in% c(1L, 3L))
+  last <- which(ok & ends %in% c(2L, 3L))
+  owner <- c(first, last)
+  x <- c(a$x[first], b$x[last])
+  y <- c(a$y[first], b$y[last])
+  ord <- order(owner)
+  list(
+    seg = cbind(a$x, a$y, b$x, b$y),
+    box = .gv_bbox(x, y, len[owner])[ord, , drop = FALSE],
+    owner = owner[ord]
+  )
 }
 
 # How far (inches) a stroke can paint beyond the geometry it outlines: half
@@ -930,8 +1030,22 @@ render_grid <- function(
   per <- intersect(.gv_per(gp), "col")
   # A segment takes its own arrow, and a vellum batch carries one, so
   # segments whose arrows differ go to different batches.
-  heads <- .gv_arrow_keys(g$arrow, n)
-  for (idx in .gv_groups(gp, n, extra = heads, bbox = box, per = per)) {
+  keys <- .gv_arrow_keys(g$arrow, n)
+  # A batch draws its heads after all its lines. Where the heads differ from
+  # the lines they cross (a fill of their own, or lines of several colours),
+  # that order shows, so the batches split where a line crosses an earlier
+  # head, as grid draws it over.
+  heads <- if (!is.null(g$arrow) && (head_fill || length(per))) {
+    .gv_seg_heads(a, b, g$arrow, .gv_pad(gp))
+  }
+  for (idx in .gv_groups(
+    gp,
+    n,
+    extra = keys,
+    bbox = box,
+    per = per,
+    heads = heads
+  )) {
     .gv_emit(
       acc,
       segments_grob(
