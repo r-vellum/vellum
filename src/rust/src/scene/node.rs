@@ -925,7 +925,7 @@ impl Node {
                 yu: su_(yu),
                 r0u: su_(r0u),
                 r1u: su_(r1u),
-                arrow: arrow.clone(),
+                arrow: arrow.as_ref().map(|a| a.slice(s, e)),
                 sketch: sketch_from(sketch),
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
@@ -957,7 +957,7 @@ impl Node {
                 fu: su_(fu),
                 angle: sl(angle),
                 width: sl(width),
-                arrow: arrow.clone(),
+                arrow: arrow.as_ref().map(|a| a.slice(s, e)),
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
@@ -1222,15 +1222,64 @@ impl NodeMeta {
     }
 }
 
-/// An arrowhead spec attached to a `Lines`/`Segments` node. `len` is in inches
-/// (an absolute length, resolved to px via dpi); `ends` is a bitmask (1 = start,
-/// 2 = end); `closed` fills a triangular head, else strokes a two-barb "V".
-#[derive(Clone, Copy, Debug)]
+/// An arrowhead spec attached to a `Lines`/`Segments`/`Sectors`/`Loop` node.
+/// `len` is in inches (an absolute length, resolved to px via dpi); `ends` is a
+/// bitmask (1 = start, 2 = end); `closed` fills a triangular head, else strokes
+/// a two-barb "V".
+#[derive(Clone, Debug)]
 pub(super) struct Arrow {
     pub(super) angle: f64,
     pub(super) len: f64,
     pub(super) ends: u8,
     pub(super) closed: bool,
+    /// The fill of closed heads. Empty fills each head with its line's colour;
+    /// otherwise one colour for every head or one per element, before the
+    /// line's opacity. A fully transparent one leaves the head hollow.
+    pub(super) fill: Vec<Rgba>,
+}
+
+impl Arrow {
+    /// The fill of element `i`'s closed heads: its line colour `col` when the
+    /// arrow has no fill of its own, else its fill under the line's `alpha`,
+    /// or `None` (hollow) when that is fully transparent.
+    pub(super) fn fill_at(&self, i: usize, col: Rgba, alpha: f64) -> Option<Rgba> {
+        let f = match self.fill.len() {
+            0 => return Some(col),
+            1 => self.fill[0],
+            n => self.fill[i.min(n - 1)],
+        };
+        Some(f.with_alpha(alpha)).filter(|c| c.a > 0)
+    }
+
+    /// Whether the arrow has a fill of its own, which draws each element's
+    /// heads on their own, in element order, as grid does.
+    pub(super) fn own_fill(&self) -> bool {
+        !self.fill.is_empty()
+    }
+
+    /// The arrow of elements `s..e` of its batch.
+    pub(super) fn slice(&self, s: usize, e: usize) -> Arrow {
+        Arrow {
+            fill: if self.fill.len() > 1 {
+                slice_per(&self.fill, s, e)
+            } else {
+                self.fill.clone()
+            },
+            ..self.clone()
+        }
+    }
+
+    /// The arrow of elements `idx` of a batch of `n`.
+    pub(super) fn gather(&self, idx: &[usize], n: usize) -> Arrow {
+        Arrow {
+            fill: if self.fill.len() == n && n > 1 {
+                idx.iter().map(|&i| self.fill[i]).collect()
+            } else {
+                self.fill.clone()
+            },
+            ..self.clone()
+        }
+    }
 }
 
 /// The per-element data key at index `i`, or `None` when the batch carries no

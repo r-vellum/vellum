@@ -210,11 +210,14 @@ pub(super) fn draw_lines<B: RenderBackend>(
                 }
             }
             if let Some(a) = arrow {
+                // A head needs the line's own end point and the point next to
+                // it, as grid draws it: a missing one means no head at that
+                // end, never one moved in to the nearest finite point.
                 let finite = |q: (f32, f32)| q.0.is_finite() && q.1.is_finite();
                 let mut ends = Vec::new();
                 if a.ends & 2 != 0 {
-                    if let Some(z) = pts.iter().rposition(|&q| finite(q)) {
-                        if let Some(w) = (0..z).rev().find(|&j| finite(pts[j])) {
+                    if let Some(z) = pts.len().checked_sub(1).filter(|&j| finite(pts[j])) {
+                        if let Some(w) = z.checked_sub(1).filter(|&j| finite(pts[j])) {
                             let (ex, ey) = pts[z];
                             let (qx, qy) = pts[w];
                             ends.push((ex, ey, (ex - qx) as f64, (ey - qy) as f64));
@@ -222,15 +225,17 @@ pub(super) fn draw_lines<B: RenderBackend>(
                     }
                 }
                 if a.ends & 1 != 0 {
-                    if let Some(a0) = pts.iter().position(|&q| finite(q)) {
-                        if let Some(b0) = (a0 + 1..pts.len()).find(|&j| finite(pts[j])) {
+                    if let Some(a0) = Some(0).filter(|&j| j < pts.len() && finite(pts[j])) {
+                        if let Some(b0) = Some(a0 + 1).filter(|&j| j < pts.len() && finite(pts[j]))
+                        {
                             let (sx, sy) = pts[a0];
                             let (qx, qy) = pts[b0];
                             ends.push((sx, sy, (sx - qx) as f64, (sy - qy) as f64));
                         }
                     }
                 }
-                draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
+                let fill = a.fill_at(0, col, gp.alpha);
+                draw_arrows(b, a, &ends, col, fill, &style, t, clip, vp.dpi);
             }
         }
     }
@@ -1157,6 +1162,7 @@ pub(super) fn draw_sectors<B: RenderBackend>(
     // Arrowheads (directed self-loops) accumulate across the batch and
     // are drawn once at the end, tangent to each outer arc's end(s).
     let mut ends: Vec<(f32, f32, f64, f64)> = Vec::new();
+    let mut owner: Vec<usize> = Vec::new();
     for i in 0..n {
         b.set_element_key(key_at(keys, i));
         let cx = vp.x_pos(x[i], xu[i]);
@@ -1204,12 +1210,13 @@ pub(super) fn draw_sectors<B: RenderBackend>(
                 );
                 ends.push((px, py, sgn * t0.sin(), sgn * t0.cos()));
             }
+            owner.resize(ends.len(), i);
         }
     }
     b.set_element_key(None); // arrowheads are batch decoration, unkeyed
     if let (Some(a), Some(col)) = (arrow, gp.col) {
         if !ends.is_empty() {
-            draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
+            draw_batch_arrows(b, a, &ends, &owner, col, gp.alpha, &style, t, clip, vp.dpi);
         }
     }
 }
@@ -1768,14 +1775,17 @@ pub(super) fn draw_segments<B: RenderBackend>(
                     }
                     let mut ends = Vec::new();
                     heads(sx, sy, ex, ey, &mut ends);
-                    draw_arrows(b, a, &ends, c, &st, t, clip, vp.dpi);
+                    let fill = a.fill_at(gi, c, pens[gi].alpha);
+                    draw_arrows(b, a, &ends, c, fill, &st, t, clip, vp.dpi);
                 }
             } else {
                 let mut ends = Vec::new();
-                for &(sx, sy, ex, ey, _) in &segs {
+                let mut owner = Vec::new();
+                for &(sx, sy, ex, ey, gi) in &segs {
                     heads(sx, sy, ex, ey, &mut ends);
+                    owner.resize(ends.len(), gi);
                 }
-                draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
+                draw_batch_arrows(b, a, &ends, &owner, col, gp.alpha, &style, t, clip, vp.dpi);
             }
         }
     }
@@ -1864,6 +1874,7 @@ pub(super) fn draw_loop<B: RenderBackend>(
         .min()
         .unwrap_or(0);
         let mut ends: Vec<(f32, f32, f64, f64)> = Vec::new();
+        let mut owner: Vec<usize> = Vec::new();
         for i in 0..n {
             let cx = vp.x_pos(x[i], xu[i]);
             let cy = vp.y_pos(y[i], yu[i]);
@@ -1903,13 +1914,14 @@ pub(super) fn draw_loop<B: RenderBackend>(
                         (cp[0].1 - cp[1].1) as f64,
                     ));
                 }
+                owner.resize(ends.len(), i);
             }
         }
         // The heads are drawn together, so they carry no element's key.
         b.set_element_key(None);
         if let Some(a) = arrow {
             if !ends.is_empty() {
-                draw_arrows(b, a, &ends, col, &style, t, clip, vp.dpi);
+                draw_batch_arrows(b, a, &ends, &owner, col, gp.alpha, &style, t, clip, vp.dpi);
             }
         }
     }

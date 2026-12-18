@@ -120,6 +120,25 @@ test_that("a scene spec is version 2 only when it uses per-element style", {
   expect_error(from_scene_spec(spec), "Upgrade vellum")
 })
 
+test_that("a scene spec is version 2 when an arrowhead has its own fill", {
+  arrowed <- function(fill) {
+    vl_scene(2, 2) |>
+      draw(segments_grob(
+        0,
+        c(0.2, 0.4),
+        1,
+        c(0.2, 0.4),
+        arrow = vl_arrow(type = "closed", fill = fill)
+      ))
+  }
+  expect_identical(as_scene_spec(arrowed(NULL))$version, 1L)
+  spec <- as_scene_spec(arrowed(c("red", NA)))
+  expect_identical(spec$version, 2L)
+  back <- from_scene_spec(spec)
+  expect_identical(as_scene_spec(back), spec)
+  expect_identical(scene_svg(back), scene_svg(arrowed(c("red", NA))))
+})
+
 test_that("an unreadable spec errors clearly", {
   expect_error(from_scene_spec(list(a = 1)), "version")
   expect_error(from_scene_spec(list(version = 999L)), "Upgrade vellum")

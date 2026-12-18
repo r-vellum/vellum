@@ -8,7 +8,8 @@ vl_arrow(
   angle = 30,
   length = vl_unit(0.25, "in"),
   ends = c("last", "first", "both"),
-  type = c("open", "closed")
+  type = c("open", "closed"),
+  fill = NULL
 )
 }
 \arguments{
@@ -21,6 +22,14 @@ vl_arrow(
 \item{ends}{Which ends get a head: \code{"last"} (default), \code{"first"}, or \code{"both"}.}
 
 \item{type}{\code{"open"} (a two-barb V) or \code{"closed"} (a filled triangle).}
+
+\item{fill}{The fill of closed heads. \code{NULL} (default) fills each head with
+its line's colour. Otherwise one colour, or one per element of a
+\code{\link[=segments_grob]{segments_grob()}}, \code{\link[=sector_grob]{sector_grob()}} or \code{\link[=loop_grob]{loop_grob()}} (a \code{\link[=lines_grob]{lines_grob()}}
+takes one); \code{NA} leaves a head hollow. The head is outlined in the line's
+colour and takes the line's \code{alpha}, as grid draws a closed head with the
+line's \code{fill}. Heads with a fill of their own are drawn element by
+element, so a later head covers an earlier one. Open heads have no fill.}
 }
 \value{
 A \code{vellum_arrow} object.
@@ -31,4 +40,9 @@ Describe arrowheads to draw on the ends of a \code{\link[=lines_grob]{lines_grob
 }
 \examples{
 lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
+# hollow heads, and one fill per segment
+segments_grob(
+  0.1, c(0.3, 0.7), 0.9, c(0.3, 0.7),
+  arrow = vl_arrow(type = "closed", fill = c(NA, "gold"))
+)
 }

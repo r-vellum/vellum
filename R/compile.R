@@ -267,6 +267,7 @@ S7::method(compile, grob_lines) <- function(node, scene) {
       a$len,
       a$ends,
       a$closed,
+      a$fill,
       sk$roughness,
       sk$bowing,
       sk$fill_style,
@@ -476,7 +477,7 @@ S7::method(compile, grob_sector) <- function(node, scene) {
     th0 <- vctrs::vec_recycle(as.numeric(node@theta0), n)
     th1 <- vctrs::vec_recycle(as.numeric(node@theta1), n)
     g <- .gp4(.gp_fill_none(node), scene)
-    a <- .encode_arrow(node@arrow)
+    a <- .encode_arrow(node@arrow, n)
     sk <- .encode_sketch(node@sketch)
     scene$sectors(
       ex$value,
@@ -502,6 +503,7 @@ S7::method(compile, grob_sector) <- function(node, scene) {
       a$len,
       a$ends,
       a$closed,
+      a$fill,
       sk$roughness,
       sk$bowing,
       sk$fill_style,
@@ -528,7 +530,7 @@ S7::method(compile, grob_loop) <- function(node, scene) {
     ang <- vctrs::vec_recycle(as.numeric(node@angle), n)
     wid <- vctrs::vec_recycle(as.numeric(node@width), n)
     g <- .gp4(node@gp, scene)
-    a <- .encode_arrow(node@arrow)
+    a <- .encode_arrow(node@arrow, n)
     scene$add_loop(
       ex$value,
       ey$value,
@@ -552,6 +554,7 @@ S7::method(compile, grob_loop) <- function(node, scene) {
       a$len,
       a$ends,
       a$closed,
+      a$fill,
       .elem_style_enc(node, n),
       .keys_vec(node, n)
     )
@@ -566,7 +569,7 @@ S7::method(compile, grob_segments) <- function(node, scene) {
     e1x <- .coord(node@x1, "native", n)
     e1y <- .coord(node@y1, "native", n)
     g <- .gp4(node@gp, scene)
-    a <- .encode_arrow(node@arrow)
+    a <- .encode_arrow(node@arrow, n)
     sc <- .encode_cap(node@start_cap)
     ec <- .encode_cap(node@end_cap)
     of <- .encode_cap(node@offset)
@@ -598,6 +601,7 @@ S7::method(compile, grob_segments) <- function(node, scene) {
       a$len,
       a$ends,
       a$closed,
+      a$fill,
       sk$roughness,
       sk$bowing,
       sk$fill_style,

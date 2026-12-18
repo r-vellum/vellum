@@ -42,6 +42,213 @@ test_that("arrow ends control which end gets a head", {
   expect_true(head_dark("both", 165) && head_dark("both", 35))
 })
 
+# A closed 8mm head at the right end of a line at device y = 50, filled with
+# `fill`.
+head_scene <- function(fill, col = "black", alpha = 1) {
+  white_scene(2, 1) |>
+    draw(lines_grob(
+      c(0.1, 0.9),
+      c(0.5, 0.5),
+      arrow = vl_arrow(type = "closed", length = vl_unit(8, "mm"), fill = fill),
+      gp = vl_gpar(col = col, lwd = 2, alpha = alpha)
+    ))
+}
+
+test_that("a closed arrowhead takes the arrow's fill, outlined in the line colour", {
+  s <- head_scene("red")
+  expect_equal(px(s, 165, 44)[1:3], c(255L, 0L, 0L)) # inside the head
+  expect_equal(px(s, 179, 50)[1:3], c(0L, 0L, 0L)) # on the line, at the tip
+  # the outline closes the head: its base edge is drawn in the line colour
+  base <- vapply(140:160, function(x) px(s, x, 44)[1] < 64L, logical(1))
+  expect_true(any(base))
+  # no fill keeps the line colour, exactly as before the argument existed
+  expect_identical(
+    scene_svg(head_scene(NULL)),
+    scene_svg(
+      white_scene(2, 1) |>
+        draw(lines_grob(
+          c(0.1, 0.9),
+          c(0.5, 0.5),
+          arrow = vl_arrow(type = "closed", length = vl_unit(8, "mm")),
+          gp = vl_gpar(col = "black", lwd = 2)
+        ))
+    )
+  )
+})
+
+test_that("an arrow fill of NA leaves a closed head hollow", {
+  s <- head_scene(NA)
+  expect_equal(px(s, 165, 44)[1:3], c(255L, 255L, 255L))
+  expect_equal(px(s, 179, 50)[1:3], c(0L, 0L, 0L))
+  # the head is outlined, not filled
+  svg <- scene_svg(s)
+  expect_false(grepl('Z" fill="#', svg, fixed = TRUE))
+  expect_true(grepl('Z" fill="none" stroke="#000000"', svg, fixed = TRUE))
+})
+
+test_that("an arrow fill takes the line's alpha", {
+  s <- head_scene("red", alpha = 0.5)
+  expect_equal(px(s, 165, 44)[1:3], c(255L, 128L, 128L), tolerance = 2)
+})
+
+test_that("an arrow fill takes one colour per segment, sector or loop", {
+  segs <- function(...) {
+    white_scene(2, 1) |>
+      draw(segments_grob(
+        0.1,
+        c(0.3, 0.7),
+        0.9,
+        c(0.3, 0.7),
+        arrow = vl_arrow(
+          type = "closed",
+          length = vl_unit(8, "mm"),
+          fill = c("red", "blue")
+        ),
+        gp = vl_gpar(lwd = 2),
+        ...
+      ))
+  }
+  # a shared pen, and a colour per segment
+  for (s in list(segs(), segs(col = c("black", "grey40")))) {
+    expect_equal(px(s, 165, 64)[1:3], c(255L, 0L, 0L))
+    expect_equal(px(s, 165, 24)[1:3], c(0L, 0L, 255L))
+  }
+  # a fill per sector and per loop is drawn on each one's own head
+  fills <- function(g) {
+    svg <- scene_svg(draw(white_scene(2, 2), g))
+    regmatches(svg, gregexpr('fill="#(ff0000|0000ff)"', svg))[[1]]
+  }
+  arrow <- vl_arrow(type = "closed", fill = c("red", "blue"))
+  expect_equal(
+    fills(sector_grob(
+      c(0.3, 0.7),
+      0.5,
+      0.2,
+      0.2,
+      theta0 = 0,
+      theta1 = 2,
+      arrow = arrow
+    )),
+    c('fill="#ff0000"', 'fill="#0000ff"')
+  )
+  expect_equal(
+    fills(loop_grob(c(0.3, 0.7), 0.5, size = 10, arrow = arrow)),
+    c('fill="#ff0000"', 'fill="#0000ff"')
+  )
+  # and survives a colour per sector, which draws the batch in runs
+  expect_equal(
+    fills(sector_grob(
+      c(0.3, 0.7),
+      0.5,
+      0.2,
+      0.2,
+      theta0 = 0,
+      theta1 = 2,
+      arrow = arrow,
+      col = c("black", "grey40")
+    )),
+    c('fill="#ff0000"', 'fill="#0000ff"')
+  )
+})
+
+test_that("heads with their own fill paint in element order where they overlap", {
+  s <- white_scene(2, 1) |>
+    draw(segments_grob(
+      0.1,
+      c(0.5, 0.47),
+      0.9,
+      c(0.5, 0.47),
+      arrow = vl_arrow(
+        type = "closed",
+        length = vl_unit(8, "mm"),
+        fill = c("red", "blue")
+      ),
+      gp = vl_gpar(col = "black", lwd = 2)
+    ))
+  # inside both heads the later one shows
+  expect_equal(px(s, 165, 52)[1:3], c(0L, 0L, 255L))
+  # and it covers the earlier head's lower edge, as grid paints them
+  expect_equal(px(s, 165, 59)[1:3], c(0L, 0L, 255L))
+})
+
+test_that("an arrow fill is one colour, or one per element", {
+  expect_error(vl_arrow(fill = list("red")), "colour")
+  expect_error(
+    lines_grob(0:1, 0:1, arrow = vl_arrow(fill = c("red", "blue"))),
+    "single colour"
+  )
+  expect_error(
+    segments_grob(0, 1:3 / 4, 1, 1:3 / 4, arrow = vl_arrow(fill = 1:2)),
+    "arrow$fill",
+    fixed = TRUE
+  )
+  s <- draw(
+    vl_scene(2, 1),
+    segments_grob(
+      0,
+      1:2 / 3,
+      1,
+      1:2 / 3,
+      arrow = vl_arrow(fill = 1:2),
+      name = "segs"
+    )
+  )
+  expect_error(
+    edit_node(s, "segs", arrow = vl_arrow(fill = c("red", "blue", "green"))),
+    "arrow$fill",
+    fixed = TRUE
+  )
+  expect_null(vl_arrow()$fill)
+  expect_false("fill" %in% names(vl_arrow()))
+})
+
+test_that("a line end next to a missing point gets no arrowhead", {
+  # the last point stands alone after an NA: grid draws no head there
+  s <- white_scene(3, 2, dpi = 72) |>
+    draw(lines_grob(
+      c(0.1, 0.5, NA, 0.8),
+      c(0.3, 0.35, 0.4, 0.3),
+      arrow = vl_arrow(
+        type = "closed",
+        ends = "both",
+        length = vl_unit(0.3, "in")
+      ),
+      gp = vl_gpar(lwd = 2)
+    ))
+  r <- scene_raster(s)
+  expect_equal(sum(r[1, 160:216, 90:110] < 250), 0)
+  # the first end, with its neighbour, keeps its head
+  expect_gt(sum(r[1, 20:45, 85:110] < 128), 20)
+})
+
+test_that("a line whose first or last point is missing gets no head at that end", {
+  head_ink <- function(x, y) {
+    s <- white_scene(3, 2, dpi = 72) |>
+      draw(lines_grob(
+        x,
+        y,
+        arrow = vl_arrow(
+          type = "closed",
+          ends = "both",
+          length = vl_unit(0.3, "in")
+        ),
+        gp = vl_gpar(lwd = 2)
+      ))
+    r <- scene_raster(s)
+    # dark pixels off the line, where a head would spread
+    c(
+      left = sum(r[1, 20:60, 60:80] < 128) + sum(r[1, 20:60, 92:115] < 128),
+      right = sum(r[1, 150:180, 60:80] < 128) + sum(r[1, 150:180, 92:115] < 128)
+    )
+  }
+  trail <- head_ink(c(0.1, 0.5, 0.8, NA), c(0.4, 0.4, 0.4, 0.4))
+  expect_equal(unname(trail["right"]), 0)
+  expect_gt(unname(trail["left"]), 20)
+  lead <- head_ink(c(NA, 0.1, 0.5, 0.8), c(0.4, 0.4, 0.4, 0.4))
+  expect_equal(unname(lead["left"]), 0)
+  expect_gt(unname(lead["right"]), 20)
+})
+
 test_that("a Bezier bows away from the straight chord", {
   # Control points pull the curve up; its midpoint sits well above the chord.
   s <- white_scene() |>
