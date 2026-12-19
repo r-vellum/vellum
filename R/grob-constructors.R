@@ -1381,10 +1381,13 @@ segments_grob <- function(
 #' label; a single [md()] or [tex()] label is drawn at every position. Labels
 #' with a size per label are shaped at their size rounded to 1/64 pt and scaled
 #' to it, so a continuous size per label costs one shaping pass per 1/64 pt
-#' rather than one per label. Each glyph keeps its exact size; a glyph's
-#' advance can differ by up to 1/64 pt from shaping at the exact size (the
-#' rounding HarfBuzz applies to every advance), which can add up to about half
-#' a point at the end of a 40-character label at 30 pt.
+#' rather than one per label. Each glyph keeps its exact size. Its position
+#' is no less accurate than shaping at the exact size: HarfBuzz rounds every
+#' advance to 1/64 pt at whatever size it shapes, and those roundings add up
+#' along a label either way. Against the font's unrounded advances, the end
+#' of a 40-character label between 6 and 30 pt lands within about 0.25 pt
+#' when shaped this way, and within about 0.4 pt when shaped at its exact
+#' size.
 #'
 #' The other grobs draw in one style, so a vector in their `gp` is an error.
 #' @param key Optional data key(s): one per element for the batched marks
