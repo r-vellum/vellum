@@ -24,7 +24,7 @@ use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::BufWriter;
+use std::io::{BufWriter, Write};
 use std::path::Path;
 
 use color_quant::NeuQuant;
@@ -2725,13 +2725,32 @@ impl Sink {
     fn finish(self) -> EncResult<()> {
         match self {
             Sink::Frames { .. } => Ok(()),
-            Sink::Apng { writer } => writer
-                .finish()
-                .map_err(|e| format!("APNG finalise failed: {e}")),
-            // The gif encoder writes the trailer on drop (raii_no_panic).
-            Sink::Gif { .. } => Ok(()),
+            Sink::Apng { writer } => finish_apng(writer),
+            Sink::Gif { encoder, .. } => finish_gif(encoder),
         }
     }
+}
+
+/// Write the APNG's end chunk and flush it to disk. `finish()` flushes the
+/// `BufWriter` itself and returns its error, unlike a drop, which would lose a
+/// failed final write and leave a truncated file behind a successful call.
+fn finish_apng<W: Write>(writer: png::Writer<BufWriter<W>>) -> EncResult<()> {
+    writer
+        .finish()
+        .map_err(|e| format!("APNG finalise failed: {e}"))
+}
+
+/// Write the GIF trailer and flush it to disk. The encoder would write the
+/// trailer on drop and the `BufWriter` would flush on drop, but both drops
+/// ignore a failed write (a full disk), so the call would report success for a
+/// truncated file.
+fn finish_gif<W: Write>(encoder: gif::Encoder<BufWriter<W>>) -> EncResult<()> {
+    encoder
+        .into_inner()
+        .map_err(|e| format!("GIF finalise failed: {e}"))?
+        .into_inner()
+        .map(drop)
+        .map_err(|e| format!("GIF finalise failed: {}", e.error()))
 }
 
 /// Open an APNG writer for `n` frames of `w`x`h` at `dpi`, looping forever, each
@@ -3464,5 +3483,63 @@ mod tests {
         assert_eq!(css_ident("my fig.1"), "my_fig_1");
         assert_eq!(css_ident("1st"), "v1st");
         assert_eq!(css_ident("-x"), "v-x");
+    }
+
+    /// A disk that holds `room` bytes: writes past that fail with "no space".
+    struct SmallDisk {
+        room: usize,
+        written: Vec<u8>,
+    }
+
+    impl Write for SmallDisk {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            if self.written.len() + buf.len() > self.room {
+                return Err(std::io::Error::other("no space left on device"));
+            }
+            self.written.extend_from_slice(buf);
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn small_disk(room: usize) -> BufWriter<SmallDisk> {
+        BufWriter::new(SmallDisk {
+            room,
+            written: Vec::new(),
+        })
+    }
+
+    #[test]
+    fn a_gif_whose_last_bytes_do_not_fit_on_disk_reports_the_failure() {
+        let rgba = [255u8, 0, 0, 255].repeat(4);
+        let gif_bytes = |room: usize| {
+            let mut enc = gif::Encoder::new(small_disk(room), 2, 2, &[]).unwrap();
+            enc.write_frame(&gif_frame(&rgba, 2, 2, 10, false)).unwrap();
+            finish_gif(enc)
+        };
+        // Every byte is still in the BufWriter when the encoder finishes, so
+        // the failure only shows when the trailer is flushed.
+        let err = gif_bytes(10).unwrap_err();
+        assert!(err.contains("no space left on device"), "{err}");
+        assert!(gif_bytes(1 << 16).is_ok());
+    }
+
+    #[test]
+    fn an_apng_whose_last_bytes_do_not_fit_on_disk_reports_the_failure() {
+        let apng_bytes = |room: usize| {
+            let mut enc = png::Encoder::new(small_disk(room), 2, 2);
+            enc.set_color(png::ColorType::Rgba);
+            enc.set_depth(png::BitDepth::Eight);
+            enc.set_animated(1, 0).unwrap();
+            let mut writer = enc.write_header().unwrap();
+            writer.write_image_data(&[0u8; 16]).unwrap();
+            finish_apng(writer)
+        };
+        let err = apng_bytes(10).unwrap_err();
+        assert!(err.contains("no space left on device"), "{err}");
+        assert!(apng_bytes(1 << 16).is_ok());
     }
 }
