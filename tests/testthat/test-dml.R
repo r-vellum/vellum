@@ -883,3 +883,20 @@ test_that("a mark with antialias = FALSE inside a mask is rasterised without ant
   expect_identical(edge_pixels(FALSE), 0L)
   expect_gt(edge_pixels(TRUE), 0L)
 })
+
+test_that("a masked group over the raster pixel cap errors in PowerPoint output", {
+  # A mask is drawn through page-sized rasters: at 16800 x 16800 px each one
+  # would take over 1 GB, and a failed allocation aborts the session.
+  big <- vl_scene(56, 56, dpi = 300)
+  plain <- big |> draw(rect_grob(gp = vl_gpar(fill = "black")))
+  masked <- big |>
+    push(vl_viewport(mask = rect_grob(gp = vl_gpar(fill = "black")))) |>
+    draw(rect_grob(gp = vl_gpar(fill = "blue"))) |>
+    pop()
+  expect_no_error(.dml_fragment(plain))
+  expect_error(.dml_fragment(masked), "raster too large")
+  expect_error(
+    render(masked, withr::local_tempfile(fileext = ".pptx")),
+    "raster too large"
+  )
+})
