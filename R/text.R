@@ -73,6 +73,115 @@ vl_strheight <- function(
   )
 }
 
+#' Font metrics
+#'
+#' `vl_font_metrics()` reports the vertical metrics of a font as vellum draws
+#' it: the font is resolved and shaped exactly as a text grob with the same
+#' `family`, `fontface`, `fontweight` and size is, so the numbers describe the
+#' line box drawn text sits in. Use it to place things relative to a baseline,
+#' or to size a box on the font's ascent rather than on the whole line box.
+#'
+#' A single line of text is `ascent + descent` tall: that is what
+#' [vl_strheight()] and [grobheight()] report for it, with the baseline
+#' `descent` above the bottom of the box. Lines of a multi-line label are
+#' `line_height` apart, baseline to baseline.
+#'
+#' grid measures text differently: its height of a one-line string is the
+#' height of a capital letter, so it corresponds to `cap_height`, not
+#' `ascent` (Helvetica at 8 pt: grid 2.026 mm, `cap_height` 2.026 mm,
+#' `ascent` 2.172 mm). ggplot2 4.0's `geom_label()` sizes its box on that
+#' height, and lifts the text by half the ink depth of `"gjpqyQ"` below the
+#' baseline, which corresponds to `descender`, not to the line box's
+#' `descent`.
+#'
+#' @inheritParams vl_strwidth
+#' @param fontsize Font size in points, a positive number.
+#' @param lineheight Distance between the baselines of a multi-line label, as
+#'   a multiple of the font size, as [vl_gpar()]'s `lineheight`. `NULL`
+#'   (default) uses 1.2, the spacing text is drawn at when its gp sets none.
+#' @return A named numeric vector in `unit`:
+#'   * `ascent`: from the baseline up to the top of the line box.
+#'   * `descent`: from the baseline down to the bottom of the line box
+#'     (positive).
+#'   * `line_height`: the distance between the baselines of consecutive lines.
+#'   * `cap_height`: the height of a capital letter ("H") above the baseline.
+#'   * `x_height`: the height of a lowercase "x" above the baseline.
+#'   * `descender`: how far the letters of `"gjpqyQ"` reach below the
+#'     baseline (positive), the ink depth of descending letters.
+#' @examples
+#' vl_font_metrics(fontsize = 8, unit = "mm")
+#' # One line of text is ascent + descent tall
+#' m <- vl_font_metrics(family = "serif", fontsize = 20, unit = "pt")
+#' m[["ascent"]] + m[["descent"]]
+#' vl_strheight("Text", family = "serif", fontsize = 20, unit = "pt")
+#' @export
+vl_font_metrics <- function(
+  family = "",
+  fontface = "plain",
+  fontsize = 12,
+  cex = 1,
+  unit = "in",
+  features = NULL,
+  fontweight = NULL,
+  lineheight = NULL
+) {
+  unit <- match.arg(unit, c("in", "pt", "mm", "cm"))
+  if (!is.character(family) || length(family) != 1L || is.na(family)) {
+    cli::cli_abort("{.arg family} must be a single string.")
+  }
+  for (arg in c("fontsize", "cex")) {
+    v <- get(arg)
+    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v <= 0) {
+      cli::cli_abort("{.arg {arg}} must be a single positive number.")
+    }
+  }
+  size <- fontsize * cex
+  .check_font_size(size)
+  if (length(fontface) != 1L) {
+    cli::cli_abort("{.arg fontface} must be a single font face.")
+  }
+  fontface <- .check_fontface(fontface)
+  lineheight <- .check_lineheight(lineheight) %||% .LINEHEIGHT
+  face <- .rs_face(.face_weight(fontface, .check_fontweight(fontweight)))
+  # The line box is taken from a shaped "x", as `.tex_strut()` takes it for
+  # md() and tex() labels: the shaped height is the line box a plain label
+  # measures, and the first glyph's offset is where its baseline sits.
+  sh <- .shape_cached(
+    "x",
+    family,
+    face$italic,
+    face$weight,
+    size,
+    features
+  )[[1]]
+  descent <- if (sh$n > 0L) sh$yoff[1] else 0
+  ascent <- sh$h - descent
+  # Glyph heights come from the font file the shaper chose, read at 1000 px
+  # per em so hinting does not round them to whole pixels of a small size.
+  ink <- c(0, 0, 0)
+  if (sh$n > 0L) {
+    gi <- systemfonts::glyph_info(
+      c("H", "x", strsplit("gjpqyQ", "")[[1]]),
+      path = sh$fpath[1],
+      index = sh$findex[1],
+      size = 1000,
+      res = 72
+    )
+    top <- vapply(gi$bbox, `[[`, numeric(1), "ymax")
+    bottom <- vapply(gi$bbox, `[[`, numeric(1), "ymin")
+    ink <- c(top[1:2], max(0, -bottom[-(1:2)])) / 1000 * size
+  }
+  pt <- c(
+    ascent = ascent,
+    descent = descent,
+    line_height = lineheight * size,
+    cap_height = ink[1],
+    x_height = ink[2],
+    descender = ink[3]
+  )
+  .pt_to_unit(pt, unit)
+}
+
 # `lineheight` as `vl_gpar()` takes it: NULL, or one non-negative finite number
 # (0 draws the lines on top of each other, as in grid).
 .check_lineheight <- function(
