@@ -234,6 +234,42 @@ test_that("a cached repaint boundary renders byte-identical to an uncached subtr
   expect_identical(cached, uncached)
 })
 
+# A boundary's subtree is drawn into a transparent 8-bit layer that is then
+# composited onto the page, while inline drawing composites each shape onto the
+# page directly. The layer stores premultiplied colour rounded to 8 bits, so
+# where an anti-aliased edge leaves a partly covered pixel the two paths round
+# differently. Matching them exactly would need a higher-precision layer; the
+# difference is a channel step or two at edge pixels, and none inside shapes.
+test_that("a cached boundary matches inline drawing to within two channel steps", {
+  layered <- function(cache) {
+    white_scene(2, 1) |>
+      draw(rect_grob(
+        x = 0.3,
+        width = 0.4,
+        gp = vl_gpar(fill = "orange", col = NA)
+      )) |>
+      push(vl_viewport(cache = cache)) |>
+      draw(circle_grob(
+        r = 0.3,
+        gp = vl_gpar(fill = "grey50", col = "black")
+      )) |>
+      draw(text_grob(
+        "Hello",
+        gp = vl_gpar(fontsize = 20, col = "darkgreen")
+      )) |>
+      pop()
+  }
+  vl_clear_render_cache()
+  cached <- scene_raster(layered(TRUE))
+  inline <- scene_raster(layered(FALSE))
+  diff <- abs(as.integer(cached) - as.integer(inline))
+  expect_lte(max(diff), 2L)
+  # Only edge pixels differ: the centre of the circle and the open page match.
+  expect_identical(cached[, 100, 30], inline[, 100, 30])
+  expect_identical(cached[, 5, 5], inline[, 5, 5])
+  expect_lt(mean(diff > 0), 0.01)
+})
+
 test_that("editing one boundary reuses the other's cached sub-raster", {
   vl_clear_render_cache()
   s <- two_boundaries(TRUE)
