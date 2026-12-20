@@ -8,8 +8,12 @@ frames) are cheap. The cache is transparent — a cached render is
 byte-identical to an uncached one — and bounded
 (`options(vellum.cache_size=)`, default 8), so you rarely need this; it
 is provided to reclaim memory or to force a cold render in benchmarks.
-It also empties the memo of parsed colours. Disable caching entirely
-with `options(vellum.cache = FALSE)`.
+It also empties the memo of parsed colours. A scene and the scenes
+[`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
+derived from it still share their unchanged subtrees after a clear, so
+their repaint boundaries (`vl_viewport(cache = TRUE)`) are drawn once
+and reused again. Disable caching entirely with
+`options(vellum.cache = FALSE)`.
 
 ## Usage
 
