@@ -538,6 +538,10 @@ pub struct DmlBackend {
     /// backend's `<clipPath>` cache, by the clip's viewport id).
     regions: HashMap<usize, Rc<Region>>,
     capture: Option<Capture>,
+    /// The most pixels a page-sized raster may have (`set_raster_cap`).
+    raster_cap: u64,
+    /// A raster was left out because the page is over `raster_cap`.
+    raster_refused: bool,
     /// A full-page raster of everything drawn so far, kept only when the scene
     /// has a blend mode: a blended group's pixels depend on what lies beneath.
     mirror: Option<RasterBackend>,
@@ -597,6 +601,8 @@ impl DmlBackend {
             descr: String::new(),
             regions: HashMap::new(),
             capture: None,
+            raster_cap: u64::MAX,
+            raster_refused: false,
             mirror: None,
             points: Vec::new(),
             marker_armed: false,
@@ -610,6 +616,19 @@ impl DmlBackend {
             }
         }
         b
+    }
+
+    /// Refuse page-sized rasters over `px` pixels: a raster under a clip a
+    /// picture crop cannot express is drawn on a page-sized pixmap, and a
+    /// failed allocation aborts R. A refused one is left out and reported by
+    /// [`Self::raster_refused`], for the caller to raise an error.
+    pub fn set_raster_cap(&mut self, px: u64) {
+        self.raster_cap = px;
+    }
+
+    /// Whether a raster was left out for being over the cap.
+    pub fn raster_refused(&self) -> bool {
+        self.raster_refused
     }
 
     /// Record a degradation warning once.
@@ -1564,6 +1583,10 @@ impl DmlBackend {
         clip: &Clip,
         ib: [f64; 4],
     ) {
+        if self.w as u64 * self.h as u64 > self.raster_cap {
+            self.raster_refused = true;
+            return;
+        }
         self.warn(
             "a raster under a clip it cannot crop to is drawn as a picture of its visible part",
         );

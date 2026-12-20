@@ -310,7 +310,11 @@ impl Scene {
         ) {
             b.enable_mirror(self.bg);
         }
+        b.set_raster_cap(ffi::MAX_RASTER_PX);
         let warnings = self.render_to(&mut b);
+        if b.raster_refused() {
+            ffi::check_raster_area(self.w_px, self.h_px)?;
+        }
         let (xml, media, _) = b.finish();
         Ok((xml, media, warnings))
     }
