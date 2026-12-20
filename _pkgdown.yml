@@ -194,6 +194,7 @@ reference:
     along a curve.
   contents:
   - vl_strwidth
+  - vl_font_metrics
   - md
   - tex
   - plotmath
