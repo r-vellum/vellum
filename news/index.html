@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,7 +72,61 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="vellum-development-version">vellum (development version)<a class="anchor" aria-label="anchor" href="#vellum-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.21.0" id="vellum-0210">vellum 0.21.0<a class="anchor" aria-label="anchor" href="#vellum-0210"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-0-21-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-21-0"></a></h3>
+<ul><li><p>Breaking change: the batched grobs take <code>col</code>, <code>fill</code>, <code>lwd</code>, <code>lty</code> and <code>alpha</code> per element and check their lengths when built. A style vector whose length matches neither 1 nor the number of elements is now an error (<a href="https://github.com/r-vellum/vellum/issues/177" class="external-link">#177</a>).</p></li>
+<li><p>Breaking change: <code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> takes its format from the file extension and refuses a <code>format</code> that contradicts it (<a href="https://github.com/r-vellum/vellum/issues/147" class="external-link">#147</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="features-0-21-0">Features<a class="anchor" aria-label="anchor" href="#features-0-21-0"></a></h3>
+<ul><li><p><code><a href="../reference/grob.html">rect_grob()</a></code>, <code><a href="../reference/grob.html">circle_grob()</a></code> and <code><a href="../reference/grob.html">points_grob()</a></code> take a <code>col</code> and <code>fill</code> per element and <code><a href="../reference/grob.html">segments_grob()</a></code> a <code>gp$col</code> per segment, so <code><a href="../reference/as_vellum.html">as_vellum()</a></code> draws a colour-mapped scatter as one grob (<a href="https://github.com/r-vellum/vellum/issues/169" class="external-link">#169</a>).</p></li>
+<li><p><code><a href="../reference/grob.html">text_grob()</a></code> takes <code>col</code>, <code>alpha</code>, <code>fontsize</code>, <code>fontface</code> and <code>fontfamily</code> per label (<a href="https://github.com/r-vellum/vellum/issues/182" class="external-link">#182</a>).</p></li>
+<li><p><code><a href="../reference/vl_arrow.html">vl_arrow()</a></code> takes a <code>fill</code> for closed heads, one colour or one per element (<a href="https://github.com/r-vellum/vellum/issues/186" class="external-link">#186</a>).</p></li>
+<li><p>Every grob takes <code>key</code> and <code>meta</code>, and <code><a href="../reference/grob.html">path_grob()</a></code> groups rings by <code>path_id</code>, leaving <code>id</code> for the semantic id (<a href="https://github.com/r-vellum/vellum/issues/176" class="external-link">#176</a>).</p></li>
+<li><p><code><a href="../reference/node_names.html">edit_node()</a></code> checks values as the grob constructors do, takes <code>col</code> and <code>fill</code> per element and edits every match with <code>all = TRUE</code> (<a href="https://github.com/r-vellum/vellum/issues/148" class="external-link">#148</a>, <a href="https://github.com/r-vellum/vellum/issues/171" class="external-link">#171</a>).</p></li>
+<li><p><code><a href="../reference/vl_scene.html">vl_scene()</a></code> and <code><a href="../reference/describe.html">describe()</a></code> set the ids of a scene’s SVG with <code>id_prefix</code> (<a href="https://github.com/r-vellum/vellum/issues/145" class="external-link">#145</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-21-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-21-0"></a></h3>
+<div class="section level4">
+<h4 id="as_vellum-matches-grid-more-closely-0-21-0">
+<code>as_vellum()</code> matches grid more closely<a class="anchor" aria-label="anchor" href="#as_vellum-matches-grid-more-closely-0-21-0"></a></h4>
+<p><code><a href="../reference/as_vellum.html">as_vellum()</a></code> is now checked against grid’s own rendering (<a href="https://github.com/r-vellum/vellum/issues/155" class="external-link">#155</a>), and draws:</p>
+<ul><li>clipping to viewports with <code>clip = "on"</code>, so ggplot2 panels no longer spill into the margins, including viewports turned by 90 or 270 degrees (<a href="https://github.com/r-vellum/vellum/issues/156" class="external-link">#156</a>, <a href="https://github.com/r-vellum/vellum/issues/166" class="external-link">#166</a>);</li>
+<li>overlapping elements in grid’s paint order (<a href="https://github.com/r-vellum/vellum/issues/160" class="external-link">#160</a>);</li>
+<li>rects, text, rasters and gradient fills turned with a rotated viewport (<a href="https://github.com/r-vellum/vellum/issues/162" class="external-link">#162</a>, <a href="https://github.com/r-vellum/vellum/issues/167" class="external-link">#167</a>);</li>
+<li>the <code>gp</code> of a viewport applied to everything drawn in it, with nested <code>alpha</code>, <code>cex</code> and <code>lex</code> multiplied as grid does (<a href="https://github.com/r-vellum/vellum/issues/163" class="external-link">#163</a>, <a href="https://github.com/r-vellum/vellum/issues/158" class="external-link">#158</a>);</li>
+<li>bold and italic text, and a gTree’s <code><a href="https://rdrr.io/r/grid/makeContent.html" class="external-link">makeContent()</a></code> and units under the gTree’s font (<a href="https://github.com/r-vellum/vellum/issues/164" class="external-link">#164</a>, <a href="https://github.com/r-vellum/vellum/issues/181" class="external-link">#181</a>, <a href="https://github.com/r-vellum/vellum/issues/188" class="external-link">#188</a>);</li>
+<li>grid’s linear and radial gradient fills, rounded rects, X-splines and path holes, with a warning for grobs it leaves out (<a href="https://github.com/r-vellum/vellum/issues/159" class="external-link">#159</a>, <a href="https://github.com/r-vellum/vellum/issues/161" class="external-link">#161</a>);</li>
+<li>points at grid’s size and shape for every <code>pch</code>, a negative <code>pch</code> as the Unicode character <code>-pch</code>, and a <code>pch = "."</code> dot scaled by <code>cex</code> (<a href="https://github.com/r-vellum/vellum/issues/157" class="external-link">#157</a>, <a href="https://github.com/r-vellum/vellum/issues/168" class="external-link">#168</a>, <a href="https://github.com/r-vellum/vellum/issues/170" class="external-link">#170</a>);</li>
+<li>an npc circle radius fitted to the shorter side of a non-square viewport (<a href="https://github.com/r-vellum/vellum/issues/165" class="external-link">#165</a>);</li>
+<li>a gTree’s children outside its <code>childrenvp</code>, with <code>vpPath</code> navigation into it (<a href="https://github.com/r-vellum/vellum/issues/179" class="external-link">#179</a>);</li>
+<li>grid arrows whose <code>ends</code>, <code>type</code>, <code>angle</code> or <code>length</code> vary per segment, each closed arrowhead filled with its own line’s <code>fill</code>, and a later segment’s line over an earlier arrowhead (<a href="https://github.com/r-vellum/vellum/issues/183" class="external-link">#183</a>, <a href="https://github.com/r-vellum/vellum/issues/184" class="external-link">#184</a>, <a href="https://github.com/r-vellum/vellum/issues/189" class="external-link">#189</a>);</li>
+<li>every segment of a <code><a href="https://rdrr.io/r/grid/grid.segments.html" class="external-link">segmentsGrob()</a></code> whose start and end points differ in length (<a href="https://github.com/r-vellum/vellum/issues/192" class="external-link">#192</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="other-fixes-0-21-0">Other fixes<a class="anchor" aria-label="anchor" href="#other-fixes-0-21-0"></a></h4>
+<ul><li><p>A colour given as a palette index follows the current <code><a href="https://rdrr.io/r/grDevices/palette.html" class="external-link">palette()</a></code> (<a href="https://github.com/r-vellum/vellum/issues/153" class="external-link">#153</a>).</p></li>
+<li><p><code><a href="../reference/grob.html">segments_grob()</a></code> draws each arrowhead in its own segment’s <code>col</code> and <code>lwd</code>, also when sketched; raster outlines a default closed arrowhead along all three edges (<a href="https://github.com/r-vellum/vellum/issues/139" class="external-link">#139</a>, <a href="https://github.com/r-vellum/vellum/issues/140" class="external-link">#140</a>, <a href="https://github.com/r-vellum/vellum/issues/190" class="external-link">#190</a>).</p></li>
+<li><p><code><a href="../reference/grob.html">text_grob()</a></code> counts a list of rich labels one per label, and sizes <code>char</code> and <code>line</code> units by its <code>gp</code> font size (<a href="https://github.com/r-vellum/vellum/issues/185" class="external-link">#185</a>).</p></li>
+<li><p><code><a href="../reference/vl_lint.html">vl_lint()</a></code> judges <code>alpha</code>, <code>lwd</code>, <code>invisible_fill</code>, <code>double_draw</code> and <code>occluded</code> per element, and a scene spec with per-element style asks older vellum to upgrade (<a href="https://github.com/r-vellum/vellum/issues/171" class="external-link">#171</a>, <a href="https://github.com/r-vellum/vellum/issues/178" class="external-link">#178</a>).</p></li>
+<li><p>SVG and PDF output draw a viewport mask as vector geometry instead of a page-sized image (<a href="https://github.com/r-vellum/vellum/issues/152" class="external-link">#152</a>).</p></li>
+<li><p>PNG output records the scene’s dpi, so Word, PowerPoint and LaTeX place a figure at its physical size (<a href="https://github.com/r-vellum/vellum/issues/143" class="external-link">#143</a>).</p></li>
+<li><p>Animations follow <code>options(vellum.simplify)</code> and <code>options(vellum.glyph_bitmap)</code>, and redraw the content of a <code>vl_viewport(cache = TRUE)</code> subtree in every frame (<a href="https://github.com/r-vellum/vellum/issues/141" class="external-link">#141</a>, <a href="https://github.com/r-vellum/vellum/issues/142" class="external-link">#142</a>).</p></li>
+<li><p><code><a href="../reference/render_all.html">render_all()</a></code> errors when a parallel render fails, and a failed <code><a href="../reference/vl_scene.html">render()</a></code> or <code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> frees its memory and threads first (<a href="https://github.com/r-vellum/vellum/issues/146" class="external-link">#146</a>, <a href="https://github.com/r-vellum/vellum/issues/151" class="external-link">#151</a>).</p></li>
+<li><p>vellum builds on 64-bit Windows with current Rust, and installing it compiles its Rust dependencies once (<a href="https://github.com/r-vellum/vellum/issues/150" class="external-link">#150</a>, <a href="https://github.com/r-vellum/vellum/issues/154" class="external-link">#154</a>).</p></li>
+</ul></div>
+</div>
+<div class="section level3">
+<h3 id="performance-0-21-0">Performance<a class="anchor" aria-label="anchor" href="#performance-0-21-0"></a></h3>
+<ul><li><p><code><a href="../reference/as_vellum.html">as_vellum()</a></code> draws text with a size or colour per label as one <code><a href="../reference/grob.html">text_grob()</a></code>, and <code><a href="../reference/grob.html">text_grob()</a></code> shapes once per 1/64 pt instead of once per label, so <code>geom_text(aes(size = ))</code> compiles faster (<a href="https://github.com/r-vellum/vellum/issues/191" class="external-link">#191</a>, <a href="https://github.com/r-vellum/vellum/issues/193" class="external-link">#193</a>, <a href="https://github.com/r-vellum/vellum/issues/194" class="external-link">#194</a>).</p></li>
+<li><p>Raster draws a large <code><a href="../reference/grob.html">points_grob()</a></code> or <code><a href="../reference/grob.html">circle_grob()</a></code> cloud with per-element colours from sprites, and <code><a href="../reference/grob.html">segments_grob()</a></code> and <code><a href="../reference/grob.html">roundrect_grob()</a></code> with a style per element render faster (<a href="https://github.com/r-vellum/vellum/issues/172" class="external-link">#172</a>, <a href="https://github.com/r-vellum/vellum/issues/187" class="external-link">#187</a>).</p></li>
+<li><p><code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> renders on at most <code>options(vellum.threads)</code> threads and holds less memory (<a href="https://github.com/r-vellum/vellum/issues/144" class="external-link">#144</a>).</p></li>
+<li><p><code><a href="../reference/hit_test.html">hit_test()</a></code> answers from the render’s compiled scene instead of compiling it again (<a href="https://github.com/r-vellum/vellum/issues/175" class="external-link">#175</a>).</p></li>
+<li><p><code><a href="../reference/vl_lint.html">vl_lint()</a></code> is fast again on large batches with per-element colours (<a href="https://github.com/r-vellum/vellum/issues/180" class="external-link">#180</a>).</p></li>
+<li><p>vellum’s memo of parsed colours is capped, and <code><a href="../reference/vl_clear_render_cache.html">vl_clear_render_cache()</a></code> empties it (<a href="https://github.com/r-vellum/vellum/issues/149" class="external-link">#149</a>).</p></li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.20.0" id="vellum-0200">vellum 0.20.0<a class="anchor" aria-label="anchor" href="#vellum-0200"></a></h2>

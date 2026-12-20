@@ -1,6 +1,201 @@
 # Changelog
 
-## vellum (development version)
+## vellum 0.21.0
+
+### Breaking changes
+
+- Breaking change: the batched grobs take `col`, `fill`, `lwd`, `lty`
+  and `alpha` per element and check their lengths when built. A style
+  vector whose length matches neither 1 nor the number of elements is
+  now an error ([\#177](https://github.com/r-vellum/vellum/issues/177)).
+
+- Breaking change:
+  [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md)
+  takes its format from the file extension and refuses a `format` that
+  contradicts it
+  ([\#147](https://github.com/r-vellum/vellum/issues/147)).
+
+### Features
+
+- [`rect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+  [`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  and
+  [`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  take a `col` and `fill` per element and
+  [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  a `gp$col` per segment, so
+  [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
+  draws a colour-mapped scatter as one grob
+  ([\#169](https://github.com/r-vellum/vellum/issues/169)).
+
+- [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  takes `col`, `alpha`, `fontsize`, `fontface` and `fontfamily` per
+  label ([\#182](https://github.com/r-vellum/vellum/issues/182)).
+
+- [`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md)
+  takes a `fill` for closed heads, one colour or one per element
+  ([\#186](https://github.com/r-vellum/vellum/issues/186)).
+
+- Every grob takes `key` and `meta`, and
+  [`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  groups rings by `path_id`, leaving `id` for the semantic id
+  ([\#176](https://github.com/r-vellum/vellum/issues/176)).
+
+- [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
+  checks values as the grob constructors do, takes `col` and `fill` per
+  element and edits every match with `all = TRUE`
+  ([\#148](https://github.com/r-vellum/vellum/issues/148),
+  [\#171](https://github.com/r-vellum/vellum/issues/171)).
+
+- [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+  and
+  [`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
+  set the ids of a scene’s SVG with `id_prefix`
+  ([\#145](https://github.com/r-vellum/vellum/issues/145)).
+
+### Bug fixes
+
+#### `as_vellum()` matches grid more closely
+
+[`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
+is now checked against grid’s own rendering
+([\#155](https://github.com/r-vellum/vellum/issues/155)), and draws:
+
+- clipping to viewports with `clip = "on"`, so ggplot2 panels no longer
+  spill into the margins, including viewports turned by 90 or 270
+  degrees ([\#156](https://github.com/r-vellum/vellum/issues/156),
+  [\#166](https://github.com/r-vellum/vellum/issues/166));
+- overlapping elements in grid’s paint order
+  ([\#160](https://github.com/r-vellum/vellum/issues/160));
+- rects, text, rasters and gradient fills turned with a rotated viewport
+  ([\#162](https://github.com/r-vellum/vellum/issues/162),
+  [\#167](https://github.com/r-vellum/vellum/issues/167));
+- the `gp` of a viewport applied to everything drawn in it, with nested
+  `alpha`, `cex` and `lex` multiplied as grid does
+  ([\#163](https://github.com/r-vellum/vellum/issues/163),
+  [\#158](https://github.com/r-vellum/vellum/issues/158));
+- bold and italic text, and a gTree’s
+  [`makeContent()`](https://rdrr.io/r/grid/makeContent.html) and units
+  under the gTree’s font
+  ([\#164](https://github.com/r-vellum/vellum/issues/164),
+  [\#181](https://github.com/r-vellum/vellum/issues/181),
+  [\#188](https://github.com/r-vellum/vellum/issues/188));
+- grid’s linear and radial gradient fills, rounded rects, X-splines and
+  path holes, with a warning for grobs it leaves out
+  ([\#159](https://github.com/r-vellum/vellum/issues/159),
+  [\#161](https://github.com/r-vellum/vellum/issues/161));
+- points at grid’s size and shape for every `pch`, a negative `pch` as
+  the Unicode character `-pch`, and a `pch = "."` dot scaled by `cex`
+  ([\#157](https://github.com/r-vellum/vellum/issues/157),
+  [\#168](https://github.com/r-vellum/vellum/issues/168),
+  [\#170](https://github.com/r-vellum/vellum/issues/170));
+- an npc circle radius fitted to the shorter side of a non-square
+  viewport ([\#165](https://github.com/r-vellum/vellum/issues/165));
+- a gTree’s children outside its `childrenvp`, with `vpPath` navigation
+  into it ([\#179](https://github.com/r-vellum/vellum/issues/179));
+- grid arrows whose `ends`, `type`, `angle` or `length` vary per
+  segment, each closed arrowhead filled with its own line’s `fill`, and
+  a later segment’s line over an earlier arrowhead
+  ([\#183](https://github.com/r-vellum/vellum/issues/183),
+  [\#184](https://github.com/r-vellum/vellum/issues/184),
+  [\#189](https://github.com/r-vellum/vellum/issues/189));
+- every segment of a
+  [`segmentsGrob()`](https://rdrr.io/r/grid/grid.segments.html) whose
+  start and end points differ in length
+  ([\#192](https://github.com/r-vellum/vellum/issues/192)).
+
+#### Other fixes
+
+- A colour given as a palette index follows the current
+  [`palette()`](https://rdrr.io/r/grDevices/palette.html)
+  ([\#153](https://github.com/r-vellum/vellum/issues/153)).
+
+- [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  draws each arrowhead in its own segment’s `col` and `lwd`, also when
+  sketched; raster outlines a default closed arrowhead along all three
+  edges ([\#139](https://github.com/r-vellum/vellum/issues/139),
+  [\#140](https://github.com/r-vellum/vellum/issues/140),
+  [\#190](https://github.com/r-vellum/vellum/issues/190)).
+
+- [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  counts a list of rich labels one per label, and sizes `char` and
+  `line` units by its `gp` font size
+  ([\#185](https://github.com/r-vellum/vellum/issues/185)).
+
+- [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md)
+  judges `alpha`, `lwd`, `invisible_fill`, `double_draw` and `occluded`
+  per element, and a scene spec with per-element style asks older vellum
+  to upgrade ([\#171](https://github.com/r-vellum/vellum/issues/171),
+  [\#178](https://github.com/r-vellum/vellum/issues/178)).
+
+- SVG and PDF output draw a viewport mask as vector geometry instead of
+  a page-sized image
+  ([\#152](https://github.com/r-vellum/vellum/issues/152)).
+
+- PNG output records the scene’s dpi, so Word, PowerPoint and LaTeX
+  place a figure at its physical size
+  ([\#143](https://github.com/r-vellum/vellum/issues/143)).
+
+- Animations follow `options(vellum.simplify)` and
+  `options(vellum.glyph_bitmap)`, and redraw the content of a
+  `vl_viewport(cache = TRUE)` subtree in every frame
+  ([\#141](https://github.com/r-vellum/vellum/issues/141),
+  [\#142](https://github.com/r-vellum/vellum/issues/142)).
+
+- [`render_all()`](https://r-vellum.github.io/vellum/reference/render_all.md)
+  errors when a parallel render fails, and a failed
+  [`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+  or
+  [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md)
+  frees its memory and threads first
+  ([\#146](https://github.com/r-vellum/vellum/issues/146),
+  [\#151](https://github.com/r-vellum/vellum/issues/151)).
+
+- vellum builds on 64-bit Windows with current Rust, and installing it
+  compiles its Rust dependencies once
+  ([\#150](https://github.com/r-vellum/vellum/issues/150),
+  [\#154](https://github.com/r-vellum/vellum/issues/154)).
+
+### Performance
+
+- [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
+  draws text with a size or colour per label as one
+  [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+  and
+  [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  shapes once per 1/64 pt instead of once per label, so
+  `geom_text(aes(size = ))` compiles faster
+  ([\#191](https://github.com/r-vellum/vellum/issues/191),
+  [\#193](https://github.com/r-vellum/vellum/issues/193),
+  [\#194](https://github.com/r-vellum/vellum/issues/194)).
+
+- Raster draws a large
+  [`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  or
+  [`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  cloud with per-element colours from sprites, and
+  [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  and
+  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  with a style per element render faster
+  ([\#172](https://github.com/r-vellum/vellum/issues/172),
+  [\#187](https://github.com/r-vellum/vellum/issues/187)).
+
+- [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md)
+  renders on at most `options(vellum.threads)` threads and holds less
+  memory ([\#144](https://github.com/r-vellum/vellum/issues/144)).
+
+- [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md)
+  answers from the render’s compiled scene instead of compiling it again
+  ([\#175](https://github.com/r-vellum/vellum/issues/175)).
+
+- [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md)
+  is fast again on large batches with per-element colours
+  ([\#180](https://github.com/r-vellum/vellum/issues/180)).
+
+- vellum’s memo of parsed colours is capped, and
+  [`vl_clear_render_cache()`](https://r-vellum.github.io/vellum/reference/vl_clear_render_cache.md)
+  empties it ([\#149](https://github.com/r-vellum/vellum/issues/149)).
 
 ## vellum 0.20.0
 
