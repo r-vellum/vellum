@@ -122,27 +122,29 @@ fn rs_aggregate_2d(
     x1: f64,
     y0: f64,
     y1: f64,
-) -> extendr_api::Result<Vec<f64>> {
-    let nx = nx.max(1) as usize;
-    let ny = ny.max(1) as usize;
-    let n = x.len().min(y.len());
-    let mut grid = vec![0.0f64; grid_len(nx, ny, 1)?];
+) -> crate::Fallible<Vec<f64>> {
+    crate::fallible(|| {
+        let nx = nx.max(1) as usize;
+        let ny = ny.max(1) as usize;
+        let n = x.len().min(y.len());
+        let mut grid = vec![0.0f64; grid_len(nx, ny, 1)?];
 
-    let gb = match GridBounds::new(nx, ny, x0, x1, y0, y1) {
-        Some(g) => g,
-        None => return Ok(grid),
-    };
+        let gb = match GridBounds::new(nx, ny, x0, x1, y0, y1) {
+            Some(g) => g,
+            None => return Ok(grid),
+        };
 
-    // Per-point weights, length-`n` (recycled/validated R-side), else all 1.0.
-    let weights: Option<&[f64]> = w.as_real_slice().filter(|s| s.len() == n);
+        // Per-point weights, length-`n` (recycled/validated R-side), else all 1.0.
+        let weights: Option<&[f64]> = w.as_real_slice().filter(|s| s.len() == n);
 
-    for i in 0..n {
-        if let Some((col, row)) = gb.cell(x[i], y[i]) {
-            let wt = weights.map_or(1.0, |s| s[i]);
-            grid[row * nx + col] += wt;
+        for i in 0..n {
+            if let Some((col, row)) = gb.cell(x[i], y[i]) {
+                let wt = weights.map_or(1.0, |s| s[i]);
+                grid[row * nx + col] += wt;
+            }
         }
-    }
-    Ok(grid)
+        Ok(grid)
+    })
 }
 
 // Categorical (`count_cat`) binning: like `rs_aggregate_2d`, but keep a separate
@@ -166,36 +168,38 @@ fn rs_aggregate_2d_cat(
     x1: f64,
     y0: f64,
     y1: f64,
-) -> extendr_api::Result<Vec<f64>> {
-    let nx = nx.max(1) as usize;
-    let ny = ny.max(1) as usize;
-    let ncat = ncat.max(0) as usize;
-    let ncell = grid_len(nx, ny, 1)?;
-    let n = x.len().min(y.len()).min(cat.len());
-    let mut grid = vec![0.0f64; grid_len(nx, ny, ncat)?];
-    if ncat == 0 {
-        return Ok(grid);
-    }
-
-    let gb = match GridBounds::new(nx, ny, x0, x1, y0, y1) {
-        Some(g) => g,
-        None => return Ok(grid),
-    };
-
-    // Per-point weights, length-`n` (recycled/validated R-side), else all 1.0.
-    let weights: Option<&[f64]> = w.as_real_slice().filter(|s| s.len() == n);
-
-    for i in 0..n {
-        let k = cat[i];
-        if k < 0 || (k as usize) >= ncat {
-            continue; // NA / out-of-range category
+) -> crate::Fallible<Vec<f64>> {
+    crate::fallible(|| {
+        let nx = nx.max(1) as usize;
+        let ny = ny.max(1) as usize;
+        let ncat = ncat.max(0) as usize;
+        let ncell = grid_len(nx, ny, 1)?;
+        let n = x.len().min(y.len()).min(cat.len());
+        let mut grid = vec![0.0f64; grid_len(nx, ny, ncat)?];
+        if ncat == 0 {
+            return Ok(grid);
         }
-        if let Some((col, row)) = gb.cell(x[i], y[i]) {
-            let wt = weights.map_or(1.0, |s| s[i]);
-            grid[(k as usize) * ncell + row * nx + col] += wt;
+
+        let gb = match GridBounds::new(nx, ny, x0, x1, y0, y1) {
+            Some(g) => g,
+            None => return Ok(grid),
+        };
+
+        // Per-point weights, length-`n` (recycled/validated R-side), else all 1.0.
+        let weights: Option<&[f64]> = w.as_real_slice().filter(|s| s.len() == n);
+
+        for i in 0..n {
+            let k = cat[i];
+            if k < 0 || (k as usize) >= ncat {
+                continue; // NA / out-of-range category
+            }
+            if let Some((col, row)) = gb.cell(x[i], y[i]) {
+                let wt = weights.map_or(1.0, |s| s[i]);
+                grid[(k as usize) * ncell + row * nx + col] += wt;
+            }
         }
-    }
-    Ok(grid)
+        Ok(grid)
+    })
 }
 
 // ---- line / segment aggregation (anti-aliased, Wu) -------------------------
@@ -424,26 +428,28 @@ fn rs_aggregate_segments(
     x1d: f64,
     y0d: f64,
     y1d: f64,
-) -> extendr_api::Result<Vec<f64>> {
-    let nx = nx.max(1) as usize;
-    let ny = ny.max(1) as usize;
-    let n = x0.len().min(y0.len()).min(x1.len()).min(y1.len());
-    let mut grid = vec![0.0f64; grid_len(nx, ny, 1)?];
+) -> crate::Fallible<Vec<f64>> {
+    crate::fallible(|| {
+        let nx = nx.max(1) as usize;
+        let ny = ny.max(1) as usize;
+        let n = x0.len().min(y0.len()).min(x1.len()).min(y1.len());
+        let mut grid = vec![0.0f64; grid_len(nx, ny, 1)?];
 
-    let gb = match GridBounds::new(nx, ny, x0d, x1d, y0d, y1d) {
-        Some(g) => g,
-        None => return Ok(grid),
-    };
+        let gb = match GridBounds::new(nx, ny, x0d, x1d, y0d, y1d) {
+            Some(g) => g,
+            None => return Ok(grid),
+        };
 
-    let weights: Option<&[f64]> = w.as_real_slice().filter(|s| s.len() == n);
+        let weights: Option<&[f64]> = w.as_real_slice().filter(|s| s.len() == n);
 
-    for i in 0..n {
-        let wt = weights.map_or(1.0, |s| s[i]);
-        accumulate_segment(
-            &mut grid, nx, ny, gb.sx, gb.sy, gb.x0, gb.y1, x0[i], y0[i], x1[i], y1[i], wt,
-        );
-    }
-    Ok(grid)
+        for i in 0..n {
+            let wt = weights.map_or(1.0, |s| s[i]);
+            accumulate_segment(
+                &mut grid, nx, ny, gb.sx, gb.sy, gb.x0, gb.y1, x0[i], y0[i], x1[i], y1[i], wt,
+            );
+        }
+        Ok(grid)
+    })
 }
 
 // Bin a connected polyline `(x[i], y[i])` into the same grid: draw a segment
@@ -465,39 +471,41 @@ fn rs_aggregate_lines(
     x1d: f64,
     y0d: f64,
     y1d: f64,
-) -> extendr_api::Result<Vec<f64>> {
-    let nx = nx.max(1) as usize;
-    let ny = ny.max(1) as usize;
-    let n = x.len().min(y.len());
-    let mut grid = vec![0.0f64; grid_len(nx, ny, 1)?];
-    if n < 2 {
-        return Ok(grid);
-    }
+) -> crate::Fallible<Vec<f64>> {
+    crate::fallible(|| {
+        let nx = nx.max(1) as usize;
+        let ny = ny.max(1) as usize;
+        let n = x.len().min(y.len());
+        let mut grid = vec![0.0f64; grid_len(nx, ny, 1)?];
+        if n < 2 {
+            return Ok(grid);
+        }
 
-    let gb = match GridBounds::new(nx, ny, x0d, x1d, y0d, y1d) {
-        Some(g) => g,
-        None => return Ok(grid),
-    };
+        let gb = match GridBounds::new(nx, ny, x0d, x1d, y0d, y1d) {
+            Some(g) => g,
+            None => return Ok(grid),
+        };
 
-    let ids: Option<&[i32]> = brk.as_integer_slice().filter(|s| s.len() == n);
-    let weights: Option<&[f64]> = w.as_real_slice().filter(|s| s.len() == n);
+        let ids: Option<&[i32]> = brk.as_integer_slice().filter(|s| s.len() == n);
+        let weights: Option<&[f64]> = w.as_real_slice().filter(|s| s.len() == n);
 
-    for i in 0..(n - 1) {
-        if let Some(g) = ids {
-            if g[i] != g[i + 1] {
-                continue; // series break
+        for i in 0..(n - 1) {
+            if let Some(g) = ids {
+                if g[i] != g[i + 1] {
+                    continue; // series break
+                }
             }
+            let (ax, ay, bx, by) = (x[i], y[i], x[i + 1], y[i + 1]);
+            if !(ax.is_finite() && ay.is_finite() && bx.is_finite() && by.is_finite()) {
+                continue; // NA gap
+            }
+            let wt = weights.map_or(1.0, |s| s[i]);
+            accumulate_segment(
+                &mut grid, nx, ny, gb.sx, gb.sy, gb.x0, gb.y1, ax, ay, bx, by, wt,
+            );
         }
-        let (ax, ay, bx, by) = (x[i], y[i], x[i + 1], y[i + 1]);
-        if !(ax.is_finite() && ay.is_finite() && bx.is_finite() && by.is_finite()) {
-            continue; // NA gap
-        }
-        let wt = weights.map_or(1.0, |s| s[i]);
-        accumulate_segment(
-            &mut grid, nx, ny, gb.sx, gb.sy, gb.x0, gb.y1, ax, ay, bx, by, wt,
-        );
-    }
-    Ok(grid)
+        Ok(grid)
+    })
 }
 
 // Iterate a strange-attractor map `n` steps from `(x0, y0)`, returning the orbit
