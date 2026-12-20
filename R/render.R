@@ -636,29 +636,48 @@ rm(print, plot)
 }
 
 # Materialise the scene's tree, memoised on its content id (device-independent).
+# Materialising stamps every subtree with a fresh `nid`, and scenes derived by
+# `edit_node()` share the `nid`s of the subtrees they leave unchanged, so the
+# memo is what keeps a repeat render of the original scene on the same `nid`s
+# (and its repaint boundaries in the sub-raster cache). Each entry is a weak
+# reference keyed on the scene's build tree: it lives as long as some scene
+# holding that tree does, and holds none of them alive, so
+# `vl_clear_render_cache()` keeps it.
 .materialize_cached <- function(scene, cid) {
-  if (is.null(cid)) {
+  if (!is.null(scene@root)) {
+    return(scene@root)
+  }
+  build <- scene@bstate$build
+  if (is.null(cid) || is.null(build)) {
     return(.materialize(scene))
   }
   k <- as.character(cid)
   hit <- .mtl_cache[[k]]
   if (!is.null(hit)) {
-    return(hit)
+    root <- rlang::wref_value(hit)
+    if (!is.null(root)) {
+      return(root)
+    }
   }
   root <- .materialize(scene)
   if (length(ls(.mtl_cache)) > .render_cache_cap() * 2L) {
     # crude bound; refs are cheap
     rm(list = ls(.mtl_cache, all.names = TRUE), envir = .mtl_cache)
   }
-  assign(k, root, envir = .mtl_cache)
+  assign(k, rlang::new_weakref(build, root), envir = .mtl_cache)
   root
 }
 
-# Empty both memos and reset counters/LRU order, plus the Rust repaint-boundary
-# sub-raster cache.
+# Empty the compiled-scene memo and reset its counters/LRU order, plus the Rust
+# repaint-boundary sub-raster cache and the colour memo. The materialised trees
+# stay (see `.materialize_cached()`), less those whose scenes are gone.
 .render_cache_reset <- function() {
   rm(list = ls(.render_cache, all.names = TRUE), envir = .render_cache)
-  rm(list = ls(.mtl_cache, all.names = TRUE), envir = .mtl_cache)
+  for (k in ls(.mtl_cache, all.names = TRUE)) {
+    if (is.null(rlang::wref_key(.mtl_cache[[k]]))) {
+      rm(list = k, envir = .mtl_cache)
+    }
+  }
   .render_cache$.order <- character(0)
   .render_cache$.hits <- 0L
   .render_cache$.misses <- 0L
@@ -675,8 +694,11 @@ rm(print, plot)
 #' cache is transparent — a cached render is byte-identical to an uncached one —
 #' and bounded (`options(vellum.cache_size=)`, default 8), so you rarely need
 #' this; it is provided to reclaim memory or to force a cold render in
-#' benchmarks. It also empties the memo of parsed colours. Disable caching
-#' entirely with `options(vellum.cache = FALSE)`.
+#' benchmarks. It also empties the memo of parsed colours. A scene and the
+#' scenes [edit_node()] derived from it still share their unchanged subtrees
+#' after a clear, so their repaint boundaries (`vl_viewport(cache = TRUE)`) are
+#' drawn once and reused again. Disable caching entirely with
+#' `options(vellum.cache = FALSE)`.
 #'
 #' @return `NULL`, invisibly.
 #' @examples

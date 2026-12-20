@@ -249,6 +249,30 @@ test_that("editing one boundary reuses the other's cached sub-raster", {
   expect_equal(r[2, 110, 50], 255L) # green foreground drawn at the fg centre
 })
 
+test_that("a scene and its edit still share repaint boundaries after the cache is cleared", {
+  vl_clear_render_cache()
+  s <- two_boundaries(TRUE)
+  s2 <- edit_node(s, "dot", gp = vl_gpar(fill = "green", col = NA))
+  vl_clear_render_cache()
+  scene_raster(s) # both boundaries miss
+  st1 <- rs_subraster_stats()
+  expect_equal(st1[1:2], c(0L, 2L))
+  r <- scene_raster(s2) # bg shared with `s` -> hit; fg edited -> miss
+  st2 <- rs_subraster_stats()
+  expect_equal(st2[1:2] - st1[1:2], c(1L, 1L))
+  expect_equal(r[2, 110, 50], 255L)
+})
+
+test_that("clearing the render cache drops the trees of scenes that are gone", {
+  vl_clear_render_cache()
+  local(scene_raster(demo_scene(col = "purple")))
+  n <- length(ls(.mtl_cache))
+  expect_gte(n, 1L)
+  gc()
+  vl_clear_render_cache()
+  expect_lt(length(ls(.mtl_cache)), n)
+})
+
 test_that("reused output is correct: cached partial redraw == a fresh uncached render", {
   vl_clear_render_cache()
   s <- two_boundaries(TRUE)
