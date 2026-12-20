@@ -836,6 +836,35 @@ test_that("per-element widths and opacities blend between keyframes", {
   expect_lt(left(fr[[2]]), 200)
 })
 
+test_that("a viewport's gpar blends between keyframes like a grob's", {
+  skip_if_not_installed("png")
+  # The same fill and opacity edit, made once on the viewport (inherited by
+  # the rect) and once on the rect itself.
+  on_vp <- function(fill, alpha) {
+    white_scene(1, 1, dpi = 40) |>
+      push(vl_viewport(gp = vl_gpar(fill = fill, alpha = alpha))) |>
+      draw(rect_grob(width = 0.6, height = 0.6, gp = vl_gpar(col = NA))) |>
+      pop()
+  }
+  on_grob <- function(fill, alpha) {
+    white_scene(1, 1, dpi = 40) |>
+      push(vl_viewport()) |>
+      draw(rect_grob(
+        width = 0.6,
+        height = 0.6,
+        gp = vl_gpar(fill = fill, alpha = alpha, col = NA)
+      )) |>
+      pop()
+  }
+  frac <- c(0, 0.25, 0.5, 1)
+  vp <- tween_frames(list(on_vp("red", 1), on_vp("blue", 0.4)), frac)
+  grob <- tween_frames(list(on_grob("red", 1), on_grob("blue", 0.4)), frac)
+  expect_equal(vp, grob)
+  centre <- function(f) round(f[20, 20, 1:3] * 255)
+  expect_false(isTRUE(all.equal(centre(vp[[2]]), centre(vp[[1]]))))
+  expect_false(isTRUE(all.equal(centre(vp[[2]]), centre(vp[[4]]))))
+})
+
 test_that("one colour blends into per-element colours", {
   skip_if_not_installed("png")
   dots <- function(fill) {
