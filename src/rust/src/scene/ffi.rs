@@ -64,8 +64,8 @@ impl Scene {
     /// Create a scene `width` x `height` inches at `dpi`, with background `bg`
     /// (a length-4 integer RGBA vector). A root viewport covering the whole page
     /// (npc == native) is created as viewport 0.
-    fn new(width: f64, height: f64, dpi: f64, bg: Robj) -> extendr_api::Result<Self> {
-        Scene::blank(width, height, dpi, opt_color(&bg).unwrap_or(Rgba::WHITE))
+    fn new(width: f64, height: f64, dpi: f64, bg: Robj) -> crate::Fallible<Self> {
+        crate::fallible(|| Scene::blank(width, height, dpi, opt_color(&bg).unwrap_or(Rgba::WHITE)))
     }
 
     /// Set the scene-level accessible name / description (a11y). Emitted by the
@@ -88,31 +88,33 @@ impl Scene {
         simplify_tol: f64,
         glyph_bitmap: i32,
         cvd: &str,
-    ) -> extendr_api::Result<()> {
-        let cvd = if cvd.is_empty() {
-            None
-        } else {
-            match crate::cvd::Cvd::from_name(cvd) {
-                Some(k) => Some(k),
-                None => return Err(crate::r_error(format!("unknown cvd kind '{cvd}'"))),
-            }
-        };
-        let opts = RenderOpts {
-            simplify_tol: if simplify_tol.is_finite() {
-                simplify_tol.max(0.0) as f32
+    ) -> crate::Fallible<()> {
+        crate::fallible(|| {
+            let cvd = if cvd.is_empty() {
+                None
             } else {
-                0.0
-            },
-            glyph_bitmap,
-            cvd,
-        };
-        if opts.fingerprint() != self.opts.fingerprint() {
-            *self.raster_cache.borrow_mut() = None;
-            *self.geom_cache.borrow_mut() = None;
-            *self.spatial_cache.borrow_mut() = None;
-        }
-        self.opts = opts;
-        Ok(())
+                match crate::cvd::Cvd::from_name(cvd) {
+                    Some(k) => Some(k),
+                    None => return Err(crate::r_error(format!("unknown cvd kind '{cvd}'"))),
+                }
+            };
+            let opts = RenderOpts {
+                simplify_tol: if simplify_tol.is_finite() {
+                    simplify_tol.max(0.0) as f32
+                } else {
+                    0.0
+                },
+                glyph_bitmap,
+                cvd,
+            };
+            if opts.fingerprint() != self.opts.fingerprint() {
+                *self.raster_cache.borrow_mut() = None;
+                *self.geom_cache.borrow_mut() = None;
+                *self.spatial_cache.borrow_mut() = None;
+            }
+            self.opts = opts;
+            Ok(())
+        })
     }
 
     /// Whether the page backend should enable the glyph-bitmap fast path for this
@@ -168,58 +170,60 @@ impl Scene {
         lwd: Robj,
         alpha: Robj,
         stroke: Robj,
-    ) -> extendr_api::Result<i32> {
-        let placement = if lrow >= 0 && lcol >= 0 {
-            // Check the cell against the parent's layout here, on the R thread.
-            // Placement is resolved lazily at render time, which for an animation
-            // runs on worker threads where raising an R error is not safe.
-            match self.viewports[self.current].layout.as_ref() {
-                None => {
-                    return Err(crate::r_error(
+    ) -> crate::Fallible<i32> {
+        crate::fallible(|| {
+            let placement = if lrow >= 0 && lcol >= 0 {
+                // Check the cell against the parent's layout here, on the R thread.
+                // Placement is resolved lazily at render time, which for an animation
+                // runs on worker threads where raising an R error is not safe.
+                match self.viewports[self.current].layout.as_ref() {
+                    None => return Err(crate::r_error(
                         "a viewport placed by row/col must be inside a viewport that has a layout",
-                    ))
+                    )),
+                    Some(l)
+                        if lrow as usize >= l.heights.len() || lcol as usize >= l.widths.len() =>
+                    {
+                        return Err(crate::r_error(
+                            "layout row/col is out of range for the parent layout's tracks",
+                        ))
+                    }
+                    Some(_) => {}
                 }
-                Some(l) if lrow as usize >= l.heights.len() || lcol as usize >= l.widths.len() => {
-                    return Err(crate::r_error(
-                        "layout row/col is out of range for the parent layout's tracks",
-                    ))
+                Placement::Cell {
+                    row: lrow as usize,
+                    col: lcol as usize,
+                    rowspan: lrowspan.max(1) as usize,
+                    colspan: lcolspan.max(1) as usize,
                 }
-                Some(_) => {}
-            }
-            Placement::Cell {
-                row: lrow as usize,
-                col: lcol as usize,
-                rowspan: lrowspan.max(1) as usize,
-                colspan: lcolspan.max(1) as usize,
-            }
-        } else {
-            Placement::Absolute {
-                cx,
-                cy,
-                w,
-                h,
-                cxu: Unit::from_code_off(cxu, cxoff),
-                cyu: Unit::from_code_off(cyu, cyoff),
-                wu: Unit::from_code_off(wu, woff),
-                hu: Unit::from_code_off(hu, hoff),
-            }
-        };
-        let id = self.viewports.len();
-        self.viewports.push(ViewportNode {
-            parent: Some(self.current),
-            children: Vec::new(),
-            placement,
-            xscale: pair(xscale, (0.0, 1.0)),
-            yscale: pair(yscale, (0.0, 1.0)),
-            angle,
-            clip,
-            clip_path: None,
-            gp: PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke),
-            layout: None,
-        });
-        self.viewports[self.current].children.push(id);
-        self.current = id;
-        Ok(id as i32)
+            } else {
+                Placement::Absolute {
+                    cx,
+                    cy,
+                    w,
+                    h,
+                    cxu: Unit::from_code_off(cxu, cxoff),
+                    cyu: Unit::from_code_off(cyu, cyoff),
+                    wu: Unit::from_code_off(wu, woff),
+                    hu: Unit::from_code_off(hu, hoff),
+                }
+            };
+            let id = self.viewports.len();
+            self.viewports.push(ViewportNode {
+                parent: Some(self.current),
+                children: Vec::new(),
+                placement,
+                xscale: pair(xscale, (0.0, 1.0)),
+                yscale: pair(yscale, (0.0, 1.0)),
+                angle,
+                clip,
+                clip_path: None,
+                gp: PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke),
+                layout: None,
+            });
+            self.viewports[self.current].children.push(id);
+            self.current = id;
+            Ok(id as i32)
+        })
     }
 
     /// Attach an arbitrary clip path (in the current viewport's coordinates) to
@@ -1666,27 +1670,29 @@ impl Scene {
 
     /// Render the scene to a PNG file. Returns any degradation warnings (none for
     /// the raster backend today; uniform with the SVG/PDF signatures).
-    fn render_png(&self, path: &str) -> extendr_api::Result<Vec<String>> {
-        // Reuse the memoised pixmap when present (a repeat render of a cached
-        // Scene); otherwise rasterise — capturing degradation warnings — and fill
-        // the memo. On a hit the warnings were already surfaced by the cold call.
-        if self.raster_cache.borrow().is_some() {
-            let out = self.output_pixmap()?;
+    fn render_png(&self, path: &str) -> crate::Fallible<Vec<String>> {
+        crate::fallible(|| {
+            // Reuse the memoised pixmap when present (a repeat render of a cached
+            // Scene); otherwise rasterise — capturing degradation warnings — and fill
+            // the memo. On a hit the warnings were already surfaced by the cold call.
+            if self.raster_cache.borrow().is_some() {
+                let out = self.output_pixmap()?;
+                crate::render::save_png(&out, self.dpi, path)
+                    .map_err(|e| crate::r_error(format!("failed to write PNG: {e}")))?;
+                return Ok(Vec::new());
+            }
+            check_raster_area(self.w_px, self.h_px)?;
+            let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
+            b.set_bitmap_text(self.want_bitmap_text());
+            let warnings = self.render_to(&mut b);
+            let pm = b.into_pixmap();
+            // Cache the clean raster, write the (possibly simulated) one.
+            let out = self.simulate(pm.clone());
             crate::render::save_png(&out, self.dpi, path)
                 .map_err(|e| crate::r_error(format!("failed to write PNG: {e}")))?;
-            return Ok(Vec::new());
-        }
-        check_raster_area(self.w_px, self.h_px)?;
-        let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
-        b.set_bitmap_text(self.want_bitmap_text());
-        let warnings = self.render_to(&mut b);
-        let pm = b.into_pixmap();
-        // Cache the clean raster, write the (possibly simulated) one.
-        let out = self.simulate(pm.clone());
-        crate::render::save_png(&out, self.dpi, path)
-            .map_err(|e| crate::r_error(format!("failed to write PNG: {e}")))?;
-        *self.raster_cache.borrow_mut() = Some(pm);
-        Ok(warnings)
+            *self.raster_cache.borrow_mut() = Some(pm);
+            Ok(warnings)
+        })
     }
 
     /// Render the scene and return the PNG bytes rather than writing a file.
@@ -1697,52 +1703,58 @@ impl Scene {
     /// the split render; a layer render bypasses the memo, and the keyed layer
     /// has a transparent page. `run` picks one run of the `keyed_flagged`
     /// layer (0 = every run).
-    fn render_png_raw(&self, layer: i32, panels: Robj, run: i32) -> extendr_api::Result<List> {
-        let layer = layer_filter(layer, &panels, run);
-        let (pm, warnings) = if !layer.is_all() {
-            check_raster_area(self.w_px, self.h_px)?;
-            let bg = layer_bg(&layer, self.bg);
-            let mut b = RasterBackend::new(self.w_px, self.h_px, bg);
-            b.set_bitmap_text(self.want_bitmap_text());
-            let warnings = self.render_layer_to(&mut b, &layer);
-            (b.into_pixmap(), warnings)
-        } else if self.raster_cache.borrow().is_some() {
-            (
-                self.raster_cache.borrow().as_ref().unwrap().clone(),
-                Vec::new(),
-            )
-        } else {
-            check_raster_area(self.w_px, self.h_px)?;
-            let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
-            b.set_bitmap_text(self.want_bitmap_text());
-            let warnings = self.render_to(&mut b);
-            let pm = b.into_pixmap();
-            *self.raster_cache.borrow_mut() = Some(pm.clone());
-            (pm, warnings)
-        };
-        let pm = self.simulate(pm);
-        let bytes = crate::render::encode_png(&pm, self.dpi)
-            .map_err(|e| crate::r_error(format!("failed to encode PNG: {e}")))?;
-        Ok(list!(bytes = Raw::from_bytes(&bytes), warnings = warnings))
+    fn render_png_raw(&self, layer: i32, panels: Robj, run: i32) -> crate::Fallible<List> {
+        crate::fallible(|| {
+            let layer = layer_filter(layer, &panels, run);
+            let (pm, warnings) = if !layer.is_all() {
+                check_raster_area(self.w_px, self.h_px)?;
+                let bg = layer_bg(&layer, self.bg);
+                let mut b = RasterBackend::new(self.w_px, self.h_px, bg);
+                b.set_bitmap_text(self.want_bitmap_text());
+                let warnings = self.render_layer_to(&mut b, &layer);
+                (b.into_pixmap(), warnings)
+            } else if self.raster_cache.borrow().is_some() {
+                (
+                    self.raster_cache.borrow().as_ref().unwrap().clone(),
+                    Vec::new(),
+                )
+            } else {
+                check_raster_area(self.w_px, self.h_px)?;
+                let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
+                b.set_bitmap_text(self.want_bitmap_text());
+                let warnings = self.render_to(&mut b);
+                let pm = b.into_pixmap();
+                *self.raster_cache.borrow_mut() = Some(pm.clone());
+                (pm, warnings)
+            };
+            let pm = self.simulate(pm);
+            let bytes = crate::render::encode_png(&pm, self.dpi)
+                .map_err(|e| crate::r_error(format!("failed to encode PNG: {e}")))?;
+            Ok(list!(bytes = Raw::from_bytes(&bytes), warnings = warnings))
+        })
     }
 
     /// Render the scene and return the PDF bytes rather than writing a file.
     /// Same shape as `render_png_raw`.
-    fn render_pdf_raw(&self) -> extendr_api::Result<List> {
-        let (bytes, warnings) = self.pdf_bytes()?;
-        Ok(list!(bytes = Raw::from_bytes(&bytes), warnings = warnings))
+    fn render_pdf_raw(&self) -> crate::Fallible<List> {
+        crate::fallible(|| {
+            let (bytes, warnings) = self.pdf_bytes()?;
+            Ok(list!(bytes = Raw::from_bytes(&bytes), warnings = warnings))
+        })
     }
 
     /// Render the scene to an SVG file. `outline_text` emits glyph outlines
     /// instead of selectable `<text>` (pixel-faithful, matches raster/PDF).
     /// Returns any degradation warnings.
-    fn render_svg(&self, path: &str, outline_text: bool) -> extendr_api::Result<Vec<String>> {
-        let mut b = SvgBackend::new(self.w_px, self.h_px, self.bg, outline_text);
-        b.set_a11y(&self.a11y_title, &self.a11y_desc, &self.a11y_prefix);
-        let warnings = self.render_to(&mut b);
-        std::fs::write(path, b.into_string())
-            .map_err(|e| crate::r_error(format!("failed to write SVG: {e}")))?;
-        Ok(warnings)
+    fn render_svg(&self, path: &str, outline_text: bool) -> crate::Fallible<Vec<String>> {
+        crate::fallible(|| {
+            let mut b = SvgBackend::new(self.w_px, self.h_px, self.bg, outline_text);
+            b.set_a11y(&self.a11y_title, &self.a11y_desc, &self.a11y_prefix);
+            let warnings = self.render_to(&mut b);
+            std::fs::write(path, b.into_string())
+                .map_err(|e| crate::r_error(format!("failed to write SVG: {e}")))?;
+            Ok(warnings)
+        })
     }
 
     /// Render the scene as a DrawingML fragment: one `<p:grpSp>` placed `left`,
@@ -1756,22 +1768,24 @@ impl Scene {
         top: f64,
         outline_text: bool,
         media_dir: &str,
-    ) -> extendr_api::Result<List> {
-        let (xml, media, warnings) =
-            self.dml_parts(left.round() as i64, top.round() as i64, outline_text)?;
-        let files: Vec<String> = if media_dir.is_empty() {
-            (1..=media.len())
-                .map(|i| format!("vellum-media-{i}"))
-                .collect()
-        } else {
-            write_media_files(&media, media_dir).map_err(|e| {
-                crate::r_error(format!(
-                    "failed to write a raster for PowerPoint output: {e}"
-                ))
-            })?
-        };
-        let xml = resolve_media(&xml, |i| files[i].clone());
-        Ok(list!(xml = xml, files = files, warnings = warnings))
+    ) -> crate::Fallible<List> {
+        crate::fallible(|| {
+            let (xml, media, warnings) =
+                self.dml_parts(left.round() as i64, top.round() as i64, outline_text)?;
+            let files: Vec<String> = if media_dir.is_empty() {
+                (1..=media.len())
+                    .map(|i| format!("vellum-media-{i}"))
+                    .collect()
+            } else {
+                write_media_files(&media, media_dir).map_err(|e| {
+                    crate::r_error(format!(
+                        "failed to write a raster for PowerPoint output: {e}"
+                    ))
+                })?
+            };
+            let xml = resolve_media(&xml, |i| files[i].clone());
+            Ok(list!(xml = xml, files = files, warnings = warnings))
+        })
     }
 
     /// Render the scene and return the SVG document as a string (rather than
@@ -1809,76 +1823,82 @@ impl Scene {
         version: i32,
         keys: Robj,
         precision: Robj,
-    ) -> extendr_api::Result<List> {
-        let panels = if panels.is_null() {
-            None
-        } else {
-            Some(
-                panels
-                    .as_str_vector()
-                    .map(|v| v.into_iter().map(String::from).collect())
-                    .unwrap_or_default(),
-            )
-        };
-        let keys = if keys.is_null() {
-            None
-        } else {
-            let v: Strings = keys
-                .try_into()
-                .map_err(|_| crate::r_error("`keys` must be a character vector"))?;
-            Some(
-                v.iter()
-                    .map(|s| (!s.is_na()).then(|| s.to_string()))
-                    .collect(),
-            )
-        };
-        let precision = if let Some(e) = precision.as_real() {
-            if !(e.is_finite() && e > 0.0) {
-                return Err(crate::r_error(
-                    "`precision` must be a positive number of device px",
-                ));
-            }
-            super::dlist::Precision::MaxError(e)
-        } else {
-            match precision.as_str() {
-                None | Some("f32") => super::dlist::Precision::F32,
-                Some("u16") => super::dlist::Precision::Bits(16),
-                Some("u24") => super::dlist::Precision::Bits(24),
-                Some(p) => return Err(crate::r_error(format!("unknown `precision` \"{p}\""))),
-            }
-        };
-        Ok(self.display_list(panels, version.clamp(1, 2) as u32, keys, precision))
+    ) -> crate::Fallible<List> {
+        crate::fallible(|| {
+            let panels = if panels.is_null() {
+                None
+            } else {
+                Some(
+                    panels
+                        .as_str_vector()
+                        .map(|v| v.into_iter().map(String::from).collect())
+                        .unwrap_or_default(),
+                )
+            };
+            let keys = if keys.is_null() {
+                None
+            } else {
+                let v: Strings = keys
+                    .try_into()
+                    .map_err(|_| crate::r_error("`keys` must be a character vector"))?;
+                Some(
+                    v.iter()
+                        .map(|s| (!s.is_na()).then(|| s.to_string()))
+                        .collect(),
+                )
+            };
+            let precision = if let Some(e) = precision.as_real() {
+                if !(e.is_finite() && e > 0.0) {
+                    return Err(crate::r_error(
+                        "`precision` must be a positive number of device px",
+                    ));
+                }
+                super::dlist::Precision::MaxError(e)
+            } else {
+                match precision.as_str() {
+                    None | Some("f32") => super::dlist::Precision::F32,
+                    Some("u16") => super::dlist::Precision::Bits(16),
+                    Some("u24") => super::dlist::Precision::Bits(24),
+                    Some(p) => return Err(crate::r_error(format!("unknown `precision` \"{p}\""))),
+                }
+            };
+            Ok(self.display_list(panels, version.clamp(1, 2) as u32, keys, precision))
+        })
     }
 
     /// Render the scene to a PDF file. Returns any degradation warnings (e.g. a
     /// tiling pattern or mask the PDF walk could not honour).
-    fn render_pdf(&self, path: &str) -> extendr_api::Result<Vec<String>> {
-        let (bytes, warnings) = self.pdf_bytes()?;
-        std::fs::write(path, bytes)
-            .map_err(|e| crate::r_error(format!("failed to write PDF: {e}")))?;
-        Ok(warnings)
+    fn render_pdf(&self, path: &str) -> crate::Fallible<Vec<String>> {
+        crate::fallible(|| {
+            let (bytes, warnings) = self.pdf_bytes()?;
+            std::fs::write(path, bytes)
+                .map_err(|e| crate::r_error(format!("failed to write PDF: {e}")))?;
+            Ok(warnings)
+        })
     }
 
     /// Render and return the whole image as row-major RGBA bytes
     /// `[r, g, b, a, ...]` (top-left origin, x fastest).
-    fn rgba(&self) -> extendr_api::Result<Vec<i32>> {
-        let pm = self.output_pixmap()?;
-        let mut out = Vec::with_capacity((self.w_px as usize) * (self.h_px as usize) * 4);
-        for p in pm.pixels() {
-            let c = p.demultiply();
-            out.push(c.red() as i32);
-            out.push(c.green() as i32);
-            out.push(c.blue() as i32);
-            out.push(c.alpha() as i32);
-        }
-        Ok(out)
+    fn rgba(&self) -> crate::Fallible<Vec<i32>> {
+        crate::fallible(|| {
+            let pm = self.output_pixmap()?;
+            let mut out = Vec::with_capacity((self.w_px as usize) * (self.h_px as usize) * 4);
+            for p in pm.pixels() {
+                let c = p.demultiply();
+                out.push(c.red() as i32);
+                out.push(c.green() as i32);
+                out.push(c.blue() as i32);
+                out.push(c.alpha() as i32);
+            }
+            Ok(out)
+        })
     }
 
     /// Render and return the tight bounding box of non-transparent content as
     /// `c(min_x, min_y, max_x, max_y)` (device px, inclusive), or an empty vector
     /// if nothing was drawn. Used to measure a grob's extent (grobwidth/height).
-    fn content_bbox(&self) -> extendr_api::Result<Vec<i32>> {
-        self.build_content_bbox()
+    fn content_bbox(&self) -> crate::Fallible<Vec<i32>> {
+        crate::fallible(|| self.build_content_bbox())
     }
 
     /// Resolved per-viewport geometry for the debug overlay / `why_size()`. Runs
@@ -1936,23 +1956,20 @@ impl Scene {
     /// The keyed elements meeting the device-px rectangle with corners
     /// `(x0, y0)`, `(x1, y1)`: `key`, `kind`, in paint order. `mode` is
     /// `"intersect"`, `"contain"` or `"centre"` (see `spatial::Region`).
-    fn brush_table(
-        &self,
-        x0: f64,
-        y0: f64,
-        x1: f64,
-        y1: f64,
-        mode: &str,
-    ) -> extendr_api::Result<List> {
-        let m = Region::parse(mode).ok_or_else(|| crate::r_error("unknown region mode"))?;
-        Ok(self.build_region_table(&[x0, x1], &[y0, y1], true, m))
+    fn brush_table(&self, x0: f64, y0: f64, x1: f64, y1: f64, mode: &str) -> crate::Fallible<List> {
+        crate::fallible(|| {
+            let m = Region::parse(mode).ok_or_else(|| crate::r_error("unknown region mode"))?;
+            Ok(self.build_region_table(&[x0, x1], &[y0, y1], true, m))
+        })
     }
 
     /// The keyed elements meeting the device-px polygon `(xs, ys)` (closed
     /// implicitly, even-odd rule): `key`, `kind`, in paint order.
-    fn lasso_table(&self, xs: Vec<f64>, ys: Vec<f64>, mode: &str) -> extendr_api::Result<List> {
-        let m = Region::parse(mode).ok_or_else(|| crate::r_error("unknown region mode"))?;
-        Ok(self.build_region_table(&xs, &ys, false, m))
+    fn lasso_table(&self, xs: Vec<f64>, ys: Vec<f64>, mode: &str) -> crate::Fallible<List> {
+        crate::fallible(|| {
+            let m = Region::parse(mode).ok_or_else(|| crate::r_error("unknown region mode"))?;
+            Ok(self.build_region_table(&xs, &ys, false, m))
+        })
     }
 
     /// The font files this scene's text actually resolved to.
@@ -1979,23 +1996,25 @@ impl Scene {
     }
 
     /// Render and return the RGBA of device pixel `(x, y)` as `c(r, g, b, a)`.
-    fn pixel(&self, x: i32, y: i32) -> extendr_api::Result<Vec<i32>> {
-        if x < 0 || y < 0 || x as u32 >= self.w_px || y as u32 >= self.h_px {
-            return Err(crate::r_error("pixel out of bounds"));
-        }
-        let pm = self.cached_pixmap()?;
-        match pm.pixel(x as u32, y as u32) {
-            Some(p) => {
-                let c = p.demultiply();
-                Ok(vec![
-                    c.red() as i32,
-                    c.green() as i32,
-                    c.blue() as i32,
-                    c.alpha() as i32,
-                ])
+    fn pixel(&self, x: i32, y: i32) -> crate::Fallible<Vec<i32>> {
+        crate::fallible(|| {
+            if x < 0 || y < 0 || x as u32 >= self.w_px || y as u32 >= self.h_px {
+                return Err(crate::r_error("pixel out of bounds"));
             }
-            None => Err(crate::r_error("pixel out of bounds")),
-        }
+            let pm = self.cached_pixmap()?;
+            match pm.pixel(x as u32, y as u32) {
+                Some(p) => {
+                    let c = p.demultiply();
+                    Ok(vec![
+                        c.red() as i32,
+                        c.green() as i32,
+                        c.blue() as i32,
+                        c.alpha() as i32,
+                    ])
+                }
+                None => Err(crate::r_error("pixel out of bounds")),
+            }
+        })
     }
 
     /// Hit-test: the name of the grob that drew the topmost primitive covering
@@ -2244,16 +2263,16 @@ mod tests {
         let s = scene(1.0, 1.0, 20.0);
         let bad = "/nonexistent-vellum-dir/x";
         for _ in 0..3 {
-            let e = s.render_png(&format!("{bad}.png")).unwrap_err();
+            let e = s.render_png(&format!("{bad}.png")).0.unwrap_err();
             assert!(e.to_string().contains("failed to write PNG"));
-            assert!(s.render_svg(&format!("{bad}.svg"), false).is_err());
-            assert!(s.render_pdf(&format!("{bad}.pdf")).is_err());
+            assert!(s.render_svg(&format!("{bad}.svg"), false).0.is_err());
+            assert!(s.render_pdf(&format!("{bad}.pdf")).0.is_err());
         }
         // A failed cold write leaves the memo empty and unborrowed; a failed
         // warm one (the memo filled by `rgba()`) leaves it unborrowed too.
         assert!(s.raster_cache.try_borrow_mut().unwrap().is_none());
-        s.rgba().unwrap();
-        assert!(s.render_png(&format!("{bad}.png")).is_err());
+        s.rgba().0.unwrap();
+        assert!(s.render_png(&format!("{bad}.png")).0.is_err());
         assert!(s.raster_cache.try_borrow_mut().unwrap().is_some());
     }
 
@@ -2261,10 +2280,10 @@ mod tests {
     fn a_refused_raster_returns_its_error() {
         // 20000 x 20000 px is under the per-side cap but over the area cap.
         let s = scene(200.0, 200.0, 100.0);
-        assert!(s.rgba().is_err());
-        assert!(s.pixel(0, 0).is_err());
+        assert!(s.rgba().0.is_err());
+        assert!(s.pixel(0, 0).0.is_err());
         assert!(s.raster_cache.try_borrow_mut().is_ok());
-        assert!(scene(1.0, 1.0, 20.0).pixel(-1, 0).is_err());
+        assert!(scene(1.0, 1.0, 20.0).pixel(-1, 0).0.is_err());
         assert!(Scene::blank(1e6, 1.0, 100.0, Rgba::WHITE).is_err());
         assert!(Scene::blank(f64::NAN, 1.0, 100.0, Rgba::WHITE).is_err());
     }

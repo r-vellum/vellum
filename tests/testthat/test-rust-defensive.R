@@ -308,3 +308,35 @@ test_that("an animation write that fails mid-way raises an R error", {
   ok <- withr::local_tempfile(fileext = ".gif")
   expect_no_error(vl_render_animation(list(kf, kf), 1L, 0.5, ok))
 })
+
+test_that("a Rust error handed back as a value is raised, anything else passes through", {
+  # On webR a failing Rust function returns its error as a condition (a panic
+  # there would abort the session); every wrapper of such a function raises it.
+  cond <- structure(
+    list(message = "cannot open 'x.png'", call = NULL),
+    class = c("vellum_rust_error", "error", "condition")
+  )
+  expect_error(
+    .vl_raise(cond),
+    "cannot open 'x.png'",
+    class = "vellum_rust_error"
+  )
+  expect_identical(.vl_raise(1:3), 1:3)
+  expect_null(.vl_raise(NULL))
+})
+
+test_that("a failing Rust function's error names the wrapper's call", {
+  missing_png <- withr::local_tempfile(fileext = ".png")
+  err <- tryCatch(rs_read_png(missing_png), error = identity)
+  expect_identical(conditionCall(err), quote(rs_read_png(missing_png)))
+  # The webR path: the condition handed back is raised with the same call.
+  fails <- function() {
+    res <- structure(
+      list(message = "no such file", call = NULL),
+      class = c("vellum_rust_error", "error", "condition")
+    )
+    .vl_raise(res)
+  }
+  err <- tryCatch(fails(), error = identity)
+  expect_identical(conditionCall(err), quote(fails()))
+})

@@ -63,7 +63,11 @@ cfg <- if (is_debug) "debug" else "release"
 # there may be use cases later where this can be adapted or expanded
 .target <- ifelse(is_wasm, paste0("--target=", webr_target), "")
 
-# add panic exports only for WASM builds
+# add panic exports only for WASM builds. Under panic = "abort" a panic ends
+# the webR session, so the functions R calls raise their errors there without
+# panicking (`Fallible` in src/rust/src/lib.rs). Unwinding is left off because
+# it needs a Rust toolchain whose emscripten target uses the same
+# exception-handling model as the webR build.
 .panic_exports <- ifelse(
   is_wasm,
   "CARGO_PROFILE_DEV_PANIC=\"abort\" CARGO_PROFILE_RELEASE_PANIC=\"abort\" ",

@@ -30,6 +30,47 @@ pub(crate) fn r_error(msg: impl Into<String>) -> Error {
     Error::Other(msg.into())
 }
 
+/// What an `#[extendr]` function that can fail returns: its body's `Result`,
+/// already evaluated, so every value the body owned is dropped before an error
+/// is raised.
+///
+/// extendr turns a returned `Err` into a panic that its wrapper catches and
+/// raises as an R error. A webR build compiles with `panic = "abort"`, where
+/// that panic would abort the whole session. There the error is instead
+/// returned as an R condition of class `vellum_rust_error`, which the R wrapper
+/// raises (`.vl_raise()`; `document.rs` wraps every function returning
+/// `Fallible`). Raising it from Rust with `Rf_error` would longjmp past the
+/// extendr wrapper's frame, whose argument `Robj`s are still alive, so their
+/// protection would never be released.
+pub(crate) struct Fallible<T>(pub(crate) extendr_api::Result<T>);
+
+/// Run the body of an `#[extendr]` function that can fail.
+pub(crate) fn fallible<T>(body: impl FnOnce() -> extendr_api::Result<T>) -> Fallible<T> {
+    Fallible(body())
+}
+
+impl<T: Into<Robj>> From<Fallible<T>> for Robj {
+    fn from(value: Fallible<T>) -> Self {
+        match value.0 {
+            Ok(v) => v.into(),
+            Err(e) => error_value(e.to_string()),
+        }
+    }
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn error_value(msg: String) -> Robj {
+    std::panic::panic_any(msg)
+}
+
+#[cfg(target_family = "wasm")]
+fn error_value(msg: String) -> Robj {
+    let mut cond = list!(message = msg, call = ());
+    cond.set_class(["vellum_rust_error", "error", "condition"])
+        .expect("a list takes a class");
+    cond.into()
+}
+
 /// Backend identity and build info (internal diagnostic).
 /// @keywords internal
 #[extendr]
@@ -83,31 +124,33 @@ fn rs_subraster_stats() -> Vec<i32> {
 /// @return Flattened `L, a, b` triples, three doubles per colour.
 /// @keywords internal
 #[extendr]
-fn rs_cvd_oklab(cols: Vec<f64>, kind: &str) -> extendr_api::Result<Vec<f64>> {
-    let sim = if kind.is_empty() || kind == "none" {
-        None
-    } else {
-        match crate::cvd::Cvd::from_name(kind) {
-            Some(k) => Some(k),
-            None => return Err(r_error(format!("unknown cvd kind '{kind}'"))),
-        }
-    };
-    let mut out = Vec::with_capacity(cols.len() * 3);
-    for v in cols {
-        let p = v.max(0.0) as u32;
-        let mut c = crate::color::Rgba {
-            r: (p >> 24) as u8,
-            g: (p >> 16) as u8,
-            b: (p >> 8) as u8,
-            a: p as u8,
+fn rs_cvd_oklab(cols: Vec<f64>, kind: &str) -> crate::Fallible<Vec<f64>> {
+    crate::fallible(|| {
+        let sim = if kind.is_empty() || kind == "none" {
+            None
+        } else {
+            match crate::cvd::Cvd::from_name(kind) {
+                Some(k) => Some(k),
+                None => return Err(r_error(format!("unknown cvd kind '{kind}'"))),
+            }
         };
-        if let Some(k) = sim {
-            c = crate::cvd::simulate(c, k);
+        let mut out = Vec::with_capacity(cols.len() * 3);
+        for v in cols {
+            let p = v.max(0.0) as u32;
+            let mut c = crate::color::Rgba {
+                r: (p >> 24) as u8,
+                g: (p >> 16) as u8,
+                b: (p >> 8) as u8,
+                a: p as u8,
+            };
+            if let Some(k) = sim {
+                c = crate::cvd::simulate(c, k);
+            }
+            let (lab, _) = crate::oklab::rgba_to_oklab(c);
+            out.extend(lab.iter().map(|v| *v as f64));
         }
-        let (lab, _) = crate::oklab::rgba_to_oklab(c);
-        out.extend(lab.iter().map(|v| *v as f64));
-    }
-    Ok(out)
+        Ok(out)
+    })
 }
 
 /// Arm or disarm per-node render timing on this thread.
@@ -347,63 +390,65 @@ fn curve_steps(a: (f64, f64), b: (f64, f64)) -> usize {
 /// @param path Path to a PNG file.
 /// @keywords internal
 #[extendr]
-fn rs_read_png(path: &str) -> extendr_api::Result<Vec<i32>> {
-    let file = match std::fs::File::open(path) {
-        Ok(f) => f,
-        Err(e) => return Err(r_error(format!("cannot open '{path}': {e}"))),
-    };
-    let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
-    // Expand palette and sub-byte images to 8-bit samples (and a tRNS chunk to
-    // alpha), and drop 16-bit to 8. Without it an indexed PNG came back as grey
-    // palette indices and a 1-, 2- or 4-bit one as packed bytes.
-    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
-    let mut reader = match decoder.read_info() {
-        Ok(r) => r,
-        Err(e) => return Err(r_error(format!("not a readable PNG: {e}"))),
-    };
-    // The RGBA result is 16 bytes a pixel (four i32s), sized from the header
-    // before any pixel is decoded, so a small file declaring a vast image would
-    // ask for gigabytes. Refuse it before allocating.
-    const MAX_PNG_PX: u64 = 1 << 27;
-    let (hw, hh) = (reader.info().width, reader.info().height);
-    if hw as u64 * hh as u64 > MAX_PNG_PX {
-        return Err(r_error(format!(
-            "PNG too large: {hw} x {hh} px exceeds the {MAX_PNG_PX} px limit"
-        )));
-    }
-    let mut buf = vec![0u8; reader.output_buffer_size().unwrap_or(0)];
-    let info = match reader.next_frame(&mut buf) {
-        Ok(i) => i,
-        Err(e) => return Err(r_error(format!("cannot decode PNG: {e}"))),
-    };
-
-    let (w, h) = (info.width as usize, info.height as usize);
-    let src = &buf[..info.buffer_size()];
-    // Normalise what the decoder produced (gray / gray+alpha / RGB / RGBA; the
-    // transformations above make it 8-bit) to straight 8-bit RGBA.
-    let step = match info.bit_depth {
-        png::BitDepth::Sixteen => 2usize,
-        _ => 1usize,
-    };
-    let chans = info.color_type.samples();
-    let mut out = Vec::with_capacity(2 + w * h * 4);
-    out.push(w as i32);
-    out.push(h as i32);
-    for px in 0..(w * h) {
-        let at = px * chans * step;
-        if at + (chans - 1) * step >= src.len() {
-            return Err(r_error("truncated PNG pixel data"));
-        }
-        let s = |c: usize| src[at + c * step] as i32;
-        let (r, g, b, a) = match chans {
-            1 => (s(0), s(0), s(0), 255),
-            2 => (s(0), s(0), s(0), s(1)),
-            3 => (s(0), s(1), s(2), 255),
-            _ => (s(0), s(1), s(2), s(3)),
+fn rs_read_png(path: &str) -> crate::Fallible<Vec<i32>> {
+    crate::fallible(|| {
+        let file = match std::fs::File::open(path) {
+            Ok(f) => f,
+            Err(e) => return Err(r_error(format!("cannot open '{path}': {e}"))),
         };
-        out.extend_from_slice(&[r, g, b, a]);
-    }
-    Ok(out)
+        let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
+        // Expand palette and sub-byte images to 8-bit samples (and a tRNS chunk to
+        // alpha), and drop 16-bit to 8. Without it an indexed PNG came back as grey
+        // palette indices and a 1-, 2- or 4-bit one as packed bytes.
+        decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+        let mut reader = match decoder.read_info() {
+            Ok(r) => r,
+            Err(e) => return Err(r_error(format!("not a readable PNG: {e}"))),
+        };
+        // The RGBA result is 16 bytes a pixel (four i32s), sized from the header
+        // before any pixel is decoded, so a small file declaring a vast image would
+        // ask for gigabytes. Refuse it before allocating.
+        const MAX_PNG_PX: u64 = 1 << 27;
+        let (hw, hh) = (reader.info().width, reader.info().height);
+        if hw as u64 * hh as u64 > MAX_PNG_PX {
+            return Err(r_error(format!(
+                "PNG too large: {hw} x {hh} px exceeds the {MAX_PNG_PX} px limit"
+            )));
+        }
+        let mut buf = vec![0u8; reader.output_buffer_size().unwrap_or(0)];
+        let info = match reader.next_frame(&mut buf) {
+            Ok(i) => i,
+            Err(e) => return Err(r_error(format!("cannot decode PNG: {e}"))),
+        };
+
+        let (w, h) = (info.width as usize, info.height as usize);
+        let src = &buf[..info.buffer_size()];
+        // Normalise what the decoder produced (gray / gray+alpha / RGB / RGBA; the
+        // transformations above make it 8-bit) to straight 8-bit RGBA.
+        let step = match info.bit_depth {
+            png::BitDepth::Sixteen => 2usize,
+            _ => 1usize,
+        };
+        let chans = info.color_type.samples();
+        let mut out = Vec::with_capacity(2 + w * h * 4);
+        out.push(w as i32);
+        out.push(h as i32);
+        for px in 0..(w * h) {
+            let at = px * chans * step;
+            if at + (chans - 1) * step >= src.len() {
+                return Err(r_error("truncated PNG pixel data"));
+            }
+            let s = |c: usize| src[at + c * step] as i32;
+            let (r, g, b, a) = match chans {
+                1 => (s(0), s(0), s(0), 255),
+                2 => (s(0), s(0), s(0), s(1)),
+                3 => (s(0), s(1), s(2), 255),
+                _ => (s(0), s(1), s(2), s(3)),
+            };
+            out.extend_from_slice(&[r, g, b, a]);
+        }
+        Ok(out)
+    })
 }
 
 // Macro to generate exports.
@@ -422,21 +467,23 @@ fn rs_largest_empty_rect(
     region: &[f64],
     nx: i32,
     ny: i32,
-) -> extendr_api::Result<Vec<f64>> {
-    if region.len() < 4 {
-        return Ok(vec![0.0; 4]);
-    }
-    let r = [region[0], region[1], region[2], region[3]];
-    let (nx, ny) = (nx.max(1) as usize, ny.max(1) as usize);
-    // The search allocates an `nx * ny` occupancy grid; `vl_empty_region(grid =)`
-    // passes the resolution through, so a huge grid would abort the session.
-    const MAX_CELLS: usize = 1 << 24;
-    if nx.saturating_mul(ny) > MAX_CELLS {
-        return Err(r_error(format!(
-            "empty-region grid too large: {nx} x {ny} cells exceeds the {MAX_CELLS} cell limit"
-        )));
-    }
-    Ok(place::largest_empty_rect(boxes, r, nx, ny).to_vec())
+) -> crate::Fallible<Vec<f64>> {
+    crate::fallible(|| {
+        if region.len() < 4 {
+            return Ok(vec![0.0; 4]);
+        }
+        let r = [region[0], region[1], region[2], region[3]];
+        let (nx, ny) = (nx.max(1) as usize, ny.max(1) as usize);
+        // The search allocates an `nx * ny` occupancy grid; `vl_empty_region(grid =)`
+        // passes the resolution through, so a huge grid would abort the session.
+        const MAX_CELLS: usize = 1 << 24;
+        if nx.saturating_mul(ny) > MAX_CELLS {
+            return Err(r_error(format!(
+                "empty-region grid too large: {nx} x {ny} cells exceeds the {MAX_CELLS} cell limit"
+            )));
+        }
+        Ok(place::largest_empty_rect(boxes, r, nx, ny).to_vec())
+    })
 }
 
 /// Every overlapping pair among `boxes`, as flat 1-based index pairs.
@@ -544,8 +591,8 @@ fn rs_svg_path(d: &str) -> List {
 /// @return Degradation warnings, de-duplicated across pages.
 /// @keywords internal
 #[extendr]
-fn rs_pdf_pages(scenes: List, path: &str) -> extendr_api::Result<Vec<String>> {
-    Ok(scene::pdf_pages(scenes, Some(path))?.0)
+fn rs_pdf_pages(scenes: List, path: &str) -> crate::Fallible<Vec<String>> {
+    crate::fallible(|| Ok(scene::pdf_pages(scenes, Some(path))?.0))
 }
 
 /// Several scenes as the pages of one PDF, returned as raw bytes.
@@ -554,9 +601,11 @@ fn rs_pdf_pages(scenes: List, path: &str) -> extendr_api::Result<Vec<String>> {
 /// @return A list of `bytes` and `warnings`.
 /// @keywords internal
 #[extendr]
-fn rs_pdf_pages_raw(scenes: List) -> extendr_api::Result<List> {
-    let (warnings, bytes) = scene::pdf_pages(scenes, None)?;
-    Ok(list!(bytes = bytes, warnings = warnings))
+fn rs_pdf_pages_raw(scenes: List) -> crate::Fallible<List> {
+    crate::fallible(|| {
+        let (warnings, bytes) = scene::pdf_pages(scenes, None)?;
+        Ok(list!(bytes = bytes, warnings = warnings))
+    })
 }
 
 /// Several scenes as the slides of one PowerPoint file.
@@ -567,9 +616,11 @@ fn rs_pdf_pages_raw(scenes: List) -> extendr_api::Result<List> {
 /// @return A list of `bytes` and `warnings`.
 /// @keywords internal
 #[extendr]
-fn rs_pptx_pages(scenes: List, outline_text: bool, title: &str) -> extendr_api::Result<List> {
-    let (warnings, bytes) = scene::pptx_pages(scenes, outline_text, title)?;
-    Ok(list!(bytes = Raw::from_bytes(&bytes), warnings = warnings))
+fn rs_pptx_pages(scenes: List, outline_text: bool, title: &str) -> crate::Fallible<List> {
+    crate::fallible(|| {
+        let (warnings, bytes) = scene::pptx_pages(scenes, outline_text, title)?;
+        Ok(list!(bytes = Raw::from_bytes(&bytes), warnings = warnings))
+    })
 }
 
 extendr_module! {
@@ -598,4 +649,112 @@ extendr_module! {
     use scene;
     use aggregate;
     use math;
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    /// The signatures (up to the opening brace) of the functions R calls: every
+    /// `fn` after an `#[extendr]` attribute or inside an `#[extendr] impl`.
+    fn exported_signatures(src: &str) -> Vec<String> {
+        let lines: Vec<&str> = src.lines().collect();
+        let mut out = Vec::new();
+        let mut i = 0;
+        while i < lines.len() {
+            // `#[extendr]` or `#[extendr(...)]` on an item; an argument's
+            // `#[extendr(default = ...)]` has the argument after it.
+            let attr = lines[i].trim();
+            if !(attr.starts_with("#[extendr") && attr.ends_with(']')) {
+                i += 1;
+                continue;
+            }
+            let mut j = i + 1;
+            while lines[j].trim_start().starts_with("//") || lines[j].trim_start().starts_with("#[")
+            {
+                j += 1;
+            }
+            let is_impl = lines[j].starts_with("impl");
+            let mut depth = 0i32;
+            let mut k = j;
+            loop {
+                let line = lines[k];
+                let starts_fn = line.trim_start().starts_with("fn ")
+                    || line.trim_start().starts_with("pub fn ");
+                if starts_fn && (!is_impl || depth == 1) {
+                    let mut sig = String::new();
+                    let mut s = k;
+                    while !lines[s].trim_end().ends_with('{') {
+                        sig.push_str(lines[s]);
+                        s += 1;
+                    }
+                    sig.push_str(lines[s]);
+                    out.push(sig);
+                    if !is_impl {
+                        break;
+                    }
+                }
+                depth += line.matches('{').count() as i32 - line.matches('}').count() as i32;
+                k += 1;
+                if is_impl && depth == 0 && k > j + 1 {
+                    break;
+                }
+            }
+            i = k;
+        }
+        out
+    }
+
+    fn rust_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                rust_files(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path);
+            }
+        }
+    }
+
+    // A bare `Result` from an exported function raises its error with a panic,
+    // which aborts a webR session; `Fallible` raises it as an R error there.
+    #[test]
+    fn exported_functions_that_can_fail_return_fallible() {
+        let mut files = Vec::new();
+        rust_files(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            &mut files,
+        );
+        let sources: Vec<_> = files
+            .iter()
+            .map(|f| (f, std::fs::read_to_string(f).unwrap()))
+            .collect();
+        // Type aliases of a `Result`, which would hide one from a plain search.
+        let aliases: Vec<String> = sources
+            .iter()
+            .flat_map(|(_, src)| src.lines())
+            .filter_map(|line| {
+                let rest = line.trim().split_once("type ")?.1;
+                let (name, rhs) = rest.split_once('=')?;
+                let name = name.split('<').next()?.trim();
+                rhs.contains("Result").then(|| name.to_string())
+            })
+            .collect();
+        let mut seen = 0;
+        let mut bare = Vec::new();
+        for (file, src) in &sources {
+            for sig in exported_signatures(src) {
+                seen += 1;
+                let ret = sig.split_once("->").map_or("", |(_, r)| r);
+                let names_result = ret
+                    .split(|c: char| !c.is_alphanumeric() && c != '_')
+                    .any(|w| w.ends_with("Result") || aliases.iter().any(|a| a == w));
+                if names_result {
+                    bare.push(format!("{}: {}", file.display(), sig.trim()));
+                }
+            }
+        }
+        assert!(seen > 30, "found only {seen} exported functions");
+        assert!(bare.is_empty(), "return `Fallible`:\n{}", bare.join("\n"));
+    }
 }

@@ -2935,247 +2935,251 @@ fn render_animation(
     text_variants: List,
     text_frame: &[i32],
     #[extendr(default = "1L")] threads: i32,
-) -> extendr_api::Result<Vec<String>> {
-    let k = keyframes.len();
-    if k < 2 {
-        return Err(crate::r_error(
-            "render_animation() needs at least 2 keyframes",
-        ));
-    }
-    if seg.len() != frac.len() {
-        return Err(crate::r_error(
-            "render_animation(): seg and frac must have the same length",
-        ));
-    }
-    let n = seg.len();
-    if n == 0 {
-        return Err(crate::r_error("render_animation(): no frames scheduled"));
-    }
-    // The three per-aesthetic schedules are parallel to `frac` (the positional
-    // one). The R wrapper defaults each to `frac`, so a single-curve animation
-    // sends four identical vectors and every class lerps on the same `t` --
-    // byte-identical to the pre-split behaviour.
-    for (name, v) in [
-        ("frac_col", frac_col),
-        ("frac_size", frac_size),
-        ("frac_alpha", frac_alpha),
-    ] {
-        if v.len() != n {
-            return Err(crate::r_error(format!(
-                "render_animation(): {name} must have the same length as frac ({n}), got {}",
-                v.len()
-            )));
+) -> crate::Fallible<Vec<String>> {
+    crate::fallible(|| {
+        let k = keyframes.len();
+        if k < 2 {
+            return Err(crate::r_error(
+                "render_animation() needs at least 2 keyframes",
+            ));
         }
-    }
-    let frac: Vec<Fracs> = (0..n)
-        .map(|i| Fracs {
-            pos: frac[i],
-            col: frac_col[i],
-            size: frac_size[i],
-            alpha: frac_alpha[i],
-        })
-        .collect();
-    let frac = &frac[..];
-
-    // Per-frame text (empty `text_frame` = none): variant scenes whose keyed
-    // text nodes replace the same-keyed nodes of the frames that name them.
-    let variant_scenes: Vec<Scene> = text_variants
-        .values()
-        .map(|robj| {
-            let ep = <ExternalPtr<Scene>>::try_from(robj).map_err(|_| {
-                crate::r_error("render_animation(): text_variants must be compiled vellum scenes")
-            })?;
-            Ok((*ep).clone())
-        })
-        .collect::<extendr_api::Result<_>>()?;
-    if !text_frame.is_empty() {
-        if text_frame.len() != n {
-            return Err(crate::r_error(format!(
-                "render_animation(): text_frame must have one entry per frame ({n}), got {}",
-                text_frame.len()
-            )));
+        if seg.len() != frac.len() {
+            return Err(crate::r_error(
+                "render_animation(): seg and frac must have the same length",
+            ));
         }
-        if let Some(&bad) = text_frame
-            .iter()
-            .find(|&&v| v < 0 || v as usize > variant_scenes.len())
-        {
-            return Err(crate::r_error(format!(
-                "render_animation(): text_frame entry {bad} is not a text variant (0..{})",
-                variant_scenes.len()
-            )));
+        let n = seg.len();
+        if n == 0 {
+            return Err(crate::r_error("render_animation(): no frames scheduled"));
         }
-    }
-    let texts = text_variants_of(&variant_scenes);
-
-    // Own the keyframe scenes (clone out of the external pointers) so the tween
-    // can read them freely and they outlive the R call cleanly.
-    let kf: Vec<Scene> = keyframes
-        .values()
-        .map(|robj| {
-            let ep = <ExternalPtr<Scene>>::try_from(robj).map_err(|_| {
-                crate::r_error("render_animation(): keyframes must be compiled vellum scenes")
-            })?;
-            Ok((*ep).clone())
-        })
-        .collect::<extendr_api::Result<_>>()?;
-
-    for (i, &s) in seg.iter().enumerate() {
-        // A negative i32 cast to usize wraps to usize::MAX, and `s + 1` back to 0.
-        if s < 0 || s as usize + 1 >= k {
-            return Err(crate::r_error(format!(
-                "render_animation(): frame {i} references keyframe pair ({s},{}) but only {k} keyframes were given",
-                s + 1
-            )));
-        }
-    }
-
-    let (w, h) = (kf[0].w_px, kf[0].h_px);
-    // Every frame is drawn at its left keyframe's size, but the output is sized
-    // from the first: a later keyframe of another size fed the GIF encoder a frame
-    // of the wrong length (a panic in the dither and the frame builder).
-    if let Some((i, s)) = kf
-        .iter()
-        .enumerate()
-        .find(|(_, s)| (s.w_px, s.h_px) != (w, h))
-    {
-        return Err(crate::r_error(format!(
-            "render_animation(): all keyframes must have the same pixel size; keyframe 1 is \
-             {w} x {h} px but keyframe {} is {} x {} px",
-            i + 1,
-            s.w_px,
-            s.h_px
-        )));
-    }
-    if format != "svg" {
-        // Checked here, before any worker starts: a worker cannot report an
-        // error back to R.
-        super::ffi::check_raster_area(w, h)?;
-    }
-
-    // Animated SVG takes its own path: it needs the tweened *scenes*, not
-    // rasterised pixmaps, so it cannot go through `Sink`.
-    if format == "svg" {
-        let body = animated_svg(&kf, seg, frac, delay_num, delay_den, &texts, text_frame);
-        if let Err(e) = std::fs::write(path, body) {
-            return Err(crate::r_error(format!("failed to write {path}: {e}")));
-        }
-        return Ok(Vec::new());
-    }
-
-    // Sink first, so a bad path fails before any rendering work.
-    let mut sink = match format {
-        "frames" => {
-            std::fs::create_dir_all(path)
-                .map_err(|e| crate::r_error(format!("cannot create frame directory {path}: {e}")))?;
-            Sink::Frames { dir: path.to_string(), next: 0, dpi: kf[0].dpi }
-        }
-        "apng" => {
-            let dn = delay_num.clamp(0, u16::MAX as i32) as u16;
-            let dd = delay_den.clamp(1, u16::MAX as i32) as u16;
-            let writer = open_apng(path, w, h, kf[0].dpi, n as u32, dn, dd)
-                .map_err(crate::r_error)?;
-            Sink::Apng { writer }
-        }
-        "gif" => {
-            if w > u16::MAX as u32 || h > u16::MAX as u32 {
-                return Err(crate::r_error("render_animation(): GIF dimensions must be <= 65535 px"));
-            }
-            // GIF frame delay is in centiseconds (1/100 s).
-            let delay_cs = ((delay_num.max(0) as f64 / delay_den.max(1) as f64) * 100.0)
-                .round()
-                .clamp(1.0, u16::MAX as f64) as u16;
-            let encoder = open_gif(path, w as u16, h as u16).map_err(crate::r_error)?;
-            Sink::Gif {
-                encoder,
-                w: w as u16,
-                h: h as u16,
-                delay_cs,
-                speed: gif_speed,
-                dither: gif_dither,
+        // The three per-aesthetic schedules are parallel to `frac` (the positional
+        // one). The R wrapper defaults each to `frac`, so a single-curve animation
+        // sends four identical vectors and every class lerps on the same `t` --
+        // byte-identical to the pre-split behaviour.
+        for (name, v) in [
+            ("frac_col", frac_col),
+            ("frac_size", frac_size),
+            ("frac_alpha", frac_alpha),
+        ] {
+            if v.len() != n {
+                return Err(crate::r_error(format!(
+                    "render_animation(): {name} must have the same length as frac ({n}), got {}",
+                    v.len()
+                )));
             }
         }
-        other => {
-            return Err(crate::r_error(format!(
-                "render_animation(): unknown format {other:?} (use \"frames\", \"apng\", \"gif\", or \"svg\")"
-            )))
-        }
-    };
-
-    // A pool of the threads R asked for, rather than rayon's global pool (one
-    // thread per logical core): `R CMD check` and `options(mc.cores)` limit
-    // the cores a package may use. The pool lives for this call only, so the
-    // per-thread caches its workers fill (glyphs, sub-rasters, each up to
-    // page-sized pixmaps) are freed with it rather than kept for the process.
-    // Every error after this point is returned, not raised in place, so the
-    // pool is dropped and its threads told to exit before R sees the error.
-    let threads = threads.max(1) as usize;
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .build()
-        .map_err(|e| {
-            crate::r_error(format!(
-                "render_animation(): cannot start {threads} threads: {e}"
-            ))
-        })?;
-
-    // Chunk the frames so at most one chunk of pixmaps is resident: tween each
-    // chunk's frames (cheap, sequential), rasterize them across the pool, then
-    // feed the encoder in order. Two frames per thread keep every thread busy
-    // while a slow frame finishes; more would only hold more page-sized
-    // pixmaps waiting for the encoder.
-    let plans = plans_for(&kf, seg);
-    let chunk = threads * 2;
-    for start in (0..n).step_by(chunk) {
-        let end = (start + chunk).min(n);
-        let scenes: Vec<Scene> = (start..end)
-            .map(|frame| {
-                let s = seg[frame] as usize;
-                tween_scene(
-                    &kf[s],
-                    &kf[s + 1],
-                    plans[s].as_ref(),
-                    &frac[frame],
-                    frame_variant(&texts, text_frame, frame),
-                )
+        let frac: Vec<Fracs> = (0..n)
+            .map(|i| Fracs {
+                pos: frac[i],
+                col: frac_col[i],
+                size: frac_size[i],
+                alpha: frac_alpha[i],
             })
             .collect();
-        if let Sink::Gif {
-            encoder,
-            w,
-            h,
-            delay_cs,
-            speed,
-            dither,
-        } = &mut sink
-        {
-            // A GIF frame's palette quantisation and dither cost far more than
-            // its rasterisation (NeuQuant + Floyd-Steinberg over every pixel), so
-            // they run on the workers too, each frame independently; only the
-            // LZW write stays sequential, in frame order.
-            let (w, h, speed, dither) = (*w, *h, *speed, *dither);
-            let frames: Vec<gif::Frame<'static>> = pool.install(|| {
-                scenes
-                    .into_par_iter()
-                    .map(|s| gif_frame(&straight_rgba(&render_frame(&s)), w, h, speed, dither))
-                    .collect()
-            });
-            for mut frame in frames {
-                frame.delay = *delay_cs;
-                encoder
-                    .write_frame(&frame)
-                    .map_err(|e| crate::r_error(format!("GIF frame write failed: {e}")))?;
-            }
-            continue;
-        }
-        let pixmaps: Vec<Pixmap> =
-            pool.install(|| scenes.into_par_iter().map(|s| render_frame(&s)).collect());
-        for pm in &pixmaps {
-            sink.consume(pm).map_err(crate::r_error)?;
-        }
-    }
-    sink.finish().map_err(crate::r_error)?;
+        let frac = &frac[..];
 
-    Ok(Vec::new())
+        // Per-frame text (empty `text_frame` = none): variant scenes whose keyed
+        // text nodes replace the same-keyed nodes of the frames that name them.
+        let variant_scenes: Vec<Scene> = text_variants
+            .values()
+            .map(|robj| {
+                let ep = <ExternalPtr<Scene>>::try_from(robj).map_err(|_| {
+                    crate::r_error(
+                        "render_animation(): text_variants must be compiled vellum scenes",
+                    )
+                })?;
+                Ok((*ep).clone())
+            })
+            .collect::<extendr_api::Result<_>>()?;
+        if !text_frame.is_empty() {
+            if text_frame.len() != n {
+                return Err(crate::r_error(format!(
+                    "render_animation(): text_frame must have one entry per frame ({n}), got {}",
+                    text_frame.len()
+                )));
+            }
+            if let Some(&bad) = text_frame
+                .iter()
+                .find(|&&v| v < 0 || v as usize > variant_scenes.len())
+            {
+                return Err(crate::r_error(format!(
+                    "render_animation(): text_frame entry {bad} is not a text variant (0..{})",
+                    variant_scenes.len()
+                )));
+            }
+        }
+        let texts = text_variants_of(&variant_scenes);
+
+        // Own the keyframe scenes (clone out of the external pointers) so the tween
+        // can read them freely and they outlive the R call cleanly.
+        let kf: Vec<Scene> = keyframes
+            .values()
+            .map(|robj| {
+                let ep = <ExternalPtr<Scene>>::try_from(robj).map_err(|_| {
+                    crate::r_error("render_animation(): keyframes must be compiled vellum scenes")
+                })?;
+                Ok((*ep).clone())
+            })
+            .collect::<extendr_api::Result<_>>()?;
+
+        for (i, &s) in seg.iter().enumerate() {
+            // A negative i32 cast to usize wraps to usize::MAX, and `s + 1` back to 0.
+            if s < 0 || s as usize + 1 >= k {
+                return Err(crate::r_error(format!(
+                    "render_animation(): frame {i} references keyframe pair ({s},{}) but only {k} keyframes were given",
+                    s + 1
+                )));
+            }
+        }
+
+        let (w, h) = (kf[0].w_px, kf[0].h_px);
+        // Every frame is drawn at its left keyframe's size, but the output is sized
+        // from the first: a later keyframe of another size fed the GIF encoder a frame
+        // of the wrong length (a panic in the dither and the frame builder).
+        if let Some((i, s)) = kf
+            .iter()
+            .enumerate()
+            .find(|(_, s)| (s.w_px, s.h_px) != (w, h))
+        {
+            return Err(crate::r_error(format!(
+                "render_animation(): all keyframes must have the same pixel size; keyframe 1 is \
+                 {w} x {h} px but keyframe {} is {} x {} px",
+                i + 1,
+                s.w_px,
+                s.h_px
+            )));
+        }
+        if format != "svg" {
+            // Checked here, before any worker starts: a worker cannot report an
+            // error back to R.
+            super::ffi::check_raster_area(w, h)?;
+        }
+
+        // Animated SVG takes its own path: it needs the tweened *scenes*, not
+        // rasterised pixmaps, so it cannot go through `Sink`.
+        if format == "svg" {
+            let body = animated_svg(&kf, seg, frac, delay_num, delay_den, &texts, text_frame);
+            if let Err(e) = std::fs::write(path, body) {
+                return Err(crate::r_error(format!("failed to write {path}: {e}")));
+            }
+            return Ok(Vec::new());
+        }
+
+        // Sink first, so a bad path fails before any rendering work.
+        let mut sink = match format {
+            "frames" => {
+                std::fs::create_dir_all(path)
+                    .map_err(|e| crate::r_error(format!("cannot create frame directory {path}: {e}")))?;
+                Sink::Frames { dir: path.to_string(), next: 0, dpi: kf[0].dpi }
+            }
+            "apng" => {
+                let dn = delay_num.clamp(0, u16::MAX as i32) as u16;
+                let dd = delay_den.clamp(1, u16::MAX as i32) as u16;
+                let writer = open_apng(path, w, h, kf[0].dpi, n as u32, dn, dd)
+                    .map_err(crate::r_error)?;
+                Sink::Apng { writer }
+            }
+            "gif" => {
+                if w > u16::MAX as u32 || h > u16::MAX as u32 {
+                    return Err(crate::r_error("render_animation(): GIF dimensions must be <= 65535 px"));
+                }
+                // GIF frame delay is in centiseconds (1/100 s).
+                let delay_cs = ((delay_num.max(0) as f64 / delay_den.max(1) as f64) * 100.0)
+                    .round()
+                    .clamp(1.0, u16::MAX as f64) as u16;
+                let encoder = open_gif(path, w as u16, h as u16).map_err(crate::r_error)?;
+                Sink::Gif {
+                    encoder,
+                    w: w as u16,
+                    h: h as u16,
+                    delay_cs,
+                    speed: gif_speed,
+                    dither: gif_dither,
+                }
+            }
+            other => {
+                return Err(crate::r_error(format!(
+                    "render_animation(): unknown format {other:?} (use \"frames\", \"apng\", \"gif\", or \"svg\")"
+                )))
+            }
+        };
+
+        // A pool of the threads R asked for, rather than rayon's global pool (one
+        // thread per logical core): `R CMD check` and `options(mc.cores)` limit
+        // the cores a package may use. The pool lives for this call only, so the
+        // per-thread caches its workers fill (glyphs, sub-rasters, each up to
+        // page-sized pixmaps) are freed with it rather than kept for the process.
+        // Every error after this point is returned, not raised in place, so the
+        // pool is dropped and its threads told to exit before R sees the error.
+        let threads = threads.max(1) as usize;
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .map_err(|e| {
+                crate::r_error(format!(
+                    "render_animation(): cannot start {threads} threads: {e}"
+                ))
+            })?;
+
+        // Chunk the frames so at most one chunk of pixmaps is resident: tween each
+        // chunk's frames (cheap, sequential), rasterize them across the pool, then
+        // feed the encoder in order. Two frames per thread keep every thread busy
+        // while a slow frame finishes; more would only hold more page-sized
+        // pixmaps waiting for the encoder.
+        let plans = plans_for(&kf, seg);
+        let chunk = threads * 2;
+        for start in (0..n).step_by(chunk) {
+            let end = (start + chunk).min(n);
+            let scenes: Vec<Scene> = (start..end)
+                .map(|frame| {
+                    let s = seg[frame] as usize;
+                    tween_scene(
+                        &kf[s],
+                        &kf[s + 1],
+                        plans[s].as_ref(),
+                        &frac[frame],
+                        frame_variant(&texts, text_frame, frame),
+                    )
+                })
+                .collect();
+            if let Sink::Gif {
+                encoder,
+                w,
+                h,
+                delay_cs,
+                speed,
+                dither,
+            } = &mut sink
+            {
+                // A GIF frame's palette quantisation and dither cost far more than
+                // its rasterisation (NeuQuant + Floyd-Steinberg over every pixel), so
+                // they run on the workers too, each frame independently; only the
+                // LZW write stays sequential, in frame order.
+                let (w, h, speed, dither) = (*w, *h, *speed, *dither);
+                let frames: Vec<gif::Frame<'static>> = pool.install(|| {
+                    scenes
+                        .into_par_iter()
+                        .map(|s| gif_frame(&straight_rgba(&render_frame(&s)), w, h, speed, dither))
+                        .collect()
+                });
+                for mut frame in frames {
+                    frame.delay = *delay_cs;
+                    encoder
+                        .write_frame(&frame)
+                        .map_err(|e| crate::r_error(format!("GIF frame write failed: {e}")))?;
+                }
+                continue;
+            }
+            let pixmaps: Vec<Pixmap> =
+                pool.install(|| scenes.into_par_iter().map(|s| render_frame(&s)).collect());
+            for pm in &pixmaps {
+                sink.consume(pm).map_err(crate::r_error)?;
+            }
+        }
+        sink.finish().map_err(crate::r_error)?;
+
+        Ok(Vec::new())
+    })
 }
 
 /// How each adjacent keyframe pair will tween, for a caller that wants to warn
@@ -3192,45 +3196,47 @@ fn render_animation(
 ///
 /// @keywords internal
 #[extendr]
-fn tween_pairing(keyframes: List) -> extendr_api::Result<List> {
-    let kf: Vec<ExternalPtr<Scene>> = keyframes
-        .values()
-        .map(|robj| {
-            <ExternalPtr<Scene>>::try_from(robj).map_err(|_| {
-                crate::r_error("tween_pairing(): keyframes must be compiled vellum scenes")
+fn tween_pairing(keyframes: List) -> crate::Fallible<List> {
+    crate::fallible(|| {
+        let kf: Vec<ExternalPtr<Scene>> = keyframes
+            .values()
+            .map(|robj| {
+                <ExternalPtr<Scene>>::try_from(robj).map_err(|_| {
+                    crate::r_error("tween_pairing(): keyframes must be compiled vellum scenes")
+                })
             })
-        })
-        .collect::<extendr_api::Result<_>>()?;
-    let m = kf.len().saturating_sub(1);
-    let (mut paired, mut na, mut nb) = (
-        Vec::with_capacity(m),
-        Vec::with_capacity(m),
-        Vec::with_capacity(m),
-    );
-    let (mut snapped, mut exited, mut entered) = (
-        Vec::with_capacity(m),
-        Vec::with_capacity(m),
-        Vec::with_capacity(m),
-    );
-    let na_or = |v: Option<usize>| v.map(|x| Rint::from(x as i32)).unwrap_or(Rint::na());
-    for w in kf.windows(2) {
-        let (a, b): (&Scene, &Scene) = (&w[0], &w[1]);
-        let plan = plan_pair(a, b);
-        paired.push(plan.is_some());
-        na.push(a.nodes.len() as i32);
-        nb.push(b.nodes.len() as i32);
-        snapped.push(na_or(plan.as_ref().map(|p| p.snapped)));
-        exited.push(na_or(plan.as_ref().map(|p| p.exited)));
-        entered.push(na_or(plan.as_ref().map(|p| p.entered)));
-    }
-    Ok(list!(
-        paired = paired,
-        nodes_a = na,
-        nodes_b = nb,
-        snapped = Integers::from_values(snapped),
-        exited = Integers::from_values(exited),
-        entered = Integers::from_values(entered)
-    ))
+            .collect::<extendr_api::Result<_>>()?;
+        let m = kf.len().saturating_sub(1);
+        let (mut paired, mut na, mut nb) = (
+            Vec::with_capacity(m),
+            Vec::with_capacity(m),
+            Vec::with_capacity(m),
+        );
+        let (mut snapped, mut exited, mut entered) = (
+            Vec::with_capacity(m),
+            Vec::with_capacity(m),
+            Vec::with_capacity(m),
+        );
+        let na_or = |v: Option<usize>| v.map(|x| Rint::from(x as i32)).unwrap_or(Rint::na());
+        for w in kf.windows(2) {
+            let (a, b): (&Scene, &Scene) = (&w[0], &w[1]);
+            let plan = plan_pair(a, b);
+            paired.push(plan.is_some());
+            na.push(a.nodes.len() as i32);
+            nb.push(b.nodes.len() as i32);
+            snapped.push(na_or(plan.as_ref().map(|p| p.snapped)));
+            exited.push(na_or(plan.as_ref().map(|p| p.exited)));
+            entered.push(na_or(plan.as_ref().map(|p| p.entered)));
+        }
+        Ok(list!(
+            paired = paired,
+            nodes_a = na,
+            nodes_b = nb,
+            snapped = Integers::from_values(snapped),
+            exited = Integers::from_values(exited),
+            entered = Integers::from_values(entered)
+        ))
+    })
 }
 /// The tweened scene of one frame between keyframes `a` and `b`, at fraction
 /// `frac` (position) and `frac_col` / `frac_size` / `frac_alpha` (the other
@@ -3249,28 +3255,31 @@ fn tween_frame(
     frac_size: f64,
     frac_alpha: f64,
     text_variant: Robj,
-) -> extendr_api::Result<Scene> {
-    let get = |r: Robj| {
-        <ExternalPtr<Scene>>::try_from(r)
-            .map_err(|_| crate::r_error("tween_frame(): keyframes must be compiled vellum scenes"))
-    };
-    let (a, b) = (get(a)?, get(b)?);
-    let (a, b): (&Scene, &Scene) = (&a, &b);
-    let plan = plan_pair(a, b);
-    let fr = Fracs {
-        pos: frac,
-        col: frac_col,
-        size: frac_size,
-        alpha: frac_alpha,
-    };
-    let variant = if text_variant.is_null() {
-        None
-    } else {
-        let v = get(text_variant)?;
-        let v: &Scene = &v;
-        text_variants_of(std::slice::from_ref(v)).into_iter().next()
-    };
-    Ok(tween_scene(a, b, plan.as_ref(), &fr, variant.as_ref()))
+) -> crate::Fallible<Scene> {
+    crate::fallible(|| {
+        let get = |r: Robj| {
+            <ExternalPtr<Scene>>::try_from(r).map_err(|_| {
+                crate::r_error("tween_frame(): keyframes must be compiled vellum scenes")
+            })
+        };
+        let (a, b) = (get(a)?, get(b)?);
+        let (a, b): (&Scene, &Scene) = (&a, &b);
+        let plan = plan_pair(a, b);
+        let fr = Fracs {
+            pos: frac,
+            col: frac_col,
+            size: frac_size,
+            alpha: frac_alpha,
+        };
+        let variant = if text_variant.is_null() {
+            None
+        } else {
+            let v = get(text_variant)?;
+            let v: &Scene = &v;
+            text_variants_of(std::slice::from_ref(v)).into_iter().next()
+        };
+        Ok(tween_scene(a, b, plan.as_ref(), &fr, variant.as_ref()))
+    })
 }
 extendr_module! {
     mod tween;
