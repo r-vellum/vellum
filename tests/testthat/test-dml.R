@@ -900,3 +900,25 @@ test_that("a masked group over the raster pixel cap errors in PowerPoint output"
     "raster too large"
   )
 })
+
+test_that("a path-clipped raster over the raster pixel cap errors in PowerPoint output", {
+  # A raster under a clip a picture crop cannot express is drawn on a
+  # page-sized pixmap: at 16800 x 16800 px that is over 1 GB.
+  img <- matrix(c("red", "blue", "green", "white"), 2)
+  clipped <- function(sc) {
+    sc |>
+      push(vl_viewport(
+        clip = polygon_grob(c(0.1, 0.9, 0.5), c(0.1, 0.1, 0.9))
+      )) |>
+      draw(raster_grob(img, interpolate = FALSE)) |>
+      pop()
+  }
+  expect_error(
+    .dml_fragment(clipped(vl_scene(56, 56, dpi = 300))),
+    "raster too large"
+  )
+  # The same scene at a size under the cap is drawn as a picture.
+  fr <- .dml_fragment(clipped(vl_scene(2, 2, dpi = 96)))
+  expect_match(fr$xml, "<p:pic>", fixed = TRUE)
+  expect_match(fr$warnings, "cannot crop to", all = FALSE)
+})
