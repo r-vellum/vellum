@@ -80,6 +80,11 @@ fn lerp(a: f64, b: f64, t: f64) -> f64 {
 /// lerped linearly — the same space the gradient path uses, so animation and
 /// gradients agree.
 fn lerp_rgba(a: Rgba, b: Rgba, t: f64) -> Rgba {
+    // The Oklab round trip can move a colour by a rounding step, so a colour
+    // both keyframes share is kept as it is rather than drifting mid-tween.
+    if a == b {
+        return a;
+    }
     let tf = t as f32;
     let (la, aa) = rgba_to_oklab(a);
     let (lb, ab) = rgba_to_oklab(b);
@@ -1998,7 +2003,13 @@ fn apply_plan(plan: &Plan, a: &Scene, b: &Scene, fr: &Fracs) -> Scene {
             meta.push(s.meta[k].clone());
         }
     }
-    frame_scene(a, nodes, meta, tween_masks(&a.masks, &b.masks, fr))
+    let mut sc = frame_scene(a, nodes, meta, tween_masks(&a.masks, &b.masks, fr));
+    // A plan exists only for keyframes that share their viewport tree, so the
+    // viewports pair by index; their gpar tweens like a grob's.
+    for (vp, vb) in sc.viewports.iter_mut().zip(&b.viewports) {
+        vp.gp = lerp_gpar(&vp.gp, &vb.gp, fr);
+    }
+    sc
 }
 // --- per-frame scene assembly + render --------------------------------------
 
