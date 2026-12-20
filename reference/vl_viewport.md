@@ -173,10 +173,13 @@ grid_layout(
   static) re-rasterise only what changed.
   Raster/[`display()`](https://r-vellum.github.io/vellum/reference/display.md)
   only; SVG/PDF ignore it and render the subtree as vector (no fidelity
-  loss). Ignored when the viewport also sets a non-normal `blend` (a
-  blend needs the live backdrop). Ignored on a grob's own viewport
-  (`vp =` on a single grob): a repaint boundary caches a pushed
-  viewport's subtree. See
+  loss). The subtree is drawn into its own 8-bit layer, so its pixels
+  can differ from drawing it inline: by a channel step or two at
+  anti-aliased edges on an opaque page, and on a translucent page by up
+  to about four, inside shapes too. Ignored when the viewport also sets
+  a non-normal `blend` (a blend needs the live backdrop). Ignored on a
+  grob's own viewport (`vp =` on a single grob): a repaint boundary
+  caches a pushed viewport's subtree. See
   [`vl_clear_render_cache()`](https://r-vellum.github.io/vellum/reference/vl_clear_render_cache.md).
 
 - default_units:
