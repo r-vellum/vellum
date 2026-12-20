@@ -434,6 +434,36 @@ test_that("vl_font_metrics() reads glyph heights from the font it shapes with", 
   expect_equal(unname(m[c("cap_height", "x_height")]), ymax, tolerance = 1e-6)
   expect_lt(m[["x_height"]], m[["cap_height"]])
   expect_lte(m[["cap_height"]], m[["ascent"]])
+  gi <- systemfonts::glyph_info(
+    c("g", "j", "p", "q", "y", "Q"),
+    size = 1000,
+    res = 72
+  )
+  ymin <- vapply(gi$bbox, `[[`, numeric(1), "ymin") / 100
+  expect_equal(m[["descender"]], -min(ymin), tolerance = 1e-6)
+  expect_gt(m[["descender"]], 0)
+})
+
+test_that("vl_font_metrics() matches grid's string height and descent", {
+  # grid's pdf device measures with Helvetica's metrics, the default sans
+  # font only on macOS
+  skip_on_os(c("windows", "linux", "solaris"))
+  # grid's height of a one-line string is a capital letter's height, and its
+  # descent of "gjpqyQ" is that string's ink depth
+  m <- vl_font_metrics(fontsize = 8, unit = "mm")
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  g <- grid::textGrob("gjpqyQ", gp = grid::gpar(fontsize = 8))
+  expect_equal(
+    m[["cap_height"]],
+    grid::convertHeight(grid::grobHeight(g), "mm", TRUE),
+    tolerance = 0.03
+  )
+  expect_equal(
+    m[["descender"]],
+    grid::convertHeight(grid::grobDescent(g), "mm", TRUE),
+    tolerance = 0.05
+  )
 })
 
 test_that("vl_font_metrics() describes the box text measures and stacks in", {
@@ -456,7 +486,14 @@ test_that("vl_font_metrics() converts units and scales with cex", {
   pt <- vl_font_metrics(fontsize = 12, unit = "pt")
   expect_named(
     pt,
-    c("ascent", "descent", "line_height", "cap_height", "x_height")
+    c(
+      "ascent",
+      "descent",
+      "line_height",
+      "cap_height",
+      "x_height",
+      "descender"
+    )
   )
   expect_equal(vl_font_metrics(fontsize = 12, unit = "in"), pt / 72)
   expect_equal(vl_font_metrics(fontsize = 12, unit = "mm"), pt / 72 * 25.4)
@@ -473,9 +510,21 @@ test_that("vl_font_metrics() resolves fontface and fontweight as drawing does", 
   expect_true(all(is.finite(bold)))
 })
 
-test_that("vl_font_metrics() rejects a vector or missing size", {
-  expect_error(vl_font_metrics(fontsize = c(8, 10)), "single numbers")
-  expect_error(vl_font_metrics(fontsize = NA), "finite number")
+test_that("vl_font_metrics() takes a numeric fontface as vl_gpar() does", {
+  expect_equal(
+    vl_font_metrics(fontface = 2, fontsize = 12),
+    vl_font_metrics(fontface = "bold", fontsize = 12)
+  )
+})
+
+test_that("vl_font_metrics() refuses a size, face, family or unit it cannot use", {
+  for (size in list(c(8, 10), NA, -5, 0, "8", NULL)) {
+    expect_error(vl_font_metrics(fontsize = size), "single positive number")
+  }
+  expect_error(vl_font_metrics(cex = 0), "single positive number")
+  expect_error(vl_font_metrics(fontface = "bogus"), "Not a font face")
+  expect_error(vl_font_metrics(fontface = 5), "1 to 4")
+  expect_error(vl_font_metrics(fontface = c("plain", "bold")), "single")
   expect_error(vl_font_metrics(family = c("a", "b")), "single string")
   expect_error(vl_font_metrics(unit = "px"))
 })

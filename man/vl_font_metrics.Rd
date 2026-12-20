@@ -21,7 +21,7 @@ family name). \code{""} uses the system default.}
 
 \item{fontface}{One of \code{"plain"}, \code{"bold"}, \code{"italic"}, \code{"bold.italic"}.}
 
-\item{fontsize}{Font size in points.}
+\item{fontsize}{Font size in points, a positive number.}
 
 \item{cex}{Multiplier applied to \code{fontsize}.}
 
@@ -47,6 +47,8 @@ A named numeric vector in \code{unit}:
 \item \code{line_height}: the distance between the baselines of consecutive lines.
 \item \code{cap_height}: the height of a capital letter ("H") above the baseline.
 \item \code{x_height}: the height of a lowercase "x" above the baseline.
+\item \code{descender}: how far the letters of \code{"gjpqyQ"} reach below the
+baseline (positive), the ink depth of descending letters.
 }
 }
 \description{
@@ -61,6 +63,14 @@ A single line of text is \code{ascent + descent} tall: that is what
 \code{\link[=vl_strheight]{vl_strheight()}} and \code{\link[=grobheight]{grobheight()}} report for it, with the baseline
 \code{descent} above the bottom of the box. Lines of a multi-line label are
 \code{line_height} apart, baseline to baseline.
+
+grid measures text differently: its height of a one-line string is the
+height of a capital letter, so it corresponds to \code{cap_height}, not
+\code{ascent} (Helvetica at 8 pt: grid 2.026 mm, \code{cap_height} 2.026 mm,
+\code{ascent} 2.172 mm). ggplot2 4.0's \code{geom_label()} sizes its box on that
+height, and lifts the text by half the ink depth of \code{"gjpqyQ"} below the
+baseline, which corresponds to \code{descender}, not to the line box's
+\code{descent}.
 }
 \examples{
 vl_font_metrics(fontsize = 8, unit = "mm")
