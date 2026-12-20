@@ -33,9 +33,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 line.contains(&format!("{call},")) || line.contains(&format!("{call})"))
             });
             match call {
+                // `{ res <- .Call(...); .vl_raise(res) }`: the call runs in the
+                // wrapper's own frame, so a native error names the wrapper's
+                // call rather than `.vl_raise(.Call(...))`.
                 Some(call) => {
                     seen += 1;
-                    format!("{})", line.replacen(&call, &format!(".vl_raise({call}"), 1))
+                    let at = line.find(&call).expect("found above");
+                    let (head, tail) = line.split_at(at);
+                    format!("{head}{{ res <- {tail}; .vl_raise(res) }}")
                 }
                 None => line.to_string(),
             }

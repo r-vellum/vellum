@@ -37,6 +37,8 @@
 # Elsewhere the error is raised by extendr itself and this returns `x`.
 .vl_raise <- function(x) {
   if (inherits(x, "vellum_rust_error")) {
+    # Name the wrapper's call, as an error raised natively from `.Call()` does.
+    x$call <- sys.call(-1L)
     stop(x)
   }
   x
