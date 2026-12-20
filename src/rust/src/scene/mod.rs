@@ -257,7 +257,7 @@ pub(crate) fn pptx_pages(
     let mut warnings: Vec<String> = Vec::new();
     let mut slides = Vec::with_capacity(eps.len());
     for (s, (w, h)) in eps.iter().zip(sizes) {
-        let (xml, media, warns) = s.dml_parts((cx - w) / 2, (cy - h) / 2, outline_text);
+        let (xml, media, warns) = s.dml_parts((cx - w) / 2, (cy - h) / 2, outline_text)?;
         for w in warns {
             if !warnings.contains(&w) {
                 warnings.push(w);
@@ -283,7 +283,16 @@ impl Scene {
         left: i64,
         top: i64,
         outline_text: bool,
-    ) -> (String, Vec<Vec<u8>>, Vec<String>) {
+    ) -> extendr_api::Result<(String, Vec<Vec<u8>>, Vec<String>)> {
+        // A group DrawingML cannot express (a mask, blend mode, effect or
+        // group opacity) is drawn through page-sized rasters, so it is held to
+        // the same pixel cap as PNG output.
+        if self.nodes.iter().any(|(_, n)| {
+            matches!(n, Node::GroupStart { mask, alpha, blend, effect }
+                if mask.is_some() || *alpha < 1.0 || *blend != BlendKind::Normal || !effect.is_none())
+        }) {
+            ffi::check_raster_area(self.w_px, self.h_px)?;
+        }
         let mut b = DmlBackend::new(
             self.w_px,
             self.h_px,
@@ -303,7 +312,7 @@ impl Scene {
         }
         let warnings = self.render_to(&mut b);
         let (xml, media, _) = b.finish();
-        (xml, media, warnings)
+        Ok((xml, media, warnings))
     }
 
     /// Serialize the scene as a PDF document, returning `(bytes, warnings)`.
