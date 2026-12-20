@@ -234,6 +234,46 @@ test_that("a cached repaint boundary renders byte-identical to an uncached subtr
   expect_identical(cached, uncached)
 })
 
+# A boundary's subtree is drawn into a transparent 8-bit layer that is then
+# composited onto the page, while inline drawing composites each shape onto the
+# page directly. The layer stores premultiplied colour rounded to 8 bits, so
+# the two paths round differently wherever the layer is partly transparent:
+# at anti-aliased edges on an opaque page, and on a translucent page also
+# inside shapes, where demultiplying magnifies the difference (up to about four
+# steps on a 25% opaque page). Matching exactly would need a higher-precision
+# layer. Each shape drawn into the layer and the final composite can round once,
+# so a stack of shapes drifts by more than one step: this one (fill, stroke,
+# text) reaches two, and the bound leaves one step of headroom.
+test_that("a cached boundary on an opaque page matches inline drawing to within a few channel steps at edges", {
+  layered <- function(cache) {
+    white_scene(2, 1) |>
+      draw(rect_grob(
+        x = 0.3,
+        width = 0.4,
+        gp = vl_gpar(fill = "orange", col = NA)
+      )) |>
+      push(vl_viewport(cache = cache)) |>
+      draw(circle_grob(
+        r = 0.3,
+        gp = vl_gpar(fill = "grey50", col = "black")
+      )) |>
+      draw(text_grob(
+        "Hello",
+        gp = vl_gpar(fontsize = 20, col = "darkgreen")
+      )) |>
+      pop()
+  }
+  vl_clear_render_cache()
+  cached <- scene_raster(layered(TRUE))
+  inline <- scene_raster(layered(FALSE))
+  diff <- abs(as.integer(cached) - as.integer(inline))
+  expect_lte(max(diff), 3L)
+  # Only edge pixels differ: the centre of the circle and the open page match.
+  expect_identical(cached[, 100, 30], inline[, 100, 30])
+  expect_identical(cached[, 5, 5], inline[, 5, 5])
+  expect_lt(mean(diff > 0), 0.01)
+})
+
 test_that("editing one boundary reuses the other's cached sub-raster", {
   vl_clear_render_cache()
   s <- two_boundaries(TRUE)
