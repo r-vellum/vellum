@@ -29,3 +29,15 @@
   }
   invisible()
 }
+
+# Raise an error a Rust function handed back as a value. On webR, Rust panics
+# abort the session, so a Rust function that fails there returns a condition of
+# class `vellum_rust_error` instead (`Fallible` in src/rust/src/lib.rs); the
+# generated wrappers in R/extendr-wrappers.R pass every such call through here.
+# Elsewhere the error is raised by extendr itself and this returns `x`.
+.vl_raise <- function(x) {
+  if (inherits(x, "vellum_rust_error")) {
+    stop(x)
+  }
+  x
+}

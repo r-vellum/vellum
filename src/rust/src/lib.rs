@@ -36,9 +36,12 @@ pub(crate) fn r_error(msg: impl Into<String>) -> Error {
 ///
 /// extendr turns a returned `Err` into a panic that its wrapper catches and
 /// raises as an R error. A webR build compiles with `panic = "abort"`, where
-/// that panic aborts the whole session instead, so there the error is raised
-/// with `Rf_error` directly. By then only the extendr wrapper's frames are
-/// left, which own nothing, so the longjmp skips no destructor that matters.
+/// that panic would abort the whole session. There the error is instead
+/// returned as an R condition of class `vellum_rust_error`, which the R wrapper
+/// raises (`.vl_raise()`; `document.rs` wraps every function returning
+/// `Fallible`). Raising it from Rust with `Rf_error` would longjmp past the
+/// extendr wrapper's frame, whose argument `Robj`s are still alive, so their
+/// protection would never be released.
 pub(crate) struct Fallible<T>(pub(crate) extendr_api::Result<T>);
 
 /// Run the body of an `#[extendr]` function that can fail.
@@ -50,20 +53,22 @@ impl<T: Into<Robj>> From<Fallible<T>> for Robj {
     fn from(value: Fallible<T>) -> Self {
         match value.0 {
             Ok(v) => v.into(),
-            Err(e) => raise_r_error(e.to_string()),
+            Err(e) => error_value(e.to_string()),
         }
     }
 }
 
 #[cfg(not(target_family = "wasm"))]
-fn raise_r_error(msg: String) -> ! {
+fn error_value(msg: String) -> Robj {
     std::panic::panic_any(msg)
 }
 
 #[cfg(target_family = "wasm")]
-fn raise_r_error(msg: String) -> ! {
-    // The longjmp skips this frame, so `msg` (one short string) is never freed.
-    extendr_api::throw_r_error(&msg)
+fn error_value(msg: String) -> Robj {
+    let mut cond = list!(message = msg, call = ());
+    cond.set_class(["vellum_rust_error", "error", "condition"])
+        .expect("a list takes a class");
+    cond.into()
 }
 
 /// Backend identity and build info (internal diagnostic).
@@ -657,7 +662,10 @@ mod tests {
         let mut out = Vec::new();
         let mut i = 0;
         while i < lines.len() {
-            if lines[i].trim() != "#[extendr]" {
+            // `#[extendr]` or `#[extendr(...)]` on an item; an argument's
+            // `#[extendr(default = ...)]` has the argument after it.
+            let attr = lines[i].trim();
+            if !(attr.starts_with("#[extendr") && attr.ends_with(']')) {
                 i += 1;
                 continue;
             }
@@ -717,13 +725,31 @@ mod tests {
             &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
             &mut files,
         );
+        let sources: Vec<_> = files
+            .iter()
+            .map(|f| (f, std::fs::read_to_string(f).unwrap()))
+            .collect();
+        // Type aliases of a `Result`, which would hide one from a plain search.
+        let aliases: Vec<String> = sources
+            .iter()
+            .flat_map(|(_, src)| src.lines())
+            .filter_map(|line| {
+                let rest = line.trim().split_once("type ")?.1;
+                let (name, rhs) = rest.split_once('=')?;
+                let name = name.split('<').next()?.trim();
+                rhs.contains("Result").then(|| name.to_string())
+            })
+            .collect();
         let mut seen = 0;
         let mut bare = Vec::new();
-        for file in files {
-            let src = std::fs::read_to_string(&file).unwrap();
-            for sig in exported_signatures(&src) {
+        for (file, src) in &sources {
+            for sig in exported_signatures(src) {
                 seen += 1;
-                if sig.contains("Result<") {
+                let ret = sig.split_once("->").map_or("", |(_, r)| r);
+                let names_result = ret
+                    .split(|c: char| !c.is_alphanumeric() && c != '_')
+                    .any(|w| w.ends_with("Result") || aliases.iter().any(|a| a == w));
+                if names_result {
                     bare.push(format!("{}: {}", file.display(), sig.trim()));
                 }
             }

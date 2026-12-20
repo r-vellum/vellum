@@ -11,9 +11,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         \n\
     ";
     let footer = "# nolint end\n";
-    let wrappers = vellum::get_vellum_metadata()
+    let metadata = vellum::get_vellum_metadata();
+    let wrappers = metadata
         .make_r_wrappers(true, "vellum")
         .map_err(|e| format!("failed to generate wrappers: {e}"))?;
+    // A function that can fail returns `Fallible`, which on webR hands its
+    // error back as a condition value instead of raising it (see `Fallible` in
+    // src/lib.rs); `.vl_raise()` raises it on the R side.
+    let fallible: Vec<&str> = metadata
+        .functions
+        .iter()
+        .chain(metadata.impls.iter().flat_map(|imp| imp.methods.iter()))
+        .filter(|f| f.return_type.contains("Fallible"))
+        .map(|f| f.c_name)
+        .collect();
+    let mut seen = 0;
+    let wrappers: Vec<String> = wrappers
+        .lines()
+        .map(|line| {
+            let call = fallible.iter().map(|c| format!(".Call({c}")).find(|call| {
+                line.contains(&format!("{call},")) || line.contains(&format!("{call})"))
+            });
+            match call {
+                Some(call) => {
+                    seen += 1;
+                    format!("{})", line.replacen(&call, &format!(".vl_raise({call}"), 1))
+                }
+                None => line.to_string(),
+            }
+        })
+        .collect();
+    if seen != fallible.len() {
+        return Err(format!("wrapped {seen} of {} fallible functions", fallible.len()).into());
+    }
+    let wrappers = wrappers.join("\n") + "\n";
     std::fs::write(wrapper_path, format!("{header}{wrappers}{footer}"))
         .map_err(|e| format!("failed to write {wrapper_path}: {e}"))?;
     Ok(())

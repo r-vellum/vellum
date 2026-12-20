@@ -34,7 +34,7 @@ rs_glyph_sprite_stats <- function() .Call(wrap__rs_glyph_sprite_stats)
 #'
 #' @param path Path to a PNG file.
 #' @keywords internal
-rs_read_png <- function(path) .Call(wrap__rs_read_png, path)
+rs_read_png <- function(path) .vl_raise(.Call(wrap__rs_read_png, path))
 
 #' Packed `0xRRGGBBAA` colours to Oklab, optionally as a viewer with a
 #' colour-vision deficiency would see them.
@@ -49,7 +49,7 @@ rs_read_png <- function(path) .Call(wrap__rs_read_png, path)
 #' @param kind A deficiency name, or "" for no simulation.
 #' @return Flattened `L, a, b` triples, three doubles per colour.
 #' @keywords internal
-rs_cvd_oklab <- function(cols, kind) .Call(wrap__rs_cvd_oklab, cols, kind)
+rs_cvd_oklab <- function(cols, kind) .vl_raise(.Call(wrap__rs_cvd_oklab, cols, kind))
 
 #' Expand a stroked polyline into the outline of the stroke, as a fillable path.
 #'
@@ -98,7 +98,7 @@ rs_take_node_times <- function() .Call(wrap__rs_take_node_times)
 #' @param nx,ny Grid resolution; the answer is exact on this grid.
 #' @return Numeric `c(x0, y0, x1, y1)`, all zero if there is no room.
 #' @keywords internal
-rs_largest_empty_rect <- function(boxes, region, nx, ny) .Call(wrap__rs_largest_empty_rect, boxes, region, nx, ny)
+rs_largest_empty_rect <- function(boxes, region, nx, ny) .vl_raise(.Call(wrap__rs_largest_empty_rect, boxes, region, nx, ny))
 
 #' Every overlapping pair among `boxes`, as flat 1-based index pairs.
 #'
@@ -156,14 +156,14 @@ rs_svg_path <- function(d) .Call(wrap__rs_svg_path, d)
 #' @param path Output file.
 #' @return Degradation warnings, de-duplicated across pages.
 #' @keywords internal
-rs_pdf_pages <- function(scenes, path) .Call(wrap__rs_pdf_pages, scenes, path)
+rs_pdf_pages <- function(scenes, path) .vl_raise(.Call(wrap__rs_pdf_pages, scenes, path))
 
 #' Several scenes as the pages of one PDF, returned as raw bytes.
 #'
 #' @param scenes A list of compiled scenes.
 #' @return A list of `bytes` and `warnings`.
 #' @keywords internal
-rs_pdf_pages_raw <- function(scenes) .Call(wrap__rs_pdf_pages_raw, scenes)
+rs_pdf_pages_raw <- function(scenes) .vl_raise(.Call(wrap__rs_pdf_pages_raw, scenes))
 
 #' Several scenes as the slides of one PowerPoint file.
 #'
@@ -172,7 +172,7 @@ rs_pdf_pages_raw <- function(scenes) .Call(wrap__rs_pdf_pages_raw, scenes)
 #' @param title The presentation title (empty: the first scene's).
 #' @return A list of `bytes` and `warnings`.
 #' @keywords internal
-rs_pptx_pages <- function(scenes, outline_text, title) .Call(wrap__rs_pptx_pages, scenes, outline_text, title)
+rs_pptx_pages <- function(scenes, outline_text, title) .vl_raise(.Call(wrap__rs_pptx_pages, scenes, outline_text, title))
 
 #' Render a keyframe animation to `path`.
 #'
@@ -205,7 +205,7 @@ rs_pptx_pages <- function(scenes, outline_text, title) .Call(wrap__rs_pptx_pages
 #' Returns any renderer degradation warnings (currently none for the raster path).
 #'
 #' @keywords internal
-render_animation <- function(keyframes, seg, frac, format, path, delay_num, delay_den, gif_speed, gif_dither, frac_col, frac_size, frac_alpha, text_variants, text_frame, threads = 1L) .Call(wrap__render_animation, keyframes, seg, frac, format, path, delay_num, delay_den, gif_speed, gif_dither, frac_col, frac_size, frac_alpha, text_variants, text_frame, threads)
+render_animation <- function(keyframes, seg, frac, format, path, delay_num, delay_den, gif_speed, gif_dither, frac_col, frac_size, frac_alpha, text_variants, text_frame, threads = 1L) .vl_raise(.Call(wrap__render_animation, keyframes, seg, frac, format, path, delay_num, delay_den, gif_speed, gif_dither, frac_col, frac_size, frac_alpha, text_variants, text_frame, threads))
 
 #' How each adjacent keyframe pair will tween, for a caller that wants to warn
 #' before rendering. One entry per pair `(i, i + 1)`:
@@ -220,7 +220,7 @@ render_animation <- function(keyframes, seg, frac, format, path, delay_num, dela
 #'   in; `NA` for an unpaired segment.
 #'
 #' @keywords internal
-tween_pairing <- function(keyframes) .Call(wrap__tween_pairing, keyframes)
+tween_pairing <- function(keyframes) .vl_raise(.Call(wrap__tween_pairing, keyframes))
 
 #' The tweened scene of one frame between keyframes `a` and `b`, at fraction
 #' `frac` (position) and `frac_col` / `frac_size` / `frac_alpha` (the other
@@ -230,15 +230,15 @@ tween_pairing <- function(keyframes) .Call(wrap__tween_pairing, keyframes)
 #' and for inspecting a mid-transition frame (`$element_table()`, `$pixel()`).
 #'
 #' @keywords internal
-tween_frame <- function(a, b, frac, frac_col, frac_size, frac_alpha, text_variant) .Call(wrap__tween_frame, a, b, frac, frac_col, frac_size, frac_alpha, text_variant)
+tween_frame <- function(a, b, frac, frac_col, frac_size, frac_alpha, text_variant) .vl_raise(.Call(wrap__tween_frame, a, b, frac, frac_col, frac_size, frac_alpha, text_variant))
 
-rs_aggregate_2d <- function(x, y, w, nx, ny, x0, x1, y0, y1) .Call(wrap__rs_aggregate_2d, x, y, w, nx, ny, x0, x1, y0, y1)
+rs_aggregate_2d <- function(x, y, w, nx, ny, x0, x1, y0, y1) .vl_raise(.Call(wrap__rs_aggregate_2d, x, y, w, nx, ny, x0, x1, y0, y1))
 
-rs_aggregate_2d_cat <- function(x, y, cat, ncat, w, nx, ny, x0, x1, y0, y1) .Call(wrap__rs_aggregate_2d_cat, x, y, cat, ncat, w, nx, ny, x0, x1, y0, y1)
+rs_aggregate_2d_cat <- function(x, y, cat, ncat, w, nx, ny, x0, x1, y0, y1) .vl_raise(.Call(wrap__rs_aggregate_2d_cat, x, y, cat, ncat, w, nx, ny, x0, x1, y0, y1))
 
-rs_aggregate_segments <- function(x0, y0, x1, y1, w, nx, ny, x0d, x1d, y0d, y1d) .Call(wrap__rs_aggregate_segments, x0, y0, x1, y1, w, nx, ny, x0d, x1d, y0d, y1d)
+rs_aggregate_segments <- function(x0, y0, x1, y1, w, nx, ny, x0d, x1d, y0d, y1d) .vl_raise(.Call(wrap__rs_aggregate_segments, x0, y0, x1, y1, w, nx, ny, x0d, x1d, y0d, y1d))
 
-rs_aggregate_lines <- function(x, y, brk, w, nx, ny, x0d, x1d, y0d, y1d) .Call(wrap__rs_aggregate_lines, x, y, brk, w, nx, ny, x0d, x1d, y0d, y1d)
+rs_aggregate_lines <- function(x, y, brk, w, nx, ny, x0d, x1d, y0d, y1d) .vl_raise(.Call(wrap__rs_aggregate_lines, x, y, brk, w, nx, ny, x0d, x1d, y0d, y1d))
 
 rs_attractor <- function(kind, n, a, b, c, d, x0, y0) .Call(wrap__rs_attractor, kind, n, a, b, c, d, x0, y0)
 
@@ -649,17 +649,17 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'
 Scene <- new.env(parent = emptyenv())
 
-Scene$new <- function(width, height, dpi, bg) .Call(wrap__Scene__new, width, height, dpi, bg)
+Scene$new <- function(width, height, dpi, bg) .vl_raise(.Call(wrap__Scene__new, width, height, dpi, bg))
 
 Scene$set_a11y <- function(title, desc, prefix) .Call(wrap__Scene__set_a11y, self, title, desc, prefix)
 
-Scene$set_render_opts <- function(simplify_tol, glyph_bitmap, cvd) .Call(wrap__Scene__set_render_opts, self, simplify_tol, glyph_bitmap, cvd)
+Scene$set_render_opts <- function(simplify_tol, glyph_bitmap, cvd) .vl_raise(.Call(wrap__Scene__set_render_opts, self, simplify_tol, glyph_bitmap, cvd))
 
 Scene$want_bitmap_text <- function() .Call(wrap__Scene__want_bitmap_text, self)
 
 Scene$set_meta <- function(id, role, name) .Call(wrap__Scene__set_meta, self, id, role, name)
 
-Scene$push_viewport <- function(cx, cy, w, h, cxu, cxoff, cyu, cyoff, wu, woff, hu, hoff, xscale, yscale, angle, clip, lrow, lcol, lrowspan, lcolspan, fill, col, lwd, alpha, stroke) .Call(wrap__Scene__push_viewport, self, cx, cy, w, h, cxu, cxoff, cyu, cyoff, wu, woff, hu, hoff, xscale, yscale, angle, clip, lrow, lcol, lrowspan, lcolspan, fill, col, lwd, alpha, stroke)
+Scene$push_viewport <- function(cx, cy, w, h, cxu, cxoff, cyu, cyoff, wu, woff, hu, hoff, xscale, yscale, angle, clip, lrow, lcol, lrowspan, lcolspan, fill, col, lwd, alpha, stroke) .vl_raise(.Call(wrap__Scene__push_viewport, self, cx, cy, w, h, cxu, cxoff, cyu, cyoff, wu, woff, hu, hoff, xscale, yscale, angle, clip, lrow, lcol, lrowspan, lcolspan, fill, col, lwd, alpha, stroke))
 
 Scene$set_clip_path <- function(x, y, xu, xoff, yu, yoff, nper, evenodd) .Call(wrap__Scene__set_clip_path, self, x, y, xu, xoff, yu, yoff, nper, evenodd)
 
@@ -727,25 +727,25 @@ Scene$dim <- function() .Call(wrap__Scene__dim, self)
 
 Scene$dpi <- function() .Call(wrap__Scene__dpi, self)
 
-Scene$render_png <- function(path) .Call(wrap__Scene__render_png, self, path)
+Scene$render_png <- function(path) .vl_raise(.Call(wrap__Scene__render_png, self, path))
 
-Scene$render_png_raw <- function(layer, panels, run) .Call(wrap__Scene__render_png_raw, self, layer, panels, run)
+Scene$render_png_raw <- function(layer, panels, run) .vl_raise(.Call(wrap__Scene__render_png_raw, self, layer, panels, run))
 
-Scene$render_pdf_raw <- function() .Call(wrap__Scene__render_pdf_raw, self)
+Scene$render_pdf_raw <- function() .vl_raise(.Call(wrap__Scene__render_pdf_raw, self))
 
-Scene$render_svg <- function(path, outline_text) .Call(wrap__Scene__render_svg, self, path, outline_text)
+Scene$render_svg <- function(path, outline_text) .vl_raise(.Call(wrap__Scene__render_svg, self, path, outline_text))
 
-Scene$render_dml <- function(left, top, outline_text, media_dir) .Call(wrap__Scene__render_dml, self, left, top, outline_text, media_dir)
+Scene$render_dml <- function(left, top, outline_text, media_dir) .vl_raise(.Call(wrap__Scene__render_dml, self, left, top, outline_text, media_dir))
 
 Scene$render_svg_string <- function(outline_text, layer, panels, run) .Call(wrap__Scene__render_svg_string, self, outline_text, layer, panels, run)
 
-Scene$display_list_raw <- function(panels, version, keys, precision) .Call(wrap__Scene__display_list_raw, self, panels, version, keys, precision)
+Scene$display_list_raw <- function(panels, version, keys, precision) .vl_raise(.Call(wrap__Scene__display_list_raw, self, panels, version, keys, precision))
 
-Scene$render_pdf <- function(path) .Call(wrap__Scene__render_pdf, self, path)
+Scene$render_pdf <- function(path) .vl_raise(.Call(wrap__Scene__render_pdf, self, path))
 
-Scene$rgba <- function() .Call(wrap__Scene__rgba, self)
+Scene$rgba <- function() .vl_raise(.Call(wrap__Scene__rgba, self))
 
-Scene$content_bbox <- function() .Call(wrap__Scene__content_bbox, self)
+Scene$content_bbox <- function() .vl_raise(.Call(wrap__Scene__content_bbox, self))
 
 Scene$resolved_geometry <- function() .Call(wrap__Scene__resolved_geometry, self)
 
@@ -757,15 +757,15 @@ Scene$pick_table <- function(px, py) .Call(wrap__Scene__pick_table, self, px, py
 
 Scene$nearest_table <- function(px, py, n, max_dist) .Call(wrap__Scene__nearest_table, self, px, py, n, max_dist)
 
-Scene$brush_table <- function(x0, y0, x1, y1, mode) .Call(wrap__Scene__brush_table, self, x0, y0, x1, y1, mode)
+Scene$brush_table <- function(x0, y0, x1, y1, mode) .vl_raise(.Call(wrap__Scene__brush_table, self, x0, y0, x1, y1, mode))
 
-Scene$lasso_table <- function(xs, ys, mode) .Call(wrap__Scene__lasso_table, self, xs, ys, mode)
+Scene$lasso_table <- function(xs, ys, mode) .vl_raise(.Call(wrap__Scene__lasso_table, self, xs, ys, mode))
 
 Scene$font_table <- function() .Call(wrap__Scene__font_table, self)
 
 Scene$element_table <- function() .Call(wrap__Scene__element_table, self)
 
-Scene$pixel <- function(x, y) .Call(wrap__Scene__pixel, self, x, y)
+Scene$pixel <- function(x, y) .vl_raise(.Call(wrap__Scene__pixel, self, x, y))
 
 Scene$hit_test <- function(x, y) .Call(wrap__Scene__hit_test, self, x, y)
 
