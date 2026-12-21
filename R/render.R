@@ -553,6 +553,7 @@ rm(print, plot)
 .render_cache$.hits <- 0L
 .render_cache$.misses <- 0L
 .mtl_cache <- new.env(parent = emptyenv())
+.mtl_cache$.order <- character(0) # LRU access order, oldest first
 .mtl_count <- new.env(parent = emptyenv()) # `.materialize` call counter (tests)
 .mtl_count$n <- 0L
 
@@ -652,7 +653,7 @@ rm(print, plot)
     return(.materialize(scene))
   }
   k <- as.character(cid)
-  hit <- .mtl_cache[[k]]
+  hit <- .lru_get(.mtl_cache, k)
   if (!is.null(hit)) {
     root <- rlang::wref_value(hit)
     if (!is.null(root)) {
@@ -660,12 +661,36 @@ rm(print, plot)
     }
   }
   root <- .materialize(scene)
-  if (length(ls(.mtl_cache)) > .render_cache_cap() * 2L) {
-    # crude bound; refs are cheap
-    rm(list = ls(.mtl_cache, all.names = TRUE), envir = .mtl_cache)
-  }
-  assign(k, rlang::new_weakref(build, root), envir = .mtl_cache)
+  .mtl_put(k, rlang::new_weakref(build, root))
   root
+}
+
+# Store a materialised tree, bounded at twice the render cache's size. Entries
+# whose scenes are gone are dropped first; only then is the least recently
+# used live entry evicted, so the trees of scenes still in use (and the
+# repaint boundaries `edit_node()` shares with them) outlast a burst of other
+# renders rather than being cleared all at once.
+.mtl_put <- function(k, ref) {
+  cap <- .render_cache_cap() * 2L
+  if (length(setdiff(.mtl_cache$.order, k)) >= cap) {
+    .mtl_prune()
+  }
+  .lru_put(.mtl_cache, k, ref, cap)
+}
+
+# Drop the materialised trees whose scenes have been garbage collected.
+.mtl_prune <- function() {
+  ord <- .mtl_cache$.order
+  dead <- ord[vapply(
+    ord,
+    function(k) is.null(rlang::wref_key(.mtl_cache[[k]])),
+    logical(1)
+  )]
+  if (length(dead)) {
+    rm(list = dead, envir = .mtl_cache)
+    .mtl_cache$.order <- setdiff(ord, dead)
+  }
+  invisible()
 }
 
 # Empty the compiled-scene memo and reset its counters/LRU order, plus the Rust
@@ -673,11 +698,7 @@ rm(print, plot)
 # stay (see `.materialize_cached()`), less those whose scenes are gone.
 .render_cache_reset <- function() {
   rm(list = ls(.render_cache, all.names = TRUE), envir = .render_cache)
-  for (k in ls(.mtl_cache, all.names = TRUE)) {
-    if (is.null(rlang::wref_key(.mtl_cache[[k]]))) {
-      rm(list = k, envir = .mtl_cache)
-    }
-  }
+  .mtl_prune()
   .render_cache$.order <- character(0)
   .render_cache$.hits <- 0L
   .render_cache$.misses <- 0L
