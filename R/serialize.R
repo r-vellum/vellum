@@ -106,6 +106,10 @@ as_scene_spec <- function(scene) {
     if (any(setdiff(paste0("e", .all_elem_fields), known) %in% names(x))) {
       return(TRUE)
     }
+    # so is a rounded rect's turn
+    if (identical(x$class, "grob_roundrect") && "rot" %in% names(x)) {
+      return(TRUE)
+    }
   }
   # An arrowhead's own fill is new too: a version-1 reader would keep it and
   # silently fill the heads with the line colour.
@@ -179,9 +183,10 @@ from_scene_spec <- function(spec) {
     if ("fontweight" %in% names(props) && is.null(props$fontweight)) {
       props$fontweight <- NULL
     }
-    # Likewise an unset per-element style property (`efill`, `ecol`, ...).
+    # Likewise an unset per-element style property (`efill`, `ecol`, ...),
+    # and the turn of an upright rounded rect.
     unset <- names(props) %in%
-      paste0("e", .all_elem_fields) &
+      c(paste0("e", .all_elem_fields), if (cls == "grob_roundrect") "rot") &
       vapply(props, is.null, logical(1))
     props <- props[!unset]
     return(c(list(`_t` = "s7", class = cls), lapply(props, .spec_encode)))

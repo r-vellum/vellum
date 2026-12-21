@@ -59,7 +59,8 @@ roundrect_grob(
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  default_units = "npc"
+  default_units = "npc",
+  rot = 0
 )
 
 lines_grob(
@@ -415,6 +416,10 @@ resolves.}
 \code{"npc"} radius is a fraction of the viewport's shorter side, so the circle
 stays round.}
 
+\item{rot}{Rotation in degrees, counter-clockwise. A text label turns about
+its anchor; a \code{\link[=roundrect_grob]{roundrect_grob()}} box turns about its centre, one angle or
+one per box, so a batch of turned label boxes is one grob.}
+
 \item{arrow}{An \code{\link[=vl_arrow]{vl_arrow()}} spec to draw heads on the line/segment ends, or
 \code{NULL} for none.}
 
@@ -525,8 +530,6 @@ plain strings, which are drawn literally (no markup is read).}
 
 \item{just}{Justification: \code{c(hjust, vjust)} as names (\code{"left"}, \code{"centre"},
 \code{"right"}, \code{"bottom"}, \code{"top"}) or numbers in \verb{[0, 1]}.}
-
-\item{rot}{Rotation in degrees, counter-clockwise.}
 
 \item{align}{Alignment of lines within the box: \code{"left"} (default),
 \code{"centre"}/\code{"center"}, \code{"right"}, or \code{"justify"} (flush both edges, last

@@ -333,6 +333,7 @@ impl Scene {
         w: &[f64],
         h: &[f64],
         r: &[f64],
+        rot: &[f64],
         xu: &[i32],
         xoff: &[f64],
         yu: &[i32],
@@ -408,6 +409,8 @@ impl Scene {
                 w: w[i],
                 h: h[i],
                 r: r[i],
+                // a rect with no rotation of its own stands upright
+                rot: rot.get(i).copied().filter(|a| a.is_finite()).unwrap_or(0.0),
                 xu: xu[i],
                 yu: yu[i],
                 wu: wu[i],

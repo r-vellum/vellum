@@ -55,6 +55,7 @@ pub(super) fn draw_round_rect<B: RenderBackend>(
         w,
         h,
         r,
+        rot,
         xu,
         yu,
         wu,
@@ -74,6 +75,23 @@ pub(super) fn draw_round_rect<B: RenderBackend>(
     let ph = vp.y_extent(*h, *hu);
     let pr = vp.r_len(*r, *ru); // isotropic radius (npc -> min side)
     let win = b.far_window(t);
+    // A turned box is built upright and turned about its centre in device
+    // space, so every backend, the hit-test outline and the geometry sink
+    // see the same turned shape.
+    let turn = (*rot != 0.0).then(|| rotation_about(*rot, cx, cy));
+    // the same turn in f64, for the outlines built as points
+    let (sn, cs) = (-*rot).to_radians().sin_cos();
+    let turn_ring = |ring: Vec<(f64, f64)>| -> Vec<(f64, f64)> {
+        if turn.is_none() {
+            return ring;
+        }
+        ring.into_iter()
+            .map(|(px, py)| {
+                let (dx, dy) = (px - cx, py - cy);
+                (cx + cs * dx - sn * dy, cy + sn * dx + cs * dy)
+            })
+            .collect()
+    };
     if let Some(g) = b.geom_sink() {
         // The crisp outline with its corners built as they are drawn,
         // also for a sketched one: the wobble is decoration,
@@ -81,14 +99,21 @@ pub(super) fn draw_round_rect<B: RenderBackend>(
         let (x0, y0) = (cx - pw / 2.0, cy - ph / 2.0);
         let ring = roundrect_ring_in(x0, y0, pw, ph, pr, &win)
             .unwrap_or_else(|| roundrect_ring(x0, y0, pw, ph, pr));
-        g.ring(0, &ring);
+        g.ring(0, &turn_ring(ring));
     }
     if let Some(sk) = sketch {
-        let ring = roundrect_ring(cx - pw / 2.0, cy - ph / 2.0, pw, ph, pr);
+        let ring = turn_ring(roundrect_ring(cx - pw / 2.0, cy - ph / 2.0, pw, ph, pr));
         let o = resolve_sketch(sk, gp, vp.dpi);
         let s = crate::sketch::closed_curve(&ring, &o, gp.fill.is_some());
         paint_sketch(b, &s, gp, t, clip, vp, o.fill_weight);
     } else if let Some(path) = roundrect_path(cx - pw / 2.0, cy - ph / 2.0, pw, ph, pr, &win) {
+        let path = match turn {
+            Some(m) => match path.transform(m) {
+                Some(p) => p,
+                None => return,
+            },
+            None => path,
+        };
         fill_then_stroke(b, &path, gp, t, clip, vp, FillRule::Winding);
     }
 }

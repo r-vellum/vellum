@@ -248,6 +248,8 @@ pub(super) enum Node {
         w: f64,
         h: f64,
         r: f64,
+        /// Rotation about the box's centre, degrees counter-clockwise.
+        rot: f64,
         xu: Unit,
         yu: Unit,
         wu: Unit,

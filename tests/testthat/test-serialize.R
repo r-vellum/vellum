@@ -400,3 +400,14 @@ test_that("scene_inset() fits a guest that declares a fixed-aspect content box",
   expect_equal(vl_convert(vp@height, "mm"), 25.4, tolerance = 1e-6)
   expect_error(scene_inset(host, guest, fit = "squash"), "fit")
 })
+
+test_that("a turned rounded rect round-trips, and only it needs spec version 2", {
+  turned <- vl_scene(2, 2) |>
+    draw(roundrect_grob(rot = c(10, 20), x = c(0.2, 0.8)))
+  spec <- as_scene_spec(turned)
+  expect_identical(spec$version, 2L)
+  back <- from_scene_spec(spec)
+  expect_identical(scene_raster(back), scene_raster(turned))
+  upright <- vl_scene(2, 2) |> draw(roundrect_grob())
+  expect_identical(as_scene_spec(upright)$version, 1L)
+})

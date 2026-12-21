@@ -159,7 +159,7 @@ grob <- S7::new_class(
 # they cycle over the elements rather than define how many there are.
 .batch_props <- list(
   grob_rect = c("x", "y", "width", "height"),
-  grob_roundrect = c("x", "y", "width", "height", "r"),
+  grob_roundrect = c("x", "y", "width", "height", "r", "rot"),
   grob_circle = c("x", "y", "r"),
   grob_points = c("x", "y", "size", "shape"),
   grob_hexagon = c("x", "y", "size", "width", "height"),
@@ -221,6 +221,8 @@ grob_roundrect <- S7::new_class(
     width = .unit_prop("vl_unit(1, \"npc\")"),
     height = .unit_prop("vl_unit(1, \"npc\")"),
     r = .unit_prop("vl_unit(0.1, \"npc\")"),
+    # degrees per box; NULL stands every box upright
+    rot = S7::new_property(S7::class_any, default = NULL),
     sketch = S7::new_property(S7::class_any, default = NULL),
     efill = S7::new_property(S7::class_any, default = NULL),
     ecol = S7::new_property(S7::class_any, default = NULL),

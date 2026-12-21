@@ -205,6 +205,7 @@ S7::method(compile, grob_roundrect) <- function(node, scene) {
       ew$value,
       eh$value,
       er$value,
+      .elem_num(node@rot, n, 0),
       ex$code,
       ex$offset,
       ey$code,
