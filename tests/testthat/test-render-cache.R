@@ -313,6 +313,37 @@ test_that("clearing the render cache drops the trees of scenes that are gone", {
   expect_lt(length(ls(.mtl_cache)), n)
 })
 
+test_that("a full materialised-tree memo drops the trees of gone scenes before live ones", {
+  withr::local_options(vellum.cache_size = 1L) # room for 2 trees
+  vl_clear_render_cache()
+  keep <- demo_scene(col = "navy")
+  scene_raster(keep)
+  for (col in c("red", "green", "blue", "orange")) {
+    local(scene_raster(demo_scene(col = col)))
+    gc()
+  }
+  .mtl_count$n <- 0L
+  scene_raster(S7::set_props(keep, width = vl_unit(3, "in"))) # new size: compiles again, tree is memoised
+  expect_equal(.mtl_count$n, 0L)
+})
+
+test_that("a full materialised-tree memo of live scenes evicts the least recently used", {
+  withr::local_options(vellum.cache_size = 1L) # room for 2 trees
+  vl_clear_render_cache()
+  a <- demo_scene(col = "red")
+  b <- demo_scene(col = "green")
+  c <- demo_scene(col = "blue")
+  scene_raster(a)
+  scene_raster(b)
+  scene_raster(S7::set_props(a, width = vl_unit(3, "in"))) # `a` is now more recent than `b`
+  scene_raster(c) # evicts `b` only
+  .mtl_count$n <- 0L
+  scene_raster(S7::set_props(a, width = vl_unit(4, "in")))
+  expect_equal(.mtl_count$n, 0L)
+  scene_raster(S7::set_props(b, width = vl_unit(4, "in")))
+  expect_equal(.mtl_count$n, 1L)
+})
+
 test_that("reused output is correct: cached partial redraw == a fresh uncached render", {
   vl_clear_render_cache()
   s <- two_boundaries(TRUE)

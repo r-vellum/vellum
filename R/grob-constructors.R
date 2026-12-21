@@ -1083,10 +1083,15 @@ hexagon_grob <- function(
     vctrs::field(r0, "offset") == vctrs::field(r1, "offset")
   bad <- which(same & vctrs::field(r0, "value") > vctrs::field(r1, "value"))
   if (length(bad)) {
+    # cli pluralises on the last value it interpolates, so the message names
+    # one index and counts the rest instead of interpolating the vector.
+    first <- bad[[1L]]
+    more <- length(bad) - 1L
     cli::cli_abort(
       c(
         "{.arg r0} must not exceed {.arg r1} (the inner radius is inside the outer one).",
-        x = "{cli::qty(length(bad))}Element{?s} {bad} ha{?s/ve} {.arg r0} > {.arg r1}."
+        x = "Element {first} has {.arg r0} > {.arg r1}.",
+        i = if (more) "{more} more element{?s} {?does/do} too."
       ),
       call = call
     )
