@@ -518,13 +518,52 @@ test_that("vl_font_metrics() takes a numeric fontface as vl_gpar() does", {
 })
 
 test_that("vl_font_metrics() refuses a size, face, family or unit it cannot use", {
-  for (size in list(c(8, 10), NA, -5, 0, "8", NULL)) {
-    expect_error(vl_font_metrics(fontsize = size), "single positive number")
+  for (size in list(-5, 0, c(8, 0), "8")) {
+    expect_error(vl_font_metrics(fontsize = size), "positive number")
   }
-  expect_error(vl_font_metrics(cex = 0), "single positive number")
+  for (size in list(NA, NULL, Inf)) {
+    expect_error(vl_font_metrics(fontsize = size), "finite number of points")
+  }
+  expect_error(vl_font_metrics(cex = 0), "positive number")
   expect_error(vl_font_metrics(fontface = "bogus"), "Not a font face")
   expect_error(vl_font_metrics(fontface = 5), "1 to 4")
   expect_error(vl_font_metrics(fontface = c("plain", "bold")), "single")
   expect_error(vl_font_metrics(family = c("a", "b")), "single string")
   expect_error(vl_font_metrics(unit = "px"))
+})
+
+test_that("vl_font_metrics() gives one row of metrics per size", {
+  one <- vapply(
+    c(8, 12, 8),
+    function(fs) vl_font_metrics(fontsize = fs, unit = "mm"),
+    numeric(6)
+  )
+  many <- vl_font_metrics(fontsize = c(8, 12, 8), unit = "mm")
+  expect_s3_class(many, "data.frame")
+  expect_named(many, rownames(one))
+  expect_equal(nrow(many), 3L)
+  expect_equal(as.matrix(many), t(one), ignore_attr = TRUE)
+  # `cex` recycles with `fontsize`.
+  expect_equal(
+    vl_font_metrics(fontsize = 6, cex = c(2, 4), unit = "pt"),
+    vl_font_metrics(fontsize = c(12, 24), unit = "pt")
+  )
+})
+
+test_that("vl_strwidth() and vl_strheight() refuse a size or face they cannot draw", {
+  for (fn in list(vl_strwidth, vl_strheight)) {
+    expect_error(fn("p", fontsize = 0), "positive number")
+    expect_error(fn("p", fontsize = c(10, -1)), "positive number")
+    expect_error(fn("p", cex = -1), "positive number")
+    expect_error(fn("p", fontface = "bogus"), "Not a font face")
+    expect_error(fn("p", fontface = c("plain", "bold")), "single")
+    expect_error(fn("p", family = c("a", "b")), "single string")
+  }
+})
+
+test_that("vl_strwidth() takes a numeric fontface as vl_gpar() does", {
+  expect_equal(
+    vl_strwidth("Hamburg", fontface = 2),
+    vl_strwidth("Hamburg", fontface = "bold")
+  )
 })

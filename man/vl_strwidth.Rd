@@ -38,11 +38,12 @@ the label's runs are relative to.}
 \item{family}{Font family (e.g. \code{"sans"}, \code{"serif"}, \code{"mono"}, or a specific
 family name). \code{""} uses the system default.}
 
-\item{fontface}{One of \code{"plain"}, \code{"bold"}, \code{"italic"}, \code{"bold.italic"}.}
+\item{fontface}{One of \code{"plain"}, \code{"bold"}, \code{"italic"}, \code{"bold.italic"},
+or a number from 1 to 4 for them, as in \code{\link[=vl_gpar]{vl_gpar()}}.}
 
-\item{fontsize}{Font size in points.}
+\item{fontsize}{Font size in points, positive. Recycled over \code{label}.}
 
-\item{cex}{Multiplier applied to \code{fontsize}.}
+\item{cex}{Multiplier applied to \code{fontsize}, positive.}
 
 \item{unit}{Output unit: one of \code{"in"}, \code{"pt"}, \code{"mm"}, \code{"cm"}.}
 

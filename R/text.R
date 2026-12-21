@@ -13,9 +13,10 @@
 #'   the label's runs are relative to.
 #' @param family Font family (e.g. `"sans"`, `"serif"`, `"mono"`, or a specific
 #'   family name). `""` uses the system default.
-#' @param fontface One of `"plain"`, `"bold"`, `"italic"`, `"bold.italic"`.
-#' @param fontsize Font size in points.
-#' @param cex Multiplier applied to `fontsize`.
+#' @param fontface One of `"plain"`, `"bold"`, `"italic"`, `"bold.italic"`,
+#'   or a number from 1 to 4 for them, as in [vl_gpar()].
+#' @param fontsize Font size in points, positive. Recycled over `label`.
+#' @param cex Multiplier applied to `fontsize`, positive.
 #' @param features OpenType features as a named vector of four-character tags
 #'   (e.g. `c(tnum = 1)`), matching [vl_gpar()]'s `features`. Measurement must
 #'   use the same features as drawing, or reserved space will not match.
@@ -41,6 +42,7 @@ vl_strwidth <- function(
   features = NULL,
   fontweight = NULL
 ) {
+  fontface <- .check_measure_args(family, fontface, fontsize, cex)
   face <- .face_weight(fontface, .check_fontweight(fontweight))
   .text_metric(label, family, face, fontsize, cex, unit, "width", features)
 }
@@ -58,6 +60,7 @@ vl_strheight <- function(
   fontweight = NULL,
   lineheight = NULL
 ) {
+  fontface <- .check_measure_args(family, fontface, fontsize, cex)
   face <- .face_weight(fontface, .check_fontweight(fontweight))
   lineheight <- .check_lineheight(lineheight) %||% .LINEHEIGHT
   .text_metric(
@@ -95,11 +98,14 @@ vl_strheight <- function(
 #' `descent`.
 #'
 #' @inheritParams vl_strwidth
-#' @param fontsize Font size in points, a positive number.
+#' @param fontsize Font size in points: one positive number, or several to
+#'   get the metrics of each.
+#' @param cex Multiplier applied to `fontsize`, positive; recycled with it.
 #' @param lineheight Distance between the baselines of a multi-line label, as
 #'   a multiple of the font size, as [vl_gpar()]'s `lineheight`. `NULL`
 #'   (default) uses 1.2, the spacing text is drawn at when its gp sets none.
-#' @return A named numeric vector in `unit`:
+#' @return For one size, a named numeric vector in `unit`; for several, a
+#'   data frame with these columns and one row per size, in order:
 #'   * `ascent`: from the baseline up to the top of the line box.
 #'   * `descent`: from the baseline down to the bottom of the line box
 #'     (positive).
@@ -114,6 +120,8 @@ vl_strheight <- function(
 #' m <- vl_font_metrics(family = "serif", fontsize = 20, unit = "pt")
 #' m[["ascent"]] + m[["descent"]]
 #' vl_strheight("Text", family = "serif", fontsize = 20, unit = "pt")
+#' # One row per size
+#' vl_font_metrics(fontsize = c(8, 10, 12), unit = "mm")
 #' @export
 vl_font_metrics <- function(
   family = "",
@@ -126,23 +134,30 @@ vl_font_metrics <- function(
   lineheight = NULL
 ) {
   unit <- match.arg(unit, c("in", "pt", "mm", "cm"))
-  if (!is.character(family) || length(family) != 1L || is.na(family)) {
-    cli::cli_abort("{.arg family} must be a single string.")
-  }
-  for (arg in c("fontsize", "cex")) {
-    v <- get(arg)
-    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v <= 0) {
-      cli::cli_abort("{.arg {arg}} must be a single positive number.")
-    }
-  }
-  size <- fontsize * cex
-  .check_font_size(size)
-  if (length(fontface) != 1L) {
-    cli::cli_abort("{.arg fontface} must be a single font face.")
-  }
-  fontface <- .check_fontface(fontface)
+  fontface <- .check_measure_args(family, fontface, fontsize, cex)
   lineheight <- .check_lineheight(lineheight) %||% .LINEHEIGHT
   face <- .rs_face(.face_weight(fontface, .check_fontweight(fontweight)))
+  n <- max(length(fontsize), length(cex))
+  size <- rep_len(fontsize, n) * rep_len(cex, n)
+  uniq <- unique(size)
+  pt <- vapply(
+    uniq,
+    .font_metrics_pt,
+    numeric(6),
+    family = family,
+    face = face,
+    features = features,
+    lineheight = lineheight
+  )
+  if (n == 1L) {
+    return(.pt_to_unit(pt[, 1L], unit))
+  }
+  pt <- pt[, match(size, uniq), drop = FALSE]
+  as.data.frame(t(.pt_to_unit(pt, unit)))
+}
+
+# The metrics `vl_font_metrics()` reports, in points, for one size.
+.font_metrics_pt <- function(size, family, face, features, lineheight) {
   # The line box is taken from a shaped "x", as `.tex_strut()` takes it for
   # md() and tex() labels: the shaped height is the line box a plain label
   # measures, and the first glyph's offset is where its baseline sits.
@@ -171,7 +186,7 @@ vl_font_metrics <- function(
     bottom <- vapply(gi$bbox, `[[`, numeric(1), "ymin")
     ink <- c(top[1:2], max(0, -bottom[-(1:2)])) / 1000 * size
   }
-  pt <- c(
+  c(
     ascent = ascent,
     descent = descent,
     line_height = lineheight * size,
@@ -179,7 +194,46 @@ vl_font_metrics <- function(
     x_height = ink[2],
     descender = ink[3]
   )
-  .pt_to_unit(pt, unit)
+}
+
+# The arguments the text measuring functions share, checked as `vl_gpar()`
+# checks them, so a size or face that cannot be drawn cannot be measured
+# either: one family, positive finite sizes and one font face. Returns the
+# face as a name, so a numeric face measures as the face it draws as.
+.check_measure_args <- function(
+  family,
+  fontface,
+  fontsize,
+  cex,
+  call = parent.frame()
+) {
+  if (!is.character(family) || length(family) != 1L || is.na(family)) {
+    cli::cli_abort("{.arg family} must be a single string.", call = call)
+  }
+  args <- list(fontsize = fontsize, cex = cex)
+  for (arg in names(args)) {
+    v <- args[[arg]]
+    # A logical NA falls through to the finite-size check below.
+    if (!is.null(v) && !is.numeric(v) && !(is.logical(v) && all(is.na(v)))) {
+      cli::cli_abort("{.arg {arg}} must be a positive number.", call = call)
+    }
+  }
+  .check_font_size(as.numeric(fontsize) * as.numeric(cex), call = call)
+  for (arg in names(args)) {
+    if (any(args[[arg]] <= 0)) {
+      cli::cli_abort(
+        c(
+          "{.arg {arg}} must be a positive number.",
+          x = "Got {format(args[[arg]][args[[arg]] <= 0][1])}."
+        ),
+        call = call
+      )
+    }
+  }
+  if (length(fontface) != 1L) {
+    cli::cli_abort("{.arg fontface} must be a single font face.", call = call)
+  }
+  .check_fontface(fontface, call = call)
 }
 
 # `lineheight` as `vl_gpar()` takes it: NULL, or one non-negative finite number

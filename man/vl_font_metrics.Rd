@@ -19,11 +19,13 @@ vl_font_metrics(
 \item{family}{Font family (e.g. \code{"sans"}, \code{"serif"}, \code{"mono"}, or a specific
 family name). \code{""} uses the system default.}
 
-\item{fontface}{One of \code{"plain"}, \code{"bold"}, \code{"italic"}, \code{"bold.italic"}.}
+\item{fontface}{One of \code{"plain"}, \code{"bold"}, \code{"italic"}, \code{"bold.italic"},
+or a number from 1 to 4 for them, as in \code{\link[=vl_gpar]{vl_gpar()}}.}
 
-\item{fontsize}{Font size in points, a positive number.}
+\item{fontsize}{Font size in points: one positive number, or several to
+get the metrics of each.}
 
-\item{cex}{Multiplier applied to \code{fontsize}.}
+\item{cex}{Multiplier applied to \code{fontsize}, positive; recycled with it.}
 
 \item{unit}{Output unit: one of \code{"in"}, \code{"pt"}, \code{"mm"}, \code{"cm"}.}
 
@@ -39,7 +41,8 @@ a multiple of the font size, as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{linehe
 (default) uses 1.2, the spacing text is drawn at when its gp sets none.}
 }
 \value{
-A named numeric vector in \code{unit}:
+For one size, a named numeric vector in \code{unit}; for several, a
+data frame with these columns and one row per size, in order:
 \itemize{
 \item \code{ascent}: from the baseline up to the top of the line box.
 \item \code{descent}: from the baseline down to the bottom of the line box
@@ -78,4 +81,6 @@ vl_font_metrics(fontsize = 8, unit = "mm")
 m <- vl_font_metrics(family = "serif", fontsize = 20, unit = "pt")
 m[["ascent"]] + m[["descent"]]
 vl_strheight("Text", family = "serif", fontsize = 20, unit = "pt")
+# One row per size
+vl_font_metrics(fontsize = c(8, 10, 12), unit = "mm")
 }
