@@ -52,7 +52,8 @@ roundrect_grob(
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  default_units = "npc"
+  default_units = "npc",
+  rot = 0
 )
 
 lines_grob(
@@ -455,6 +456,12 @@ text_grob(
   or numeric, read in `default_units`). An `"npc"` radius is a fraction
   of the viewport's shorter side, so the circle stays round.
 
+- rot:
+
+  Rotation in degrees, counter-clockwise. A text label turns about its
+  anchor; a `roundrect_grob()` box turns about its centre, one angle or
+  one per box, so a batch of turned label boxes is one grob.
+
 - arrow:
 
   An
@@ -629,10 +636,6 @@ text_grob(
 
   Justification: `c(hjust, vjust)` as names (`"left"`, `"centre"`,
   `"right"`, `"bottom"`, `"top"`) or numbers in `[0, 1]`.
-
-- rot:
-
-  Rotation in degrees, counter-clockwise.
 
 - align:
 

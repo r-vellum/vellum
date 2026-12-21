@@ -106,12 +106,13 @@ that only exists inside the session that built it.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>as_scene_spec()</code>: a nested list, with a <code>version</code> element: <code>2</code>
-when the scene uses per-element style that vellum 0.20.0 and earlier
-cannot read (any per-element <code>col</code>, <code>fill</code>, <code>lwd</code>, <code>lty</code> or <code>alpha</code> but
-the <code>col</code> and <code>lwd</code> of <code><a href="grob.html">segments_grob()</a></code>, and a <code><a href="grob.html">text_grob()</a></code>'s
-per-label style) or an arrowhead <code>fill</code> (<code><a href="vl_arrow.html">vl_arrow()</a></code>), and <code>1</code>
-otherwise.
+    <p><code>as_scene_spec()</code>: a nested list, with a <code>version</code> element: <code>3</code>
+when the scene has a turned <code><a href="grob.html">roundrect_grob()</a></code> (<code>rot</code>), which vellum
+0.21.0 and earlier cannot read; <code>2</code> when it uses per-element style that
+vellum 0.20.0 and earlier cannot read (any per-element <code>col</code>, <code>fill</code>,
+<code>lwd</code>, <code>lty</code> or <code>alpha</code> but the <code>col</code> and <code>lwd</code> of <code><a href="grob.html">segments_grob()</a></code>,
+and a <code><a href="grob.html">text_grob()</a></code>'s per-label style) or an arrowhead <code>fill</code>
+(<code><a href="vl_arrow.html">vl_arrow()</a></code>); and <code>1</code> otherwise.
 <code>from_scene_spec()</code>: a <code>vellum_scene</code>.</p>
     </div>
     <div class="section level2">

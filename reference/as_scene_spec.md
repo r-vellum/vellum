@@ -29,15 +29,18 @@ from_scene_spec(spec)
 
 ## Value
 
-`as_scene_spec()`: a nested list, with a `version` element: `2` when the
-scene uses per-element style that vellum 0.20.0 and earlier cannot read
-(any per-element `col`, `fill`, `lwd`, `lty` or `alpha` but the `col`
-and `lwd` of
+`as_scene_spec()`: a nested list, with a `version` element: `3` when the
+scene has a turned
+[`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+(`rot`), which vellum 0.21.0 and earlier cannot read; `2` when it uses
+per-element style that vellum 0.20.0 and earlier cannot read (any
+per-element `col`, `fill`, `lwd`, `lty` or `alpha` but the `col` and
+`lwd` of
 [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
 and a
 [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)'s
 per-label style) or an arrowhead `fill`
-([`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md)),
+([`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md));
 and `1` otherwise. `from_scene_spec()`: a `vellum_scene`.
 
 ## Details
