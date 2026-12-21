@@ -112,15 +112,17 @@ family name). <code>""</code> uses the system default.</p></dd>
 
 
 <dt id="arg-fontface">fontface<a class="anchor" aria-label="anchor" href="#arg-fontface"></a></dt>
-<dd><p>One of <code>"plain"</code>, <code>"bold"</code>, <code>"italic"</code>, <code>"bold.italic"</code>.</p></dd>
+<dd><p>One of <code>"plain"</code>, <code>"bold"</code>, <code>"italic"</code>, <code>"bold.italic"</code>,
+or a number from 1 to 4 for them, as in <code><a href="vl_gpar.html">vl_gpar()</a></code>.</p></dd>
 
 
 <dt id="arg-fontsize">fontsize<a class="anchor" aria-label="anchor" href="#arg-fontsize"></a></dt>
-<dd><p>Font size in points, a positive number.</p></dd>
+<dd><p>Font size in points: one positive number, or several to
+get the metrics of each.</p></dd>
 
 
 <dt id="arg-cex">cex<a class="anchor" aria-label="anchor" href="#arg-cex"></a></dt>
-<dd><p>Multiplier applied to <code>fontsize</code>.</p></dd>
+<dd><p>Multiplier applied to <code>fontsize</code>, positive; recycled with it.</p></dd>
 
 
 <dt id="arg-unit">unit<a class="anchor" aria-label="anchor" href="#arg-unit"></a></dt>
@@ -146,7 +148,8 @@ a multiple of the font size, as <code><a href="vl_gpar.html">vl_gpar()</a></code
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named numeric vector in <code>unit</code>:</p><ul><li><p><code>ascent</code>: from the baseline up to the top of the line box.</p></li>
+    <p>For one size, a named numeric vector in <code>unit</code>; for several, a
+data frame with these columns and one row per size, in order:</p><ul><li><p><code>ascent</code>: from the baseline up to the top of the line box.</p></li>
 <li><p><code>descent</code>: from the baseline down to the bottom of the line box
 (positive).</p></li>
 <li><p><code>line_height</code>: the distance between the baselines of consecutive lines.</p></li>
@@ -181,6 +184,12 @@ baseline, which corresponds to <code>descender</code>, not to the line box's
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 23.28125</span>
 <span class="r-in"><span><span class="fu"><a href="vl_strwidth.html">vl_strheight</a></span><span class="op">(</span><span class="st">"Text"</span>, family <span class="op">=</span> <span class="st">"serif"</span>, fontsize <span class="op">=</span> <span class="fl">20</span>, unit <span class="op">=</span> <span class="st">"pt"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 23.28125</span>
+<span class="r-in"><span><span class="co"># One row per size</span></span></span>
+<span class="r-in"><span><span class="fu">vl_font_metrics</span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">10</span>, <span class="fl">12</span><span class="op">)</span>, unit <span class="op">=</span> <span class="st">"mm"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     ascent   descent line_height cap_height x_height descender</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2.618273 0.6669705    3.386667    2.05740 1.543756 0.5870222</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 3.274219 0.8323351    4.233333    2.57175 1.929694 0.7337778</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 3.930165 0.9976997    5.080000    3.08610 2.315633 0.8805333</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

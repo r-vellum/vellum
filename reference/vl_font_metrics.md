@@ -31,15 +31,18 @@ vl_font_metrics(
 
 - fontface:
 
-  One of `"plain"`, `"bold"`, `"italic"`, `"bold.italic"`.
+  One of `"plain"`, `"bold"`, `"italic"`, `"bold.italic"`, or a number
+  from 1 to 4 for them, as in
+  [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md).
 
 - fontsize:
 
-  Font size in points, a positive number.
+  Font size in points: one positive number, or several to get the
+  metrics of each.
 
 - cex:
 
-  Multiplier applied to `fontsize`.
+  Multiplier applied to `fontsize`, positive; recycled with it.
 
 - unit:
 
@@ -69,7 +72,8 @@ vl_font_metrics(
 
 ## Value
 
-A named numeric vector in `unit`:
+For one size, a named numeric vector in `unit`; for several, a data
+frame with these columns and one row per size, in order:
 
 - `ascent`: from the baseline up to the top of the line box.
 
@@ -117,4 +121,10 @@ m[["ascent"]] + m[["descent"]]
 #> [1] 23.28125
 vl_strheight("Text", family = "serif", fontsize = 20, unit = "pt")
 #> [1] 23.28125
+# One row per size
+vl_font_metrics(fontsize = c(8, 10, 12), unit = "mm")
+#>     ascent   descent line_height cap_height x_height descender
+#> 1 2.618273 0.6669705    3.386667    2.05740 1.543756 0.5870222
+#> 2 3.274219 0.8323351    4.233333    2.57175 1.929694 0.7337778
+#> 3 3.930165 0.9976997    5.080000    3.08610 2.315633 0.8805333
 ```

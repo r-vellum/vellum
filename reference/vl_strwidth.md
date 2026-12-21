@@ -51,15 +51,17 @@ vl_strheight(
 
 - fontface:
 
-  One of `"plain"`, `"bold"`, `"italic"`, `"bold.italic"`.
+  One of `"plain"`, `"bold"`, `"italic"`, `"bold.italic"`, or a number
+  from 1 to 4 for them, as in
+  [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md).
 
 - fontsize:
 
-  Font size in points.
+  Font size in points, positive. Recycled over `label`.
 
 - cex:
 
-  Multiplier applied to `fontsize`.
+  Multiplier applied to `fontsize`, positive.
 
 - unit:
 
