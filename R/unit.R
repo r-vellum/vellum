@@ -342,7 +342,7 @@ as_unit <- function(x, default = "npc") {
             )
           }
           lab <- data$label[(i - 1L) %% length(data$label) + 1L]
-          v * vl_strwidth(lab, family, face, fontsize, unit = "mm")
+          v * .text_metric(lab, family, face, fontsize, 1, "mm", "width")
         },
         strheight = {
           if (is.null(data$label)) {
@@ -353,13 +353,15 @@ as_unit <- function(x, default = "npc") {
           lab <- data$label[(i - 1L) %% length(data$label) + 1L]
           .check_lineheight(lineheight, "data$lineheight", call = NULL)
           v *
-            vl_strheight(
+            .text_metric(
               lab,
               family,
               face,
               fontsize,
-              unit = "mm",
-              lineheight = lineheight
+              1,
+              "mm",
+              "height",
+              lineheight = lineheight %||% .LINEHEIGHT
             )
         },
         grobwidth = v * ext[1],

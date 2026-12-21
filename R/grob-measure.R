@@ -109,8 +109,10 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
       # ignores `lineheight`, so a track sized by it would be too short.
       multi <- grepl("\n", labs, fixed = TRUE)
       single <- labs[!multi]
-      w <- vl_strwidth(single, fam, face, fs, unit = "mm", features = feat)
-      h <- vl_strheight(single, fam, face, fs, unit = "mm", features = feat)
+      # `face` may carry its weight ("plain@300", `.face_weight()`), which
+      # the public measuring functions refuse: measure below their checks
+      w <- .text_metric(single, fam, face, fs, 1, "mm", "width", feat)
+      h <- .text_metric(single, fam, face, fs, 1, "mm", "height", feat)
       if (any(multi)) {
         rf <- .rs_face(face)
         ext <- .compose_plain_batch(
