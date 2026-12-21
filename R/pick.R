@@ -262,6 +262,7 @@ vl_lasso <- function(
 #' | `hexagon`, `sector` | *k* | the outline, one closed ring |
 #' | `point` | 1 | the centre |
 #' | `rect`, `roundrect` | 2 | the bounding box's opposite corners |
+#' | `roundrect` turned (`rot`) | *k* | the outline, one closed ring |
 #' | `text` | 4 | the label's box, as a closed ring (turned with a rotated label) |
 #'
 #' Coordinates are device pixels with y growing **down**, matching

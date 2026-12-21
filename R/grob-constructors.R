@@ -91,6 +91,19 @@ rect_grob <- function(
   )
 }
 
+# A rounded rect's turn: finite degrees, one or one per box. An upright
+# batch records no angles (NULL), so its scene stays readable by a vellum
+# that knows none.
+.check_rot <- function(rot, call = parent.frame()) {
+  if (is.null(rot)) {
+    return(NULL)
+  }
+  if (!is.numeric(rot) || !length(rot) || !all(is.finite(rot))) {
+    cli::cli_abort("{.arg rot} must be finite numbers of degrees.", call = call)
+  }
+  if (any(rot != 0)) as.numeric(rot)
+}
+
 #' @rdname grob
 #' @param r Corner radius ([vl_unit()] or numeric, read in `default_units`).
 #'   An `"npc"` radius is isotropic (a fraction of the shorter side, like grid's `"snpc"`), so corners
@@ -119,18 +132,13 @@ roundrect_grob <- function(
   rot = 0
 ) {
   du <- .check_default_units(default_units)
-  if (!is.numeric(rot) || !length(rot) || !all(is.finite(rot))) {
-    cli::cli_abort("{.arg rot} must be finite numbers of degrees.")
-  }
   v <- list(
     x = .as_unit_arg(x, "x", du),
     y = .as_unit_arg(y, "y", du),
     width = .check_extent(.as_unit_arg(width, "width", du), "width"),
     height = .check_extent(.as_unit_arg(height, "height", du), "height"),
     r = .check_extent(.as_unit_arg(r, "r", du), "r"),
-    # an upright batch records no angles, so its scene stays readable by a
-    # vellum that knows none
-    rot = if (any(rot != 0)) as.numeric(rot)
+    rot = .check_rot(rot)
   )
   # A roundrect grob is a *batch*: one box per (x, y, w, h, r) element, like
   # `rect_grob()`. Recycle keys/meta to that element count (not to 1, which

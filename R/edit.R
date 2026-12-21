@@ -137,6 +137,11 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   for (nm in intersect(names(props), .edit_extent_props)) {
     if (is_unit(props[[nm]])) .check_extent(props[[nm]], nm, call = call)
   }
+  # A rounded rect's turn is checked as its constructor checks it, and an
+  # upright one records none, as the constructor leaves it.
+  if (S7::S7_inherits(node, grob_roundrect) && "rot" %in% names(props)) {
+    props["rot"] <- list(.check_rot(props$rot, call = call))
+  }
   props <- .edit_elem_style(node, props, call)
   node <- do.call(S7::set_props, c(list(node), props))
   node <- .check_edited_lengths(node, names(props), call)

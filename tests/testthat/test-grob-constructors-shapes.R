@@ -607,6 +607,28 @@ test_that("a rounded rect turns about its centre, each box by its own angle", {
   expect_error(roundrect_grob(rot = NA), "finite")
 })
 
+test_that("a rounded rect turned 45 degrees reports its outline, not its box", {
+  s <- vl_scene(2, 2, dpi = 72) |>
+    draw(roundrect_grob(
+      width = 0.8,
+      height = 0.1,
+      r = 0,
+      rot = 45,
+      key = "k",
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  g <- element_geometry(s)
+  expect_gt(nrow(g), 2L)
+  # every corner of the thin bar lies 7.2 px (half its height) from the
+  # diagonal through the centre, where the upright box's corners would not
+  d <- abs((g$x - 72) - (72 - g$y)) / sqrt(2)
+  expect_equal(max(d), 7.2, tolerance = 0.01)
+  # an upright one still reports its two corners
+  up <- vl_scene(2, 2, dpi = 72) |>
+    draw(roundrect_grob(width = 0.8, height = 0.1, key = "k"))
+  expect_identical(nrow(element_geometry(up)), 2L)
+})
+
 test_that("a turned rounded rect's outline is the turned box", {
   s <- vl_scene(2, 2, dpi = 72) |>
     draw(roundrect_grob(

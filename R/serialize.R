@@ -14,8 +14,9 @@ NULL
 # The newest spec version this vellum reads. A scene is written at the lowest
 # version that can hold it: per-element style (`efill`, `ecol`, ...) needs 2, so
 # older vellum asks to be upgraded rather than failing on an unknown property,
-# while every other scene stays version 1 and readable by older vellum.
-.SPEC_VERSION <- 2L
+# while every other scene stays version 1 and readable by older vellum. A
+# turned rounded rect (`rot`) needs 3, which vellum 0.21.0 cannot read either.
+.SPEC_VERSION <- 3L
 
 # Classes the reader is allowed to construct. Deserialising a scene means
 # building R objects from a file, so the class name is looked up in a fixed table
@@ -63,12 +64,13 @@ NULL
 #'
 #' @param scene A [vl_scene()], or anything with an [as_vellum_scene()] method.
 #' @param spec A list from `as_scene_spec()`.
-#' @return `as_scene_spec()`: a nested list, with a `version` element: `2`
-#'   when the scene uses per-element style that vellum 0.20.0 and earlier
-#'   cannot read (any per-element `col`, `fill`, `lwd`, `lty` or `alpha` but
-#'   the `col` and `lwd` of [segments_grob()], and a [text_grob()]'s
-#'   per-label style) or an arrowhead `fill` ([vl_arrow()]), and `1`
-#'   otherwise.
+#' @return `as_scene_spec()`: a nested list, with a `version` element: `3`
+#'   when the scene has a turned [roundrect_grob()] (`rot`), which vellum
+#'   0.21.0 and earlier cannot read; `2` when it uses per-element style that
+#'   vellum 0.20.0 and earlier cannot read (any per-element `col`, `fill`,
+#'   `lwd`, `lty` or `alpha` but the `col` and `lwd` of [segments_grob()],
+#'   and a [text_grob()]'s per-label style) or an arrowhead `fill`
+#'   ([vl_arrow()]); and `1` otherwise.
 #'   `from_scene_spec()`: a `vellum_scene`.
 #' @seealso [scene_write()], [scene_diff()], [scene_hash()]
 #' @examples
@@ -82,7 +84,13 @@ as_scene_spec <- function(scene) {
   scene <- as_vellum_scene(scene)
   root <- .spec_encode(.materialize(scene))
   list(
-    version = if (.spec_has_elem_style(root)) 2L else 1L,
+    version = if (.spec_has_turn(root)) {
+      3L
+    } else if (.spec_has_elem_style(root)) {
+      2L
+    } else {
+      1L
+    },
     width = .spec_encode(scene@width),
     height = .spec_encode(scene@height),
     dpi = .spec_encode(scene@dpi),
@@ -106,10 +114,6 @@ as_scene_spec <- function(scene) {
     if (any(setdiff(paste0("e", .all_elem_fields), known) %in% names(x))) {
       return(TRUE)
     }
-    # so is a rounded rect's turn
-    if (identical(x$class, "grob_roundrect") && "rot" %in% names(x)) {
-      return(TRUE)
-    }
   }
   # An arrowhead's own fill is new too: a version-1 reader would keep it and
   # silently fill the heads with the line colour.
@@ -120,6 +124,18 @@ as_scene_spec <- function(scene) {
     return("fill" %in% x$names)
   }
   any(vapply(x, .spec_has_elem_style, logical(1)))
+}
+
+# Whether an encoded tree holds a turned rounded rect: an upright one
+# records no `rot`, so its presence is the test.
+.spec_has_turn <- function(x) {
+  if (!is.list(x)) {
+    return(FALSE)
+  }
+  if (identical(x[["_t"]], "s7") && identical(x$class, "grob_roundrect")) {
+    return("rot" %in% names(x))
+  }
+  any(vapply(x, .spec_has_turn, logical(1)))
 }
 
 #' @rdname as_scene_spec
