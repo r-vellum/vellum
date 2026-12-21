@@ -567,3 +567,15 @@ test_that("vl_strwidth() takes a numeric fontface as vl_gpar() does", {
     vl_strwidth("Hamburg", fontface = "bold")
   )
 })
+
+test_that("a weighted text grob measures as vl_strwidth() measures that weight", {
+  g <- text_grob("Hamburg", gp = vl_gpar(fontweight = 700))
+  expect_equal(
+    .grob_extent(g)[1],
+    vl_strwidth("Hamburg", fontweight = 700, unit = "mm")
+  )
+  # the weight travels with the face inside vellum, never through the
+  # public functions
+  expect_error(vl_strwidth("a", fontface = "plain@300"), "Not a font face")
+  expect_error(vl_strwidth("a", fontface = "plain@abc"), "Not a font face")
+})

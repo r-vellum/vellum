@@ -233,12 +233,6 @@ vl_font_metrics <- function(
   if (length(fontface) != 1L) {
     cli::cli_abort("{.arg fontface} must be a single font face.", call = call)
   }
-  # vellum's own measuring passes a face with its weight (`.face_weight()`,
-  # "plain@300"): its face is checked and the pair kept
-  if (is.character(fontface) && grepl("@", fontface, fixed = TRUE)) {
-    .check_fontface(sub("@.*$", "", fontface), call = call)
-    return(fontface)
-  }
   .check_fontface(fontface, call = call)
 }
 
