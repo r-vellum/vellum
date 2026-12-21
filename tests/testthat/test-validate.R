@@ -302,8 +302,10 @@ test_that("sector_grob() checks fill lengths and radii", {
     fill ~ sector_grob(theta1 = 1:2, fill = c("red", "blue", "green")),
     r0 ~ sector_grob(r0 = 0.5, r1 = 0.2),
     r0 ~ sector_grob(r0 = c(0, 0.4), r1 = c(0.5, 0.3)),
+    r0 ~ sector_grob(r0 = c(0.6, 0.7), r1 = c(0.5, 0.3)),
+    r0 ~ sector_grob(r0 = 0.6, r1 = c(0.5, 0.3)),
     r1 ~ sector_grob(r1 = -1),
-    .match = c(NA, NA, NA, "Element 2", NA)
+    .match = c(NA, NA, NA, "Element 2 has", "Element 1 has", "1 more", NA)
   )
   # Mixed units are not comparable before render, so they pass.
   expect_no_error(sector_grob(r0 = vl_unit(5, "mm"), r1 = 0.1))
