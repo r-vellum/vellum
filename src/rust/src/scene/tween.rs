@@ -356,6 +356,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 w: aw,
                 h: ah,
                 r: ar,
+                rot: arot,
                 xu,
                 yu,
                 wu,
@@ -371,6 +372,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 w: bw,
                 h: bh,
                 r: br,
+                rot: brot,
                 gp: bgp,
                 ..
             },
@@ -380,6 +382,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             w: lerp(*aw, *bw, t),
             h: lerp(*ah, *bh, t),
             r: lerp_size(*ar, *br, fr.size),
+            rot: lerp(*arot, *brot, t),
             xu: *xu,
             yu: *yu,
             wu: *wu,

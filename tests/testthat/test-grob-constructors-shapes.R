@@ -562,3 +562,85 @@ test_that("sector_grob() supports a per-sector gp$fill vector", {
   expect_equal(px[1:3, 20, 10], c(255L, 0L, 0L)) # top half (theta 0..pi) red
   expect_equal(px[1:3, 20, 30], c(0L, 0L, 255L)) # bottom half blue
 })
+
+test_that("a rounded rect turns about its centre, each box by its own angle", {
+  box <- function(...) {
+    white_scene(2, 2) |>
+      draw(roundrect_grob(
+        r = 0.05,
+        gp = vl_gpar(fill = "red", col = NA),
+        name = "box",
+        ...
+      ))
+  }
+  # a wide box turned a quarter is the tall box
+  turned <- scene_raster(box(width = 0.6, height = 0.2, rot = 90))
+  tall <- scene_raster(box(width = 0.2, height = 0.6))
+  expect_lt(mean(turned != tall), 0.002)
+  # counter-clockwise: a turn of 45 degrees runs up to the right
+  diag <- box(width = 0.8, height = 0.1, rot = 45)
+  r <- scene_raster(diag)
+  expect_equal(r[1:3, 150, 50], c(255L, 0L, 0L)) # top right
+  expect_equal(r[1:3, 50, 50], c(255L, 255L, 255L)) # top left
+  expect_identical(hit_test(diag, 0.75, 0.75), "box")
+  expect_null(hit_test(diag, 0.25, 0.75))
+  # one angle per box in a batch
+  two <- white_scene(2, 2) |>
+    draw(roundrect_grob(
+      x = c(0.25, 0.75),
+      width = 0.4,
+      height = 0.05,
+      r = 0,
+      rot = c(0, 90),
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  r <- scene_raster(two)
+  expect_equal(r[1:3, 50, 100], c(255L, 0L, 0L)) # left box lies flat
+  expect_equal(r[1:3, 50, 60], c(255L, 255L, 255L))
+  expect_equal(r[1:3, 150, 70], c(255L, 0L, 0L)) # right box stands up
+  # the vector backends draw it turned too
+  expect_pdf_renders(diag)
+  expect_false(identical(
+    svg_text(diag, "\n"),
+    svg_text(box(width = 0.8, height = 0.1), "\n")
+  ))
+  expect_error(roundrect_grob(rot = NA), "finite")
+})
+
+test_that("a rounded rect turned 45 degrees reports its outline, not its box", {
+  s <- vl_scene(2, 2, dpi = 72) |>
+    draw(roundrect_grob(
+      width = 0.8,
+      height = 0.1,
+      r = 0,
+      rot = 45,
+      key = "k",
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  g <- element_geometry(s)
+  expect_gt(nrow(g), 2L)
+  # every corner of the thin bar lies 7.2 px (half its height) from the
+  # diagonal through the centre, where the upright box's corners would not
+  d <- abs((g$x - 72) - (72 - g$y)) / sqrt(2)
+  expect_equal(max(d), 7.2, tolerance = 0.01)
+  # an upright one still reports its two corners
+  up <- vl_scene(2, 2, dpi = 72) |>
+    draw(roundrect_grob(width = 0.8, height = 0.1, key = "k"))
+  expect_identical(nrow(element_geometry(up)), 2L)
+})
+
+test_that("a turned rounded rect's outline is the turned box", {
+  s <- vl_scene(2, 2, dpi = 72) |>
+    draw(roundrect_grob(
+      width = 0.5,
+      height = 0.1,
+      r = 0,
+      rot = 90,
+      key = "k",
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  g <- element_geometry(s)
+  # 0.1 x 0.5 of a 144 px page, standing up
+  expect_equal(diff(range(g$x)), 14.4, tolerance = 0.01)
+  expect_equal(diff(range(g$y)), 72, tolerance = 0.01)
+})

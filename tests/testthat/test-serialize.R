@@ -116,7 +116,7 @@ test_that("a scene spec is version 2 only when it uses per-element style", {
   expect_identical(spec$version, 2L)
   expect_identical(as_scene_spec(from_scene_spec(spec)), spec)
   # a spec newer than this vellum asks for an upgrade
-  spec$version <- 3L
+  spec$version <- 4L
   expect_error(from_scene_spec(spec), "Upgrade vellum")
 })
 
@@ -399,4 +399,18 @@ test_that("scene_inset() fits a guest that declares a fixed-aspect content box",
   expect_equal(vl_convert(vp@width, "mm"), 25.4, tolerance = 1e-6)
   expect_equal(vl_convert(vp@height, "mm"), 25.4, tolerance = 1e-6)
   expect_error(scene_inset(host, guest, fit = "squash"), "fit")
+})
+
+test_that("a turned rounded rect round-trips, and only it needs spec version 3", {
+  turned <- vl_scene(2, 2) |>
+    draw(roundrect_grob(rot = c(10, 20), x = c(0.2, 0.8), name = "box"))
+  spec <- as_scene_spec(turned)
+  expect_identical(spec$version, 3L)
+  back <- from_scene_spec(spec)
+  expect_identical(scene_raster(back), scene_raster(turned))
+  # turned back upright by an edit, it records no turn
+  straight <- edit_node(turned, "box", rot = 0)
+  expect_identical(as_scene_spec(straight)$version, 1L)
+  upright <- vl_scene(2, 2) |> draw(roundrect_grob())
+  expect_identical(as_scene_spec(upright)$version, 1L)
 })

@@ -39,6 +39,7 @@ One row per vertex, grouped by \code{key}. What the vertices mean depends on
    \code{hexagon}, \code{sector} \tab \emph{k} \tab the outline, one closed ring \cr
    \code{point} \tab 1 \tab the centre \cr
    \code{rect}, \code{roundrect} \tab 2 \tab the bounding box's opposite corners \cr
+   \code{roundrect} turned (\code{rot}) \tab \emph{k} \tab the outline, one closed ring \cr
    \code{text} \tab 4 \tab the label's box, as a closed ring (turned with a rotated label) \cr
 }
 

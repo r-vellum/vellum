@@ -744,9 +744,12 @@ impl Scene {
                     continue;
                 }
                 // How the geometry is reported depends on the kind: a rect (or
-                // rounded rect) as two opposite corners of its box, a round mark
-                // as its centre, everything else as its rings / polylines.
+                // upright rounded rect) as two opposite corners of its box, a
+                // round mark as its centre, everything else (a turned rounded
+                // rect too, whose box is not its shape) as its rings / polylines.
+                let turned = matches!(node, Node::RoundRect { rot, .. } if *rot != 0.0);
                 let runs = match knd {
+                    "roundrect" if turned => parts_runs(parts),
                     "rect" | "roundrect" | "raster" => match parts_bbox(parts) {
                         Some((x0, y0, x1, y1)) => vec![vec![(x0, y0), (x1, y1)]],
                         None => continue,
