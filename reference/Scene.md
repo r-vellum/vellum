@@ -138,7 +138,9 @@ A raster image: `rgba` is a flat straight-RGBA integer vector (`iw` x
 ### Method `text`
 
 Add pre-shaped text. The R wrapper does shaping (via `textshaping`) and
-passes per-glyph ids/positions/fonts plus the block size.
+passes per-glyph ids/positions/fonts plus the block size. `primary` is
+the family name of the font a generic `family` matched (see
+`TextRun::primary`).
 
 ### Method `text_path`
 
@@ -153,11 +155,11 @@ baseline.
 Add a whole batch of pre-shaped text labels in one call (one shaping
 pass on the R side, one FFI here). Glyphs are flat across all labels,
 split by `nper` (glyph count per label); positions/sizes/rot/labels are
-per-label; just is shared. `family`, `face` and `size` hold one value
-for every label or one per label. `col`/`alpha` are the shared colour
-and opacity; `estyle` is the per-label style over them (`col`, `alpha`;
-see `ElemStyle::from_robj`, `NULL` = none). `lineheight` is the labels'
-line pitch as a multiple of `size` (their gp's `lineheight`).
+per-label; just is shared. `family`, `primary`, `face` and `size` hold
+one value for every label or one per label. `col`/`alpha` are the shared
+colour and opacity; `estyle` is the per-label style over them (`col`,
+`alpha`; see `ElemStyle::from_robj`, `NULL` = none). `lineheight` is the
+labels' line pitch as a multiple of `size` (their gp's `lineheight`).
 
 ### Method `texts_rich`
 
