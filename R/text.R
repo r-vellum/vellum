@@ -2187,26 +2187,33 @@ md <- function(text) {
 #
 # A missing family matches what the default family matches at regular weight,
 # so only such a family is looked up in the font lists; any other answer means
-# the family is there (a font added later in the session changes the match,
-# so it is never mistaken for missing). The lookup is memoised per family.
+# the family is there. A family found is remembered for the session; a missing
+# one is asked about again each time, so a font added later in the session is
+# found then (the font lists are read once per missing family).
 .family_known <- new.env(parent = emptyenv())
+.family_listed <- new.env(parent = emptyenv())
 .font_family <- function(family) {
-  if (!nzchar(family) || tolower(family) %in% .GENERIC_FAMILIES) {
+  if (
+    !nzchar(family) ||
+      isTRUE(.family_known[[family]]) ||
+      tolower(family) %in% .GENERIC_FAMILIES
+  ) {
     return(family)
   }
   m <- systemfonts::match_fonts(c(family, ""))
-  if (m$path[1] != m$path[2] || m$index[1] != m$index[2]) {
-    return(family)
-  }
-  known <- .family_known[[family]]
-  if (is.null(known)) {
-    sf <- systemfonts::system_fonts()
-    rf <- systemfonts::registry_fonts()
-    known <- tolower(family) %in%
-      tolower(c(sf$family, sf$name, rf$family))
-    .family_known[[family]] <- known
+  known <- m$path[1] != m$path[2] || m$index[1] != m$index[2]
+  if (!known) {
+    listed <- .family_listed[[family]]
+    if (is.null(listed)) {
+      sf <- systemfonts::system_fonts()
+      rf <- systemfonts::registry_fonts()
+      listed <- tolower(family) %in% tolower(c(sf$family, sf$name, rf$family))
+      .family_listed[[family]] <- listed
+    }
+    known <- listed
   }
   if (known) {
+    .family_known[[family]] <- TRUE
     return(family)
   }
   cli::cli_warn(
