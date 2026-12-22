@@ -5,34 +5,21 @@
 use super::*;
 use crate::geom::Part;
 
-/// The device-px box of a label's text: as wide as its glyphs reach, as tall
-/// as its line box. A label set in a box (`text_grob(width = )`, a plot title
+/// The device-px box of a label's text: from its first glyph's pen position
+/// to its last glyph's advance, as tall as its line box. A label set in a box (`text_grob(width = )`, a plot title
 /// set across its band) records that whole box, which can be far wider than
 /// the words in it, so a lint rule comparing boxes would find the label where
 /// no text is. `parts` is the label's recorded quad. `None` for anything that
 /// is not a plain label with glyphs: text set along a path, an empty label,
 /// a degenerate box.
 fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)> {
-    let (u0, _, u1, _) = text_ink_local(node)?;
-    let Node::Text { h, .. } = node else {
-        return None;
-    };
-    box_local_bbox(node, parts, (u0, 0.0, u1, *h))
-}
-
-/// The ink box of a label's glyphs (and a `tex()` label's rules) in the frame
-/// of its recorded box: `u` from the box's left edge, `v` down from its top,
-/// in local px. `None` when the label draws no ink or is set along a path.
-fn text_ink_local(node: &Node) -> Option<(f64, f64, f64, f64)> {
     let Node::Text {
         h,
         gid,
         gx,
-        gy,
         gsize,
         gpath,
         gface,
-        rules,
         tpath,
         ..
     } = node
@@ -45,43 +32,26 @@ fn text_ink_local(node: &Node) -> Option<(f64, f64, f64, f64)> {
     let n = gid
         .len()
         .min(gx.len())
-        .min(gy.len())
         .min(gsize.len())
         .min(gpath.len())
         .min(gface.len());
-    let mut acc: Option<(f64, f64, f64, f64)> = None;
-    let mut add = |a: (f64, f64, f64, f64)| {
-        acc = Some(match acc {
-            None => a,
-            Some(b) => (b.0.min(a.0), b.1.min(a.1), b.2.max(a.2), b.3.max(a.3)),
-        });
-    };
+    let (mut u0, mut u1) = (f64::INFINITY, f64::NEG_INFINITY);
     for i in 0..n {
-        let Some(outline) =
-            crate::font::glyph_outline_cached(&gpath[i], gface[i], gid[i], gsize[i] as f32)
-        else {
-            continue;
-        };
-        let b = outline.bounds();
-        // The glyph's origin sits `gx` right of the box's left edge and `gy`
-        // above its bottom; its outline's y runs up.
-        let v = *h - gy[i];
-        add((
-            gx[i] + b.left() as f64,
-            v - b.bottom() as f64,
-            gx[i] + b.right() as f64,
-            v - b.top() as f64,
-        ));
+        let adv = crate::font::glyph_advance_cached(&gpath[i], gface[i], gid[i], gsize[i] as f32)
+            .unwrap_or(0.0);
+        u0 = u0.min(gx[i]);
+        u1 = u1.max(gx[i] + adv);
     }
-    for r in rules {
-        add((r.x, *h - r.y - r.h, r.x + r.w, *h - r.y));
+    if !(u0.is_finite() && u1.is_finite() && u1 > u0) {
+        return None;
     }
-    acc.filter(|a| a.0.is_finite() && a.1.is_finite() && a.2.is_finite() && a.3.is_finite())
+    box_local_bbox(node, parts, (u0, 0.0, u1, *h))
 }
 
-/// `local`, a box in the frame [`text_ink_local`] uses, in device px: mapped
-/// through the label's recorded quad (which carries its anchor, rotation and
-/// viewport), then bounded.
+/// `local`, a box in a label's own frame (`u` from its box's left edge, `v`
+/// down from its top, in local px), in device px: mapped through the label's
+/// recorded quad (which carries its anchor, rotation and viewport), then
+/// bounded.
 fn box_local_bbox(
     node: &Node,
     parts: &[Part],

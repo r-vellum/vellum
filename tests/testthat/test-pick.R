@@ -653,7 +653,7 @@ test_that("rotated text has a rotated box everywhere", {
   expect_gt(el$h, el$w * 3)
   lt <- vellum:::.scene_to_backend(s)$lint_table()
   # The lint box is turned too: as wide as the line, and along the label as
-  # long as its glyphs, which stop short of the box's ends by their bearings.
+  # long as its glyphs' advances, within the label's box.
   expect_equal(c(lt$x0, lt$x1), c(el$x0, el$x1))
   expect_gte(lt$y0, el$y0)
   expect_lte(lt$y1, el$y1)
@@ -682,7 +682,7 @@ test_that("a non-regular hexagon's width/height reach the lint box", {
   el <- scene_model(s)$elements
   lt <- vellum:::.scene_to_backend(s)$lint_table()
   # The lint box is turned too: as wide as the line, and along the label as
-  # long as its glyphs, which stop short of the box's ends by their bearings.
+  # long as its glyphs' advances, within the label's box.
   expect_equal(c(lt$x0, lt$x1), c(el$x0, el$x1))
   expect_gte(lt$y0, el$y0)
   expect_lte(lt$y1, el$y1)

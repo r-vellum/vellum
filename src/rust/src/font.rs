@@ -262,6 +262,25 @@ impl FontCache {
         (upem > 0.0 && a + d > 0.0).then_some((a, d))
     }
 
+    /// A glyph's advance width at `size_px`, from the font's horizontal
+    /// metrics (no hinting): how far the pen moves past it. `None` when the
+    /// file or glyph cannot be read.
+    pub fn glyph_advance(
+        &mut self,
+        font_path: &str,
+        face_index: u32,
+        glyph_id: u32,
+        size_px: f32,
+    ) -> Option<f64> {
+        let bytes = self.bytes(font_path)?;
+        let font = FontRef::from_index(bytes.as_slice(), face_index).ok()?;
+        let metrics = font.glyph_metrics(Size::new(size_px), LocationRef::default());
+        metrics
+            .advance_width(GlyphId::new(glyph_id))
+            .map(f64::from)
+            .filter(|a| a.is_finite())
+    }
+
     fn sprite_stats(&self) -> (i64, i64, i64) {
         (
             self.sprite_hits,
@@ -293,6 +312,19 @@ pub fn glyph_outline_cached(
 /// Family name via the persistent cache. See [`FontCache::family_name`].
 pub fn font_family_name(font_path: &str, face_index: u32) -> Option<String> {
     GLYPH_CACHE.with(|c| c.borrow_mut().family_name(font_path, face_index))
+}
+
+/// Glyph advance via the persistent cache. See [`FontCache::glyph_advance`].
+pub fn glyph_advance_cached(
+    font_path: &str,
+    face_index: u32,
+    glyph_id: u32,
+    size_px: f32,
+) -> Option<f64> {
+    GLYPH_CACHE.with(|c| {
+        c.borrow_mut()
+            .glyph_advance(font_path, face_index, glyph_id, size_px)
+    })
 }
 
 /// Line box extent via the persistent cache. See [`FontCache::line_extent`].
