@@ -41,8 +41,8 @@ a multiple of the font size, as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{linehe
 (default) uses 1.2, the spacing text is drawn at when its gp sets none.}
 }
 \value{
-For one size, a named numeric vector in \code{unit}; for several, a
-data frame with these columns and one row per size, in order:
+A data frame in \code{unit}, one row per size, in order (one row for a
+single size), with these columns:
 \itemize{
 \item \code{ascent}: from the baseline up to the top of the line box.
 \item \code{descent}: from the baseline down to the bottom of the line box
