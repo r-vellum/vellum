@@ -303,7 +303,7 @@ vl_font_metrics <- function(
   face <- .rs_face(fontface)
   # Measurement must use the same features as drawing, or a `grobwidth`-sized
   # track reserves the wrong space for the glyphs that actually get drawn.
-  family <- .font_family(family)
+  family <- .font_family(family, face$italic, face$weight)
   pt <- textshaping::shape_text(
     label,
     family = family,
@@ -458,7 +458,7 @@ vl_font_metrics <- function(
 # present only when n > 0). Cache-missing strings are shaped together in one call.
 .shape_cached <- function(uniq, family, italic, weight, size, features = NULL) {
   .check_font_size(size)
-  family <- .font_family(family)
+  family <- .font_family(family, italic, weight)
   weight <- .snap_weight(family, italic, weight)
   # The feature set is part of the font's identity for shaping: the same string
   # in the same font shapes to different glyphs under `smcp` or `onum`, so it
@@ -2233,21 +2233,35 @@ md <- function(text) {
 # registry each time, as `clear_registry()` can drop it. A missing family is
 # asked about again each time, so a font registered or added later is used;
 # the system font list is read once per missing family.
+#
+# A family the system has can still match a file the shaper cannot open:
+# macOS lists PingFang SC, but its faces live in PingFangUI.ttc, whose glyph
+# outlines FreeType cannot read, and shaping text in it crashes the R session.
+# So the face asked for (`italic`, `weight`) is matched and its file opened
+# with FreeType first (`.face_loads()`); a face that does not open draws in
+# the default family, with a warning. A family whose name starts with "."
+# (macOS private UI fonts such as .AppleSystemUIFont) is never passed to the
+# OS matcher, which crashes on it; it counts as not installed.
 .family_known <- new.env(parent = emptyenv())
 .family_listed <- new.env(parent = emptyenv())
-.font_family <- function(family) {
+.font_family <- function(family, italic = FALSE, weight = "normal") {
   if (!nzchar(family) || tolower(family) %in% .GENERIC_FAMILIES) {
     return(family)
   }
   how <- .family_known[[family]]
   if (identical(how, "system")) {
-    return(family)
+    return(.loadable_family(family, italic, weight))
   }
-  registered <- tolower(family) %in%
-    tolower(systemfonts::registry_fonts()$family)
-  if (registered) {
+  face <- .registered_face(family, italic, weight)
+  if (!is.null(face)) {
     .family_known[[family]] <- "registry"
-    return(family)
+    if (face$ok) {
+      return(family)
+    }
+    return(.loadable_family(family, italic, weight, face = face))
+  }
+  if (startsWith(family, ".")) {
+    return(.missing_family(family))
   }
   m <- systemfonts::match_fonts(c(family, ""))
   known <- m$path[1] != m$path[2] || m$index[1] != m$index[2]
@@ -2262,8 +2276,14 @@ md <- function(text) {
   }
   if (known) {
     .family_known[[family]] <- "system"
-    return(family)
+    return(.loadable_family(family, italic, weight))
   }
+  .missing_family(family)
+}
+
+# `family` warned about as not installed, and the default family ("") to draw
+# in instead.
+.missing_family <- function(family) {
   .family_known[[family]] <- NULL
   cli::cli_warn(
     c(
@@ -2275,6 +2295,112 @@ md <- function(text) {
     .frequency_id = paste0("vellum_font_missing:", family)
   )
   ""
+}
+
+# `family`, or the default family ("") with a warning when the file its face
+# (`italic`, `weight`) matches cannot be opened. `face` is that file
+# (`list(path, index)`) when the caller knows it, as for a registered family,
+# whose registry rows name their files; otherwise the face is matched, and
+# the answer kept per family and face, so a family the system has costs one
+# lookup after the first.
+.face_ok <- new.env(parent = emptyenv())
+.loadable_family <- function(family, italic, weight, face = NULL) {
+  if (is.null(face)) {
+    key <- paste(family, italic, weight, sep = "\r")
+    ok <- .face_ok[[key]]
+    if (is.null(ok)) {
+      face <- .matched_face(family, italic, weight)
+      ok <- .face_loads(face$path, face$index)
+      .face_ok[[key]] <- ok
+    }
+  } else {
+    ok <- .face_loads(face$path, face$index)
+  }
+  if (ok) {
+    return(family)
+  }
+  face <- face %||% .matched_face(family, italic, weight)
+  cli::cli_warn(
+    c(
+      "Font family {.val {family}} cannot be loaded.",
+      i = "Its font file {.file {face$path}} does not open.",
+      i = "Text in it is drawn in the default font."
+    ),
+    class = "vellum_font_missing",
+    .frequency = "once",
+    .frequency_id = paste0("vellum_font_missing:", family)
+  )
+  ""
+}
+
+# The file and face index systemfonts matches for `family` in a face.
+.matched_face <- function(family, italic, weight) {
+  m <- systemfonts::match_fonts(family, italic = italic, weight = weight)
+  list(path = m$path[1], index = m$index[1])
+}
+
+# The file and face index a registered `family` draws a face from, and
+# whether it opens (`ok`, `.face_loads()`), or NULL when the registry has no
+# such family. The answers are kept per family and
+# face for as long as the registry stays as it is: it is read on every call
+# (`register_font()` and `clear_registry()` change it), but comparing it with
+# the copy the answers came from is cheaper than looking the face up again.
+.registry_seen <- new.env(parent = emptyenv())
+.registered_face <- function(family, italic, weight) {
+  reg <- systemfonts::registry_fonts()
+  if (!identical(reg, .registry_seen$reg)) {
+    .registry_seen$reg <- reg
+    .registry_seen$face <- new.env(parent = emptyenv())
+  }
+  key <- paste(family, italic, weight, sep = "\r")
+  hit <- .registry_seen$face[[key]]
+  if (is.null(hit)) {
+    rows <- which(tolower(.subset2(reg, "family")) == tolower(family))
+    hit <- NA
+    if (length(rows)) {
+      hit <- .registry_face(reg, rows, italic, weight)
+      hit$ok <- .face_loads(hit$path, hit$index)
+    }
+    .registry_seen$face[[key]] <- hit
+  }
+  if (identical(hit, NA)) NULL else hit
+}
+
+# The file and face index of the row of `reg` (`systemfonts::registry_fonts()`)
+# among `rows`, one family's, that a face draws from: the row of the requested
+# style, bold for a weight of "bold" or 600 and up. Read column by column, as
+# subsetting the registry's tibble costs more than the rest of the lookup.
+.registry_face <- function(reg, rows, italic, weight) {
+  bold <- if (is.numeric(weight)) weight >= 600 else identical(weight, "bold")
+  hit <- rows[
+    .subset2(reg, "italic")[rows] == italic &
+      (as.character(.subset2(reg, "weight")[rows]) == "bold") == bold
+  ]
+  i <- if (length(hit)) hit[1L] else rows[1L]
+  list(path = .subset2(reg, "path")[i], index = .subset2(reg, "index")[i])
+}
+
+# Whether FreeType, which the shaper loads fonts with, opens face `index` of
+# the font file at `path`. Opening it costs about half a millisecond, so the
+# answer is kept per file and face.
+.face_loadable <- new.env(parent = emptyenv())
+.face_loads <- function(path, index) {
+  if (is.na(path) || !nzchar(path)) {
+    return(TRUE)
+  }
+  key <- paste(path, index, sep = "\r")
+  ok <- .face_loadable[[key]]
+  if (is.null(ok)) {
+    ok <- tryCatch(
+      {
+        systemfonts::font_info(path = path, index = as.integer(index))
+        TRUE
+      },
+      error = function(e) FALSE
+    )
+    .face_loadable[[key]] <- ok
+  }
+  ok
 }
 
 # The family names systemfonts resolves itself, whatever is installed.
