@@ -303,6 +303,7 @@ vl_font_metrics <- function(
   face <- .rs_face(fontface)
   # Measurement must use the same features as drawing, or a `grobwidth`-sized
   # track reserves the wrong space for the glyphs that actually get drawn.
+  family <- .font_family(family)
   pt <- textshaping::shape_text(
     label,
     family = family,
@@ -457,6 +458,7 @@ vl_font_metrics <- function(
 # present only when n > 0). Cache-missing strings are shaped together in one call.
 .shape_cached <- function(uniq, family, italic, weight, size, features = NULL) {
   .check_font_size(size)
+  family <- .font_family(family)
   weight <- .snap_weight(family, italic, weight)
   # The feature set is part of the font's identity for shaping: the same string
   # in the same font shapes to different glyphs under `smcp` or `onum`, so it
@@ -2184,6 +2186,70 @@ md <- function(text) {
   )
   c(g$w, g$h)
 }
+
+# `family`, or the default family ("") when the system has no such family.
+#
+# The OS font matcher answers a family it does not know with a fallback font
+# of its own choosing, which need not be one the shaper can open: on macOS a
+# missing family asked for in bold matches a reserved system font
+# (PingFangUI.ttc) that FreeType cannot load, and textshaping then crashes the
+# R session. The default family matches a loadable face at every weight.
+#
+# A missing family matches what the default family matches at regular weight,
+# so only such a family is looked up in the font lists; any other answer means
+# the family is there. How a family was found is remembered: one the system
+# has (or one a font added with `add_fonts()` gave a match of its own) stays
+# found, while one only the font registry knows (`systemfonts::register_font()`
+# with the default font's file, `register_variant()`) is checked against the
+# registry each time, as `clear_registry()` can drop it. A missing family is
+# asked about again each time, so a font registered or added later is used;
+# the system font list is read once per missing family.
+.family_known <- new.env(parent = emptyenv())
+.family_listed <- new.env(parent = emptyenv())
+.font_family <- function(family) {
+  if (!nzchar(family) || tolower(family) %in% .GENERIC_FAMILIES) {
+    return(family)
+  }
+  how <- .family_known[[family]]
+  if (identical(how, "system")) {
+    return(family)
+  }
+  registered <- tolower(family) %in%
+    tolower(systemfonts::registry_fonts()$family)
+  if (registered) {
+    .family_known[[family]] <- "registry"
+    return(family)
+  }
+  m <- systemfonts::match_fonts(c(family, ""))
+  known <- m$path[1] != m$path[2] || m$index[1] != m$index[2]
+  if (!known) {
+    listed <- .family_listed[[family]]
+    if (is.null(listed)) {
+      sf <- systemfonts::system_fonts()
+      listed <- tolower(family) %in% tolower(c(sf$family, sf$name))
+      .family_listed[[family]] <- listed
+    }
+    known <- listed
+  }
+  if (known) {
+    .family_known[[family]] <- "system"
+    return(family)
+  }
+  .family_known[[family]] <- NULL
+  cli::cli_warn(
+    c(
+      "Font family {.val {family}} is not installed.",
+      i = "Text in it is drawn in the default font."
+    ),
+    class = "vellum_font_missing",
+    .frequency = "once",
+    .frequency_id = paste0("vellum_font_missing:", family)
+  )
+  ""
+}
+
+# The family names systemfonts resolves itself, whatever is installed.
+.GENERIC_FAMILIES <- c("sans", "serif", "mono", "symbol")
 
 # A numeric weight snapped to the nearest weight `family` has, so a family
 # without the exact weight still draws in its own face. The OS font matcher
