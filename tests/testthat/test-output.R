@@ -132,7 +132,7 @@ test_that("render_all errors when parallel renders fail", {
   skip_on_os("windows")
   bad <- file.path(withr::local_tempdir(), "missing", c("a.png", "b.png"))
   expect_error(
-    render_all(batch(2), bad, workers = 2),
+    suppressMessages(render_all(batch(2), bad, workers = 2)),
     "a\\.png"
   )
   expect_false(any(file.exists(bad)))
@@ -143,7 +143,7 @@ test_that("render_all names the failing path when only one render fails", {
   dir <- withr::local_tempdir()
   paths <- c(file.path(dir, "ok.png"), file.path(dir, "missing", "b.png"))
   expect_error(
-    render_all(batch(2), paths, workers = 2),
+    suppressMessages(render_all(batch(2), paths, workers = 2)),
     "b\\.png"
   )
   expect_true(file.exists(paths[[1]]))
@@ -227,4 +227,58 @@ test_that("a single scene short-circuits the parallel machinery", {
   p <- file.path(dir, "one.png")
   render_all(batch(1), p)
   expect_true(file.exists(p))
+})
+
+test_that("a single scene with workers renders without asking about worker sessions", {
+  local_mocked_bindings(
+    .render_on_sockets = function() TRUE,
+    .socket_workers_usable = function(...) {
+      message("Rendering the scenes in turn")
+      FALSE
+    }
+  )
+  p <- file.path(withr::local_tempdir(), "one.png")
+  expect_no_message(render_all(batch(1), p, workers = 2))
+  expect_true(file.exists(p))
+})
+
+test_that("a render that fails in turn keeps the classes of its error", {
+  local_mocked_bindings(
+    render = function(...) rlang::abort("boom", class = "my_render_failure")
+  )
+  paths <- file.path(withr::local_tempdir(), c("a.png", "b.png"))
+  err <- expect_error(
+    render_all(batch(2), paths, workers = 1),
+    class = "my_render_failure"
+  )
+  expect_s3_class(err, "vellum_render_error")
+  expect_match(conditionMessage(err), "a\\.png")
+  expect_identical(conditionMessage(err$parent), "boom")
+})
+
+test_that("a render error keeps its own message when the error it wraps formats its own", {
+  local_mocked_bindings(
+    render = function(...) rlang::abort("boom", class = "my_fancy_failure")
+  )
+  # the wrapped error's class formats its own message (the class is unique
+  # to this test, so its methods affect nothing else)
+  registerS3method(
+    "cnd_header",
+    "my_fancy_failure",
+    function(cnd, ...) "FANCY:",
+    envir = asNamespace("rlang")
+  )
+  registerS3method(
+    "conditionMessage",
+    "my_fancy_failure",
+    function(c) "FANCY:",
+    envir = baseenv()
+  )
+  paths <- file.path(withr::local_tempdir(), c("a.png", "b.png"))
+  err <- expect_error(
+    render_all(batch(2), paths, workers = 1),
+    class = "my_fancy_failure"
+  )
+  expect_match(conditionMessage(err), "Rendering .*a\\.png.* failed")
+  expect_match(rlang::cnd_header(err), "Rendering .*a\\.png.* failed")
 })
