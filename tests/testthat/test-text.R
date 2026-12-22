@@ -670,12 +670,23 @@ test_that("text in an installed family whose font file does not open warns and d
     "cat('default:', w[1] == w[2], '\\n')",
     "s <- vl_scene(2, 1) |> draw(text_grob('4', fontfamily = fam))",
     "p <- suppressWarnings(scene_raster(s))",
-    "cat('drawn:', any(p[4, , ] > 0), '\\n')"
+    "cat('drawn:', any(p[4, , ] > 0), '\\n')",
+    "# the same file registered under a name of its own",
+    sprintf(
+      "systemfonts::register_font('VellumRegPing', plain = %s)",
+      deparse(m$path)
+    ),
+    "w <- tryCatch(",
+    "  vl_strwidth('abc', family = 'VellumRegPing'),",
+    "  vellum_font_missing = function(w) conditionMessage(w)",
+    ")",
+    "cat('registered:', grepl('cannot be loaded', w), '\\n')"
   ))
   expect_identical(res$status, 0L)
   expect_true(any(grepl("warn: TRUE", res$output, fixed = TRUE)))
   expect_true(any(grepl("default: TRUE", res$output, fixed = TRUE)))
   expect_true(any(grepl("drawn: TRUE", res$output, fixed = TRUE)))
+  expect_true(any(grepl("registered: TRUE", res$output, fixed = TRUE)))
 })
 
 test_that("a family named like a private macOS UI font counts as not installed", {
