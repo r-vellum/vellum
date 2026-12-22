@@ -2,6 +2,7 @@
 
 use super::fit::{self, VecFill, VecStroke};
 use super::*;
+use crate::font::font_family_name;
 
 pub struct SvgBackend {
     w: u32,
@@ -900,11 +901,7 @@ impl RenderBackend for SvgBackend {
         } else {
             String::new()
         };
-        let family = if run.family.is_empty() {
-            "sans-serif"
-        } else {
-            run.family
-        };
+        let family = css_font_family(run);
         // `paint-order="stroke fill"` is exactly the two-pass halo the raster and
         // outline paths do by hand, and it keeps the text selectable.
         let halo_attr = match run.halo {
@@ -939,7 +936,7 @@ impl RenderBackend for SvgBackend {
                     t = matrix_str(transform),
                     col = rgb_hex(run.color),
                     op = opacity(run.color),
-                    fam = xml_escape(family),
+                    fam = xml_escape(&family),
                     size = font_px,
                     halo = halo_attr,
                     label = xml_escape(text),
@@ -959,7 +956,7 @@ impl RenderBackend for SvgBackend {
             t = matrix_str(transform),
             col = rgb_hex(run.color),
             op = opacity(run.color),
-            fam = xml_escape(family),
+            fam = xml_escape(&family),
             size = font_px,
             halo = halo_attr,
             label = xml_escape(run.label),
@@ -1601,6 +1598,35 @@ fn content_hash(bytes: &[u8]) -> u32 {
     (h ^ (h >> 32)) as u32
 }
 
+/// The `font-family` list for a native-text run. R's generic names (`sans`,
+/// `serif`, `mono`, and the empty default) are not CSS: a browser ignores
+/// `font-family="mono"` and falls back to its default font. They become the
+/// CSS generic families, after the family of the font vellum measured with, so
+/// a viewer that has that font lays the text out as measured and any other
+/// viewer at least keeps the kind of font. A named family is written as given.
+fn css_font_family(run: &TextRun) -> String {
+    let generic = match run.family {
+        "" | "sans" | "sans-serif" => "sans-serif",
+        "serif" => "serif",
+        "mono" | "monospace" => "monospace",
+        f => return f.to_string(),
+    };
+    let resolved = match (run.gpath.first(), run.gface.first()) {
+        (Some(p), Some(&f)) => font_family_name(p, f),
+        _ => None,
+    };
+    match resolved {
+        Some(name) if !name.is_empty() => format!("{}, {generic}", css_quote(&name)),
+        _ => generic.to_string(),
+    }
+}
+
+/// A font family name as a CSS string in single quotes (the attribute itself
+/// is double-quoted), so names with spaces or digits stay one name.
+fn css_quote(name: &str) -> String {
+    format!("'{}'", name.replace('\\', "\\\\").replace('\'', "\\'"))
+}
+
 pub(crate) fn xml_escape(s: &str) -> Cow<'_, str> {
     // Fast path: the overwhelming majority of keys / ids / labels contain none of
     // the XML metacharacters, so return the input untouched (no allocation).
@@ -1646,6 +1672,12 @@ mod tests {
         let mut s = String::new();
         push_num(&mut s, v, dec);
         s
+    }
+
+    #[test]
+    fn css_quote_keeps_a_family_name_one_string() {
+        assert_eq!(css_quote("DejaVu Sans"), "'DejaVu Sans'");
+        assert_eq!(css_quote("O'Font"), "'O\\'Font'");
     }
 
     #[test]
