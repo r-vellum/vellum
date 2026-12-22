@@ -333,6 +333,38 @@ test_that("an obstacle containing a label is not treated as an obstacle", {
   expect_true(sol$resolved)
 })
 
+test_that("a title set in a wide box is an obstacle only where its words are", {
+  # The title's box spans the page; its words take the left quarter of it.
+  s <- function(x) {
+    white_scene(4, 2, dpi = 100) |>
+      draw(text_grob(
+        "Short title",
+        x = 0,
+        y = 0.95,
+        just = c("left", "top"),
+        width = vl_unit(4, "in"),
+        gp = vl_gpar(fontsize = 16),
+        name = "title"
+      )) |>
+      draw(text_grob(
+        "label here",
+        x = x,
+        y = 0.93,
+        just = c("left", "top"),
+        gp = vl_gpar(fontsize = 24),
+        name = "lab"
+      ))
+  }
+  # under the empty part of the title's box: left where it is
+  beside <- vl_place(s(0.75), labels = "lab", avoid = "title")
+  expect_equal(c(beside$dx, beside$dy), c(0, 0))
+  expect_true(beside$resolved)
+  # over the title's words: moved off them
+  over <- vl_place(s(0.05), labels = "lab", avoid = "title")
+  expect_gt(abs(over$dx) + abs(over$dy), 0)
+  expect_true(over$resolved)
+})
+
 test_that("labels and obstacles can be chosen by name", {
   s <- anchored(20)
   # Ignoring the points entirely gives the solver more room, so it can never do

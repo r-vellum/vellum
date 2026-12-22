@@ -628,6 +628,24 @@ test_that("label_overlap compares inked glyphs, not line boxes", {
   expect_true(all(lt$ink_y0 >= lt$y0 & lt$ink_y1 <= lt$y1))
 })
 
+test_that("trailing white space does not widen a label's lint box", {
+  box <- function(label) {
+    s <- vl_scene(2, 1, dpi = 100) |>
+      draw(text_grob(
+        label,
+        x = 0.1,
+        just = "left",
+        gp = vl_gpar(fontsize = 16)
+      ))
+    lt <- as.data.frame(vellum:::.scene_to_backend(s)$lint_table())
+    unlist(lt[lt$kind == "text", c("x0", "x1")])
+  }
+  expect_equal(box("abc   "), box("abc"))
+  expect_equal(box("abc\u00a0"), box("abc"))
+  # leading white space is where the label's text starts, so it counts
+  expect_gt(box("   abc")[["x1"]], box("abc")[["x1"]])
+})
+
 test_that("a label set in a wide box is linted by the extent of its text", {
   # A title set across the page records the whole width; the words take a
   # third of it. A label under the empty part does not touch the title.
