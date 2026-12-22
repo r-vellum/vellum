@@ -39,7 +39,10 @@ render_all(scenes, paths, workers = NULL, ...)
 
 ## Value
 
-The paths written, invisibly.
+The paths written, invisibly. A failed render raises an error that names
+the path; when the scenes render in this session it is of class
+`vellum_render_error` plus the classes of the error that stopped the
+render, which it keeps as its parent.
 
 ## Details
 

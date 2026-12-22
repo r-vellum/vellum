@@ -118,7 +118,10 @@ capped at the number of scenes; on macOS, to rendering in turn.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The paths written, invisibly.</p>
+    <p>The paths written, invisibly. A failed render raises an error that
+names the path; when the scenes render in this session it is of class
+<code>vellum_render_error</code> plus the classes of the error that stopped the
+render, which it keeps as its parent.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
