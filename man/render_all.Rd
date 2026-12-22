@@ -19,7 +19,10 @@ capped at the number of scenes; on macOS, to rendering in turn.}
 \item{...}{Passed to \code{\link[=render]{render()}} for every scene.}
 }
 \value{
-The paths written, invisibly.
+The paths written, invisibly. A failed render raises an error that
+names the path; when the scenes render in this session it is of class
+\code{vellum_render_error} plus the classes of the error that stopped the
+render, which it keeps as its parent.
 }
 \description{
 Renders a list of independent scenes across cores. This is

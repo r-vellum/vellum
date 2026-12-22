@@ -69,7 +69,10 @@ pdf_pages <- function(scenes, path = NULL) {
 #' @param workers Number of parallel workers. Defaults to one per available core,
 #'   capped at the number of scenes; on macOS, to rendering in turn.
 #' @param ... Passed to [render()] for every scene.
-#' @return The paths written, invisibly.
+#' @return The paths written, invisibly. A failed render raises an error that
+#'   names the path; when the scenes render in this session it is of class
+#'   `vellum_render_error` plus the classes of the error that stopped the
+#'   render, which it keeps as its parent.
 #' @seealso [render()], [pdf_pages()]
 #' @examples
 #' scenes <- list(
@@ -102,6 +105,13 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
   n <- length(scenes)
   asked <- !is.null(workers)
   workers <- as.integer(workers %||% min(n, .cores()))
+  # Below two workers, or with one scene, there is nothing to parallelise, and
+  # the setup cost is pure loss -- so do not pay it (nor check whether worker
+  # sessions could be used, which may say why they are not).
+  if (workers < 2L || n < 2L) {
+    .render_in_turn(scenes, paths, ...)
+    return(invisible(paths))
+  }
   # On macOS the workers are fresh R sessions (see below), which take about
   # half a second to start and receive every scene already built here, so
   # only rendering runs in parallel. Measured on an 8-core Mac, a batch of
@@ -109,11 +119,6 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
   # heavy ones did from about 16 (5.4 s against 4.4 s). So the default
   # renders in turn there, and an explicit `workers` asks for the sessions.
   if (.render_on_sockets() && (!asked || !.socket_workers_usable(workers))) {
-    workers <- 1L
-  }
-  # Below two workers there is nothing to parallelise, and the setup cost is
-  # pure loss -- so do not pay it.
-  if (workers < 2L || n < 2L) {
     .render_in_turn(scenes, paths, ...)
     return(invisible(paths))
   }
@@ -163,7 +168,9 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
 
 # Render each scene in this session, one after another. A failure names the
 # path it was writing, as a worker's does (`.stop_on_worker_error()`), so the
-# error does not depend on whether the batch ran in parallel.
+# error does not depend on whether the batch ran in parallel. The error keeps
+# the classes of the one it wraps, so a handler for that condition still
+# catches it.
 .render_in_turn <- function(scenes, paths, ..., call = rlang::caller_env()) {
   for (i in seq_along(scenes)) {
     tryCatch(
@@ -171,6 +178,10 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
       error = function(e) {
         cli::cli_abort(
           "Rendering {.path {paths[[i]]}} failed.",
+          class = c(
+            "vellum_render_error",
+            setdiff(class(e), c("rlang_error", "error", "condition"))
+          ),
           parent = e,
           call = call
         )
