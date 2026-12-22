@@ -431,7 +431,11 @@ test_that("vl_font_metrics() reads glyph heights from the font it shapes with", 
   m <- vl_font_metrics(fontsize = 10, unit = "pt")
   gi <- systemfonts::glyph_info(c("H", "x"), size = 1000, res = 72)
   ymax <- vapply(gi$bbox, `[[`, numeric(1), "ymax") / 100
-  expect_equal(unname(m[c("cap_height", "x_height")]), ymax, tolerance = 1e-6)
+  expect_equal(
+    unlist(m[c("cap_height", "x_height")], use.names = FALSE),
+    ymax,
+    tolerance = 1e-6
+  )
   expect_lt(m[["x_height"]], m[["cap_height"]])
   expect_lte(m[["cap_height"]], m[["ascent"]])
   gi <- systemfonts::glyph_info(
@@ -507,7 +511,7 @@ test_that("vl_font_metrics() resolves fontface and fontweight as drawing does", 
   bold <- vl_font_metrics(fontface = "bold", fontsize = 12, unit = "pt")
   w700 <- vl_font_metrics(fontweight = 700, fontsize = 12, unit = "pt")
   expect_equal(bold, w700)
-  expect_true(all(is.finite(bold)))
+  expect_true(all(is.finite(unlist(bold))))
 })
 
 test_that("vl_font_metrics() takes a numeric fontface as vl_gpar() does", {
@@ -532,10 +536,17 @@ test_that("vl_font_metrics() refuses a size, face, family or unit it cannot use"
   expect_error(vl_font_metrics(unit = "px"))
 })
 
+test_that("vl_font_metrics() returns a data frame for one size too", {
+  m <- vl_font_metrics(fontsize = 12, unit = "pt")
+  expect_s3_class(m, "data.frame")
+  expect_equal(nrow(m), 1L)
+  expect_equal(m, vl_font_metrics(fontsize = c(12, 14), unit = "pt")[1, ])
+})
+
 test_that("vl_font_metrics() gives one row of metrics per size", {
   one <- vapply(
     c(8, 12, 8),
-    function(fs) vl_font_metrics(fontsize = fs, unit = "mm"),
+    function(fs) unlist(vl_font_metrics(fontsize = fs, unit = "mm")),
     numeric(6)
   )
   many <- vl_font_metrics(fontsize = c(8, 12, 8), unit = "mm")
