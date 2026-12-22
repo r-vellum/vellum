@@ -1,6 +1,60 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
-# vellum (development version)
+# vellum 0.22.0
+
+## Breaking changes
+
+- Breaking change: `vl_font_metrics()` takes several font sizes and always returns a data frame, with one row per size (#205, #209).
+
+- Breaking change: `vl_strwidth()` and `vl_strheight()` refuse a size or face that `vl_gpar()` refuses (#205).
+
+## Features
+
+- `vl_font_metrics()` reports a font's ascent, descent, line height, cap height and x-height as vellum draws it (#195).
+
+- `roundrect_grob()` takes `rot`, turning each box about its centre by its own angle (#206).
+
+## Bug fixes
+
+### Text and fonts
+
+- Text in a font family that is not installed warns and draws in the default font, where a bold face crashed R on macOS (#212).
+
+- `text_grob(align =)` aligns the lines of a multi-line label that has no `width` (#213).
+
+- SVG text names the font its family matched, followed by the CSS generic family, so browsers draw it in the font it was measured in (#208, #214).
+
+### Lint and label placement
+
+- `vl_lint()` finds overlapping labels by their inked glyphs, so labels whose line boxes only touch are no longer flagged (#211).
+
+- `vl_lint()`, `vl_place()` and `vl_repel()` measure a label by its text: a title set across the page no longer overlaps labels beside its words, and trailing white space is left out of the box (#210, #216).
+
+### Output
+
+- `render_all()` no longer crashes its workers on macOS, where it renders in turn by default and on socket workers when `workers` is given. An error while rendering in turn keeps the classes of the error that stopped it (#207, #215).
+
+- `vl_render_animation()` and `vl_render_frame()` blend a viewport's `gp` between keyframes, as they do a grob's (#200).
+
+- `vl_render_animation()` raises an error when the last bytes of a GIF cannot be written, instead of leaving a truncated file (#197).
+
+- PowerPoint output raises the "raster too large" error, as PNG output does, when a mask, blend mode, effect, group opacity or a raster under a path clip would need a raster over the pixel cap (#198, #202).
+
+- After `vl_clear_render_cache()`, a scene and the scenes `edit_node()` derived from it still reuse each other's cached repaint boundaries (#201).
+
+### Other fixes
+
+- `sector_grob()` reports `r0` \> `r1` for vector radii instead of failing while building its message (#203).
+
+- On webR, an error from vellum's Rust code raises an R error instead of aborting the session (#196).
+
+## Performance
+
+- A scene keeps its materialised tree and repaint boundaries when more than `2 * vellum.cache_size` other scenes are rendered (#204).
+
+## Documentation
+
+- `?vl_viewport` says a cached subtree can differ from inline drawing by a channel step or two at anti-aliased edges (#199).
 
 # vellum 0.21.0
 
