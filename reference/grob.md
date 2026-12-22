@@ -641,7 +641,9 @@ text_grob(
 
   Alignment of lines within the box: `"left"` (default),
   `"centre"`/`"center"`, `"right"`, or `"justify"` (flush both edges,
-  last line of each paragraph left as-is).
+  last line of each paragraph left as-is). Without a `width`, the lines
+  of a multi-line label align within its widest line, and `"justify"`
+  sets them left.
 
 - fit:
 
