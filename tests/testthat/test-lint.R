@@ -646,6 +646,31 @@ test_that("trailing white space does not widen a label's lint box", {
   expect_gt(box("   abc")[["x1"]], box("abc")[["x1"]])
 })
 
+test_that("trailing white space does not widen a right-to-left label's lint box", {
+  # Right-to-left text ends at its left, where its trailing white space sits.
+  box <- function(label) {
+    s <- vl_scene(2, 1, dpi = 100) |>
+      draw(text_grob(
+        label,
+        x = 0.1,
+        just = "left",
+        gp = vl_gpar(fontsize = 16)
+      ))
+    lt <- as.data.frame(vellum:::.scene_to_backend(s)$lint_table())
+    unlist(lt[lt$kind == "text", c("x0", "x1")])
+  }
+  shalom <- "\u05e9\u05dc\u05d5\u05dd"
+  sh <- textshaping::shape_text(shalom)$shape
+  skip_if(
+    any(sh$index == 0L),
+    "no font for Hebrew text"
+  )
+  expect_equal(box(paste0(shalom, "   ")), box(shalom))
+  # A no-break space is set inside the line, moving the text right by its
+  # width; the box still holds the text alone.
+  expect_equal(diff(box(paste0(shalom, "\u00a0"))), diff(box(shalom)))
+})
+
 test_that("a label set in a wide box is linted by the extent of its text", {
   # A title set across the page records the whole width; the words take a
   # third of it. A label under the empty part does not touch the title.

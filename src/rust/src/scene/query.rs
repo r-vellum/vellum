@@ -11,9 +11,11 @@ use crate::geom::Part;
 /// across its band) records that whole box, which can be far wider than the
 /// words in it, so a lint rule comparing boxes would find the label where no
 /// text is. Trailing white space does not widen the box (the shaper leaves it
-/// out of a label's width too). `parts` is the label's recorded quad. `None`
-/// for anything that is not a plain label with glyphs other than white space:
-/// text set along a path, an empty or blank label, a degenerate box.
+/// out of a label's width too). Right-to-left text ends at its left, so there
+/// the box starts at its leftmost glyph that is not white space, and leading
+/// white space, at the right, counts. `parts` is the label's recorded quad.
+/// `None` for anything that is not a plain label with glyphs other than white
+/// space: text set along a path, an empty or blank label, a degenerate box.
 fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)> {
     let Node::Text {
         h,
@@ -23,6 +25,7 @@ fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)>
         gpath,
         gface,
         tpath,
+        label,
         ..
     } = node
     else {
@@ -37,10 +40,15 @@ fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)>
         .min(gsize.len())
         .min(gpath.len())
         .min(gface.len());
+    let rtl = starts_right_to_left(label);
     let (mut u0, mut u1) = (f64::INFINITY, f64::NEG_INFINITY);
     for i in 0..n {
-        u0 = u0.min(gx[i]);
-        if !crate::font::is_space_glyph_cached(&gpath[i], gface[i], gid[i]) {
+        let space = crate::font::is_space_glyph_cached(&gpath[i], gface[i], gid[i]);
+        // White space at the end the text finishes at is left out.
+        if !(rtl && space) {
+            u0 = u0.min(gx[i]);
+        }
+        if rtl || !space {
             let adv =
                 crate::font::glyph_advance_cached(&gpath[i], gface[i], gid[i], gsize[i] as f32)
                     .unwrap_or(0.0);
@@ -51,6 +59,31 @@ fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)>
         return None;
     }
     box_local_bbox(node, parts, (u0, 0.0, u1, *h))
+}
+
+/// Whether `text` reads right to left: its first character of a strong
+/// direction belongs to a right-to-left script (Hebrew, Arabic, Syriac, Thaana,
+/// N'Ko and their extensions and presentation forms, and the historic
+/// right-to-left blocks), the rule the shaper sets a paragraph's direction by.
+/// Digits and punctuation have no strong direction and are skipped.
+fn starts_right_to_left(text: &str) -> bool {
+    for c in text.chars() {
+        let u = c as u32;
+        let arabic_digit = (0x0660..=0x0669).contains(&u) || (0x06F0..=0x06F9).contains(&u);
+        let rtl = !arabic_digit
+            && ((0x0590..=0x08FF).contains(&u)
+                || (0xFB1D..=0xFDFF).contains(&u)
+                || (0xFE70..=0xFEFF).contains(&u)
+                || (0x10800..=0x10FFF).contains(&u)
+                || (0x1E800..=0x1EFFF).contains(&u));
+        if rtl {
+            return true;
+        }
+        if c.is_alphabetic() {
+            return false;
+        }
+    }
+    false
 }
 
 /// The device-px box of a label's inked glyphs (see [`text_extent_bbox`] for
@@ -1182,4 +1215,21 @@ fn joined_rgba(v: &[Rgba]) -> String {
         .map(|&c| format!("{}", pack_rgba(c) as u64))
         .collect::<Vec<_>>()
         .join(";")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::starts_right_to_left;
+
+    #[test]
+    fn text_reads_right_to_left_by_its_first_strong_character() {
+        assert!(starts_right_to_left("שלום"));
+        assert!(starts_right_to_left("مرحبا   "));
+        assert!(starts_right_to_left("  12 שלום abc"));
+        assert!(!starts_right_to_left("abc שלום"));
+        assert!(!starts_right_to_left("Ünïcode"));
+        assert!(!starts_right_to_left("٣ abc"));
+        assert!(!starts_right_to_left("   "));
+        assert!(!starts_right_to_left(""));
+    }
 }
