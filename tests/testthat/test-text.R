@@ -628,3 +628,19 @@ test_that("an installed family that matches the default font is kept", {
   expect_identical(.font_family("sans"), "sans")
   expect_identical(.font_family(""), "")
 })
+
+test_that("a family registered after it was found missing is used, and dropped again when the registry is cleared", {
+  skip_if(nrow(systemfonts::registry_fonts()) > 0, "fonts already registered")
+  withr::defer(systemfonts::clear_registry())
+  fam <- "VellumLaterFamily"
+  expect_warning(
+    expect_identical(.font_family(fam), ""),
+    class = "vellum_font_missing"
+  )
+  # registered with the default font's file, so the OS matcher's answer for it
+  # does not change; only the registry knows it
+  systemfonts::register_font(fam, plain = systemfonts::match_fonts("")$path)
+  expect_identical(.font_family(fam), fam)
+  systemfonts::clear_registry()
+  expect_identical(suppressWarnings(.font_family(fam)), "")
+})
