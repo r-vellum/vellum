@@ -3,6 +3,81 @@
 //! agree with each other and with what is drawn.
 
 use super::*;
+use crate::geom::Part;
+
+/// The device-px box of a label's text: from its first glyph's pen position
+/// to its last glyph's advance, as tall as its line box. A label set in a box (`text_grob(width = )`, a plot title
+/// set across its band) records that whole box, which can be far wider than
+/// the words in it, so a lint rule comparing boxes would find the label where
+/// no text is. `parts` is the label's recorded quad. `None` for anything that
+/// is not a plain label with glyphs: text set along a path, an empty label,
+/// a degenerate box.
+fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)> {
+    let Node::Text {
+        h,
+        gid,
+        gx,
+        gsize,
+        gpath,
+        gface,
+        tpath,
+        ..
+    } = node
+    else {
+        return None;
+    };
+    if tpath.is_some() {
+        return None;
+    }
+    let n = gid
+        .len()
+        .min(gx.len())
+        .min(gsize.len())
+        .min(gpath.len())
+        .min(gface.len());
+    let (mut u0, mut u1) = (f64::INFINITY, f64::NEG_INFINITY);
+    for i in 0..n {
+        let adv = crate::font::glyph_advance_cached(&gpath[i], gface[i], gid[i], gsize[i] as f32)
+            .unwrap_or(0.0);
+        u0 = u0.min(gx[i]);
+        u1 = u1.max(gx[i] + adv);
+    }
+    if !(u0.is_finite() && u1.is_finite() && u1 > u0) {
+        return None;
+    }
+    box_local_bbox(node, parts, (u0, 0.0, u1, *h))
+}
+
+/// `local`, a box in a label's own frame (`u` from its box's left edge, `v`
+/// down from its top, in local px), in device px: mapped through the label's
+/// recorded quad (which carries its anchor, rotation and viewport), then
+/// bounded.
+fn box_local_bbox(
+    node: &Node,
+    parts: &[Part],
+    local: (f64, f64, f64, f64),
+) -> Option<(f64, f64, f64, f64)> {
+    let Node::Text { w, h, .. } = node else {
+        return None;
+    };
+    let [Part::Fill { rings, .. }] = parts else {
+        return None;
+    };
+    let q = rings.first().filter(|r| r.len() == 4)?;
+    if !(*w > 0.0 && *h > 0.0) {
+        return None;
+    }
+    let (ux, uy) = ((q[1].0 - q[0].0) / w, (q[1].1 - q[0].1) / w);
+    let (vx, vy) = ((q[3].0 - q[0].0) / h, (q[3].1 - q[0].1) / h);
+    let at = |u: f64, v: f64| (q[0].0 + u * ux + v * vx, q[0].1 + u * uy + v * vy);
+    let (u0, v0, u1, v1) = local;
+    let pts = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)];
+    let x0 = pts.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+    let y0 = pts.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+    let x1 = pts.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
+    let y1 = pts.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+    Some((x0, y0, x1, y1)).filter(|b| b.0.is_finite() && b.1.is_finite())
+}
 
 /// Axis-aligned device-px bounding box `(min_x, min_y, max_x, max_y)` of a clip
 /// shape (its local rect/path corners mapped through its own transform). Used by
@@ -535,11 +610,15 @@ impl Scene {
                 }
                 None => (String::new(), String::new(), -1),
             };
-            // The union of the node's recorded element geometry.
-            let bb = match rec
-                .get(i)
-                .and_then(|els| els.iter().map(|p| parts_bbox(p)).fold(None, union_bbox))
-            {
+            // The union of the node's recorded element geometry; for a label,
+            // the run of its text rather than the whole box it was set in.
+            let parts = rec.get(i);
+            let bb = match parts
+                .and_then(|els| els.first())
+                .and_then(|p| text_extent_bbox(node, p))
+                .or_else(|| {
+                    parts.and_then(|els| els.iter().map(|p| parts_bbox(p)).fold(None, union_bbox))
+                }) {
                 Some(b) => b,
                 None => continue, // nothing measurable (e.g. an empty batch)
             };

@@ -608,6 +608,43 @@ test_that("label_overlap catches colliding labels only when they collide", {
   expect_false("label_overlap" %in% rules_of(vl_lint(apart)))
 })
 
+test_that("a label set in a wide box is linted by the extent of its text", {
+  # A title set across the page records the whole width; the words take a
+  # third of it. A label under the empty part does not touch the title.
+  title <- text_grob(
+    "Short title",
+    x = 0,
+    y = 0.9,
+    just = c("left", "top"),
+    width = vl_unit(4, "in"),
+    gp = vl_gpar(fontsize = 16)
+  )
+  under <- text_grob(
+    "35",
+    x = 0.8,
+    y = 0.9,
+    just = c("left", "top"),
+    gp = vl_gpar(fontsize = 10)
+  )
+  s <- vl_scene(4, 2, dpi = 100) |> draw(title) |> draw(under)
+  expect_false("label_overlap" %in% rules_of(vl_lint(s)))
+  lt <- as.data.frame(vellum:::.scene_to_backend(s)$lint_table())
+  box <- lt[lt$label == "Short title", ]
+  w <- vl_strwidth("Short title", fontsize = 16, unit = "in") * 100
+  expect_equal(box$x1 - box$x0, w, tolerance = 0.1)
+  expect_lt(box$x0, 2)
+  # the box keeps the line's height, as an unboxed label's does
+  plain <- vl_scene(4, 2, dpi = 100) |>
+    draw(text_grob("Short title", gp = vl_gpar(fontsize = 16)))
+  pl <- as.data.frame(vellum:::.scene_to_backend(plain)$lint_table())
+  expect_equal(box$y1 - box$y0, pl$y1 - pl$y0, tolerance = 1e-6)
+  # a turned label's box bounds its turned text
+  turned <- vl_scene(4, 2, dpi = 100) |>
+    draw(text_grob("Short title", rot = 90, gp = vl_gpar(fontsize = 16)))
+  tl <- as.data.frame(vellum:::.scene_to_backend(turned)$lint_table())
+  expect_equal(tl$y1 - tl$y0, w, tolerance = 0.1)
+})
+
 test_that("font_fallback catches a character no font on this machine can draw", {
   # System-dependent by nature -- that a glyph is missing *here* is the whole
   # point of the rule -- so ask the shaper first and skip where it resolves.
