@@ -757,7 +757,8 @@ S7::method(compile, grob_text) <- function(node, scene) {
       keys = keys,
       lineheight = .gp_lineheight(node@gp),
       ecol = st$col,
-      ealpha = st$alpha
+      ealpha = st$alpha,
+      align = node@align
     )
   })
 }

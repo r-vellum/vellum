@@ -141,6 +141,40 @@ test_that("align is applied per line, not to the block", {
   expect_identical(scene_png(mk("center")), scene_png(mk("centre")))
 })
 
+test_that("align places each line of a label with no width within its widest line", {
+  # Two lines of capitals (no descenders) set three line heights apart, so the
+  # top and bottom halves of the ink hold one line each.
+  mk <- function(align) {
+    white_scene(3, 1.2, dpi = 96) |>
+      draw(text_grob(
+        "HHHHHHHH\nHH",
+        align = align,
+        gp = vl_gpar(fontsize = 14, lineheight = 3)
+      ))
+  }
+  edges <- function(s) {
+    m <- ink_mask(s)
+    rows <- which(apply(m, 2, any))
+    mid <- (min(rows) + max(rows)) / 2
+    line <- function(rr) range(which(apply(m[, rr, drop = FALSE], 1, any)))
+    list(top = line(rows[rows < mid]), bottom = line(rows[rows > mid]))
+  }
+  left <- edges(mk("left"))
+  right <- edges(mk("right"))
+  centre <- edges(mk("centre"))
+  # The wide line, and so the block, stays where it is.
+  expect_lte(max(abs(right$top - left$top)), 1)
+  expect_lte(max(abs(centre$top - left$top)), 1)
+  # The short line starts at the block's left edge, ends at its right edge,
+  # or sits in its middle.
+  expect_lte(abs(left$bottom[1] - left$top[1]), 1)
+  expect_lte(abs(right$bottom[2] - right$top[2]), 1)
+  expect_lte(abs(mean(centre$bottom) - mean(centre$top)), 1)
+  expect_gt(right$bottom[1] - left$bottom[1], 40)
+  # Without a box, justify has nothing to stretch to and sets the lines left.
+  expect_identical(scene_png(mk("justify")), scene_png(mk("left")))
+})
+
 test_that("justify stretches short lines to the full measure", {
   # Hard newlines and deliberately short lines: left-aligned they occupy a
   # fraction of the box, justified the non-final ones must reach both edges. The

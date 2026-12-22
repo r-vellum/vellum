@@ -890,7 +890,8 @@ vl_font_metrics <- function(
   weight,
   size,
   features = NULL,
-  lineheight = .LINEHEIGHT
+  lineheight = .LINEHEIGHT,
+  align = "left"
 ) {
   multi <- grepl("\n", labels, fixed = TRUE)
   # Common case: nothing to split, so each label is its own only line and the
@@ -909,7 +910,7 @@ vl_font_metrics <- function(
   out <- vector("list", length(labels))
   out[!multi] <- sh[unlist(at[!multi], use.names = FALSE)]
   out[multi] <- lapply(at[multi], function(i) {
-    .stack_lines(sh[i], size, lineheight = lineheight)
+    .stack_lines(sh[i], size, align = align, lineheight = lineheight)
   })
   out
 }
@@ -942,7 +943,8 @@ vl_font_metrics <- function(
   keys = NULL,
   lineheight = .LINEHEIGHT,
   ecol = NULL,
-  ealpha = NULL
+  ealpha = NULL,
+  align = "left"
 ) {
   labels <- as.character(labels)
   n <- length(labels)
@@ -986,7 +988,8 @@ vl_font_metrics <- function(
         shape_size[i[1L]],
         features,
         wrap,
-        lineheight
+        lineheight,
+        align
       )
       labels[i] <- sh$label
       if (is.null(wrap)) {
@@ -1006,7 +1009,8 @@ vl_font_metrics <- function(
       fontsize,
       features,
       wrap,
-      lineheight
+      lineheight,
+      align
     )
     ent_all[keep] <- sh$ent
     labels[keep] <- sh$label
@@ -1088,7 +1092,8 @@ vl_font_metrics <- function(
 # Shape labels that share one font: `.compose_plain_batch()` for unwrapped
 # labels, else each wrapped to `wrap$width` (and auto-fit, if asked). Returns
 # `list(ent, label, size)`: each label's shaped entry, the label as drawn, and
-# the font size they were shaped at (the fitted one under auto-fit).
+# the font size they were shaped at (the fitted one under auto-fit). `align`
+# places the lines of an unwrapped multi-line label within its widest line.
 .shape_text_set <- function(
   labels,
   family,
@@ -1096,7 +1101,8 @@ vl_font_metrics <- function(
   fontsize,
   features,
   wrap,
-  lineheight
+  lineheight,
+  align = "left"
 ) {
   face <- .rs_face(fontface)
   uniq <- unique(labels)
@@ -1108,7 +1114,8 @@ vl_font_metrics <- function(
       face$weight,
       fontsize,
       features,
-      lineheight
+      lineheight,
+      align
     )
     return(list(
       ent = shaped[match(labels, uniq)],
