@@ -45,6 +45,8 @@ pub struct FontCache {
     // *instance*) bumps a refcount instead of deep-copying the path's two Vecs.
     outlines: TwoGenCache<(String, u32, u32, u32), Option<Rc<tiny_skia::Path>>>,
     sprites: TwoGenCache<(String, u32, u32, u32, u32, u8, u8), Option<Rc<GlyphSprite>>>,
+    /// The glyphs each face maps white-space characters to.
+    spaces: TwoGenCache<(String, u32), Rc<Vec<u32>>>,
     sprite_hits: i64,
     sprite_misses: i64,
 }
@@ -56,6 +58,7 @@ pub struct FontCache {
 const FILES_CAP: usize = 128;
 const OUTLINE_CAP: usize = 20_000;
 const SPRITE_CAP: usize = 16_384;
+const SPACES_CAP: usize = 128;
 /// Never cache an absurdly large sprite (defensive; the R/size gate already keeps
 /// sprited glyphs small). A glyph this big falls back to the outline-fill path.
 const SPRITE_MAX_DIM: i64 = 512;
@@ -74,6 +77,7 @@ impl Default for FontCache {
             sprites: TwoGenCache::with_budget(SPRITE_CAP, SPRITE_BUDGET, |s| {
                 s.as_ref().map_or(0, |s| s.pixmap.data().len())
             }),
+            spaces: TwoGenCache::new(SPACES_CAP),
             sprite_hits: 0,
             sprite_misses: 0,
         }
@@ -285,18 +289,33 @@ impl FontCache {
     /// (space, no-break space, tab, the ideographic space and the fixed-width
     /// spaces of U+2000-U+200A). `false` when the file cannot be read.
     pub fn is_space_glyph(&mut self, font_path: &str, face_index: u32, glyph_id: u32) -> bool {
+        let key = (font_path.to_string(), face_index);
+        let spaces = match self.spaces.get(&key) {
+            Some(s) => s,
+            None => {
+                let s = Rc::new(self.space_glyphs(font_path, face_index));
+                self.spaces.insert(key, s.clone());
+                s
+            }
+        };
+        spaces.contains(&glyph_id)
+    }
+
+    /// The glyphs a face maps white-space characters to (see
+    /// [`FontCache::is_space_glyph`]); empty when the file cannot be read.
+    fn space_glyphs(&mut self, font_path: &str, face_index: u32) -> Vec<u32> {
         let Some(bytes) = self.bytes(font_path) else {
-            return false;
+            return Vec::new();
         };
         let Ok(font) = FontRef::from_index(bytes.as_slice(), face_index) else {
-            return false;
+            return Vec::new();
         };
         let cmap = font.charmap();
-        let gid = GlyphId::new(glyph_id);
         [' ', '\t', '\u{a0}', '\u{3000}']
             .into_iter()
             .chain('\u{2000}'..='\u{200a}')
-            .any(|c| cmap.map(c) == Some(gid))
+            .filter_map(|c| cmap.map(c).map(|g| g.to_u32()))
+            .collect()
     }
 
     fn sprite_stats(&self) -> (i64, i64, i64) {
@@ -388,6 +407,7 @@ pub fn clear_glyph_cache() {
         b.files.clear();
         b.outlines.clear();
         b.sprites.clear();
+        b.spaces.clear();
         b.sprite_hits = 0;
         b.sprite_misses = 0;
     });
