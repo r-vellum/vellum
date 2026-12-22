@@ -590,3 +590,41 @@ test_that("a weighted text grob measures as vl_strwidth() measures that weight",
   expect_error(vl_strwidth("a", fontface = "plain@300"), "Not a font face")
   expect_error(vl_strwidth("a", fontface = "plain@abc"), "Not a font face")
 })
+
+test_that("text in a missing font family warns and draws in the default font", {
+  # In a missing family, macOS matches bold to a system font the shaper cannot
+  # open, which crashed the R session; the child process keeps a crash from
+  # taking the test run with it.
+  res <- run_vellum_child(c(
+    "fam <- 'NoSuchFamilyVellum'",
+    "w <- tryCatch(",
+    "  vl_strwidth(md('Plot **4** $x^2$'), family = fam, fontsize = 14),",
+    "  vellum_font_missing = function(w) 'warned'",
+    ")",
+    "cat('warn:', w, '\\n')",
+    "w <- suppressWarnings(c(",
+    "  vl_strwidth(md('Plot **4** $x^2$'), family = fam, fontsize = 14),",
+    "  vl_strwidth(md('Plot **4** $x^2$'), family = '', fontsize = 14)",
+    "))",
+    "cat('md:', w[1] == w[2], '\\n')",
+    "s <- vl_scene(2, 1) |>",
+    "  draw(text_grob('4', fontfamily = fam, fontface = 'bold'))",
+    "p <- suppressWarnings(scene_raster(s))",
+    "cat('bold:', any(p[4, , ] > 0), '\\n')"
+  ))
+  expect_identical(res$status, 0L)
+  expect_true(any(grepl("warn: warned", res$output, fixed = TRUE)))
+  expect_true(any(grepl("md: TRUE", res$output, fixed = TRUE)))
+  expect_true(any(grepl("bold: TRUE", res$output, fixed = TRUE)))
+})
+
+test_that("an installed family that matches the default font is kept", {
+  fam <- systemfonts::match_fonts("")$path
+  sf <- systemfonts::system_fonts()
+  known <- sf$family[sf$path == fam][1]
+  skip_if(is.na(known), "default font is not listed by systemfonts")
+  expect_no_warning(out <- .font_family(known))
+  expect_identical(out, known)
+  expect_identical(.font_family("sans"), "sans")
+  expect_identical(.font_family(""), "")
+})
