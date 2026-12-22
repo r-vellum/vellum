@@ -386,9 +386,9 @@ test_that("only R's generic families become CSS generic families", {
     m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
     sub('^font-family="(.*)"$', "\\1", m)
   }
-  # quoted, so a browser reads them as family names, not CSS keywords
-  expect_identical(fam("monospace"), "'monospace'")
-  expect_identical(fam("sans-serif"), "'sans-serif'")
+  # quoted, then the kind of font they were measured in (the default)
+  expect_identical(fam("monospace"), "'monospace', sans-serif")
+  expect_identical(fam("sans-serif"), "'sans-serif', sans-serif")
 })
 
 test_that("text = 'outline' emits glyph outlines instead of <text>", {

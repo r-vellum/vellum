@@ -1604,17 +1604,18 @@ fn content_hash(bytes: &[u8]) -> u32 {
 /// (the run's `primary`), so a viewer that has that font lays the text out as
 /// measured and any other viewer at least keeps the kind of font. The first
 /// glyph's font is not used: it can be a fallback font (a label that starts
-/// with CJK text or an emoji). A named family is written as given, quoted
-/// when it is a CSS generic keyword: only R's generics map to CSS generic
-/// families, so a family named `monospace` (measured in the default font, as
-/// R knows no such family) is not drawn in the browser's monospace font.
+/// with CJK text or an emoji). A named family is written as given. One that
+/// is a CSS generic keyword is quoted, as only R's generics map to CSS generic
+/// families: R knows no family named `monospace` and measures it in the
+/// default font, so it is written `'monospace', sans-serif`, which a browser
+/// reads as a family it lacks and then as the kind of font that was measured.
 fn css_font_family(run: &TextRun) -> String {
     let generic = match run.family {
         "" | "sans" => "sans-serif",
         "serif" => "serif",
         "mono" => "monospace",
         f if CSS_GENERIC_FAMILIES.contains(&f.to_ascii_lowercase().as_str()) => {
-            return css_quote(f)
+            return format!("{}, sans-serif", css_quote(f))
         }
         f => return f.to_string(),
     };
@@ -1625,8 +1626,6 @@ fn css_font_family(run: &TextRun) -> String {
     }
 }
 
-/// A font family name as a CSS string in single quotes (the attribute itself
-/// is double-quoted), so names with spaces or digits stay one name.
 /// The CSS generic font-family keywords, which a browser reads as a kind of
 /// font rather than a family name unless they are quoted.
 const CSS_GENERIC_FAMILIES: &[&str] = &[
@@ -1645,6 +1644,8 @@ const CSS_GENERIC_FAMILIES: &[&str] = &[
     "fangsong",
 ];
 
+/// A font family name as a CSS string in single quotes (the attribute itself
+/// is double-quoted), so names with spaces or digits stay one name.
 fn css_quote(name: &str) -> String {
     format!("'{}'", name.replace('\\', "\\\\").replace('\'', "\\'"))
 }
@@ -1756,9 +1757,9 @@ mod tests {
 
     #[test]
     fn css_font_family_maps_only_r_generics_to_css_generics() {
-        assert_eq!(family_of("monospace", "", ""), "'monospace'");
-        assert_eq!(family_of("sans-serif", "", ""), "'sans-serif'");
-        assert_eq!(family_of("Cursive", "", ""), "'Cursive'");
+        assert_eq!(family_of("monospace", "", ""), "'monospace', sans-serif");
+        assert_eq!(family_of("sans-serif", "", ""), "'sans-serif', sans-serif");
+        assert_eq!(family_of("Cursive", "", ""), "'Cursive', sans-serif");
         assert_eq!(family_of("Helvetica Neue", "", ""), "Helvetica Neue");
     }
 
