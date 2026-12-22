@@ -281,6 +281,24 @@ impl FontCache {
             .filter(|a| a.is_finite())
     }
 
+    /// Whether a glyph is the one the font maps a white-space character to
+    /// (space, no-break space, tab, the ideographic space and the fixed-width
+    /// spaces of U+2000-U+200A). `false` when the file cannot be read.
+    pub fn is_space_glyph(&mut self, font_path: &str, face_index: u32, glyph_id: u32) -> bool {
+        let Some(bytes) = self.bytes(font_path) else {
+            return false;
+        };
+        let Ok(font) = FontRef::from_index(bytes.as_slice(), face_index) else {
+            return false;
+        };
+        let cmap = font.charmap();
+        let gid = GlyphId::new(glyph_id);
+        [' ', '\t', '\u{a0}', '\u{3000}']
+            .into_iter()
+            .chain('\u{2000}'..='\u{200a}')
+            .any(|c| cmap.map(c) == Some(gid))
+    }
+
     fn sprite_stats(&self) -> (i64, i64, i64) {
         (
             self.sprite_hits,
@@ -324,6 +342,14 @@ pub fn glyph_advance_cached(
     GLYPH_CACHE.with(|c| {
         c.borrow_mut()
             .glyph_advance(font_path, face_index, glyph_id, size_px)
+    })
+}
+
+/// White-space test via the persistent cache. See [`FontCache::is_space_glyph`].
+pub fn is_space_glyph_cached(font_path: &str, face_index: u32, glyph_id: u32) -> bool {
+    GLYPH_CACHE.with(|c| {
+        c.borrow_mut()
+            .is_space_glyph(font_path, face_index, glyph_id)
     })
 }
 

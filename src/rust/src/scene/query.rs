@@ -6,12 +6,14 @@ use super::*;
 use crate::geom::Part;
 
 /// The device-px box of a label's text: from its first glyph's pen position
-/// to its last glyph's advance, as tall as its line box. A label set in a box (`text_grob(width = )`, a plot title
-/// set across its band) records that whole box, which can be far wider than
-/// the words in it, so a lint rule comparing boxes would find the label where
-/// no text is. `parts` is the label's recorded quad. `None` for anything that
-/// is not a plain label with glyphs: text set along a path, an empty label,
-/// a degenerate box.
+/// to the advance of its last glyph that is not white space, as tall as its
+/// line box. A label set in a box (`text_grob(width = )`, a plot title set
+/// across its band) records that whole box, which can be far wider than the
+/// words in it, so a lint rule comparing boxes would find the label where no
+/// text is. Trailing white space does not widen the box (the shaper leaves it
+/// out of a label's width too). `parts` is the label's recorded quad. `None`
+/// for anything that is not a plain label with glyphs other than white space:
+/// text set along a path, an empty or blank label, a degenerate box.
 fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)> {
     let Node::Text {
         h,
@@ -37,10 +39,13 @@ fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)>
         .min(gface.len());
     let (mut u0, mut u1) = (f64::INFINITY, f64::NEG_INFINITY);
     for i in 0..n {
-        let adv = crate::font::glyph_advance_cached(&gpath[i], gface[i], gid[i], gsize[i] as f32)
-            .unwrap_or(0.0);
         u0 = u0.min(gx[i]);
-        u1 = u1.max(gx[i] + adv);
+        if !crate::font::is_space_glyph_cached(&gpath[i], gface[i], gid[i]) {
+            let adv =
+                crate::font::glyph_advance_cached(&gpath[i], gface[i], gid[i], gsize[i] as f32)
+                    .unwrap_or(0.0);
+            u1 = u1.max(gx[i] + adv);
+        }
     }
     if !(u0.is_finite() && u1.is_finite() && u1 > u0) {
         return None;
