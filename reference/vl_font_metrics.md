@@ -72,8 +72,8 @@ vl_font_metrics(
 
 ## Value
 
-For one size, a named numeric vector in `unit`; for several, a data
-frame with these columns and one row per size, in order:
+A data frame in `unit`, one row per size, in order (one row for a single
+size), with these columns:
 
 - `ascent`: from the baseline up to the top of the line box.
 
@@ -113,8 +113,8 @@ to the line box's `descent`.
 
 ``` r
 vl_font_metrics(fontsize = 8, unit = "mm")
-#>      ascent     descent line_height  cap_height    x_height   descender 
-#>   2.6182726   0.6669705   3.3866667   2.0574000   1.5437556   0.5870222 
+#>     ascent   descent line_height cap_height x_height descender
+#> 1 2.618273 0.6669705    3.386667     2.0574 1.543756 0.5870222
 # One line of text is ascent + descent tall
 m <- vl_font_metrics(family = "serif", fontsize = 20, unit = "pt")
 m[["ascent"]] + m[["descent"]]
