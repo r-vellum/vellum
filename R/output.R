@@ -52,6 +52,13 @@ pdf_pages <- function(scenes, path = NULL) {
 #' them. For a handful of small figures the process/thread overhead dominates and
 #' a plain `lapply(scenes, render)` is as fast; this reports enough to tell.
 #'
+#' Workers are forked R processes on Linux and other Unix systems. On macOS a
+#' forked process can crash in the system font library, so there each scene is
+#' built in the calling session and rendered by a fresh R session that loads
+#' the installed vellum and takes the caller's `vellum.*` options. Starting
+#' those sessions costs about a second, and each scene is copied to its
+#' worker. On Windows the scenes render one after another.
+#'
 #' @param scenes A named or unnamed list of scenes.
 #' @param paths Output paths, one per scene. The format of each comes from its
 #'   extension, exactly as in [render()]. When `scenes` is named and `paths` is a
@@ -108,8 +115,16 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
   # Fork where it is available (cheap: no re-loading the package, no copying the
   # scenes), otherwise fall back to sequential. A socket cluster would have to
   # serialise every scene to the workers, which for the big scenes that make
-  # this worth doing costs more than it saves.
-  if (.Platform$OS.type == "unix") {
+  # this worth doing costs more than it saves -- except on macOS, where a
+  # forked child that matches a font through CoreText can crash in the
+  # Objective-C runtime ("+[NSPlaceholderString initialize] may have been in
+  # progress in another thread when fork() was called"). Matching fonts in the
+  # parent first does not prevent it, since the child may still need a class
+  # the parent never touched, so macOS renders on socket workers.
+  if (.render_on_sockets()) {
+    res <- .render_all_psock(scenes, paths, workers, ...)
+    .stop_on_worker_error(res, paths)
+  } else if (.Platform$OS.type == "unix") {
     # The error raised below names the failed path, so mclapply()'s own
     # "cores encountered errors" warning would only repeat it.
     res <- withCallingHandlers(
@@ -137,6 +152,67 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
     }
   }
   invisible(paths)
+}
+
+.render_on_sockets <- function() {
+  identical(Sys.info()[["sysname"]], "Darwin")
+}
+
+# Render each scene on a socket cluster of `workers` fresh R processes. The
+# workers search the caller's library paths, so they load the same installed
+# vellum (and any package a scene's contents come from) as the caller, and
+# take its vellum options.
+# Each task carries only its own scene and path; an error comes back as a
+# try-error for `.stop_on_worker_error()`, as a forked worker's does.
+.render_all_psock <- function(scenes, paths, workers, ...) {
+  # Scenes are built here: an object such as a plot can hold expressions that
+  # refer to the caller's variables, which a worker never sees.
+  tasks <- vector("list", length(scenes))
+  for (i in seq_along(scenes)) {
+    tasks[[i]] <- tryCatch(
+      list(scene = as_vellum_scene(scenes[[i]]), path = paths[[i]]),
+      error = function(e) {
+        structure(conditionMessage(e), class = "try-error", condition = e)
+      }
+    )
+  }
+  ok <- !vapply(tasks, inherits, NA, "try-error")
+  res <- tasks
+  if (any(ok)) {
+    cl <- parallel::makePSOCKcluster(min(workers, sum(ok)))
+    on.exit(parallel::stopCluster(cl), add = TRUE)
+    # (`.libPaths` itself would arrive as a copy whose library list is lost
+    # after the call, and a function of this namespace would make the worker
+    # load vellum before its library paths are set)
+    set_lib <- function(lib) invisible(.libPaths(lib))
+    environment(set_lib) <- globalenv()
+    parallel::clusterCall(cl, set_lib, .libPaths())
+    # vellum's options (`vellum.simplify`, `vellum.math_font`, ...) are read
+    # while rendering, so the workers take the caller's.
+    opts <- options()
+    parallel::clusterCall(cl, options, opts[startsWith(names(opts), "vellum.")])
+    # (a worker hands back a condition, not a try-error, which
+    # clusterApplyLB() would raise at once for the whole batch)
+    out <- parallel::clusterApplyLB(cl, tasks[ok], .render_task, ...)
+    res[ok] <- lapply(out, function(r) {
+      if (inherits(r, "condition")) {
+        structure(conditionMessage(r), class = "try-error", condition = r)
+      } else {
+        r
+      }
+    })
+  }
+  res
+}
+
+.render_task <- function(task, ...) {
+  tryCatch(
+    {
+      vellum::render(task$scene, task$path, ...)
+      TRUE
+    },
+    error = identity
+  )
 }
 
 # Raise the first failed worker's error, naming the path it was writing.

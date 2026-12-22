@@ -32,6 +32,13 @@ that needs synchronised access to one pixmap and is declined in
 The saving is real when the scenes are substantial and there are several of
 them. For a handful of small figures the process/thread overhead dominates and
 a plain \code{lapply(scenes, render)} is as fast; this reports enough to tell.
+
+Workers are forked R processes on Linux and other Unix systems. On macOS a
+forked process can crash in the system font library, so there each scene is
+built in the calling session and rendered by a fresh R session that loads
+the installed vellum and takes the caller's \verb{vellum.*} options. Starting
+those sessions costs about a second, and each scene is copied to its
+worker. On Windows the scenes render one after another.
 }
 \examples{
 scenes <- list(

@@ -149,6 +149,35 @@ test_that("render_all names the failing path when only one render fails", {
   expect_true(file.exists(paths[[1]]))
 })
 
+test_that("render_all renders on socket workers where forking is unsafe", {
+  skip_on_cran()
+  local_mocked_bindings(.render_on_sockets = function() TRUE)
+  dir <- withr::local_tempdir()
+  s <- batch(3)
+  sock <- file.path(dir, paste0("k", seq_along(s), ".png"))
+  one <- file.path(dir, paste0("s", seq_along(s), ".png"))
+  render_all(s, sock, workers = 2)
+  render_all(s, one, workers = 1)
+  for (i in seq_along(s)) {
+    expect_identical(
+      readBin(sock[i], "raw", file.size(sock[i])),
+      readBin(one[i], "raw", file.size(one[i]))
+    )
+  }
+  # a scene that cannot be built, or a path that cannot be written, is named
+  bad <- c(file.path(dir, "ok.png"), file.path(dir, "missing", "b.png"))
+  expect_error(render_all(batch(2), bad, workers = 2), "b\\.png")
+  expect_true(file.exists(bad[[1]]))
+  expect_error(
+    render_all(
+      list(batch(1)[[1]], "not a scene"),
+      file.path(dir, c("c.png", "d.png")),
+      workers = 2
+    ),
+    "d\\.png"
+  )
+})
+
 test_that("render_all passes arguments through to render", {
   dir <- withr::local_tempdir()
   s <- batch(2)
