@@ -426,8 +426,10 @@ S7::method(as.raster, vellum_scene) <- function(x, ...) {
 #' in inches that returns the scene laid out for that size. It is called when
 #' the scene is first drawn and again whenever the region takes a new size
 #' (a resized Plots pane), so the layout is solved for the size it is shown
-#' at. Each size is compiled once (sizes are rounded to 0.01 in) and redrawn
-#' from a cache after that. Warnings from a compile are shown on the first
+#' at. It is first called for the device's size before the page is cleared,
+#' so an error leaves the previous plot in place. The current and the previous
+#' size are kept (rounded to 0.01 in), so redrawing at either does not compile
+#' again. Warnings from a compile are shown on the first
 #' draw only, not again on every resize.
 #'
 #' Inside a knitr / Quarto chunk the chunk's `dpi` option wins, so
@@ -479,8 +481,17 @@ display <- function(scene, ..., compile = NULL) {
   if (!interactive() && grDevices::dev.cur() == 1L) {
     return(invisible(scene))
   }
+  cache <- NULL
+  if (!is.null(compile)) {
+    # Compile for the device's size before clearing the page: an error then
+    # leaves the previous plot in place, and the first draw finds the scene
+    # ready.
+    cache <- new.env(parent = emptyenv())
+    size <- grDevices::dev.size("in")
+    .scene_for_size(compile, cache, size[[1]], size[[2]])
+  }
   grid::grid.newpage()
-  grid::grid.draw(.scene_grob(scene, compile))
+  grid::grid.draw(.scene_grob(scene, compile, cache))
   invisible(scene)
 }
 
@@ -490,10 +501,13 @@ display <- function(scene, ..., compile = NULL) {
 # the new size and aspect, instead of the engine stretching one fixed bitmap
 # (which distorts circles and blurs on resize). This is the mechanism ggplot2 /
 # gtable use to stay sharp on resize.
-.scene_grob <- function(scene, compile = NULL) {
+.scene_grob <- function(
+  scene,
+  compile = NULL,
+  cache = if (!is.null(compile)) new.env(parent = emptyenv())
+) {
   # The compiled scenes live in an environment so that the grob the display
   # list replays on a resize shares them with the grob first drawn.
-  cache <- if (!is.null(compile)) new.env(parent = emptyenv())
   grid::gTree(
     scene = scene,
     compile = compile,
@@ -504,8 +518,9 @@ display <- function(scene, ..., compile = NULL) {
 
 # The scene a `compile` callback lays out for a `w_in` x `h_in` region. Sizes
 # are rounded to 0.01 in, so a redraw at the same size (a replay, or a resize
-# back to a size seen before) reuses the scene instead of compiling it again;
-# the most recent sizes are kept. The first compile's warnings reach the user;
+# back to the size before) reuses the scene instead of compiling it again.
+# Only the current and the previous size are kept, as a large scene costs
+# memory for every size held. The first compile's warnings reach the user;
 # later ones repeat them for each size the pane passes through, so they are
 # muffled.
 .scene_for_size <- function(compile, cache, w_in, h_in) {
@@ -539,7 +554,7 @@ display <- function(scene, ..., compile = NULL) {
   }
   scene
 }
-.scene_size_cap <- 8L
+.scene_size_cap <- 2L
 
 #' @exportS3Method grid::makeContent
 makeContent.vellum_scene_grob <- function(x) {

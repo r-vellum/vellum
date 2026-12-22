@@ -45,8 +45,10 @@ of a fixed scene: a function of the drawing region's \code{width} and \code{heig
 in inches that returns the scene laid out for that size. It is called when
 the scene is first drawn and again whenever the region takes a new size
 (a resized Plots pane), so the layout is solved for the size it is shown
-at. Each size is compiled once (sizes are rounded to 0.01 in) and redrawn
-from a cache after that. Warnings from a compile are shown on the first
+at. It is first called for the device's size before the page is cleared,
+so an error leaves the previous plot in place. The current and the previous
+size are kept (rounded to 0.01 in), so redrawing at either does not compile
+again. Warnings from a compile are shown on the first
 draw only, not again on every resize.
 
 Inside a knitr / Quarto chunk the chunk's \code{dpi} option wins, so

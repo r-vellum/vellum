@@ -382,6 +382,35 @@ test_that("display(compile =) lays the scene out at the size it is drawn at", {
   expect_equal(sizes, list(c(3, 2), c(5, 4)))
 })
 
+test_that("display(compile =) keeps the current and the previous size only", {
+  n <- 0L
+  compile <- function(width, height) {
+    n <<- n + 1L
+    vl_scene(width, height) |> draw(rect_grob())
+  }
+  cache <- new.env(parent = emptyenv())
+  for (w in c(3, 4, 5, 4, 3)) {
+    .scene_for_size(compile, cache, w, 2)
+  }
+  # 4 is the previous size when 5 is current, so it is reused; 3 was dropped
+  expect_equal(n, 4L)
+  expect_setequal(names(cache$scenes), c("4.00x2.00", "3.00x2.00"))
+})
+
+test_that("display(compile =) that fails leaves the page as it was", {
+  f <- withr::local_tempfile(fileext = ".png")
+  grDevices::png(f, 3, 2, units = "in", res = 72)
+  on.exit(grDevices::dev.off())
+  grDevices::dev.control(displaylist = "enable")
+  display(vl_scene(3, 2) |> draw(rect_grob()))
+  before <- grDevices::recordPlot()
+  expect_error(
+    display(compile = function(width, height) stop("no layout")),
+    "no layout"
+  )
+  expect_identical(grDevices::recordPlot()[[1]], before[[1]])
+})
+
 test_that("display(compile =) warns from the first compile only", {
   compile <- function(width, height) {
     warning("laid out at ", width, " in")
