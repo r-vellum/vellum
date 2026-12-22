@@ -2187,27 +2187,31 @@ md <- function(text) {
 #
 # A missing family matches what the default family matches at regular weight,
 # so only such a family is looked up in the font lists; any other answer means
-# the family is there. The answer is remembered per family for as long as the
-# font registry (`systemfonts::register_font()`, `register_variant()`,
-# `clear_registry()`) is unchanged, since registering or clearing a family
-# changes it; a font added with `add_fonts()` changes the match itself. The
-# system font list is read once per missing family.
+# the family is there. How a family was found is remembered: one the system
+# has (or one a font added with `add_fonts()` gave a match of its own) stays
+# found, while one only the font registry knows (`systemfonts::register_font()`
+# with the default font's file, `register_variant()`) is checked against the
+# registry each time, as `clear_registry()` can drop it. A missing family is
+# asked about again each time, so a font registered or added later is used;
+# the system font list is read once per missing family.
 .family_known <- new.env(parent = emptyenv())
 .family_listed <- new.env(parent = emptyenv())
 .font_family <- function(family) {
   if (!nzchar(family) || tolower(family) %in% .GENERIC_FAMILIES) {
     return(family)
   }
-  rf <- systemfonts::registry_fonts()$family
-  state <- paste(unique(rf), collapse = "\r")
-  hit <- .family_known[[family]]
-  if (!is.null(hit) && identical(hit$state, state) && hit$known) {
+  how <- .family_known[[family]]
+  if (identical(how, "system")) {
+    return(family)
+  }
+  registered <- tolower(family) %in%
+    tolower(systemfonts::registry_fonts()$family)
+  if (registered) {
+    .family_known[[family]] <- "registry"
     return(family)
   }
   m <- systemfonts::match_fonts(c(family, ""))
-  known <- m$path[1] != m$path[2] ||
-    m$index[1] != m$index[2] ||
-    tolower(family) %in% tolower(rf)
+  known <- m$path[1] != m$path[2] || m$index[1] != m$index[2]
   if (!known) {
     listed <- .family_listed[[family]]
     if (is.null(listed)) {
@@ -2217,10 +2221,11 @@ md <- function(text) {
     }
     known <- listed
   }
-  .family_known[[family]] <- list(state = state, known = known)
   if (known) {
+    .family_known[[family]] <- "system"
     return(family)
   }
+  .family_known[[family]] <- NULL
   cli::cli_warn(
     c(
       "Font family {.val {family}} is not installed.",
