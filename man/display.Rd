@@ -4,15 +4,22 @@
 \alias{display}
 \title{Display a scene in the active graphics device}
 \usage{
-display(scene, ...)
+display(scene, ..., compile = NULL)
 }
 \arguments{
-\item{scene}{A \code{\link[=vl_scene]{vl_scene()}} or anything with an \code{\link[=as_vellum_scene]{as_vellum_scene()}} method.}
+\item{scene}{A \code{\link[=vl_scene]{vl_scene()}} or anything with an \code{\link[=as_vellum_scene]{as_vellum_scene()}} method.
+May be omitted when \code{compile} is given.}
 
 \item{...}{Unused.}
+
+\item{compile}{\code{NULL}, or a function \verb{function(width, height)} that returns
+the scene (or anything with an \code{\link[=as_vellum_scene]{as_vellum_scene()}} method) laid out for a
+drawing region of \code{width} x \code{height} inches. When given, it is drawn
+instead of \code{scene}.}
 }
 \value{
-The (coerced) scene, invisibly.
+The (coerced) scene, invisibly; \code{NULL} when only \code{compile} is
+given.
 }
 \description{
 \code{display()} re-renders \code{scene} to fill the current graphics device and draws it
@@ -32,6 +39,16 @@ markers stay round) rather than stretching one bitmap. Use \code{render()} to wr
 the scene at its \emph{authored} width/height. Auto-printing a scene at the console
 (or calling \code{plot()} on it) displays it.
 
+A grammar whose layout depends on the page size (text that wraps, axis
+labels that thin, legends that change columns) can pass \code{compile} instead
+of a fixed scene: a function of the drawing region's \code{width} and \code{height}
+in inches that returns the scene laid out for that size. It is called when
+the scene is first drawn and again whenever the region takes a new size
+(a resized Plots pane), so the layout is solved for the size it is shown
+at. Each size is compiled once (sizes are rounded to 0.01 in) and redrawn
+from a cache after that. Warnings from a compile are shown on the first
+draw only, not again on every resize.
+
 Inside a knitr / Quarto chunk the chunk's \code{dpi} option wins, so
 \code{knitr::opts_chunk$set(dpi = 200)} yields a genuine 200-dpi figure even on
 knitr's default \code{dev = "png"} device (which misreports its pixel density);
@@ -43,5 +60,11 @@ live device reports a trustworthy higher density (e.g. a resized Plots pane).
 vl_scene(4, 3) |>
   draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato", col = NA))) |>
   display()
+
+# lay the scene out for the size it is drawn at
+display(compile = function(width, height) {
+  vl_scene(width, height) |>
+    draw(text_grob(sprintf("\%.1f x \%.1f in", width, height)))
+})
 }
 }
