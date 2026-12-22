@@ -624,7 +624,7 @@ test_that("label_overlap compares inked glyphs, not line boxes", {
   expect_false("label_overlap" %in% rules_of(vl_lint(near)))
   # set on top of each other, the glyphs collide and it is found
   expect_true("label_overlap" %in% rules_of(vl_lint(stacked(0.05))))
-  # the ink box sits inside the line box
+  # plain lowercase ink sits inside the line box
   expect_true(all(lt$ink_y0 >= lt$y0 & lt$ink_y1 <= lt$y1))
 })
 
