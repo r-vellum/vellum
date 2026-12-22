@@ -191,6 +191,36 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
   invisible(paths)
 }
 
+# A `vellum_render_error` carries the classes of the error it wraps, so a
+# handler for that error still catches it, but its message is its own: these
+# methods read it as a plain rlang error, so a method the wrapped error's class
+# defines (`cnd_header()`, `conditionMessage()`) does not replace "Rendering
+# <path> failed.".
+.render_error_plain <- function(cnd) {
+  class(cnd) <- c("rlang_error", "error", "condition")
+  cnd
+}
+
+#' @exportS3Method rlang::cnd_header
+cnd_header.vellum_render_error <- function(cnd, ...) {
+  rlang::cnd_header(.render_error_plain(cnd), ...)
+}
+
+#' @exportS3Method rlang::cnd_body
+cnd_body.vellum_render_error <- function(cnd, ...) {
+  rlang::cnd_body(.render_error_plain(cnd), ...)
+}
+
+#' @exportS3Method rlang::cnd_footer
+cnd_footer.vellum_render_error <- function(cnd, ...) {
+  rlang::cnd_footer(.render_error_plain(cnd), ...)
+}
+
+#' @export
+conditionMessage.vellum_render_error <- function(c) {
+  conditionMessage(.render_error_plain(c))
+}
+
 .render_on_sockets <- function() {
   identical(Sys.info()[["sysname"]], "Darwin")
 }

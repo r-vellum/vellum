@@ -255,3 +255,30 @@ test_that("a render that fails in turn keeps the classes of its error", {
   expect_match(conditionMessage(err), "a\\.png")
   expect_identical(conditionMessage(err$parent), "boom")
 })
+
+test_that("a render error keeps its own message when the error it wraps formats its own", {
+  local_mocked_bindings(
+    render = function(...) rlang::abort("boom", class = "my_fancy_failure")
+  )
+  # the wrapped error's class formats its own message (the class is unique
+  # to this test, so its methods affect nothing else)
+  registerS3method(
+    "cnd_header",
+    "my_fancy_failure",
+    function(cnd, ...) "FANCY:",
+    envir = asNamespace("rlang")
+  )
+  registerS3method(
+    "conditionMessage",
+    "my_fancy_failure",
+    function(c) "FANCY:",
+    envir = baseenv()
+  )
+  paths <- file.path(withr::local_tempdir(), c("a.png", "b.png"))
+  err <- expect_error(
+    render_all(batch(2), paths, workers = 1),
+    class = "my_fancy_failure"
+  )
+  expect_match(conditionMessage(err), "Rendering .*a\\.png.* failed")
+  expect_match(rlang::cnd_header(err), "Rendering .*a\\.png.* failed")
+})
