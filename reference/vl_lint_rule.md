@@ -54,7 +54,9 @@ vl_lint_rules()
 
   :   the device-px box, y-down. For a batched mark this is the union
       over every element, so reach for `ctx$elements()` when that
-      distinction matters.
+      distinction matters. For a label it spans its text: from its first
+      glyph to its last glyph's advance, and as tall as its lines,
+      however wide the box it was set in.
 
   `clip_x0`…`clip_y1`
 
