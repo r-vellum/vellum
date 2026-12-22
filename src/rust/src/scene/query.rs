@@ -48,6 +48,71 @@ fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)>
     box_local_bbox(node, parts, (u0, 0.0, u1, *h))
 }
 
+/// The device-px box of a label's inked glyphs (see [`text_extent_bbox`] for
+/// the frame).
+fn text_ink_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)> {
+    box_local_bbox(node, parts, text_ink_local(node)?)
+}
+
+/// The ink box of a label's glyphs (and a `tex()` label's rules) in the frame
+/// of its recorded box: `u` from the box's left edge, `v` down from its top,
+/// in local px. `None` when the label draws no ink or is set along a path.
+fn text_ink_local(node: &Node) -> Option<(f64, f64, f64, f64)> {
+    let Node::Text {
+        h,
+        gid,
+        gx,
+        gy,
+        gsize,
+        gpath,
+        gface,
+        rules,
+        tpath,
+        ..
+    } = node
+    else {
+        return None;
+    };
+    if tpath.is_some() {
+        return None;
+    }
+    let n = gid
+        .len()
+        .min(gx.len())
+        .min(gy.len())
+        .min(gsize.len())
+        .min(gpath.len())
+        .min(gface.len());
+    let mut acc: Option<(f64, f64, f64, f64)> = None;
+    let mut add = |a: (f64, f64, f64, f64)| {
+        acc = Some(match acc {
+            None => a,
+            Some(b) => (b.0.min(a.0), b.1.min(a.1), b.2.max(a.2), b.3.max(a.3)),
+        });
+    };
+    for i in 0..n {
+        let Some(outline) =
+            crate::font::glyph_outline_cached(&gpath[i], gface[i], gid[i], gsize[i] as f32)
+        else {
+            continue;
+        };
+        let b = outline.bounds();
+        // The glyph's origin sits `gx` right of the box's left edge and `gy`
+        // above its bottom; its outline's y runs up.
+        let v = *h - gy[i];
+        add((
+            gx[i] + b.left() as f64,
+            v - b.bottom() as f64,
+            gx[i] + b.right() as f64,
+            v - b.top() as f64,
+        ));
+    }
+    for r in rules {
+        add((r.x, *h - r.y - r.h, r.x + r.w, *h - r.y));
+    }
+    acc.filter(|a| a.0.is_finite() && a.1.is_finite() && a.2.is_finite() && a.3.is_finite())
+}
+
 /// `local`, a box in a label's own frame (`u` from its box's left edge, `v`
 /// down from its top, in local px), in device px: mapped through the label's
 /// recorded quad (which carries its anchor, rotation and viewport), then
@@ -501,6 +566,11 @@ impl Scene {
         let mut node_ix: Vec<i32> = Vec::with_capacity(n);
         let (mut x0, mut y0, mut x1, mut y1) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let (mut cx0, mut cy0, mut cx1, mut cy1) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        // A label's inked glyphs, which is where two labels can actually
+        // collide: the line box above reaches the font's ascent and descent
+        // whatever the letters, so two lines of text set close together touch
+        // with no glyph near the other. The node's box for anything else.
+        let (mut ix0, mut iy0, mut ix1, mut iy1) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let (mut nelem, mut alpha, mut has_fill, mut has_col) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let (mut font_px, mut col_rgba, mut label) = (Vec::new(), Vec::new(), Vec::new());
@@ -613,6 +683,9 @@ impl Scene {
             // The union of the node's recorded element geometry; for a label,
             // the run of its text rather than the whole box it was set in.
             let parts = rec.get(i);
+            let ink = parts
+                .and_then(|els| els.first())
+                .and_then(|p| text_ink_bbox(node, p));
             let bb = match parts
                 .and_then(|els| els.first())
                 .and_then(|p| text_extent_bbox(node, p))
@@ -642,6 +715,11 @@ impl Scene {
             y0.push(bb.1);
             x1.push(bb.2);
             y1.push(bb.3);
+            let ib = ink.unwrap_or(bb);
+            ix0.push(ib.0);
+            iy0.push(ib.1);
+            ix1.push(ib.2);
+            iy1.push(ib.3);
             cx0.push(clip.0);
             cy0.push(clip.1);
             cx1.push(clip.2);
@@ -753,6 +831,10 @@ impl Scene {
             clip_y0 = cy0,
             clip_x1 = cx1,
             clip_y1 = cy1,
+            ink_x0 = ix0,
+            ink_y0 = iy0,
+            ink_x1 = ix1,
+            ink_y1 = iy1,
             n = nelem,
             alpha = alpha,
             has_fill = has_fill,

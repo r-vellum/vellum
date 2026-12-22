@@ -608,6 +608,26 @@ test_that("label_overlap catches colliding labels only when they collide", {
   expect_false("label_overlap" %in% rules_of(vl_lint(apart)))
 })
 
+test_that("label_overlap compares inked glyphs, not line boxes", {
+  # Two lines of lowercase text set a little closer than the font's line
+  # box: the boxes overlap by a few pixels, the letters are far apart.
+  stacked <- function(gap) {
+    vl_scene(3, 2, dpi = 100) |>
+      draw(text_grob("acme", y = 0.5, gp = vl_gpar(fontsize = 20))) |>
+      draw(text_grob("acme", y = 0.5 - gap, gp = vl_gpar(fontsize = 20)))
+  }
+  near <- stacked(0.11)
+  lt <- as.data.frame(vellum:::.scene_to_backend(near)$lint_table())
+  lt <- lt[lt$kind == "text", ]
+  expect_lt(max(lt$y0), min(lt$y1)) # the line boxes overlap
+  expect_gt(max(lt$ink_y0), min(lt$ink_y1)) # the ink does not
+  expect_false("label_overlap" %in% rules_of(vl_lint(near)))
+  # set on top of each other, the glyphs collide and it is found
+  expect_true("label_overlap" %in% rules_of(vl_lint(stacked(0.05))))
+  # plain lowercase ink sits inside the line box
+  expect_true(all(lt$ink_y0 >= lt$y0 & lt$ink_y1 <= lt$y1))
+})
+
 test_that("a label set in a wide box is linted by the extent of its text", {
   # A title set across the page records the whole width; the words take a
   # third of it. A label under the empty part does not touch the title.
