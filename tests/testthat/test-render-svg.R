@@ -344,6 +344,24 @@ test_that("text becomes a <text> element carrying the label and font", {
   expect_match(svg, 'font-weight="bold"')
 })
 
+test_that("R's generic font families become CSS generic families after the measured face", {
+  fam <- function(family) {
+    s <- vl_scene(2, 1, dpi = 100) |>
+      draw(text_grob("hello", gp = vl_gpar(fontfamily = family)))
+    svg <- svg_text(s, "")
+    m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
+    sub('^font-family="(.*)"$', "\\1", m)
+  }
+  # the face's own name first (quoted), then the generic family
+  expect_match(fam("sans"), "^'[^']+', sans-serif$")
+  expect_match(fam("serif"), "^'[^']+', serif$")
+  expect_match(fam("mono"), "^'[^']+', monospace$")
+  # the default family is the sans one
+  expect_identical(fam(""), fam("sans"))
+  # a named family is written as given
+  expect_identical(fam("Courier"), "Courier")
+})
+
 test_that("text = 'outline' emits glyph outlines instead of <text>", {
   s <- vl_scene(2, 1, dpi = 100) |>
     draw(text_grob("Ag", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 40)))

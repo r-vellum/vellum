@@ -104,8 +104,8 @@ vl_strheight <- function(
 #' @param lineheight Distance between the baselines of a multi-line label, as
 #'   a multiple of the font size, as [vl_gpar()]'s `lineheight`. `NULL`
 #'   (default) uses 1.2, the spacing text is drawn at when its gp sets none.
-#' @return For one size, a named numeric vector in `unit`; for several, a
-#'   data frame with these columns and one row per size, in order:
+#' @return A data frame in `unit`, one row per size, in order (one row for a
+#'   single size), with these columns:
 #'   * `ascent`: from the baseline up to the top of the line box.
 #'   * `descent`: from the baseline down to the bottom of the line box
 #'     (positive).
@@ -149,9 +149,6 @@ vl_font_metrics <- function(
     features = features,
     lineheight = lineheight
   )
-  if (n == 1L) {
-    return(.pt_to_unit(pt[, 1L], unit))
-  }
   pt <- pt[, match(size, uniq), drop = FALSE]
   as.data.frame(t(.pt_to_unit(pt, unit)))
 }
