@@ -58,6 +58,13 @@ vl_lint_rules()
       glyph to its last glyph's advance, and as tall as its lines,
       however wide the box it was set in.
 
+  `ink_x0`, `ink_y0`, `ink_x1`, `ink_y1`
+
+  :   for a label, the box of its inked glyphs: where two labels can
+      actually collide. Usually inside the line box, but stacked accents
+      or deep descenders can reach past it. The same as `x0`…`y1` for
+      any other node.
+
   `clip_x0`…`clip_y1`
 
   :   the innermost clip box, which is the whole page when the node is

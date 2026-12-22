@@ -245,11 +245,11 @@ vl_lint_rule("show_columns", function(scene, nodes, ctx) {
 invisible(vl_lint(bad, rules = "show_columns"))
 #>  [1] "kind"        "name"        "id"          "node"        "vp"         
 #>  [6] "x0"          "y0"          "x1"          "y1"          "clip_x0"    
-#> [11] "clip_y0"     "clip_x1"     "clip_y1"     "n"           "alpha"      
-#> [16] "has_fill"    "has_col"     "font_px"     "col"         "label"      
-#> [21] "notdef"      "fill"        "fill_kind"   "lwd_px"      "vp_x0"      
-#> [26] "vp_y0"       "vp_x1"       "vp_y1"       "elem_fill"   "elem_col"   
-#> [31] "elem_opaque"
+#> [11] "clip_y0"     "clip_x1"     "clip_y1"     "ink_x0"      "ink_y0"     
+#> [16] "ink_x1"      "ink_y1"      "n"           "alpha"       "has_fill"   
+#> [21] "has_col"     "font_px"     "col"         "label"       "notdef"     
+#> [26] "fill"        "fill_kind"   "lwd_px"      "vp_x0"       "vp_y0"      
+#> [31] "vp_x1"       "vp_y1"       "elem_fill"   "elem_col"    "elem_opaque"
 ```
 
 Boxes and clip boxes in device pixels, the viewport extent, the resolved
@@ -335,14 +335,14 @@ heavy <- vl_scene(6, 4, dpi = 96) |>
 
 profile_render(heavy, reps = 1)
 #> Phases (median of the timed reps):
-#> • build 0.000 s (constructing the R value)
-#> • compile 0.027 s (R -> Rust replay, incl. text shaping)
-#> • raster 0.076 s (drawing)
+#> • build 0.001 s (constructing the R value)
+#> • compile 0.024 s (R -> Rust replay, incl. text shaping)
+#> • raster 0.063 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • segments edges 2000 elem 0.0224 s 57.0%
-#> • circle points 20000 elem 0.0150 s 38.0%
-#> • text labels 200 elem 0.0020 s 5.1%
+#> • segments edges 2000 elem 0.0183 s 54.9%
+#> • circle points 20000 elem 0.0134 s 40.0%
+#> • text labels 200 elem 0.0017 s 5.1%
 ```
 
 **Read the phase split first.** A render is three phases: *build*

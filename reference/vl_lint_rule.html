@@ -130,6 +130,12 @@ mark this is the union over every element, so reach for
 its text: from its first glyph to its last glyph's advance, and as
 tall as its lines, however wide the box it was set in.</p></dd>
 
+<dt><code>ink_x0</code>, <code>ink_y0</code>, <code>ink_x1</code>, <code>ink_y1</code></dt>
+<dd><p>for a label, the box of
+its inked glyphs: where two labels can actually collide. Usually
+inside the line box, but stacked accents or deep descenders can reach
+past it. The same as <code>x0</code>…<code>y1</code> for any other node.</p></dd>
+
 <dt><code>clip_x0</code>…<code>clip_y1</code></dt>
 <dd><p>the innermost clip box, which is the whole
 page when the node is unclipped.</p></dd>

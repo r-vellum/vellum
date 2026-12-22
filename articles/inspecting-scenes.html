@@ -327,11 +327,11 @@ is the resolved per-node table, in paint order:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_lint.html">vl_lint</a></span><span class="op">(</span><span class="va">bad</span>, rules <span class="op">=</span> <span class="st">"show_columns"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  [1] "kind"        "name"        "id"          "node"        "vp"         </span></span>
 <span><span class="co">#&gt;  [6] "x0"          "y0"          "x1"          "y1"          "clip_x0"    </span></span>
-<span><span class="co">#&gt; [11] "clip_y0"     "clip_x1"     "clip_y1"     "n"           "alpha"      </span></span>
-<span><span class="co">#&gt; [16] "has_fill"    "has_col"     "font_px"     "col"         "label"      </span></span>
-<span><span class="co">#&gt; [21] "notdef"      "fill"        "fill_kind"   "lwd_px"      "vp_x0"      </span></span>
-<span><span class="co">#&gt; [26] "vp_y0"       "vp_x1"       "vp_y1"       "elem_fill"   "elem_col"   </span></span>
-<span><span class="co">#&gt; [31] "elem_opaque"</span></span></code></pre></div>
+<span><span class="co">#&gt; [11] "clip_y0"     "clip_x1"     "clip_y1"     "ink_x0"      "ink_y0"     </span></span>
+<span><span class="co">#&gt; [16] "ink_x1"      "ink_y1"      "n"           "alpha"       "has_fill"   </span></span>
+<span><span class="co">#&gt; [21] "has_col"     "font_px"     "col"         "label"       "notdef"     </span></span>
+<span><span class="co">#&gt; [26] "fill"        "fill_kind"   "lwd_px"      "vp_x0"       "vp_y0"      </span></span>
+<span><span class="co">#&gt; [31] "vp_x1"       "vp_y1"       "elem_fill"   "elem_col"    "elem_opaque"</span></span></code></pre></div>
 <p>Boxes and clip boxes in device pixels, the viewport extent, the
 resolved fill and stroke, stroke width, text size, and a
 <code>notdef</code> count. <code>ctx</code> carries the page size, the
@@ -410,14 +410,14 @@ unkeyed lines/polygons contribute to <code>ink</code> but not to
 <span></span>
 <span><span class="fu"><a href="../reference/profile_render.html">profile_render</a></span><span class="op">(</span><span class="va">heavy</span>, reps <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Phases</span> (median of the timed reps):</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> build 0.000 s (constructing the R value)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> compile 0.027 s (R -&gt; Rust replay, incl. text shaping)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> raster 0.076 s (drawing)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> build 0.001 s (constructing the R value)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> compile 0.024 s (R -&gt; Rust replay, incl. text shaping)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> raster 0.063 s (drawing)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Slowest marks</span> (raster time):</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> segments edges 2000 elem 0.0224 s 57.0%</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> circle points 20000 elem 0.0150 s 38.0%</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> text labels 200 elem 0.0020 s 5.1%</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> segments edges 2000 elem 0.0183 s 54.9%</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> circle points 20000 elem 0.0134 s 40.0%</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> text labels 200 elem 0.0017 s 5.1%</span></span></code></pre></div>
 <p><strong>Read the phase split first.</strong> A render is three
 phases: <em>build</em> (constructing the R value), <em>compile</em> (the
 R→Rust replay, including text shaping), and <em>raster</em> (drawing).
