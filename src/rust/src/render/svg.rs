@@ -1569,9 +1569,10 @@ pub(super) fn clip_shape_d(shape: &ClipShape, w: u32, h: u32) -> String {
 /// block does), else `"end"` when they share a right edge, `"middle"` when
 /// they share a centre, and `"start"` when none of these holds. Also returns
 /// each line's left and right edge (glyph frame, px): the first glyph's pen
-/// position and the last glyph's pen position plus its advance. Edges count
-/// as shared within a twentieth of the font size (at least half a pixel), as
-/// the advances read here can differ slightly from the shaper's.
+/// position and the pen position plus advance of its last glyph that is not
+/// white space. Edges count as shared within a twentieth of the font size (at
+/// least half a pixel), as the advances read here can differ slightly from the
+/// shaper's.
 fn line_anchor(
     run: &TextRun,
     lines: &[(usize, usize)],
@@ -1583,7 +1584,14 @@ fn line_anchor(
             if lo >= hi {
                 return (f64::NAN, f64::NAN);
             }
-            let last = hi - 1;
+            // White space that ends a line is not drawn, and the shaper sets
+            // an aligned line by its text without it.
+            let last = (lo..hi)
+                .rev()
+                .find(|&i| {
+                    !crate::font::is_space_glyph_cached(&run.gpath[i], run.gface[i], run.gid[i])
+                })
+                .unwrap_or(hi - 1);
             let adv = crate::font::glyph_advance_cached(
                 &run.gpath[last],
                 run.gface[last],

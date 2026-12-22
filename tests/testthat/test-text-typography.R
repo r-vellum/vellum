@@ -426,6 +426,26 @@ test_that("SVG anchors the lines of right- and centre-aligned text at their alig
   expect_match(one, 'text-anchor="start" dominant-baseline="central"')
 })
 
+test_that("SVG anchors right-aligned lines by their text, not their trailing white space", {
+  svg <- scene_svg(
+    white_scene(4, 2, dpi = 96) |>
+      draw(text_grob(
+        "abc \nabcdef",
+        align = "right",
+        gp = vl_gpar(fontsize = 14)
+      )),
+    text = "native"
+  )
+  tags <- regmatches(svg, gregexpr("<text [^>]*>", svg))[[1]]
+  expect_length(tags, 2L)
+  expect_identical(
+    sub('.*text-anchor="([^"]+)".*', "\\1", tags),
+    rep("end", 2)
+  )
+  x <- as.numeric(sub('.* x="([^"]+)".*', "\\1", tags))
+  expect_lt(diff(range(x)), 0.5)
+})
+
 test_that("a blank line falls back to outlines rather than mis-set native text", {
   # Blank lines produce no glyphs, so the label split cannot be matched against
   # the glyph baselines. Outlines carry no such assumption.
