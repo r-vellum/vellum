@@ -1039,7 +1039,7 @@ vl_font_metrics <- function(
       alpha = .elem_num(if (!is.null(ealpha)) ealpha[drawn], length(drawn))
     )
   }
-  fam <- .shaped_family(at(family))
+  fam <- .shaped_family(at(family), at(fontface))
   # One FFI call builds one text node per label from the flat glyph arrays.
   scene$texts(
     cx$value[drawn],
@@ -1217,7 +1217,7 @@ vl_font_metrics <- function(
   }
   cx <- .coord(x, "npc", length(x))
   cy <- .coord(y, "npc", length(y))
-  fam <- .shaped_family(family)
+  fam <- .shaped_family(family, fontface)
   scene$text_path(
     cx$value,
     cy$value,
@@ -2152,7 +2152,7 @@ md <- function(text) {
       gcol <- c(gcol, as.integer(m))
     }
   }
-  fam <- .shaped_family(family)
+  fam <- .shaped_family(family, fontface)
   scene$texts_rich(
     cx$value[drawn],
     cy$value[drawn],
@@ -2497,14 +2497,27 @@ md <- function(text) {
   have[order(abs(have - weight), -have)][1]
 }
 
-# The family text in `family` was shaped in, one per element: `family`
-# itself, or the default family ("") for one that is not installed
-# (`.font_family()`). Backends that name the font (SVG `font-family`) then
-# name the font the text was measured in, not a family the viewer is as
-# unlikely to have, whose stand-in would set the text at other widths.
-.shaped_family <- function(family) {
-  u <- unique(as.character(family))
-  vapply(u, .font_family, character(1), USE.NAMES = FALSE)[match(family, u)]
+# The family text in `family` and `fontface` was shaped in, one per element
+# (recycled): `family` itself, or the default family ("") for one that is not
+# installed or whose face does not open (`.font_family()`). Backends that name
+# the font (SVG `font-family`) then name the font the text was measured in,
+# not a family the viewer is as unlikely to have, whose stand-in would set
+# the text at other widths.
+.shaped_family <- function(family, fontface) {
+  n <- max(length(family), length(fontface))
+  family <- rep_len(as.character(family), n)
+  fontface <- rep_len(as.character(fontface), n)
+  key <- paste(family, fontface, sep = "\r")
+  u <- unique(key)
+  out <- vapply(
+    match(u, key),
+    function(i) {
+      face <- .rs_face(fontface[i])
+      .font_family(family[i], face$italic, face$weight)
+    },
+    character(1)
+  )
+  out[match(key, u)]
 }
 
 # The family name of the font R's generic `family` ("", "sans", "serif",

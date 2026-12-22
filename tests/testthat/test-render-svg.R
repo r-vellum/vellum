@@ -396,6 +396,14 @@ test_that("only R's generic families become CSS generic families", {
       if (installed) paste0("'", f, "', sans-serif") else fam("")
     )
   }
+  # a family installed under such a name (here, registered) is quoted
+  skip_if(nrow(systemfonts::registry_fonts()) > 0, "fonts already registered")
+  withr::defer(systemfonts::clear_registry())
+  systemfonts::register_font(
+    "sans-serif",
+    plain = systemfonts::match_fonts("")$path
+  )
+  expect_identical(fam("sans-serif"), "'sans-serif', sans-serif")
 })
 
 test_that("text = 'outline' emits glyph outlines instead of <text>", {
