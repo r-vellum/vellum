@@ -149,6 +149,69 @@ test_that("render_all names the failing path when only one render fails", {
   expect_true(file.exists(paths[[1]]))
 })
 
+test_that("render_all renders on socket workers where forking is unsafe", {
+  skip_on_cran()
+  # workers load the installed vellum, so this only tests this code when it is
+  # the installed one (R CMD check), not under devtools::load_all()
+  skip_if_not(
+    suppressMessages(.socket_workers_usable(2L)),
+    "the vellum loaded here is not the installed one"
+  )
+  socket_render <- .render_all_psock
+  used <- 0L
+  local_mocked_bindings(
+    .render_on_sockets = function() TRUE,
+    .render_all_psock = function(...) {
+      used <<- used + 1L
+      socket_render(...)
+    }
+  )
+  dir <- withr::local_tempdir()
+  s <- batch(3)
+  sock <- file.path(dir, paste0("k", seq_along(s), ".png"))
+  one <- file.path(dir, paste0("s", seq_along(s), ".png"))
+  render_all(s, sock, workers = 2)
+  render_all(s, one, workers = 1)
+  expect_equal(used, 1L)
+  for (i in seq_along(s)) {
+    expect_identical(
+      readBin(sock[i], "raw", file.size(sock[i])),
+      readBin(one[i], "raw", file.size(one[i]))
+    )
+  }
+  # a scene that cannot be built, or a path that cannot be written, is named
+  bad <- c(file.path(dir, "ok.png"), file.path(dir, "missing", "b.png"))
+  expect_error(render_all(batch(2), bad, workers = 2), "b\\.png")
+  expect_true(file.exists(bad[[1]]))
+  expect_error(
+    render_all(
+      list(batch(1)[[1]], "not a scene"),
+      file.path(dir, c("c.png", "d.png")),
+      workers = 2
+    ),
+    "d\\.png"
+  )
+})
+
+test_that("render_all renders in turn where forking is unsafe unless workers are asked for", {
+  local_mocked_bindings(
+    .render_on_sockets = function() TRUE,
+    .render_all_psock = function(...) stop("no worker sessions by default")
+  )
+  dir <- withr::local_tempdir()
+  paths <- file.path(dir, paste0("d", 1:3, ".png"))
+  render_all(batch(3), paths)
+  expect_true(all(file.exists(paths)))
+})
+
+test_that("socket workers are refused when this session runs another vellum", {
+  expect_true(.socket_workers_usable(1L, loaded = tempdir()))
+  expect_message(
+    expect_false(.socket_workers_usable(2L, loaded = tempdir())),
+    "Rendering the scenes in turn"
+  )
+})
+
 test_that("render_all passes arguments through to render", {
   dir <- withr::local_tempdir()
   s <- batch(2)
