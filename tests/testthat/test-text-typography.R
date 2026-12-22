@@ -383,6 +383,49 @@ test_that("SVG keeps multi-line text as one <text> per line", {
   expect_equal(paste(parts, collapse = " "), LONG)
 })
 
+test_that("SVG anchors the lines of right- and centre-aligned text at their aligned edge", {
+  # Each line is written at its right edge or centre with text-anchor end or
+  # middle, so the lines stay flush when a browser draws them in another font.
+  lines_of <- function(align, width = NULL) {
+    svg <- scene_svg(
+      white_scene(4, 2, dpi = 96) |>
+        draw(text_grob(
+          "HHHHHHHH\nHH\nHHHHH",
+          align = align,
+          width = width,
+          gp = vl_gpar(fontsize = 14)
+        )),
+      text = "native"
+    )
+    tags <- regmatches(svg, gregexpr("<text [^>]*>", svg))[[1]]
+    list(
+      x = as.numeric(sub('.* x="([^"]+)".*', "\\1", tags)),
+      anchor = sub('.*text-anchor="([^"]+)".*', "\\1", tags)
+    )
+  }
+  left <- lines_of("left")
+  right <- lines_of("right")
+  centre <- lines_of("centre")
+  expect_identical(left$anchor, rep("start", 3))
+  expect_identical(right$anchor, rep("end", 3))
+  expect_identical(centre$anchor, rep("middle", 3))
+  # one x per block: the left edge, the right edge, the centre between them
+  for (l in list(left, right, centre)) {
+    expect_lt(diff(range(l$x)), 0.5)
+  }
+  expect_equal(centre$x[1], (left$x[1] + right$x[1]) / 2, tolerance = 0.01)
+  # a wrapped block aligns to its box
+  boxed <- lines_of("right", vl_unit(60, "mm"))
+  expect_identical(unique(boxed$anchor), "end")
+  # a single line keeps its own anchoring
+  one <- scene_svg(
+    white_scene(4, 2, dpi = 96) |>
+      draw(text_grob("HH", align = "right", x = 0, just = "left")),
+    text = "native"
+  )
+  expect_match(one, 'text-anchor="start" dominant-baseline="central"')
+})
+
 test_that("a blank line falls back to outlines rather than mis-set native text", {
   # Blank lines produce no glyphs, so the label split cannot be matched against
   # the glyph baselines. Outlines carry no such assumption.
