@@ -914,23 +914,32 @@ impl RenderBackend for SvgBackend {
             None => String::new(),
         };
         // Multi-line: one `<text>` per line, positioned from that line's own
-        // glyphs. Anchoring is explicit (`start` / alphabetic baseline) rather
-        // than inherited from hjust/vjust, because the per-line geometry has
-        // already applied both -- including any `align` shift, which is baked
-        // into the glyph offsets and would be lost by re-anchoring here.
+        // glyphs. The baseline is explicit (alphabetic) rather than inherited
+        // from vjust, because the per-line geometry has already applied it.
+        // The lines are anchored where they line up (`line_anchor()`): a
+        // right- or centre-aligned block writes each line at its right edge or
+        // centre with `end` or `middle`, so the lines stay flush in a viewer
+        // that draws them in another font than the one they were measured in.
         if lines.len() > 1 {
+            let (along, ends) = line_anchor(run, &lines, font_px);
             let mut out = String::new();
             for (li, &(lo, hi)) in lines.iter().enumerate() {
                 let text = label_lines[li];
                 if text.is_empty() || lo >= hi {
                     continue; // a blank line has no glyphs and needs no element
                 }
+                let (left, right) = ends[li];
+                let lx = match along {
+                    "end" => right,
+                    "middle" => (left + right) / 2.0,
+                    _ => left,
+                };
                 out.push_str(&format!(
                     "<text x=\"{x}\" y=\"{y}\" transform=\"{t}{rot}\" fill=\"{col}\" \
                      fill-opacity=\"{op}\" font-family=\"{fam}\" font-size=\"{size}\" \
-                     text-anchor=\"start\" dominant-baseline=\"alphabetic\"\
+                     text-anchor=\"{along}\" dominant-baseline=\"alphabetic\"\
                      {weight}{style}{halo}>{label}</text>",
-                    x = run.ax + run.gx[lo] - run.hjust * run.w,
+                    x = run.ax + lx - run.hjust * run.w,
                     y = run.ay - (run.gy[lo] - run.vjust * run.h),
                     t = matrix_str(transform),
                     col = rgb_hex(run.color),
@@ -1553,6 +1562,54 @@ pub(super) fn clip_shape_d(shape: &ClipShape, w: u32, h: u32) -> String {
             },
         },
     }
+}
+
+/// Where the lines of a multi-line text run line up, read from their glyphs:
+/// `"start"` when they share a left edge (as every left-aligned and justified
+/// block does), else `"end"` when they share a right edge, `"middle"` when
+/// they share a centre, and `"start"` when none of these holds. Also returns
+/// each line's left and right edge (glyph frame, px): the first glyph's pen
+/// position and the last glyph's pen position plus its advance. Edges count
+/// as shared within a twentieth of the font size (at least half a pixel), as
+/// the advances read here can differ slightly from the shaper's.
+fn line_anchor(
+    run: &TextRun,
+    lines: &[(usize, usize)],
+    font_px: f64,
+) -> (&'static str, Vec<(f64, f64)>) {
+    let ends: Vec<(f64, f64)> = lines
+        .iter()
+        .map(|&(lo, hi)| {
+            if lo >= hi {
+                return (f64::NAN, f64::NAN);
+            }
+            let last = hi - 1;
+            let adv = crate::font::glyph_advance_cached(
+                &run.gpath[last],
+                run.gface[last],
+                run.gid[last],
+                run.gsize[last] as f32,
+            )
+            .unwrap_or(0.0);
+            (run.gx[lo], run.gx[last] + adv)
+        })
+        .collect();
+    let drawn: Vec<(f64, f64)> = ends.iter().copied().filter(|e| e.0.is_finite()).collect();
+    let spread = |f: &dyn Fn(&(f64, f64)) -> f64| {
+        let v = drawn.iter().map(f);
+        v.clone().fold(f64::NEG_INFINITY, f64::max) - v.fold(f64::INFINITY, f64::min)
+    };
+    let tol = (font_px / 20.0).max(0.5);
+    let anchor = if drawn.len() < 2 || spread(&|e| e.0) <= 1e-6 {
+        "start"
+    } else if spread(&|e| e.1) <= tol {
+        "end"
+    } else if spread(&|e| (e.0 + e.1) / 2.0) <= tol {
+        "middle"
+    } else {
+        "start"
+    };
+    (anchor, ends)
 }
 
 // Escape a string for XML text or a double-quoted attribute value. Shared with
