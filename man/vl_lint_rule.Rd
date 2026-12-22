@@ -35,6 +35,9 @@ mark this is the union over every element, so reach for
 \code{ctx$elements()} when that distinction matters. For a label it spans
 its text: from its first glyph to its last glyph's advance, and as
 tall as its lines, however wide the box it was set in.}
+\item{\code{ink_x0}, \code{ink_y0}, \code{ink_x1}, \code{ink_y1}}{for a label, the box of
+its inked glyphs, inside the line box above: where two labels can
+actually collide. The same as \code{x0}…\code{y1} for any other node.}
 \item{\code{clip_x0}…\code{clip_y1}}{the innermost clip box, which is the whole
 page when the node is unclipped.}
 \item{\code{vp}, \code{vp_x0}…\code{vp_y1}}{the node's viewport: an id that nodes

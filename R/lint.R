@@ -33,6 +33,9 @@ NULL
 #'       `ctx$elements()` when that distinction matters. For a label it spans
 #'       its text: from its first glyph to its last glyph's advance, and as
 #'       tall as its lines, however wide the box it was set in.}
+#'     \item{`ink_x0`, `ink_y0`, `ink_x1`, `ink_y1`}{for a label, the box of
+#'       its inked glyphs, inside the line box above: where two labels can
+#'       actually collide. The same as `x0`…`y1` for any other node.}
 #'     \item{`clip_x0`…`clip_y1`}{the innermost clip box, which is the whole
 #'       page when the node is unclipped.}
 #'     \item{`vp`, `vp_x0`…`vp_y1`}{the node's viewport: an id that nodes
@@ -1122,15 +1125,18 @@ print.vellum_lint <- function(x, ...) {
       }
       # Every colliding pair, from the sweep. The all-pairs loop this replaces
       # was the dominant cost of linting a label-heavy scene: 0.25 s for 600
-      # labels, growing quadratically.
-      pairs <- .lint_box_pairs(txt)
+      # labels, growing quadratically. The boxes are the inked glyphs: line
+      # boxes reach the font's ascent and descent whatever the letters, so
+      # two labels stacked close together touch with no glyph near the other,
+      # by an amount that depends on the font.
+      pairs <- .lint_box_pairs(txt, ink = TRUE)
       hit <- rep(FALSE, nrow(txt))
       hit[unique(as.vector(pairs))] <- TRUE
       vl_lint_finding(
         "label_overlap",
         "note",
         txt[hit, , drop = FALSE],
-        "its box overlaps another label"
+        "its text overlaps another label"
       )
     },
     "Two text labels overlap.",
@@ -1487,12 +1493,17 @@ print.vellum_lint <- function(x, ...) {
 # Overlapping pairs of rows of a node table, as a two-column matrix of row
 # indices (empty when nothing collides). The sweep lives in Rust because the
 # obvious all-pairs loop is quadratic in interpreted R, and a few hundred labels
-# is an ordinary number of labels.
-.lint_box_pairs <- function(rows, pad = 0) {
+# is an ordinary number of labels. `ink = TRUE` compares the rows' ink boxes
+# (`ink_x0`, ...) instead of their boxes.
+.lint_box_pairs <- function(rows, pad = 0, ink = FALSE) {
   if (nrow(rows) < 2L) {
     return(matrix(integer(), ncol = 2L))
   }
-  boxes <- as.numeric(t(as.matrix(rows[, c("x0", "y0", "x1", "y1")])))
+  cols <- c("x0", "y0", "x1", "y1")
+  if (ink) {
+    cols <- paste0("ink_", cols)
+  }
+  boxes <- as.numeric(t(as.matrix(rows[, cols])))
   matrix(rs_box_overlaps(boxes, pad), ncol = 2L, byrow = TRUE)
 }
 
