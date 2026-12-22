@@ -29,7 +29,7 @@ render_all(scenes, paths, workers = NULL, ...)
 - workers:
 
   Number of parallel workers. Defaults to one per available core, capped
-  at the number of scenes.
+  at the number of scenes; on macOS, to rendering in turn.
 
 - ...:
 
@@ -47,6 +47,17 @@ The saving is real when the scenes are substantial and there are several
 of them. For a handful of small figures the process/thread overhead
 dominates and a plain `lapply(scenes, render)` is as fast; this reports
 enough to tell.
+
+Workers are forked R processes on Linux and other Unix systems. On macOS
+a forked process can crash in the system font library, so there the
+scenes render one after another unless `workers` is given. Then each
+scene is built in the calling session and rendered by a fresh R session
+that loads the installed vellum and takes the caller's `vellum.*`
+options; that pays off only for many heavy scenes, since starting the
+sessions takes about a second and each scene is copied to its worker. A
+session running a vellum other than the installed one
+(`devtools::load_all()`) renders in turn, with a message. On Windows the
+scenes render one after another.
 
 ## See also
 
