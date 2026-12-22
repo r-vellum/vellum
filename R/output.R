@@ -53,18 +53,21 @@ pdf_pages <- function(scenes, path = NULL) {
 #' a plain `lapply(scenes, render)` is as fast; this reports enough to tell.
 #'
 #' Workers are forked R processes on Linux and other Unix systems. On macOS a
-#' forked process can crash in the system font library, so there each scene is
+#' forked process can crash in the system font library, so there the scenes
+#' render one after another unless `workers` is given. Then each scene is
 #' built in the calling session and rendered by a fresh R session that loads
-#' the installed vellum and takes the caller's `vellum.*` options. Starting
-#' those sessions costs about a second, and each scene is copied to its
-#' worker. On Windows the scenes render one after another.
+#' the installed vellum and takes the caller's `vellum.*` options; that pays
+#' off only for many heavy scenes, since starting the sessions takes about a
+#' second and each scene is copied to its worker. A session running a vellum
+#' other than the installed one (`devtools::load_all()`) renders in turn, with
+#' a message. On Windows the scenes render one after another.
 #'
 #' @param scenes A named or unnamed list of scenes.
 #' @param paths Output paths, one per scene. The format of each comes from its
 #'   extension, exactly as in [render()]. When `scenes` is named and `paths` is a
 #'   single directory, files are named after the list.
 #' @param workers Number of parallel workers. Defaults to one per available core,
-#'   capped at the number of scenes.
+#'   capped at the number of scenes; on macOS, to rendering in turn.
 #' @param ... Passed to [render()] for every scene.
 #' @return The paths written, invisibly.
 #' @seealso [render()], [pdf_pages()]
@@ -97,19 +100,25 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
     )
   }
   n <- length(scenes)
+  asked <- !is.null(workers)
   workers <- as.integer(workers %||% min(n, .cores()))
+  # On macOS the workers are fresh R sessions (see below), which take about
+  # half a second to start and receive every scene already built here, so
+  # only rendering runs in parallel. Measured on an 8-core Mac, a batch of
+  # ordinary plots never beat a plain loop (32 plots: 4.7 s against 4.0 s);
+  # heavy ones did from about 16 (5.4 s against 4.4 s). So the default
+  # renders in turn there, and an explicit `workers` asks for the sessions.
+  if (.render_on_sockets() && (!asked || !.socket_workers_usable(workers))) {
+    workers <- 1L
+  }
   # Below two workers there is nothing to parallelise, and the setup cost is
   # pure loss -- so do not pay it.
   if (workers < 2L || n < 2L) {
-    for (i in seq_len(n)) {
-      render(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
-    }
+    .render_in_turn(scenes, paths, ...)
     return(invisible(paths))
   }
   if (!requireNamespace("parallel", quietly = TRUE)) {
-    for (i in seq_len(n)) {
-      render(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
-    }
+    .render_in_turn(scenes, paths, ...)
     return(invisible(paths))
   }
   # Fork where it is available (cheap: no re-loading the package, no copying the
@@ -147,15 +156,62 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
     # still return its paths as if they had been written.
     .stop_on_worker_error(res, paths)
   } else {
-    for (i in seq_len(n)) {
-      render(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
-    }
+    .render_in_turn(scenes, paths, ...)
+  }
+  invisible(paths)
+}
+
+# Render each scene in this session, one after another. A failure names the
+# path it was writing, as a worker's does (`.stop_on_worker_error()`), so the
+# error does not depend on whether the batch ran in parallel.
+.render_in_turn <- function(scenes, paths, ..., call = rlang::caller_env()) {
+  for (i in seq_along(scenes)) {
+    tryCatch(
+      render(as_vellum_scene(scenes[[i]]), paths[[i]], ...),
+      error = function(e) {
+        cli::cli_abort(
+          "Rendering {.path {paths[[i]]}} failed.",
+          parent = e,
+          call = call
+        )
+      }
+    )
   }
   invisible(paths)
 }
 
 .render_on_sockets <- function() {
   identical(Sys.info()[["sysname"]], "Darwin")
+}
+
+# Whether socket workers would render with the vellum this session runs. A
+# worker loads vellum from the library paths, so when this session runs
+# another copy (`devtools::load_all()` of a source tree, or an installed
+# vellum since replaced) the workers would render with different code. Then
+# the scenes render here in turn, and asking for workers says so.
+.socket_workers_usable <- function(
+  workers,
+  loaded = getNamespaceInfo("vellum", "path")
+) {
+  if (workers < 2L) {
+    return(TRUE)
+  }
+  installed <- find.package("vellum", lib.loc = .libPaths(), quiet = TRUE)
+  same <- length(installed) == 1L &&
+    identical(normalizePath(loaded), normalizePath(installed)) &&
+    identical(
+      as.character(utils::packageVersion("vellum", lib.loc = .libPaths())),
+      getNamespaceVersion("vellum")[[1]]
+    )
+  if (!same) {
+    where <- if (length(installed)) installed else "no library"
+    cli::cli_inform(c(
+      "Rendering the scenes in turn: worker sessions would load the vellum in
+       {.path {where}}, not the one this session runs ({.path {loaded}}).",
+      i = "Install this vellum to render on workers."
+    ))
+  }
+  same
 }
 
 # Render each scene on a socket cluster of `workers` fresh R processes. The
