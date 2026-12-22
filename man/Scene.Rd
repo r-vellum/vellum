@@ -132,7 +132,9 @@ top-left, 4 per pixel), drawn into a \code{w} x \code{h} cell centred at \verb{(
 
 \subsection{Method \code{text}}{
 Add pre-shaped text. The R wrapper does shaping (via \code{textshaping}) and
-passes per-glyph ids/positions/fonts plus the block size.
+passes per-glyph ids/positions/fonts plus the block size. \code{primary} is
+the family name of the font a generic \code{family} matched (see
+\code{TextRun::primary}).
 }
 
 \subsection{Method \code{text_path}}{
@@ -146,7 +148,7 @@ the line box against the baseline.
 Add a whole batch of pre-shaped text labels in one call (one shaping pass
 on the R side, one FFI here). Glyphs are flat across all labels, split by
 \code{nper} (glyph count per label); positions/sizes/rot/labels are per-label;
-just is shared. \code{family}, \code{face} and \code{size} hold one value for every
+just is shared. \code{family}, \code{primary}, \code{face} and \code{size} hold one value for every
 label or one per label. \code{col}/\code{alpha} are the shared colour and opacity;
 \code{estyle} is the per-label style over them (\code{col}, \code{alpha}; see
 \code{ElemStyle::from_robj}, \code{NULL} = none). \code{lineheight} is the labels' line

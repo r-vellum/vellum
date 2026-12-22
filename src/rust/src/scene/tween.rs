@@ -853,6 +853,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 halo,
                 label,
                 family,
+                primary,
                 face,
                 size,
                 lineheight,
@@ -886,6 +887,7 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 spans: spans.clone(),
                 label: label.clone(),
                 family: family.clone(),
+                primary: primary.clone(),
                 face: face.clone(),
                 size: *size,
                 lineheight: *lineheight,
@@ -2266,6 +2268,7 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) -> Vec<usize> 
             spans,
             label,
             family,
+            primary,
             face,
             size,
             lineheight,
@@ -2289,6 +2292,7 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) -> Vec<usize> 
             spans: vspans,
             label: vlabel,
             family: vfamily,
+            primary: vprimary,
             face: vface,
             size: vsize,
             lineheight: vlineheight,
@@ -2311,6 +2315,7 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) -> Vec<usize> 
         *spans = vspans.clone();
         *label = vlabel.clone();
         *family = vfamily.clone();
+        *primary = vprimary.clone();
         *face = vface.clone();
         *size = *vsize;
         *lineheight = *vlineheight;
@@ -3384,6 +3389,7 @@ mod tests {
             halo: None,
             label: label.to_string(),
             family: "sans".to_string(),
+            primary: String::new(),
             face: "plain".to_string(),
             size: 12.0,
             lineheight: crate::render::LINEHEIGHT,

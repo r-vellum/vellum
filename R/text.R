@@ -1055,6 +1055,7 @@ vl_font_metrics <- function(
     unlist(lapply(ent, `[[`, "findex"), use.names = FALSE),
     labels[drawn],
     at(family),
+    .primary_family(at(family), at(fontface)),
     at(fontface),
     as.numeric(at(fontsize)),
     .rs_col_inh(col),
@@ -1226,6 +1227,7 @@ vl_font_metrics <- function(
     e$findex,
     label,
     family,
+    .primary_family(family, fontface),
     fontface,
     fontsize,
     .rs_col_inh(col),
@@ -2132,6 +2134,7 @@ md <- function(text) {
     gcol,
     nodelab,
     family,
+    .primary_family(family, fontface),
     fontface,
     fontsize,
     .rs_col_inh(base_col),
@@ -2173,6 +2176,42 @@ md <- function(text) {
     lineheight
   )
   c(g$w, g$h)
+}
+
+# The family name of the font R's generic `family` ("", "sans", "serif",
+# "mono") matches in `fontface`, one per element of `family`/`fontface`
+# (recycled); "" for a named family, which SVG writes as given. The SVG
+# writer names this font before the CSS generic family: the glyphs cannot
+# tell it, as the first one may come from a fallback font (CJK, emoji).
+# Memoised per family and face.
+.primary_cache <- new.env(parent = emptyenv())
+.primary_family <- function(family, fontface) {
+  n <- max(length(family), length(fontface))
+  family <- rep_len(as.character(family), n)
+  fontface <- rep_len(as.character(fontface), n)
+  key <- paste(family, fontface, sep = "\r")
+  out <- character(n)
+  generic <- family %in% c("", "sans", "serif", "mono")
+  for (k in unique(key[generic])) {
+    hit <- .primary_cache[[k]]
+    if (is.null(hit)) {
+      i <- match(k, key)
+      face <- .rs_face(fontface[i])
+      m <- systemfonts::match_fonts(
+        family[i],
+        italic = face$italic,
+        weight = face$weight
+      )
+      hit <- tryCatch(
+        systemfonts::font_info(path = m$path, index = m$index)$family,
+        error = function(e) ""
+      )
+      hit <- if (length(hit) == 1L && !is.na(hit)) hit else ""
+      .primary_cache[[k]] <- hit
+    }
+    out[key == k] <- hit
+  }
+  out
 }
 
 # A numeric weight snapped to the nearest weight `family` has, so a family
