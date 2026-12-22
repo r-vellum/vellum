@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,7 +72,53 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="vellum-development-version">vellum (development version)<a class="anchor" aria-label="anchor" href="#vellum-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.22.0" id="vellum-0220">vellum 0.22.0<a class="anchor" aria-label="anchor" href="#vellum-0220"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-0-22-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-22-0"></a></h3>
+<ul><li><p>Breaking change: <code><a href="../reference/vl_font_metrics.html">vl_font_metrics()</a></code> takes several font sizes and always returns a data frame, with one row per size (<a href="https://github.com/r-vellum/vellum/issues/205" class="external-link">#205</a>, <a href="https://github.com/r-vellum/vellum/issues/209" class="external-link">#209</a>).</p></li>
+<li><p>Breaking change: <code><a href="../reference/vl_strwidth.html">vl_strwidth()</a></code> and <code><a href="../reference/vl_strwidth.html">vl_strheight()</a></code> refuse a size or face that <code><a href="../reference/vl_gpar.html">vl_gpar()</a></code> refuses (<a href="https://github.com/r-vellum/vellum/issues/205" class="external-link">#205</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="features-0-22-0">Features<a class="anchor" aria-label="anchor" href="#features-0-22-0"></a></h3>
+<ul><li><p><code><a href="../reference/vl_font_metrics.html">vl_font_metrics()</a></code> reports a font’s ascent, descent, line height, cap height and x-height as vellum draws it (<a href="https://github.com/r-vellum/vellum/issues/195" class="external-link">#195</a>).</p></li>
+<li><p><code><a href="../reference/grob.html">roundrect_grob()</a></code> takes <code>rot</code>, turning each box about its centre by its own angle (<a href="https://github.com/r-vellum/vellum/issues/206" class="external-link">#206</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-22-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-22-0"></a></h3>
+<div class="section level4">
+<h4 id="text-and-fonts-0-22-0">Text and fonts<a class="anchor" aria-label="anchor" href="#text-and-fonts-0-22-0"></a></h4>
+<ul><li><p>Text in a font family that is not installed warns and draws in the default font, where a bold face crashed R on macOS (<a href="https://github.com/r-vellum/vellum/issues/212" class="external-link">#212</a>).</p></li>
+<li><p><code>text_grob(align =)</code> aligns the lines of a multi-line label that has no <code>width</code> (<a href="https://github.com/r-vellum/vellum/issues/213" class="external-link">#213</a>).</p></li>
+<li><p>SVG text names the font its family matched, followed by the CSS generic family, so browsers draw it in the font it was measured in (<a href="https://github.com/r-vellum/vellum/issues/208" class="external-link">#208</a>, <a href="https://github.com/r-vellum/vellum/issues/214" class="external-link">#214</a>).</p></li>
+</ul></div>
+<div class="section level4">
+<h4 id="lint-and-label-placement-0-22-0">Lint and label placement<a class="anchor" aria-label="anchor" href="#lint-and-label-placement-0-22-0"></a></h4>
+<ul><li><p><code><a href="../reference/vl_lint.html">vl_lint()</a></code> finds overlapping labels by their inked glyphs, so labels whose line boxes only touch are no longer flagged (<a href="https://github.com/r-vellum/vellum/issues/211" class="external-link">#211</a>).</p></li>
+<li><p><code><a href="../reference/vl_lint.html">vl_lint()</a></code>, <code><a href="../reference/vl_place.html">vl_place()</a></code> and <code><a href="../reference/vl_place.html">vl_repel()</a></code> measure a label by its text: a title set across the page no longer overlaps labels beside its words, and trailing white space is left out of the box (<a href="https://github.com/r-vellum/vellum/issues/210" class="external-link">#210</a>, <a href="https://github.com/r-vellum/vellum/issues/216" class="external-link">#216</a>).</p></li>
+</ul></div>
+<div class="section level4">
+<h4 id="output-0-22-0">Output<a class="anchor" aria-label="anchor" href="#output-0-22-0"></a></h4>
+<ul><li><p><code><a href="../reference/render_all.html">render_all()</a></code> no longer crashes its workers on macOS, where it renders in turn by default and on socket workers when <code>workers</code> is given. An error while rendering in turn keeps the classes of the error that stopped it (<a href="https://github.com/r-vellum/vellum/issues/207" class="external-link">#207</a>, <a href="https://github.com/r-vellum/vellum/issues/215" class="external-link">#215</a>).</p></li>
+<li><p><code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> and <code><a href="../reference/vl_render_frame.html">vl_render_frame()</a></code> blend a viewport’s <code>gp</code> between keyframes, as they do a grob’s (<a href="https://github.com/r-vellum/vellum/issues/200" class="external-link">#200</a>).</p></li>
+<li><p><code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> raises an error when the last bytes of a GIF cannot be written, instead of leaving a truncated file (<a href="https://github.com/r-vellum/vellum/issues/197" class="external-link">#197</a>).</p></li>
+<li><p>PowerPoint output raises the “raster too large” error, as PNG output does, when a mask, blend mode, effect, group opacity or a raster under a path clip would need a raster over the pixel cap (<a href="https://github.com/r-vellum/vellum/issues/198" class="external-link">#198</a>, <a href="https://github.com/r-vellum/vellum/issues/202" class="external-link">#202</a>).</p></li>
+<li><p>After <code><a href="../reference/vl_clear_render_cache.html">vl_clear_render_cache()</a></code>, a scene and the scenes <code><a href="../reference/node_names.html">edit_node()</a></code> derived from it still reuse each other’s cached repaint boundaries (<a href="https://github.com/r-vellum/vellum/issues/201" class="external-link">#201</a>).</p></li>
+</ul></div>
+<div class="section level4">
+<h4 id="other-fixes-0-22-0">Other fixes<a class="anchor" aria-label="anchor" href="#other-fixes-0-22-0"></a></h4>
+<ul><li><p><code><a href="../reference/grob.html">sector_grob()</a></code> reports <code>r0</code> &gt; <code>r1</code> for vector radii instead of failing while building its message (<a href="https://github.com/r-vellum/vellum/issues/203" class="external-link">#203</a>).</p></li>
+<li><p>On webR, an error from vellum’s Rust code raises an R error instead of aborting the session (<a href="https://github.com/r-vellum/vellum/issues/196" class="external-link">#196</a>).</p></li>
+</ul></div>
+</div>
+<div class="section level3">
+<h3 id="performance-0-22-0">Performance<a class="anchor" aria-label="anchor" href="#performance-0-22-0"></a></h3>
+<ul><li>A scene keeps its materialised tree and repaint boundaries when more than <code>2 * vellum.cache_size</code> other scenes are rendered (<a href="https://github.com/r-vellum/vellum/issues/204" class="external-link">#204</a>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-22-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-22-0"></a></h3>
+<ul><li>
+<code><a href="../reference/vl_viewport.html">?vl_viewport</a></code> says a cached subtree can differ from inline drawing by a channel step or two at anti-aliased edges (<a href="https://github.com/r-vellum/vellum/issues/199" class="external-link">#199</a>).</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.21.0" id="vellum-0210">vellum 0.21.0<a class="anchor" aria-label="anchor" href="#vellum-0210"></a></h2>
