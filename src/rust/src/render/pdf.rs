@@ -1488,6 +1488,7 @@ mod tests {
             halo: l.halo,
             label: "ab",
             family: "",
+            primary: "",
             face: "",
             size: l.size,
             lineheight: crate::render::LINEHEIGHT,

@@ -2,7 +2,6 @@
 
 use super::fit::{self, VecFill, VecStroke};
 use super::*;
-use crate::font::font_family_name;
 
 pub struct SvgBackend {
     w: u32,
@@ -1601,25 +1600,49 @@ fn content_hash(bytes: &[u8]) -> u32 {
 /// The `font-family` list for a native-text run. R's generic names (`sans`,
 /// `serif`, `mono`, and the empty default) are not CSS: a browser ignores
 /// `font-family="mono"` and falls back to its default font. They become the
-/// CSS generic families, after the family of the font vellum measured with, so
-/// a viewer that has that font lays the text out as measured and any other
-/// viewer at least keeps the kind of font. A named family is written as given.
+/// CSS generic families, after the family of the font the generic name matched
+/// (the run's `primary`), so a viewer that has that font lays the text out as
+/// measured and any other viewer at least keeps the kind of font. The first
+/// glyph's font is not used: it can be a fallback font (a label that starts
+/// with CJK text or an emoji). A named family is written as given. One that
+/// is a CSS generic keyword is quoted, as only R's generics map to CSS generic
+/// families: R knows no family named `monospace` and measures it in the
+/// default font, so it is written `'monospace', sans-serif`, which a browser
+/// reads as a family it lacks and then as the kind of font that was measured.
 fn css_font_family(run: &TextRun) -> String {
     let generic = match run.family {
-        "" | "sans" | "sans-serif" => "sans-serif",
+        "" | "sans" => "sans-serif",
         "serif" => "serif",
-        "mono" | "monospace" => "monospace",
+        "mono" => "monospace",
+        f if CSS_GENERIC_FAMILIES.contains(&f.to_ascii_lowercase().as_str()) => {
+            return format!("{}, sans-serif", css_quote(f))
+        }
         f => return f.to_string(),
     };
-    let resolved = match (run.gpath.first(), run.gface.first()) {
-        (Some(p), Some(&f)) => font_family_name(p, f),
-        _ => None,
-    };
-    match resolved {
-        Some(name) if !name.is_empty() => format!("{}, {generic}", css_quote(&name)),
-        _ => generic.to_string(),
+    if run.primary.is_empty() {
+        generic.to_string()
+    } else {
+        format!("{}, {generic}", css_quote(run.primary))
     }
 }
+
+/// The CSS generic font-family keywords, which a browser reads as a kind of
+/// font rather than a family name unless they are quoted.
+const CSS_GENERIC_FAMILIES: &[&str] = &[
+    "serif",
+    "sans-serif",
+    "monospace",
+    "cursive",
+    "fantasy",
+    "system-ui",
+    "ui-serif",
+    "ui-sans-serif",
+    "ui-monospace",
+    "ui-rounded",
+    "math",
+    "emoji",
+    "fangsong",
+];
 
 /// A font family name as a CSS string in single quotes (the attribute itself
 /// is double-quoted), so names with spaces or digits stay one name.
@@ -1672,6 +1695,72 @@ mod tests {
         let mut s = String::new();
         push_num(&mut s, v, dec);
         s
+    }
+
+    // A run in `family` whose glyphs come from `glyph_font` and whose generic
+    // family matched `primary`.
+    fn family_of(family: &str, primary: &str, glyph_font: &str) -> String {
+        let gpath = [glyph_font.to_string()];
+        let run = TextRun {
+            ax: 0.0,
+            ay: 0.0,
+            w: 1.0,
+            h: 1.0,
+            hjust: 0.0,
+            vjust: 0.0,
+            rot: 0.0,
+            color: Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 255,
+            },
+            gid: &[1],
+            gx: &[0.0],
+            gy: &[0.0],
+            gsize: &[12.0],
+            gpath: &gpath,
+            gface: &[0],
+            gcolor: &[],
+            rules: &[],
+            gtext: "",
+            spans: &[],
+            halo: None,
+            label: "x",
+            family,
+            primary,
+            face: "plain",
+            size: 12.0,
+            lineheight: crate::render::LINEHEIGHT,
+            dpi: 72.0,
+        };
+        css_font_family(&run)
+    }
+
+    #[test]
+    fn css_font_family_names_the_matched_font_not_the_first_glyphs() {
+        // The first glyph is a fallback font's (a label starting with CJK).
+        let fallback = "/System/Library/Fonts/Hiragino Sans GB.ttc";
+        assert_eq!(
+            family_of("sans", "Helvetica", fallback),
+            "'Helvetica', sans-serif"
+        );
+        assert_eq!(family_of("", "Arial", fallback), "'Arial', sans-serif");
+        assert_eq!(family_of("serif", "Times", fallback), "'Times', serif");
+        assert_eq!(
+            family_of("mono", "Courier New", fallback),
+            "'Courier New', monospace"
+        );
+        // No match known: the CSS generic family alone.
+        assert_eq!(family_of("mono", "", fallback), "monospace");
+    }
+
+    #[test]
+    fn css_font_family_maps_only_r_generics_to_css_generics() {
+        assert_eq!(family_of("monospace", "", ""), "'monospace', sans-serif");
+        assert_eq!(family_of("sans-serif", "", ""), "'sans-serif', sans-serif");
+        assert_eq!(family_of("Cursive", "", ""), "'Cursive', sans-serif");
+        assert_eq!(family_of("Helvetica Neue", "", ""), "Helvetica Neue");
     }
 
     #[test]

@@ -262,6 +262,11 @@ pub struct TextRun<'a> {
     pub halo: Option<(Rgba, f64)>,
     pub label: &'a str,
     pub family: &'a str,
+    /// The family name of the font the requested `family` and `face` matched,
+    /// for a generic `family` (`""`, `sans`, `serif`, `mono`); empty when the
+    /// family is named or the match is unknown. Glyphs may come from fallback
+    /// fonts, so this is not the first glyph's font.
+    pub primary: &'a str,
     pub face: &'a str,
     pub size: f64,
     /// Baseline-to-baseline pitch of a multi-line label, as a multiple of

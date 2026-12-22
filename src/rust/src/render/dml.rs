@@ -4350,6 +4350,7 @@ mod tests {
             halo: None,
             label: "R2\nab",
             family: "sans",
+            primary: "",
             face: "plain",
             size: 10.0,
             lineheight: crate::render::LINEHEIGHT,

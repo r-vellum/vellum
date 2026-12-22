@@ -1127,7 +1127,9 @@ impl Scene {
     }
 
     /// Add pre-shaped text. The R wrapper does shaping (via `textshaping`) and
-    /// passes per-glyph ids/positions/fonts plus the block size.
+    /// passes per-glyph ids/positions/fonts plus the block size. `primary` is
+    /// the family name of the font a generic `family` matched (see
+    /// `TextRun::primary`).
     #[allow(clippy::too_many_arguments)]
     fn text(
         &mut self,
@@ -1150,6 +1152,7 @@ impl Scene {
         gface: &[i32],
         label: &str,
         family: &str,
+        primary: &str,
         face: &str,
         size: f64,
         col: Robj,
@@ -1183,6 +1186,7 @@ impl Scene {
             halo,
             label: label.to_string(),
             family: family.to_string(),
+            primary: primary.to_string(),
             face: face.to_string(),
             size,
             lineheight: crate::render::LINEHEIGHT,
@@ -1218,6 +1222,7 @@ impl Scene {
         gface: &[i32],
         label: &str,
         family: &str,
+        primary: &str,
         face: &str,
         size: f64,
         col: Robj,
@@ -1259,6 +1264,7 @@ impl Scene {
             halo,
             label: label.to_string(),
             family: family.to_string(),
+            primary: primary.to_string(),
             face: face.to_string(),
             size,
             lineheight: crate::render::LINEHEIGHT,
@@ -1277,7 +1283,7 @@ impl Scene {
     /// Add a whole batch of pre-shaped text labels in one call (one shaping pass
     /// on the R side, one FFI here). Glyphs are flat across all labels, split by
     /// `nper` (glyph count per label); positions/sizes/rot/labels are per-label;
-    /// just is shared. `family`, `face` and `size` hold one value for every
+    /// just is shared. `family`, `primary`, `face` and `size` hold one value for every
     /// label or one per label. `col`/`alpha` are the shared colour and opacity;
     /// `estyle` is the per-label style over them (`col`, `alpha`; see
     /// `ElemStyle::from_robj`, `NULL` = none). `lineheight` is the labels' line
@@ -1305,6 +1311,7 @@ impl Scene {
         gface: &[i32],
         label: Vec<String>,
         family: Vec<String>,
+        primary: Vec<String>,
         face: Vec<String>,
         size: &[f64],
         col: Robj,
@@ -1334,6 +1341,7 @@ impl Scene {
             label.len(),
             per_label(size.len()),
             per_label(family.len()),
+            per_label(primary.len()),
             per_label(face.len()),
             style.len(),
         ]
@@ -1383,6 +1391,10 @@ impl Scene {
                 halo,
                 label: label[i].clone(),
                 family: family.get(at(i, family.len())).cloned().unwrap_or_default(),
+                primary: primary
+                    .get(at(i, primary.len()))
+                    .cloned()
+                    .unwrap_or_default(),
                 face: face.get(at(i, face.len())).cloned().unwrap_or_default(),
                 size: size.get(at(i, size.len())).copied().unwrap_or(12.0),
                 lineheight,
@@ -1440,6 +1452,7 @@ impl Scene {
         gcol: &[i32],
         label: Vec<String>,
         family: &str,
+        primary: &str,
         face: &str,
         size: f64,
         col: Robj,
@@ -1564,6 +1577,7 @@ impl Scene {
                 halo,
                 label: label[i].clone(),
                 family: family.to_string(),
+                primary: primary.to_string(),
                 face: face.to_string(),
                 size,
                 lineheight,

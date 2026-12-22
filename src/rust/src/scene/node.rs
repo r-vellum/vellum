@@ -352,6 +352,8 @@ pub(super) enum Node {
         /// `<text>` / embedded glyphs rather than filled outlines.
         label: String,
         family: String,
+        /// See `TextRun::primary`.
+        primary: String,
         face: String,
         size: f64,
         /// Line pitch as a multiple of `size` (the gp's `lineheight`); see

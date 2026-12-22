@@ -362,6 +362,35 @@ test_that("R's generic font families become CSS generic families after the measu
   expect_identical(fam("Courier"), "Courier")
 })
 
+test_that("SVG text in a generic family names the font the family matched, not a fallback glyph's", {
+  fam <- function(label, family = "sans") {
+    s <- vl_scene(2, 1, dpi = 100) |>
+      draw(text_grob(label, gp = vl_gpar(fontfamily = family)))
+    svg <- svg_text(s, "")
+    m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
+    sub('^font-family="(.*)"$', "\\1", m)
+  }
+  m <- systemfonts::match_fonts("sans")
+  matched <- systemfonts::font_info(path = m$path, index = m$index)$family
+  expect_identical(fam("hello"), paste0("'", matched, "', sans-serif"))
+  # a label that starts in a script the font lacks (its first glyph comes from
+  # a fallback font) still names the matched font
+  expect_identical(fam("\u65e5\u672c hello"), fam("hello"))
+})
+
+test_that("only R's generic families become CSS generic families", {
+  fam <- function(family) {
+    s <- vl_scene(2, 1, dpi = 100) |>
+      draw(text_grob("hello", gp = vl_gpar(fontfamily = family)))
+    svg <- suppressWarnings(svg_text(s, ""))
+    m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
+    sub('^font-family="(.*)"$', "\\1", m)
+  }
+  # quoted, then the kind of font they were measured in (the default)
+  expect_identical(fam("monospace"), "'monospace', sans-serif")
+  expect_identical(fam("sans-serif"), "'sans-serif', sans-serif")
+})
+
 test_that("text = 'outline' emits glyph outlines instead of <text>", {
   s <- vl_scene(2, 1, dpi = 100) |>
     draw(text_grob("Ag", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 40)))
