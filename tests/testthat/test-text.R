@@ -644,3 +644,54 @@ test_that("a family registered after it was found missing is used, and dropped a
   systemfonts::clear_registry()
   expect_identical(suppressWarnings(.font_family(fam)), "")
 })
+
+test_that("text in an installed family whose font file does not open warns and draws in the default font", {
+  # macOS lists PingFang SC, but its faces live in a file FreeType cannot
+  # open; shaping text in it crashed the R session.
+  skip_on_os(c("windows", "linux", "solaris"))
+  sf <- systemfonts::system_fonts()
+  skip_if_not("PingFang SC" %in% sf$family, "PingFang SC is not installed")
+  m <- systemfonts::match_fonts("PingFang SC")
+  skip_if(
+    .face_loads(m$path, m$index),
+    "PingFang SC's font file opens here"
+  )
+  res <- run_vellum_child(c(
+    "fam <- 'PingFang SC'",
+    "w <- tryCatch(",
+    "  vl_strwidth('abc', family = fam, fontface = 'bold'),",
+    "  vellum_font_missing = function(w) conditionMessage(w)",
+    ")",
+    "cat('warn:', grepl('cannot be loaded', w), '\\n')",
+    "w <- suppressWarnings(c(",
+    "  vl_strwidth('abc', family = fam),",
+    "  vl_strwidth('abc', family = '')",
+    "))",
+    "cat('default:', w[1] == w[2], '\\n')",
+    "s <- vl_scene(2, 1) |> draw(text_grob('4', fontfamily = fam))",
+    "p <- suppressWarnings(scene_raster(s))",
+    "cat('drawn:', any(p[4, , ] > 0), '\\n')"
+  ))
+  expect_identical(res$status, 0L)
+  expect_true(any(grepl("warn: TRUE", res$output, fixed = TRUE)))
+  expect_true(any(grepl("default: TRUE", res$output, fixed = TRUE)))
+  expect_true(any(grepl("drawn: TRUE", res$output, fixed = TRUE)))
+})
+
+test_that("a family named like a private macOS UI font counts as not installed", {
+  # The OS font matcher crashes on .AppleSystemUIFont, so such a name is
+  # never passed to it.
+  skip_on_os(c("windows", "linux", "solaris"))
+  res <- run_vellum_child(c(
+    "w <- tryCatch(",
+    "  vl_strwidth('abc', family = '.AppleSystemUIFont'),",
+    "  vellum_font_missing = function(w) 'warned'",
+    ")",
+    "cat('warn:', w, '\\n')",
+    "w <- suppressWarnings(vl_strwidth('abc', family = '.AppleSystemUIFont'))",
+    "cat('default:', w == vl_strwidth('abc', family = ''), '\\n')"
+  ))
+  expect_identical(res$status, 0L)
+  expect_true(any(grepl("warn: warned", res$output, fixed = TRUE)))
+  expect_true(any(grepl("default: TRUE", res$output, fixed = TRUE)))
+})
