@@ -32,7 +32,9 @@ called. \code{label} is the string, for text nodes.}
 \item{\code{node}}{the paint index — later means drawn on top.}
 \item{\code{x0}, \code{y0}, \code{x1}, \code{y1}}{the device-px box, y-down. For a batched
 mark this is the union over every element, so reach for
-\code{ctx$elements()} when that distinction matters.}
+\code{ctx$elements()} when that distinction matters. For a label it spans
+its text: as wide as its glyphs and as tall as its lines, however
+wide the box it was set in.}
 \item{\code{clip_x0}…\code{clip_y1}}{the innermost clip box, which is the whole
 page when the node is unclipped.}
 \item{\code{vp}, \code{vp_x0}…\code{vp_y1}}{the node's viewport: an id that nodes

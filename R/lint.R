@@ -30,7 +30,9 @@ NULL
 #'     \item{`node`}{the paint index — later means drawn on top.}
 #'     \item{`x0`, `y0`, `x1`, `y1`}{the device-px box, y-down. For a batched
 #'       mark this is the union over every element, so reach for
-#'       `ctx$elements()` when that distinction matters.}
+#'       `ctx$elements()` when that distinction matters. For a label it spans
+#'       its text: as wide as its glyphs and as tall as its lines, however
+#'       wide the box it was set in.}
 #'     \item{`clip_x0`…`clip_y1`}{the innermost clip box, which is the whole
 #'       page when the node is unclipped.}
 #'     \item{`vp`, `vp_x0`…`vp_y1`}{the node's viewport: an id that nodes
