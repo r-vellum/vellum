@@ -1039,6 +1039,7 @@ vl_font_metrics <- function(
       alpha = .elem_num(if (!is.null(ealpha)) ealpha[drawn], length(drawn))
     )
   }
+  fam <- .shaped_family(at(family))
   # One FFI call builds one text node per label from the flat glyph arrays.
   scene$texts(
     cx$value[drawn],
@@ -1060,8 +1061,8 @@ vl_font_metrics <- function(
     unlist(lapply(ent, `[[`, "fpath"), use.names = FALSE),
     unlist(lapply(ent, `[[`, "findex"), use.names = FALSE),
     labels[drawn],
-    at(family),
-    .primary_family(at(family), at(fontface)),
+    fam,
+    .primary_family(fam, at(fontface)),
     at(fontface),
     as.numeric(at(fontsize)),
     .rs_col_inh(col),
@@ -1216,6 +1217,7 @@ vl_font_metrics <- function(
   }
   cx <- .coord(x, "npc", length(x))
   cy <- .coord(y, "npc", length(y))
+  fam <- .shaped_family(family)
   scene$text_path(
     cx$value,
     cy$value,
@@ -1235,8 +1237,8 @@ vl_font_metrics <- function(
     e$fpath,
     e$findex,
     label,
-    family,
-    .primary_family(family, fontface),
+    fam,
+    .primary_family(fam, fontface),
     fontface,
     fontsize,
     .rs_col_inh(col),
@@ -2150,6 +2152,7 @@ md <- function(text) {
       gcol <- c(gcol, as.integer(m))
     }
   }
+  fam <- .shaped_family(family)
   scene$texts_rich(
     cx$value[drawn],
     cy$value[drawn],
@@ -2171,8 +2174,8 @@ md <- function(text) {
     gface,
     gcol,
     nodelab,
-    family,
-    .primary_family(family, fontface),
+    fam,
+    .primary_family(fam, fontface),
     fontface,
     fontsize,
     .rs_col_inh(base_col),
@@ -2492,6 +2495,16 @@ md <- function(text) {
   }
   # nearest weight; a tie goes to the heavier face
   have[order(abs(have - weight), -have)][1]
+}
+
+# The family text in `family` was shaped in, one per element: `family`
+# itself, or the default family ("") for one that is not installed
+# (`.font_family()`). Backends that name the font (SVG `font-family`) then
+# name the font the text was measured in, not a family the viewer is as
+# unlikely to have, whose stand-in would set the text at other widths.
+.shaped_family <- function(family) {
+  u <- unique(as.character(family))
+  vapply(u, .font_family, character(1), USE.NAMES = FALSE)[match(family, u)]
 }
 
 # The family name of the font R's generic `family` ("", "sans", "serif",

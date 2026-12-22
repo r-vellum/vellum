@@ -706,3 +706,33 @@ test_that("a family named like a private macOS UI font counts as not installed",
   expect_true(any(grepl("warn: warned", res$output, fixed = TRUE)))
   expect_true(any(grepl("default: TRUE", res$output, fixed = TRUE)))
 })
+
+test_that("SVG and PPTX name the font text in a missing family was drawn in", {
+  # Text in a family that is not installed is measured in the default font;
+  # naming the missing family let the viewer pick its own stand-in, at other
+  # widths than the text was laid out for.
+  fam <- "NoSuchFamilyVellumSvg"
+  mk <- function(family) {
+    vl_scene(3, 1) |>
+      draw(text_grob("Hello", gp = vl_gpar(fontfamily = family))) |>
+      draw(text_grob(
+        md("**Hi** there"),
+        y = 0.2,
+        gp = vl_gpar(fontfamily = family)
+      ))
+  }
+  font_of <- function(svg) {
+    regmatches(svg, gregexpr('font-family="[^"]*"', svg))[[1]]
+  }
+  missing <- suppressWarnings(scene_svg(mk(fam), text = "native"))
+  default <- scene_svg(mk(""), text = "native")
+  expect_false(grepl(fam, missing, fixed = TRUE))
+  expect_identical(font_of(missing), font_of(default))
+  typeface <- function(xml) {
+    unique(regmatches(xml, gregexpr('typeface="[^"]*"', xml))[[1]])
+  }
+  expect_identical(
+    typeface(suppressWarnings(pptx_slide(mk(fam)))),
+    typeface(pptx_slide(mk("")))
+  )
+})
