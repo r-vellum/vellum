@@ -1649,7 +1649,8 @@ md <- function(text) {
   fontsize,
   base_col,
   features = NULL,
-  lineheight = .LINEHEIGHT
+  lineheight = .LINEHEIGHT,
+  align = "left"
 ) {
   # A label with inline math takes the math-aware composer; every other label
   # keeps this path exactly, so its glyphs (and scenes) are unchanged.
@@ -1661,7 +1662,8 @@ md <- function(text) {
       fontsize,
       base_col,
       features,
-      lineheight
+      lineheight,
+      align
     ))
   }
   # Split the flat run list into lines at the `brk` markers (single-line labels
@@ -1687,6 +1689,9 @@ md <- function(text) {
   gpath <- character(0)
   gface <- integer(0)
   cols <- character(0)
+  # The line each glyph is on, and each line's width, to align the lines.
+  gline <- integer(0)
+  lw <- numeric(nl)
   # The styled runs as the backend can write them as native text (PowerPoint
   # text runs): text, face, size and baseline shift (points) and glyph
   # count per run; a line break is a run with `ng = -1` whose size is the line
@@ -1756,6 +1761,7 @@ md <- function(text) {
         gface <- c(gface, sh$findex)
         rc <- if (is.na(run$col)) base_col else run$col
         cols <- c(cols, rep(rc, sh$n))
+        gline <- c(gline, rep(li, sh$n))
       }
       adv <- adv + sh$w
       # The shaper's width leaves out trailing white space, so "mass " and
@@ -1768,7 +1774,9 @@ md <- function(text) {
       bot <- min(bot, dyp)
     }
     wmax <- max(wmax, adv)
+    lw[li] <- adv
   }
+  gx <- gx + .line_align_dx(lw, wmax, align)[gline]
   # Lift the block so its box's bottom is at 0: the lines were stacked about
   # the first line's origin, so a multi-line label (or a subscript) reached
   # below its own box.
@@ -1796,6 +1804,19 @@ md <- function(text) {
   )
 }
 
+# How far `align` moves each line of a block whose lines are `lw` wide within
+# its widest line `w`: nothing for "left" (and "justify", whose lines without a
+# width are set left), half the slack for "centre", all of it for "right".
+.line_align_dx <- function(lw, w, align) {
+  switch(
+    align,
+    centre = ,
+    center = (w - lw) / 2,
+    right = w - lw,
+    numeric(length(lw))
+  )
+}
+
 # The shaped descent of the label's font: where a line's baseline sits above
 # the bottom of its line box.
 .md_strut_depth <- function(family, fontface, fontsize) {
@@ -1817,7 +1838,8 @@ md <- function(text) {
   fontsize,
   base_col,
   features = NULL,
-  lineheight = .LINEHEIGHT
+  lineheight = .LINEHEIGHT,
+  align = "left"
 ) {
   lines <- list()
   cur <- list()
@@ -1957,9 +1979,14 @@ md <- function(text) {
       if (is.null(shift)) v else v + off[k] + shift
     }))
   }
+  lw <- vapply(laid, function(g) g$w, 1)
+  dx <- .line_align_dx(lw, max(lw), align)
+  shift_x <- function(name) {
+    unlist(lapply(seq_len(nl), function(k) laid[[k]][[name]] + dx[k]))
+  }
   list(
     gid = as.integer(cat_field("gid")),
-    gx = as.numeric(cat_field("gx")),
+    gx = as.numeric(shift_x("gx")),
     gy = as.numeric(cat_field("gy", lift)),
     gsize = as.numeric(cat_field("gsize")),
     gpath = as.character(cat_field("gpath")),
@@ -1967,7 +1994,7 @@ md <- function(text) {
     cols = as.character(cat_field("cols")),
     w = max(vapply(laid, function(g) g$w, 1)),
     h = top - bot,
-    rx = as.numeric(cat_field("rx")),
+    rx = as.numeric(shift_x("rx")),
     ry = as.numeric(cat_field("ry", lift)),
     rw = as.numeric(cat_field("rw")),
     rh = as.numeric(cat_field("rh")),
@@ -2016,7 +2043,8 @@ md <- function(text) {
   halo = NULL,
   features = NULL,
   keys = NULL,
-  lineheight = .LINEHEIGHT
+  lineheight = .LINEHEIGHT,
+  align = "left"
 ) {
   base_col <- if (is.null(col) || is.na(col)) "black" else col
   scale <- scene$dpi() / 72
@@ -2052,7 +2080,8 @@ md <- function(text) {
       fontsize,
       base_col,
       features,
-      lineheight
+      lineheight,
+      align
     )
   })
   names(comp) <- uk

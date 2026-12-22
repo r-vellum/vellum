@@ -210,9 +210,11 @@ S7::method(.label_compose, vellum_tex_label) <- function(
   fontsize,
   base_col,
   features = NULL,
-  lineheight = .LINEHEIGHT
+  lineheight = .LINEHEIGHT,
+  align = "left"
 ) {
-  # A tex() label is one line, so `lineheight` has nothing to space.
+  # A tex() label is one line, so `lineheight` and `align` have nothing to
+  # place.
   .check_font_size(fontsize)
   f <- .math_font()
   m <- rs_math_layout(label@tex, f$path, f$index, fontsize, label@display)

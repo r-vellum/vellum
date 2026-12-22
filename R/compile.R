@@ -724,7 +724,8 @@ S7::method(compile, grob_text) <- function(node, scene) {
           .gp_halo(node@gp),
           .gp_features(node@gp),
           keys = keys[i],
-          lineheight = .gp_lineheight(node@gp)
+          lineheight = .gp_lineheight(node@gp),
+          align = node@align
         )
       }
       return(invisible())

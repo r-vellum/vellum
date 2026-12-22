@@ -400,7 +400,8 @@ S7::method(.text_labels, vellum_tex_label) <- function(label) label@text
 
 # Compose a rich label into positioned glyphs for drawing and measuring: one
 # generic so md() and tex() labels share `.draw_richtext_batch()` and
-# `.label_extent_pt()` instead of branching. Returns `.md_compose()`'s lists
+# `.label_extent_pt()` instead of branching. `align` places the lines of a
+# multi-line label within its widest line. Returns `.md_compose()`'s lists
 # (gid, gx, gy, gsize, gpath, gface, cols, w, h; points, y up from the label
 # box's bottom) plus rules (rx, ry, rw, rh, rcols; the same frame) and `text`,
 # the string the backend keeps as the node's label.
@@ -414,7 +415,8 @@ S7::method(.text_labels, vellum_tex_label) <- function(label) label@text
     fontsize,
     base_col,
     features = NULL,
-    lineheight = .LINEHEIGHT
+    lineheight = .LINEHEIGHT,
+    align = "left"
   ) {
     S7::S7_dispatch()
   }
@@ -426,7 +428,8 @@ S7::method(.label_compose, vellum_md_label) <- function(
   fontsize,
   base_col,
   features = NULL,
-  lineheight = .LINEHEIGHT
+  lineheight = .LINEHEIGHT,
+  align = "left"
 ) {
   g <- .md_compose(
     label,
@@ -435,7 +438,8 @@ S7::method(.label_compose, vellum_md_label) <- function(
     fontsize,
     base_col,
     features,
-    lineheight
+    lineheight,
+    align
   )
   # A label with inline math brings its own rules, per-glyph text and
   # baseline; a plain md label has none of them.

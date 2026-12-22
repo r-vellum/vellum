@@ -175,6 +175,43 @@ test_that("align places each line of a label with no width within its widest lin
   expect_identical(scene_png(mk("justify")), scene_png(mk("left")))
 })
 
+test_that("align places each line of a multi-line md() label within its widest line", {
+  # As for plain text: two lines of capitals three line heights apart, one
+  # label with bold runs and one with inline math, so both rich composers are
+  # covered. Each line starts and ends in the same face, so the lines' ink
+  # edges line up when they do.
+  mk <- function(label, align) {
+    white_scene(3, 1.2, dpi = 96) |>
+      draw(text_grob(
+        md(label),
+        align = align,
+        gp = vl_gpar(fontsize = 14, lineheight = 3)
+      ))
+  }
+  edges <- function(s) {
+    m <- ink_mask(s)
+    rows <- which(apply(m, 2, any))
+    mid <- (min(rows) + max(rows)) / 2
+    line <- function(rr) range(which(apply(m[, rr, drop = FALSE], 1, any)))
+    list(top = line(rows[rows < mid]), bottom = line(rows[rows > mid]))
+  }
+  for (label in c("**HH**HHHHHH\n**H**H", "HHHHHHHH\nH$H$H")) {
+    left <- edges(mk(label, "left"))
+    right <- edges(mk(label, "right"))
+    centre <- edges(mk(label, "centre"))
+    expect_lte(max(abs(right$top - left$top)), 1)
+    expect_lte(max(abs(centre$top - left$top)), 1)
+    expect_lte(abs(left$bottom[1] - left$top[1]), 1)
+    expect_lte(abs(right$bottom[2] - right$top[2]), 1)
+    expect_lte(abs(mean(centre$bottom) - mean(centre$top)), 1.5)
+    expect_gt(right$bottom[1] - left$bottom[1], 40)
+    expect_identical(
+      scene_png(mk(label, "justify")),
+      scene_png(mk(label, "left"))
+    )
+  }
+})
+
 test_that("justify stretches short lines to the full measure", {
   # Hard newlines and deliberately short lines: left-aligned they occupy a
   # fraction of the box, justified the non-final ones must reach both edges. The
