@@ -2178,42 +2178,6 @@ md <- function(text) {
   c(g$w, g$h)
 }
 
-# The family name of the font R's generic `family` ("", "sans", "serif",
-# "mono") matches in `fontface`, one per element of `family`/`fontface`
-# (recycled); "" for a named family, which SVG writes as given. The SVG
-# writer names this font before the CSS generic family: the glyphs cannot
-# tell it, as the first one may come from a fallback font (CJK, emoji).
-# Memoised per family and face.
-.primary_cache <- new.env(parent = emptyenv())
-.primary_family <- function(family, fontface) {
-  n <- max(length(family), length(fontface))
-  family <- rep_len(as.character(family), n)
-  fontface <- rep_len(as.character(fontface), n)
-  key <- paste(family, fontface, sep = "\r")
-  out <- character(n)
-  generic <- family %in% c("", "sans", "serif", "mono")
-  for (k in unique(key[generic])) {
-    hit <- .primary_cache[[k]]
-    if (is.null(hit)) {
-      i <- match(k, key)
-      face <- .rs_face(fontface[i])
-      m <- systemfonts::match_fonts(
-        family[i],
-        italic = face$italic,
-        weight = face$weight
-      )
-      hit <- tryCatch(
-        systemfonts::font_info(path = m$path, index = m$index)$family,
-        error = function(e) ""
-      )
-      hit <- if (length(hit) == 1L && !is.na(hit)) hit else ""
-      .primary_cache[[k]] <- hit
-    }
-    out[key == k] <- hit
-  }
-  out
-}
-
 # A numeric weight snapped to the nearest weight `family` has, so a family
 # without the exact weight still draws in its own face. The OS font matcher
 # does this for installed fonts, but a font added for the session
@@ -2300,6 +2264,42 @@ md <- function(text) {
   }
   # nearest weight; a tie goes to the heavier face
   have[order(abs(have - weight), -have)][1]
+}
+
+# The family name of the font R's generic `family` ("", "sans", "serif",
+# "mono") matches in `fontface`, one per element of `family`/`fontface`
+# (recycled); "" for a named family, which SVG writes as given. The SVG
+# writer names this font before the CSS generic family: the glyphs cannot
+# tell it, as the first one may come from a fallback font (CJK, emoji).
+# Memoised per family and face.
+.primary_cache <- new.env(parent = emptyenv())
+.primary_family <- function(family, fontface) {
+  n <- max(length(family), length(fontface))
+  family <- rep_len(as.character(family), n)
+  fontface <- rep_len(as.character(fontface), n)
+  key <- paste(family, fontface, sep = "\r")
+  out <- character(n)
+  generic <- family %in% c("", "sans", "serif", "mono")
+  for (k in unique(key[generic])) {
+    hit <- .primary_cache[[k]]
+    if (is.null(hit)) {
+      i <- match(k, key)
+      face <- .rs_face(fontface[i])
+      m <- systemfonts::match_fonts(
+        family[i],
+        italic = face$italic,
+        weight = face$weight
+      )
+      hit <- tryCatch(
+        systemfonts::font_info(path = m$path, index = m$index)$family,
+        error = function(e) ""
+      )
+      hit <- if (length(hit) == 1L && !is.na(hit)) hit else ""
+      .primary_cache[[k]] <- hit
+    }
+    out[key == k] <- hit
+  }
+  out
 }
 
 # Map an R fontface to textshaping's italic/weight arguments. Memoised: there are
