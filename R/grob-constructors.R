@@ -1580,7 +1580,9 @@ raster_grob <- function(
 #'   one per box, so a batch of turned label boxes is one grob.
 #' @param align Alignment of lines within the box: `"left"` (default),
 #'   `"centre"`/`"center"`, `"right"`, or `"justify"` (flush both edges, last
-#'   line of each paragraph left as-is).
+#'   line of each paragraph left as-is). Without a `width`, the lines of a
+#'   multi-line label align within its widest line, and `"justify"` sets them
+#'   left.
 #' @param fit Auto-fit sizing. `FALSE` (default) keeps `gp$fontsize`. `TRUE`
 #'   shrinks the font — never grows it — until the wrapped block fits
 #'   `width` × `height`, down to a floor of 4 pt; a number sets that floor

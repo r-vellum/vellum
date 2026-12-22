@@ -533,7 +533,9 @@ plain strings, which are drawn literally (no markup is read).}
 
 \item{align}{Alignment of lines within the box: \code{"left"} (default),
 \code{"centre"}/\code{"center"}, \code{"right"}, or \code{"justify"} (flush both edges, last
-line of each paragraph left as-is).}
+line of each paragraph left as-is). Without a \code{width}, the lines of a
+multi-line label align within its widest line, and \code{"justify"} sets them
+left.}
 
 \item{fit}{Auto-fit sizing. \code{FALSE} (default) keeps \code{gp$fontsize}. \code{TRUE}
 shrinks the font — never grows it — until the wrapped block fits
