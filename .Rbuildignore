@@ -22,4 +22,5 @@
 ^[.]?air[.]toml$
 ^tools/byte-gate\.R$
 ^tools/wrappers\.sh$
+^tools/bidi-table\.R$
 ^CLAUDE\.md$

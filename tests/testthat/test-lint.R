@@ -671,6 +671,63 @@ test_that("trailing white space does not widen a right-to-left label's lint box"
   expect_equal(diff(box(paste0(shalom, "\u00a0"))), diff(box(shalom)))
 })
 
+# The device-px left and right of a label's lint box, set left-aligned.
+rtl_lint_box <- function(label) {
+  s <- vl_scene(3, 1, dpi = 100) |>
+    draw(text_grob(
+      label,
+      x = 0.1,
+      just = "left",
+      gp = vl_gpar(fontsize = 16)
+    ))
+  lt <- as.data.frame(vellum:::.scene_to_backend(s)$lint_table())
+  unlist(lt[lt$kind == "text", c("x0", "x1")])
+}
+
+skip_without_script <- function(text, script) {
+  sh <- textshaping::shape_text(text)$shape
+  skip_if(any(sh$index == 0L), paste("no font for", script, "text"))
+}
+
+test_that("a right-to-left mark a label starts with does not widen its lint box", {
+  shalom <- "\u05e9\u05dc\u05d5\u05dd"
+  skip_without_script(shalom, "Hebrew")
+  # The mark sets the direction but has no ink; the shaper sets it as an
+  # empty glyph at the right end.
+  expect_equal(rtl_lint_box(paste0("\u200f", shalom)), rtl_lint_box(shalom))
+  expect_equal(
+    rtl_lint_box(paste0("\u200f\u200f", shalom)),
+    rtl_lint_box(shalom)
+  )
+})
+
+test_that("an Arabic comma does not set a label right to left, an Arabic question mark does", {
+  marhaba <- "\u0645\u0631\u062d\u0628\u0627"
+  skip_without_script(marhaba, "Arabic")
+  # The comma is a neutral separator: the label reads left to right, and its
+  # trailing white space is left out at the right.
+  expect_equal(rtl_lint_box("\u060c abc   "), rtl_lint_box("\u060c abc"))
+  # The question mark is an Arabic letter to the bidi algorithm: the label
+  # reads right to left, so its trailing white space sits at the left.
+  expect_equal(
+    rtl_lint_box(paste0("\u061f", marhaba, "   ")),
+    rtl_lint_box(paste0("\u061f", marhaba))
+  )
+})
+
+test_that("each line of a label is boxed in its own direction", {
+  shalom <- "\u05e9\u05dc\u05d5\u05dd"
+  skip_without_script(shalom, "Hebrew")
+  expect_equal(
+    rtl_lint_box(paste0("abc\n", shalom, "   ")),
+    rtl_lint_box(paste0("abc\n", shalom))
+  )
+  expect_equal(
+    rtl_lint_box(paste0(shalom, "\nabc   ")),
+    rtl_lint_box(paste0(shalom, "\nabc"))
+  )
+})
+
 test_that("a label set in a wide box is linted by the extent of its text", {
   # A title set across the page records the whole width; the words take a
   # third of it. A label under the empty part does not touch the title.
