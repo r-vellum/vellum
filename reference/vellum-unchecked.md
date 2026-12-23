@@ -16,7 +16,10 @@ A wrong input is not caught here; it fails later, at render time, or
 draws something other than intended. `new_vl_unit()` and
 `new_text_grob()` hand anything beyond their plain case (a derived unit,
 a text grob set in a box or styled per label) to the checked
-constructor.
+constructor. Once per session they are compared with the checked
+constructors on default inputs; if they build anything else (an S7
+release that stores objects differently, say), every call goes to the
+checked constructor.
 
 ## Usage
 

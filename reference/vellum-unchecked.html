@@ -15,7 +15,10 @@ already checked (a plot's axes, gridlines and panels) saves most of their
 cost. A wrong input is not caught here; it fails later, at render time, or
 draws something other than intended. new_vl_unit() and new_text_grob()
 hand anything beyond their plain case (a derived unit, a text grob set in a
-box or styled per label) to the checked constructor."><meta property="og:description" content="Internal API for vellumplot: these functions may change or go away without
+box or styled per label) to the checked constructor. Once per session they
+are compared with the checked constructors on default inputs; if they build
+anything else (an S7 release that stores objects differently, say), every
+call goes to the checked constructor."><meta property="og:description" content="Internal API for vellumplot: these functions may change or go away without
 notice, and other code should not use them.
 new_vl_gpar(), new_vl_unit(), new_vl_viewport() and new_text_grob()
 take the arguments of vl_gpar(), vl_unit(), vl_viewport() and
@@ -25,7 +28,10 @@ already checked (a plot's axes, gridlines and panels) saves most of their
 cost. A wrong input is not caught here; it fails later, at render time, or
 draws something other than intended. new_vl_unit() and new_text_grob()
 hand anything beyond their plain case (a derived unit, a text grob set in a
-box or styled per label) to the checked constructor."><meta property="og:image" content="https://r-vellum.github.io/vellum/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+box or styled per label) to the checked constructor. Once per session they
+are compared with the checked constructors on default inputs; if they build
+anything else (an S7 release that stores objects differently, say), every
+call goes to the checked constructor."><meta property="og:image" content="https://r-vellum.github.io/vellum/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -103,7 +109,10 @@ already checked (a plot's axes, gridlines and panels) saves most of their
 cost. A wrong input is not caught here; it fails later, at render time, or
 draws something other than intended. <code>new_vl_unit()</code> and <code>new_text_grob()</code>
 hand anything beyond their plain case (a derived unit, a text grob set in a
-box or styled per label) to the checked constructor.</p>
+box or styled per label) to the checked constructor. Once per session they
+are compared with the checked constructors on default inputs; if they build
+anything else (an S7 release that stores objects differently, say), every
+call goes to the checked constructor.</p>
     </div>
 
     <div class="section level2">
