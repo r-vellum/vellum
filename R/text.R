@@ -2001,9 +2001,10 @@ md <- function(text) {
   off <- numeric(nl)
   if (nl > 1L) {
     for (li in 2:nl) {
-      # TeX's rule: lines a leading apart, unless their boxes would then
-      # come closer than \lineskip (1pt at 10pt, scaled), in which case they
-      # are set that far apart.
+      # TeX's rule (plain TeX's \lineskiplimit of 0pt): lines a leading
+      # apart, unless their boxes would then overlap, in which case they are
+      # set \lineskip (1pt at 10pt, scaled) apart. Boxes that fit within the
+      # leading may come closer than \lineskip.
       need <- laid[[li]]$top - laid[[li - 1L]]$bot
       gap <- if (need > lead) need + fontsize * .LINESKIP else lead
       off[li] <- off[li - 1L] - gap

@@ -37,8 +37,17 @@ test_that("outlined text matches across backends", {
       y = 0.5,
       gp = vl_gpar(fontsize = 28, col = "black")
     ))
-  # glyph antialiasing differs between rasterisers; the shapes must not
-  expect_backend_parity(s, parity_dpi, colour = 40, label = "text")
+  # Glyph antialiasing differs between rasterisers; the shapes must not.
+  # The PDF embeds the font, and poppler applies a TrueType font's hinting
+  # where the PNG and SVG draw unhinted outlines: with Arial (the default font
+  # on Windows) that moves about 2.4% of the edge pixels.
+  expect_backend_parity(
+    s,
+    parity_dpi,
+    mismatch = 0.04,
+    colour = 40,
+    label = "text"
+  )
 })
 
 test_that("even and odd dash patterns match across backends", {
