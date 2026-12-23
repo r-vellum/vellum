@@ -65,6 +65,6 @@ profile_render(s)
 #> • raster 0.030 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • circle - 2000 elem 0.0058 s 99.5%
+#> • circle - 2000 elem 0.0059 s 99.5%
 #> • text - 1 elem 0.0000 s 0.5%
 ```
