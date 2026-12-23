@@ -190,8 +190,22 @@ needs `cargo`.
 
 ## Installation
 
-vellum compiles a Rust crate, so you need a **Rust toolchain**
-(`cargo`/`rustc`) in addition to R. Then:
+[r-universe](https://schochastics.r-universe.dev/vellum) builds the latest version on
+GitHub. On Windows and macOS this installs a binary, so no Rust toolchain is
+needed:
+
+```r
+install.packages("vellum", repos = c("https://schochastics.r-universe.dev", getOption("repos")))
+```
+
+On Linux the same call builds from source (see below), unless you point
+`repos` at r-universe's
+[Ubuntu binaries](https://docs.r-universe.dev/install/binaries.html).
+
+### Building from source
+
+vellum compiles a Rust crate, so building it from source needs a **Rust
+toolchain** (`cargo`, and `rustc` >= 1.92) in addition to R. Then:
 
 ```r
 # install.packages("pak")
