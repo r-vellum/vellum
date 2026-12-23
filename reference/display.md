@@ -12,7 +12,7 @@ so it also accepts e.g. a grammar's plot spec.
 ## Usage
 
 ``` r
-display(scene, ...)
+display(scene, ..., compile = NULL)
 ```
 
 ## Arguments
@@ -23,15 +23,23 @@ display(scene, ...)
   [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
   or anything with an
   [`as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.md)
-  method.
+  method. May be omitted when `compile` is given.
 
 - ...:
 
   Unused.
 
+- compile:
+
+  `NULL`, or a function `function(width, height)` that returns the scene
+  (or anything with an
+  [`as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.md)
+  method) laid out for a drawing region of `width` x `height` inches.
+  When given, it is drawn instead of `scene`.
+
 ## Value
 
-The (coerced) scene, invisibly.
+The (coerced) scene, invisibly; `NULL` when only `compile` is given.
 
 ## Details
 
@@ -48,6 +56,18 @@ the console (or calling
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on it) displays
 it.
 
+A grammar whose layout depends on the page size (text that wraps, axis
+labels that thin, legends that change columns) can pass `compile`
+instead of a fixed scene: a function of the drawing region's `width` and
+`height` in inches that returns the scene laid out for that size. It is
+called when the scene is first drawn and again whenever the region takes
+a new size (a resized Plots pane), so the layout is solved for the size
+it is shown at. It is first called for the device's size before the page
+is cleared, so an error leaves the previous plot in place. The current
+and the previous size are kept (rounded to 0.01 in), so redrawing at
+either does not compile again. Warnings from a compile are shown on the
+first draw only, not again on every resize.
+
 Inside a knitr / Quarto chunk the chunk's `dpi` option wins, so
 `knitr::opts_chunk$set(dpi = 200)` yields a genuine 200-dpi figure even
 on knitr's default `dev = "png"` device (which misreports its pixel
@@ -63,5 +83,11 @@ if (FALSE) { # \dontrun{
 vl_scene(4, 3) |>
   draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato", col = NA))) |>
   display()
+
+# lay the scene out for the size it is drawn at
+display(compile = function(width, height) {
+  vl_scene(width, height) |>
+    draw(text_grob(sprintf("%.1f x %.1f in", width, height)))
+})
 } # }
 ```

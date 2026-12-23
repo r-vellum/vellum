@@ -93,7 +93,7 @@ also accepts e.g. a grammar's plot spec.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">display</span><span class="op">(</span><span class="va">scene</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">display</span><span class="op">(</span><span class="va">scene</span>, <span class="va">...</span>, compile <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -101,16 +101,25 @@ also accepts e.g. a grammar's plot spec.</p>
 
 
 <dl><dt id="arg-scene">scene<a class="anchor" aria-label="anchor" href="#arg-scene"></a></dt>
-<dd><p>A <code><a href="vl_scene.html">vl_scene()</a></code> or anything with an <code><a href="as_vellum_scene.html">as_vellum_scene()</a></code> method.</p></dd>
+<dd><p>A <code><a href="vl_scene.html">vl_scene()</a></code> or anything with an <code><a href="as_vellum_scene.html">as_vellum_scene()</a></code> method.
+May be omitted when <code>compile</code> is given.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Unused.</p></dd>
 
+
+<dt id="arg-compile">compile<a class="anchor" aria-label="anchor" href="#arg-compile"></a></dt>
+<dd><p><code>NULL</code>, or a function <code>function(width, height)</code> that returns
+the scene (or anything with an <code><a href="as_vellum_scene.html">as_vellum_scene()</a></code> method) laid out for a
+drawing region of <code>width</code> x <code>height</code> inches. When given, it is drawn
+instead of <code>scene</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The (coerced) scene, invisibly.</p>
+    <p>The (coerced) scene, invisibly; <code>NULL</code> when only <code>compile</code> is
+given.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -122,6 +131,17 @@ physical size. It draws through a grid grob that re-rasterizes on every draw, so
 markers stay round) rather than stretching one bitmap. Use <code><a href="vl_scene.html">render()</a></code> to write
 the scene at its <em>authored</em> width/height. Auto-printing a scene at the console
 (or calling <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> on it) displays it.</p>
+<p>A grammar whose layout depends on the page size (text that wraps, axis
+labels that thin, legends that change columns) can pass <code>compile</code> instead
+of a fixed scene: a function of the drawing region's <code>width</code> and <code>height</code>
+in inches that returns the scene laid out for that size. It is called when
+the scene is first drawn and again whenever the region takes a new size
+(a resized Plots pane), so the layout is solved for the size it is shown
+at. It is first called for the device's size before the page is cleared,
+so an error leaves the previous plot in place. The current and the previous
+size are kept (rounded to 0.01 in), so redrawing at either does not compile
+again. Warnings from a compile are shown on the first
+draw only, not again on every resize.</p>
 <p>Inside a knitr / Quarto chunk the chunk's <code>dpi</code> option wins, so
 <code>knitr::opts_chunk$set(dpi = 200)</code> yields a genuine 200-dpi figure even on
 knitr's default <code>dev = "png"</code> device (which misreports its pixel density);
@@ -135,6 +155,12 @@ live device reports a trustworthy higher density (e.g. a resized Plots pane).</p
 <span class="r-in"><span><span class="fu"><a href="vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">3</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.3</span>, gp <span class="op">=</span> <span class="fu"><a href="vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"tomato"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">display</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># lay the scene out for the size it is drawn at</span></span></span>
+<span class="r-in"><span><span class="fu">display</span><span class="op">(</span>compile <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">width</span>, <span class="va">height</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="va">width</span>, <span class="va">height</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">text_grob</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.1f x %.1f in"</span>, <span class="va">width</span>, <span class="va">height</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
