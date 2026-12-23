@@ -169,7 +169,7 @@ test_that("a weight the family lacks snaps to its nearest face", {
   )
 })
 
-test_that("adding a heavier face of a family re-snaps a cached weight", {
+test_that("a face added to a family after it was drawn is drawn from then on", {
   # Uses Aller from hexSticker when installed (regular, light and bold files).
   skip_if_not_installed("systemfonts", "1.2.0")
   dir <- system.file("fonts", "Aller", package = "hexSticker")
@@ -180,8 +180,20 @@ test_that("adding a heavier face of a family re-snaps a cached weight", {
   )
   systemfonts::add_fonts(file.path(dir, "Aller_Rg.ttf"))
   expect_identical(vellum:::.snap_weight("Aller", FALSE, 700L), 400L)
+  # bold is asked for before its file is added: the face it matched then
+  # (another font's) must not be remembered
+  bold_before <- suppressWarnings(
+    vl_strwidth("Hamburg", family = "Aller", fontface = "bold")
+  )
   systemfonts::add_fonts(file.path(dir, "Aller_Bd.ttf"))
   expect_identical(vellum:::.snap_weight("Aller", FALSE, 700L), 700L)
+  bold_file <- systemfonts::match_fonts("Aller", weight = "bold")$path
+  expect_identical(
+    vellum:::.font_file("Aller", FALSE, "bold")$path,
+    bold_file
+  )
+  bold_after <- vl_strwidth("Hamburg", family = "Aller", fontface = "bold")
+  expect_false(identical(bold_after, bold_before))
   expect_identical(
     vl_strwidth("Hamburg", family = "Aller", fontweight = 700),
     vl_strwidth("Hamburg", family = "Aller", fontface = "bold")
