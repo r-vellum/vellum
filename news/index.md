@@ -1,6 +1,42 @@
 # Changelog
 
-## vellum (development version)
+## vellum 0.22.0.9001
+
+### Bug fixes
+
+- SVG text in a font family that is not installed names the default font
+  it was drawn in, not the missing family
+  ([\#221](https://github.com/r-vellum/vellum/issues/221)).
+
+- SVG text keeps right-aligned lines flush when a line ends in white
+  space ([\#223](https://github.com/r-vellum/vellum/issues/223)).
+
+- Text in an installed font family whose file cannot be loaded warns and
+  draws in the default font, where it crashed R on macOS
+  ([\#217](https://github.com/r-vellum/vellum/issues/217)).
+
+- [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md),
+  [`vl_place()`](https://r-vellum.github.io/vellum/reference/vl_place.md)
+  and
+  [`vl_repel()`](https://r-vellum.github.io/vellum/reference/vl_place.md)
+  leave the trailing white space of right-to-left text out of its box
+  ([\#222](https://github.com/r-vellum/vellum/issues/222)).
+
+- SVG text writes the lines of right- or centre-aligned multi-line text
+  with `text-anchor` `end` or `middle`, so they stay aligned in a
+  browser’s fallback font
+  ([\#220](https://github.com/r-vellum/vellum/issues/220)).
+
+- `text_grob(align =)` aligns the lines of a multi-line
+  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) label too
+  ([\#218](https://github.com/r-vellum/vellum/issues/218)).
+
+### Features
+
+- [`display()`](https://r-vellum.github.io/vellum/reference/display.md)
+  takes a `compile` function that lays the scene out again for each size
+  the device takes
+  ([\#219](https://github.com/r-vellum/vellum/issues/219)).
 
 ## vellum 0.22.0
 

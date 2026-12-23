@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,7 +72,21 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="vellum-development-version">vellum (development version)<a class="anchor" aria-label="anchor" href="#vellum-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.22.0.9001" id="vellum-02209001">vellum 0.22.0.9001<a class="anchor" aria-label="anchor" href="#vellum-02209001"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-0-22-0-9001">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-22-0-9001"></a></h3>
+<ul><li><p>SVG text in a font family that is not installed names the default font it was drawn in, not the missing family (<a href="https://github.com/r-vellum/vellum/issues/221" class="external-link">#221</a>).</p></li>
+<li><p>SVG text keeps right-aligned lines flush when a line ends in white space (<a href="https://github.com/r-vellum/vellum/issues/223" class="external-link">#223</a>).</p></li>
+<li><p>Text in an installed font family whose file cannot be loaded warns and draws in the default font, where it crashed R on macOS (<a href="https://github.com/r-vellum/vellum/issues/217" class="external-link">#217</a>).</p></li>
+<li><p><code><a href="../reference/vl_lint.html">vl_lint()</a></code>, <code><a href="../reference/vl_place.html">vl_place()</a></code> and <code><a href="../reference/vl_place.html">vl_repel()</a></code> leave the trailing white space of right-to-left text out of its box (<a href="https://github.com/r-vellum/vellum/issues/222" class="external-link">#222</a>).</p></li>
+<li><p>SVG text writes the lines of right- or centre-aligned multi-line text with <code>text-anchor</code> <code>end</code> or <code>middle</code>, so they stay aligned in a browser’s fallback font (<a href="https://github.com/r-vellum/vellum/issues/220" class="external-link">#220</a>).</p></li>
+<li><p><code>text_grob(align =)</code> aligns the lines of a multi-line <code><a href="../reference/md.html">md()</a></code> label too (<a href="https://github.com/r-vellum/vellum/issues/218" class="external-link">#218</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="features-0-22-0-9001">Features<a class="anchor" aria-label="anchor" href="#features-0-22-0-9001"></a></h3>
+<ul><li>
+<code><a href="../reference/display.html">display()</a></code> takes a <code>compile</code> function that lays the scene out again for each size the device takes (<a href="https://github.com/r-vellum/vellum/issues/219" class="external-link">#219</a>).</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.22.0" id="vellum-0220">vellum 0.22.0<a class="anchor" aria-label="anchor" href="#vellum-0220"></a></h2>
