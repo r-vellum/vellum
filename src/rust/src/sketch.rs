@@ -2,8 +2,9 @@
 //!
 //! A lean, dependency-free port of the [Rough.js](https://roughjs.com) algorithm
 //! (MIT, © Preet Shihn) — the wobbly-outline / hachure-fill look — emitting
-//! straight into `tiny_skia::Path`. See `_docs/DESIGN-ROUGHR.md` §7 for the
-//! design and why we build this in-house rather than vendoring `roughr`.
+//! straight into `tiny_skia::Path`. It is built in-house rather than on the
+//! `roughr` crate because the package vendors its crates, and `roughr` would
+//! bring a large dependency tree with it.
 //!
 //! The only source of randomness is a small seeded PRNG (`Rng`), so output is a
 //! pure function of `(geometry, options, seed)` and identical on every platform

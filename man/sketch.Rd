@@ -52,8 +52,10 @@ fills. Supported by \code{\link[=rect_grob]{rect_grob()}}, \code{\link[=polygon_
 \code{\link[=circle_grob]{circle_grob()}}. Output is deterministic given \code{seed}.
 }
 \details{
-Sketch is a deliberate exception to vellum's crisp, fidelity-first defaults —
-see \code{vignette} / \verb{_docs/DESIGN-ROUGHR.md}. Text is never sketched.
+Sketch is a deliberate exception to vellum's crisp, fidelity-first defaults:
+it trades exact geometry for an informal look, so it suits sketches and
+teaching figures rather than plots read for precise values. Text is never
+sketched.
 }
 \examples{
 rect_grob(gp = vl_gpar(fill = "steelblue", col = "black"), sketch = sketch())

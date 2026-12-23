@@ -45,8 +45,8 @@ pdf_pages <- function(scenes, path = NULL) {
 #' Renders a list of independent scenes across cores. This is
 #' embarrassingly parallel — one whole scene per worker, nothing shared — which
 #' is why it exists while *tiling a single raster* across threads does not:
-#' that needs synchronised access to one pixmap and is declined in
-#' `PERFORMANCE.md`.
+#' that needs synchronised access to one pixmap, a complexity the narrow
+#' speed-up does not justify.
 #'
 #' The saving is real when the scenes are substantial and there are several of
 #' them. For a handful of small figures the process/thread overhead dominates and
