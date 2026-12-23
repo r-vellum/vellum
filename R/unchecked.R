@@ -23,24 +23,23 @@
 #' @name vellum-unchecked
 NULL
 
-# The attributes `S7::new_object()` gives an object of class `cls` with property
-# values `args`, in the same order, without validating them. Only for classes
-# whose properties have no setters, so every value is stored as an attribute.
-# The class vector S7 dispatches on is read once from a default instance.
-.s7_dispatch <- new.env(parent = emptyenv())
+# The object `S7::new_object()` gives of class `cls` with property values
+# `args` (all of the class's properties, in its constructor's order), without
+# validating them. Only for classes whose properties have no setters, so every
+# value is stored as an attribute of its own name. The attributes S7 puts
+# before the properties (the class vector it dispatches on, its own class
+# reference and version) are copied once from a default instance, so the
+# result does not depend on how an S7 version names them.
+.s7_meta <- new.env(parent = emptyenv())
 .s7_build <- function(cls, args) {
-  dispatch <- .s7_dispatch[[cls@name]]
-  if (is.null(dispatch)) {
-    dispatch <- class(cls())
-    .s7_dispatch[[cls@name]] <- dispatch
+  meta <- .s7_meta[[cls@name]]
+  if (is.null(meta)) {
+    a <- attributes(cls())
+    meta <- a[!names(a) %in% names(cls@properties)]
+    .s7_meta[[cls@name]] <- meta
   }
   object <- S7::S7_object()
-  attrs <- c(
-    list(class = dispatch, S7_class = cls),
-    args,
-    attributes(object)
-  )
-  attributes(object) <- attrs[!duplicated(names(attrs))]
+  attributes(object) <- c(meta, args)
   object
 }
 

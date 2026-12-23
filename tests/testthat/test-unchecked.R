@@ -119,3 +119,14 @@ test_that("scenes drawn from the unchecked constructors render as the checked on
     scene_svg(mk(vl_gpar, vl_viewport, text_grob))
   )
 })
+
+test_that("the unchecked constructors store the attributes in the checked ones' order", {
+  # identical() compares attributes as a set; the order shows in a
+  # serialised scene and in hashes of it
+  same_order <- function(a, b) {
+    expect_identical(names(attributes(a)), names(attributes(b)))
+  }
+  same_order(new_vl_gpar(col = "red", lwd = 2), vl_gpar(col = "red", lwd = 2))
+  same_order(new_vl_viewport(row = 1, col = 2), vl_viewport(row = 1, col = 2))
+  same_order(new_text_grob("a", rot = 90), text_grob("a", rot = 90))
+})
