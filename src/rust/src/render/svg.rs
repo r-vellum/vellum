@@ -1671,7 +1671,8 @@ fn content_hash(bytes: &[u8]) -> u32 {
 /// glyph's font is not used: it can be a fallback font (a label that starts
 /// with CJK text or an emoji). A named family is followed by the generic
 /// family of the font it was drawn in (`named_generic()`), so a viewer without
-/// it gets a font of the same kind rather than the browser's default serif.
+/// it gets a font of the same kind rather than the browser's default serif;
+/// when that is not known, it is written alone.
 /// One that is a CSS generic keyword is quoted, as only R's generics map to
 /// CSS generic families: R knows no family named `monospace` and measures it
 /// in the default font, so it is written `'monospace', sans-serif`, which a
@@ -1685,7 +1686,12 @@ fn css_font_family(run: &TextRun) -> String {
         f if CSS_GENERIC_FAMILIES.contains(&f.to_ascii_lowercase().as_str()) => {
             return format!("{}, sans-serif", css_quote(f))
         }
-        f => return format!("{}, {}", css_quote(f), named_generic(run)),
+        f => {
+            return match named_generic(run) {
+                Some(g) => format!("{}, {g}", css_quote(f)),
+                None => css_quote(f),
+            }
+        }
     };
     if run.primary.is_empty() {
         generic.to_string()
@@ -1697,9 +1703,11 @@ fn css_font_family(run: &TextRun) -> String {
 /// The CSS generic family of the font a run in a named family was drawn in:
 /// the face most of its glyphs come from (others are fallback fonts for
 /// characters the family lacks), as the file classifies itself, else as its
-/// name says ("Mono", "Code", or "Serif" without "Sans"), else sans-serif,
-/// the kind of font the default family is.
-fn named_generic(run: &TextRun) -> &'static str {
+/// name says ("Mono", "Code", "Sans Serif", or "Serif" without "Sans").
+/// `None` when neither says: many serif faces (Palatino, Didot) carry no
+/// classification, and guessing sans-serif would give a viewer without them
+/// a worse stand-in than the browser's default.
+fn named_generic(run: &TextRun) -> Option<&'static str> {
     // the distinct faces, each with its glyph count; a label uses a few
     let mut faces: Vec<((&str, u32), usize)> = Vec::new();
     for (path, &face) in run.gpath.iter().zip(run.gface) {
@@ -1719,15 +1727,19 @@ fn named_generic(run: &TextRun) -> &'static str {
     if let Some(g) =
         main.and_then(|((path, face), _)| crate::font::font_generic_family(path, *face))
     {
-        return g;
+        return Some(g);
     }
     let name = run.family.to_ascii_lowercase();
     if name.contains("mono") || name.contains("code") {
-        "monospace"
-    } else if name.contains("serif") && !name.contains("sans") {
-        "serif"
+        Some("monospace")
+    } else if name.contains("serif") {
+        Some(if name.contains("sans") {
+            "sans-serif"
+        } else {
+            "serif"
+        })
     } else {
-        "sans-serif"
+        None
     }
 }
 
@@ -1869,12 +1881,10 @@ mod tests {
 
     #[test]
     fn css_font_family_follows_a_named_family_with_its_generic_family() {
-        // No readable font file here: the name says what kind of font it is,
-        // and sans-serif when it does not.
-        assert_eq!(
-            family_of("Helvetica Neue", "", ""),
-            "'Helvetica Neue', sans-serif"
-        );
+        // No readable font file here: the name says what kind of font it is.
+        // Neither the file nor the name says: no generic family.
+        assert_eq!(family_of("Helvetica Neue", "", ""), "'Helvetica Neue'");
+        assert_eq!(family_of("Palatino", "", ""), "'Palatino'");
         assert_eq!(family_of("Noto Serif", "", ""), "'Noto Serif', serif");
         assert_eq!(
             family_of("PT Sans Serif", "", ""),
