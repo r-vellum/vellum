@@ -689,6 +689,42 @@ test_that("text in an installed family whose font file does not open warns and d
   expect_true(any(grepl("registered: TRUE", res$output, fixed = TRUE)))
 })
 
+test_that("SVG names the default font for the one face of a family that does not open", {
+  # A family whose regular face opens and whose bold face does not: bold
+  # text is drawn in the default font, and the SVG says so; regular text
+  # keeps its family.
+  skip_on_os(c("windows", "linux", "solaris"))
+  m <- systemfonts::match_fonts("PingFang SC")
+  skip_if(
+    !grepl("PingFangUI", m$path) || .face_loads(m$path, m$index),
+    "no font file here that does not open"
+  )
+  res <- run_vellum_child(c(
+    "systemfonts::register_font(",
+    "  'VellumHalfFamily',",
+    "  plain = systemfonts::match_fonts('')$path,",
+    sprintf("  bold = %s", deparse(m$path)),
+    ")",
+    "font_of <- function(face) {",
+    "  s <- vl_scene(2, 1) |>",
+    "    draw(text_grob('Hello', gp = vl_gpar(fontfamily = 'VellumHalfFamily', fontface = face)))",
+    "  svg <- suppressWarnings(scene_svg(s, text = 'native'))",
+    "  regmatches(svg, regexpr('font-family=\"[^\"]*\"', svg))",
+    "}",
+    "cat('plain:', font_of('plain'), '\\n')",
+    "cat('bold:', font_of('bold'), '\\n')"
+  ))
+  expect_identical(res$status, 0L)
+  expect_true(any(grepl(
+    "plain: font-family=\"VellumHalfFamily\"",
+    res$output,
+    fixed = TRUE
+  )))
+  bold <- grep("^bold:", res$output, value = TRUE)
+  expect_length(bold, 1L)
+  expect_false(grepl("VellumHalfFamily", bold, fixed = TRUE))
+})
+
 test_that("a family named like a private macOS UI font counts as not installed", {
   # The OS font matcher crashes on .AppleSystemUIFont, so such a name is
   # never passed to it.
@@ -705,4 +741,34 @@ test_that("a family named like a private macOS UI font counts as not installed",
   expect_identical(res$status, 0L)
   expect_true(any(grepl("warn: warned", res$output, fixed = TRUE)))
   expect_true(any(grepl("default: TRUE", res$output, fixed = TRUE)))
+})
+
+test_that("SVG and PPTX name the font text in a missing family was drawn in", {
+  # Text in a family that is not installed is measured in the default font;
+  # naming the missing family let the viewer pick its own stand-in, at other
+  # widths than the text was laid out for.
+  fam <- "NoSuchFamilyVellumSvg"
+  mk <- function(family) {
+    vl_scene(3, 1) |>
+      draw(text_grob("Hello", gp = vl_gpar(fontfamily = family))) |>
+      draw(text_grob(
+        md("**Hi** there"),
+        y = 0.2,
+        gp = vl_gpar(fontfamily = family)
+      ))
+  }
+  font_of <- function(svg) {
+    regmatches(svg, gregexpr('font-family="[^"]*"', svg))[[1]]
+  }
+  missing <- suppressWarnings(scene_svg(mk(fam), text = "native"))
+  default <- scene_svg(mk(""), text = "native")
+  expect_false(grepl(fam, missing, fixed = TRUE))
+  expect_identical(font_of(missing), font_of(default))
+  typeface <- function(xml) {
+    unique(regmatches(xml, gregexpr('typeface="[^"]*"', xml))[[1]])
+  }
+  expect_identical(
+    typeface(suppressWarnings(pptx_slide(mk(fam)))),
+    typeface(pptx_slide(mk("")))
+  )
 })

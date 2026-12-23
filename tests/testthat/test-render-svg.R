@@ -386,8 +386,23 @@ test_that("only R's generic families become CSS generic families", {
     m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
     sub('^font-family="(.*)"$', "\\1", m)
   }
-  # quoted, then the kind of font they were measured in (the default)
-  expect_identical(fam("monospace"), "'monospace', sans-serif")
+  # quoted, then the kind of font they were measured in (the default); a
+  # name the system has no family for was drawn in the default font, which
+  # is named instead
+  for (f in c("monospace", "sans-serif")) {
+    installed <- identical(suppressWarnings(.font_family(f)), f)
+    expect_identical(
+      fam(f),
+      if (installed) paste0("'", f, "', sans-serif") else fam("")
+    )
+  }
+  # a family installed under such a name (here, registered) is quoted
+  skip_if(nrow(systemfonts::registry_fonts()) > 0, "fonts already registered")
+  withr::defer(systemfonts::clear_registry())
+  systemfonts::register_font(
+    "sans-serif",
+    plain = systemfonts::match_fonts("")$path
+  )
   expect_identical(fam("sans-serif"), "'sans-serif', sans-serif")
 })
 
