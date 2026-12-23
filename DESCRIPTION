@@ -1,6 +1,6 @@
 Package: vellum
 Title: Low-Level Graphics with Device-Independent Layout and Queryable Scenes
-Version: 0.22.0.9002
+Version: 0.23.0
 Authors@R: 
     c(
       person("David", "Schoch", , "david.schoch@cynkra.com", role = c("aut", "cre")),

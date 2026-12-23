@@ -1,24 +1,36 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
-# vellum 0.22.0.9001
-
-## Bug fixes
-
-- SVG text in a font family that is not installed names the default font it was drawn in, not the missing family (#221).
-
-- SVG text keeps right-aligned lines flush when a line ends in white space (#223).
-
-- Text in an installed font family whose file cannot be loaded warns and draws in the default font, where it crashed R on macOS (#217).
-
-- `vl_lint()`, `vl_place()` and `vl_repel()` leave the trailing white space of right-to-left text out of its box (#222).
-
-- SVG text writes the lines of right- or centre-aligned multi-line text with `text-anchor` `end` or `middle`, so they stay aligned in a browser's fallback font (#220).
-
-- `text_grob(align =)` aligns the lines of a multi-line `md()` label too (#218).
+# vellum 0.23.0
 
 ## Features
 
-- `display()` takes a `compile` function that lays the scene out again for each size the device takes (#219).
+- `display()` takes a `compile` function that lays the scene out again for each size the device takes, so vellumplot lays a plot in RStudio's or Positron's Plots pane out afresh when the pane is resized (#219).
+
+## Performance
+
+- A small plot compiles about a quarter faster: text measurement shapes each label once per font and size (#224, #229), and internal constructors without argument checks let vellumplot build its axes and panels faster (#225).
+
+## Bug fixes
+
+### Fonts
+
+- Text in an installed font family whose file cannot be loaded warns and draws in the default font, where it crashed R on macOS (#217).
+
+- A font registered under the name of a system family is used, and checked for whether it opens, even after the system family was drawn (#226).
+
+### SVG text
+
+- SVG text in a named font family falls back to that font's generic family (serif, sans-serif or monospace) where the viewer lacks the font (#228).
+
+- SVG text in a font family that is not installed names the default font it was drawn in, not the missing family (#221).
+
+- SVG text writes the lines of right- or centre-aligned multi-line text with `text-anchor` `end` or `middle`, so they stay aligned in a browser's fallback font (#220), and keeps right-aligned lines flush when a line ends in white space (#223).
+
+- `text_grob(align =)` aligns the lines of a multi-line `md()` label too (#218).
+
+### Right-to-left text
+
+- `vl_lint()`, `vl_place()` and `vl_repel()` set each line of a label in its own direction by Unicode bidi class, and leave a leading direction mark (#227) and trailing white space (#222) out of the label's box.
 
 
 # vellum 0.22.0
