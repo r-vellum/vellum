@@ -461,9 +461,11 @@ vl_font_metrics <- function(
 # present only when n > 0). Cache-missing strings are shaped together in one call.
 .shape_cached <- function(uniq, family, italic, weight, size, features = NULL) {
   .check_font_size(size)
-  family <- .font_family(family, italic, weight)
+  # One read of the font registry serves both lookups.
+  reg <- systemfonts::registry_fonts()
+  family <- .font_family(family, italic, weight, reg)
   weight <- .snap_weight(family, italic, weight)
-  font <- .font_file(family, italic, weight)
+  font <- .font_file(family, italic, weight, reg)
   # A registered variant's own features come first, as the shaper puts them
   # when it matches the family itself.
   features <- c(font$features, .as_font_feature(features))
@@ -553,8 +555,12 @@ vl_font_metrics <- function(
 # `clear_registry()` change what a family matches; reading the registry costs
 # less than matching the family again.
 .font_files <- new.env(parent = emptyenv())
-.font_file <- function(family, italic, weight) {
-  reg <- systemfonts::registry_fonts()
+.font_file <- function(
+  family,
+  italic,
+  weight,
+  reg = systemfonts::registry_fonts()
+) {
   if (!identical(reg, .font_files$reg)) {
     .font_files$reg <- reg
     .font_files$hit <- new.env(parent = emptyenv())
@@ -2285,17 +2291,23 @@ md <- function(text) {
 # with FreeType first (`.face_loads()`); a face that does not open draws in
 # the default family, with a warning. A family whose name starts with "."
 # (macOS private UI fonts such as .AppleSystemUIFont) is never passed to the
-# OS matcher, which crashes on it; it counts as not installed.
+# OS matcher, which crashes on it; it counts as not installed. `reg` is the
+# font registry when the caller has just read it.
 .family_known <- new.env(parent = emptyenv())
 .family_listed <- new.env(parent = emptyenv())
-.font_family <- function(family, italic = FALSE, weight = "normal") {
+.font_family <- function(
+  family,
+  italic = FALSE,
+  weight = "normal",
+  reg = NULL
+) {
   if (!nzchar(family) || tolower(family) %in% .GENERIC_FAMILIES) {
     return(family)
   }
   # The registry comes first, as it does for the shaper: a font registered
   # under the name of a family the system has (in other letter case, say)
   # is the one drawn, even after the system's family was found.
-  face <- .registered_face(family, italic, weight)
+  face <- .registered_face(family, italic, weight, reg)
   if (!is.null(face)) {
     .family_known[[family]] <- "registry"
     if (face$ok) {
@@ -2389,11 +2401,12 @@ md <- function(text) {
 # whether it opens (`ok`, `.face_loads()`), or NULL when the registry has no
 # such family. The answers are kept per family and
 # face for as long as the registry stays as it is: it is read on every call
-# (`register_font()` and `clear_registry()` change it), but comparing it with
-# the copy the answers came from is cheaper than looking the face up again.
+# (`register_font()` and `clear_registry()` change it), or given as `reg` by
+# a caller that has just read it, and comparing it with the copy the answers
+# came from is cheaper than looking the face up again.
 .registry_seen <- new.env(parent = emptyenv())
-.registered_face <- function(family, italic, weight) {
-  reg <- systemfonts::registry_fonts()
+.registered_face <- function(family, italic, weight, reg = NULL) {
+  reg <- reg %||% systemfonts::registry_fonts()
   if (!identical(reg, .registry_seen$reg)) {
     .registry_seen$reg <- reg
     .registry_seen$face <- new.env(parent = emptyenv())
