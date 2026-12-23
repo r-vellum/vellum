@@ -12,7 +12,10 @@
 #' cost. A wrong input is not caught here; it fails later, at render time, or
 #' draws something other than intended. `new_vl_unit()` and `new_text_grob()`
 #' hand anything beyond their plain case (a derived unit, a text grob set in a
-#' box or styled per label) to the checked constructor.
+#' box or styled per label) to the checked constructor. Once per session they
+#' are compared with the checked constructors on default inputs; if they build
+#' anything else (an S7 release that stores objects differently, say), every
+#' call goes to the checked constructor.
 #'
 #' @inheritParams vl_gpar
 #' @inheritParams vl_viewport
@@ -43,6 +46,30 @@ NULL
   object
 }
 
+# Whether the unchecked constructors build what the checked ones do. They
+# store each property as an attribute of its own name next to S7's attributes
+# copied from a default instance; an S7 release that stored objects otherwise
+# would make them build something else. So they are compared with the checked
+# constructors once per session, on default inputs, and every unchecked
+# constructor hands its call to the checked one if any of them differs.
+.unchecked <- new.env(parent = emptyenv())
+.unchecked_ok <- function() {
+  ok <- .unchecked$ok
+  if (is.null(ok)) {
+    # The comparison builds through the unchecked path itself.
+    .unchecked$ok <- TRUE
+    ok <- tryCatch(
+      identical(new_vl_gpar(), vl_gpar()) &&
+        identical(new_vl_unit(c(1, 2), "mm"), vl_unit(c(1, 2), "mm")) &&
+        identical(new_vl_viewport(), vl_viewport()) &&
+        identical(new_text_grob("a"), text_grob("a")),
+      error = function(e) FALSE
+    )
+    .unchecked$ok <- ok
+  }
+  ok
+}
+
 #' @rdname vellum-unchecked
 #' @export
 new_vl_gpar <- function(
@@ -67,6 +94,30 @@ new_vl_gpar <- function(
   dash_phase = NULL,
   fontweight = NULL
 ) {
+  if (!.unchecked_ok()) {
+    return(vl_gpar(
+      col = col,
+      fill = fill,
+      lwd = lwd,
+      alpha = alpha,
+      lty = lty,
+      lineend = lineend,
+      linejoin = linejoin,
+      linemitre = linemitre,
+      fontfamily = fontfamily,
+      fontface = fontface,
+      fontsize = fontsize,
+      cex = cex,
+      lineheight = lineheight,
+      halo_col = halo_col,
+      halo_width = halo_width,
+      features = features,
+      antialias = antialias,
+      crisp = crisp,
+      dash_phase = dash_phase,
+      fontweight = fontweight
+    ))
+  }
   # A face given by number and a weight given by name are stored as
   # `vl_gpar()` stores them.
   if (is.numeric(fontface)) {
@@ -109,6 +160,7 @@ new_vl_unit <- function(values, units = "npc") {
   code <- .unit_codes[units]
   if (
     n == 0L ||
+      !.unchecked_ok() ||
       !is.double(values) ||
       is.object(values) ||
       anyNA(code) ||
@@ -152,6 +204,34 @@ new_vl_viewport <- function(
   cache = FALSE,
   default_units = "npc"
 ) {
+  if (!.unchecked_ok()) {
+    return(vl_viewport(
+      x = x,
+      y = y,
+      width = width,
+      height = height,
+      xscale = xscale,
+      yscale = yscale,
+      angle = angle,
+      clip = clip,
+      gp = gp,
+      layout = layout,
+      row = row,
+      col = col,
+      rowspan = rowspan,
+      colspan = colspan,
+      mask = mask,
+      alpha = alpha,
+      blend = blend,
+      blur = blur,
+      shadow = shadow,
+      name = name,
+      meta = meta,
+      pannable = pannable,
+      cache = cache,
+      default_units = default_units
+    ))
+  }
   if (!is.null(blend)) {
     blend <- .check_choice(blend, names(.blend_codes), "blend")
   }
@@ -213,7 +293,8 @@ new_text_grob <- function(
 ) {
   # A label set in a box, styled per label or carrying per-label keys takes
   # the checked path, which sizes, splits and recycles them.
-  plain <- is.null(width) &&
+  plain <- .unchecked_ok() &&
+    is.null(width) &&
     is.null(height) &&
     isFALSE(fit) &&
     is.null(key) &&

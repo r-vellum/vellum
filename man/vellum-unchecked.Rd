@@ -325,6 +325,9 @@ already checked (a plot's axes, gridlines and panels) saves most of their
 cost. A wrong input is not caught here; it fails later, at render time, or
 draws something other than intended. \code{new_vl_unit()} and \code{new_text_grob()}
 hand anything beyond their plain case (a derived unit, a text grob set in a
-box or styled per label) to the checked constructor.
+box or styled per label) to the checked constructor. Once per session they
+are compared with the checked constructors on default inputs; if they build
+anything else (an S7 release that stores objects differently, say), every
+call goes to the checked constructor.
 }
 \keyword{internal}
