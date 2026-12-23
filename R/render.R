@@ -420,6 +420,18 @@ S7::method(as.raster, vellum_scene) <- function(x, ...) {
 #' the scene at its *authored* width/height. Auto-printing a scene at the console
 #' (or calling `plot()` on it) displays it.
 #'
+#' A grammar whose layout depends on the page size (text that wraps, axis
+#' labels that thin, legends that change columns) can pass `compile` instead
+#' of a fixed scene: a function of the drawing region's `width` and `height`
+#' in inches that returns the scene laid out for that size. It is called when
+#' the scene is first drawn and again whenever the region takes a new size
+#' (a resized Plots pane), so the layout is solved for the size it is shown
+#' at. It is first called for the device's size before the page is cleared,
+#' so an error leaves the previous plot in place. The current and the previous
+#' size are kept (rounded to 0.01 in), so redrawing at either does not compile
+#' again. Warnings from a compile are shown on the first
+#' draw only, not again on every resize.
+#'
 #' Inside a knitr / Quarto chunk the chunk's `dpi` option wins, so
 #' `knitr::opts_chunk$set(dpi = 200)` yields a genuine 200-dpi figure even on
 #' knitr's default `dev = "png"` device (which misreports its pixel density);
@@ -427,17 +439,41 @@ S7::method(as.raster, vellum_scene) <- function(x, ...) {
 #' live device reports a trustworthy higher density (e.g. a resized Plots pane).
 #'
 #' @param scene A [vl_scene()] or anything with an [as_vellum_scene()] method.
+#'   May be omitted when `compile` is given.
 #' @param ... Unused.
-#' @return The (coerced) scene, invisibly.
+#' @param compile `NULL`, or a function `function(width, height)` that returns
+#'   the scene (or anything with an [as_vellum_scene()] method) laid out for a
+#'   drawing region of `width` x `height` inches. When given, it is drawn
+#'   instead of `scene`.
+#' @return The (coerced) scene, invisibly; `NULL` when only `compile` is
+#'   given.
 #' @examples
 #' \dontrun{
 #' vl_scene(4, 3) |>
 #'   draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato", col = NA))) |>
 #'   display()
+#'
+#' # lay the scene out for the size it is drawn at
+#' display(compile = function(width, height) {
+#'   vl_scene(width, height) |>
+#'     draw(text_grob(sprintf("%.1f x %.1f in", width, height)))
+#' })
 #' }
 #' @export
-display <- function(scene, ...) {
-  scene <- as_vellum_scene(scene)
+display <- function(scene, ..., compile = NULL) {
+  if (!is.null(compile) && !is.function(compile)) {
+    cli::cli_abort(
+      "{.arg compile} must be a function or {.code NULL}, not {.obj_type_friendly {compile}}."
+    )
+  }
+  if (missing(scene)) {
+    if (is.null(compile)) {
+      cli::cli_abort("Supply {.arg scene} or {.arg compile}.")
+    }
+    scene <- NULL
+  } else {
+    scene <- as_vellum_scene(scene)
+  }
   # Draw into the active device interactively (the pane auto-opens on first plot)
   # or whenever a device is already open (an explicit png()/pdf(), or a knitr
   # chunk). Otherwise no-op, so sourced scripts / R CMD check don't spawn a stray
@@ -445,8 +481,17 @@ display <- function(scene, ...) {
   if (!interactive() && grDevices::dev.cur() == 1L) {
     return(invisible(scene))
   }
+  cache <- NULL
+  if (!is.null(compile)) {
+    # Compile for the device's size before clearing the page: an error then
+    # leaves the previous plot in place, and the first draw finds the scene
+    # ready.
+    cache <- new.env(parent = emptyenv())
+    size <- grDevices::dev.size("in")
+    .scene_for_size(compile, cache, size[[1]], size[[2]])
+  }
   grid::grid.newpage()
-  grid::grid.draw(.scene_grob(scene))
+  grid::grid.draw(.scene_grob(scene, compile, cache))
   invisible(scene)
 }
 
@@ -456,19 +501,75 @@ display <- function(scene, ...) {
 # the new size and aspect, instead of the engine stretching one fixed bitmap
 # (which distorts circles and blurs on resize). This is the mechanism ggplot2 /
 # gtable use to stay sharp on resize.
-.scene_grob <- function(scene) {
-  grid::gTree(scene = scene, cl = "vellum_scene_grob")
+.scene_grob <- function(
+  scene,
+  compile = NULL,
+  cache = if (!is.null(compile)) new.env(parent = emptyenv())
+) {
+  # The compiled scenes live in an environment so that the grob the display
+  # list replays on a resize shares them with the grob first drawn.
+  grid::gTree(
+    scene = scene,
+    compile = compile,
+    cache = cache,
+    cl = "vellum_scene_grob"
+  )
 }
+
+# The scene a `compile` callback lays out for a `w_in` x `h_in` region. Sizes
+# are rounded to 0.01 in, so a redraw at the same size (a replay, or a resize
+# back to the size before) reuses the scene instead of compiling it again.
+# Only the current and the previous size are kept, as a large scene costs
+# memory for every size held. The first compile's warnings reach the user;
+# later ones repeat them for each size the pane passes through, so they are
+# muffled.
+.scene_for_size <- function(compile, cache, w_in, h_in) {
+  # a pane dragged almost shut still gets a positive size
+  w <- max(round(w_in, 2), 0.01)
+  h <- max(round(h_in, 2), 0.01)
+  key <- sprintf("%.2fx%.2f", w, h)
+  hit <- cache$scenes[[key]]
+  if (!is.null(hit)) {
+    cache$order <- c(setdiff(cache$order, key), key)
+    return(hit)
+  }
+  run <- function() as_vellum_scene(compile(w, h))
+  scene <- if (isTRUE(cache$compiled)) {
+    withCallingHandlers(run(), warning = function(cnd) {
+      invokeRestart("muffleWarning")
+    })
+  } else {
+    run()
+  }
+  cache$compiled <- TRUE
+  if (is.null(cache$scenes)) {
+    cache$scenes <- list()
+  }
+  cache$scenes[[key]] <- scene
+  cache$order <- c(setdiff(cache$order, key), key)
+  if (length(cache$order) > .scene_size_cap) {
+    drop <- cache$order[[1L]]
+    cache$scenes[[drop]] <- NULL
+    cache$order <- cache$order[-1L]
+  }
+  scene
+}
+.scene_size_cap <- 2L
 
 #' @exportS3Method grid::makeContent
 makeContent.vellum_scene_grob <- function(x) {
   w_in <- grid::convertWidth(grid::unit(1, "npc"), "inches", valueOnly = TRUE)
   h_in <- grid::convertHeight(grid::unit(1, "npc"), "inches", valueOnly = TRUE)
   if (!is.finite(w_in) || w_in <= 0) {
-    w_in <- .to_inches(x$scene@width)
+    w_in <- if (is.null(x$scene)) 7 else .to_inches(x$scene@width)
   }
   if (!is.finite(h_in) || h_in <= 0) {
-    h_in <- .to_inches(x$scene@height, "height")
+    h_in <- if (is.null(x$scene)) 7 else .to_inches(x$scene@height, "height")
+  }
+  scene <- if (is.null(x$compile)) {
+    x$scene
+  } else {
+    .scene_for_size(x$compile, x$cache, w_in, h_in)
   }
   # Pick the dpi to re-render at. Priority: (1) the knitr/Quarto chunk dpi the
   # user set and expects to win; (2) the live device's pixel density, but only
@@ -491,11 +592,11 @@ makeContent.vellum_scene_grob <- function(x) {
     },
     error = function(e) NA_real_
   )
-  dpi <- knit_dpi %||% (if (is.na(dev_dpi)) x$scene@dpi else max(72, dev_dpi))
+  dpi <- knit_dpi %||% (if (is.na(dev_dpi)) scene@dpi else max(72, dev_dpi))
   # A YAML `dpi: 150` chunk option arrives as an integer; @dpi is <double>.
   dpi <- as.double(dpi)
   s2 <- S7::set_props(
-    x$scene,
+    scene,
     width = vl_unit(w_in, "in"),
     height = vl_unit(h_in, "in"),
     dpi = dpi

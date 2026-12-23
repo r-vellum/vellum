@@ -357,6 +357,81 @@ test_that("display() is a no-op with no device in a non-interactive session", {
   expect_equal(unname(grDevices::dev.cur()), 1L) # still the null device
 })
 
+test_that("display(compile =) lays the scene out at the size it is drawn at", {
+  sizes <- list()
+  compile <- function(width, height) {
+    sizes[[length(sizes) + 1L]] <<- c(width, height)
+    vl_scene(width, height, bg = "white") |>
+      draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
+  }
+  f1 <- withr::local_tempfile(fileext = ".png")
+  f2 <- withr::local_tempfile(fileext = ".png")
+  grDevices::png(f1, 3, 2, units = "in", res = 72)
+  grDevices::dev.control(displaylist = "enable")
+  expect_null(display(compile = compile))
+  # a redraw at the same size reuses the scene
+  grid::grid.refresh()
+  rec <- grDevices::recordPlot()
+  grDevices::dev.off()
+  expect_equal(sizes, list(c(3, 2)))
+  # a resize compiles once for the new size
+  grDevices::png(f2, 5, 4, units = "in", res = 72)
+  grDevices::replayPlot(rec)
+  grid::grid.refresh()
+  grDevices::dev.off()
+  expect_equal(sizes, list(c(3, 2), c(5, 4)))
+})
+
+test_that("display(compile =) keeps the current and the previous size only", {
+  n <- 0L
+  compile <- function(width, height) {
+    n <<- n + 1L
+    vl_scene(width, height) |> draw(rect_grob())
+  }
+  cache <- new.env(parent = emptyenv())
+  for (w in c(3, 4, 5, 4, 3)) {
+    .scene_for_size(compile, cache, w, 2)
+  }
+  # 4 is the previous size when 5 is current, so it is reused; 3 was dropped
+  expect_equal(n, 4L)
+  expect_setequal(names(cache$scenes), c("4.00x2.00", "3.00x2.00"))
+})
+
+test_that("display(compile =) that fails leaves the page as it was", {
+  f <- withr::local_tempfile(fileext = ".png")
+  grDevices::png(f, 3, 2, units = "in", res = 72)
+  on.exit(grDevices::dev.off())
+  grDevices::dev.control(displaylist = "enable")
+  display(vl_scene(3, 2) |> draw(rect_grob()))
+  before <- grDevices::recordPlot()
+  expect_error(
+    display(compile = function(width, height) stop("no layout")),
+    "no layout"
+  )
+  expect_identical(grDevices::recordPlot()[[1]], before[[1]])
+})
+
+test_that("display(compile =) warns from the first compile only", {
+  compile <- function(width, height) {
+    warning("laid out at ", width, " in")
+    vl_scene(width, height) |> draw(rect_grob())
+  }
+  f <- withr::local_tempfile(fileext = ".png")
+  grDevices::png(f, 3, 2, units = "in", res = 72)
+  grDevices::dev.control(displaylist = "enable")
+  expect_warning(display(compile = compile), "laid out at 3 in")
+  rec <- grDevices::recordPlot()
+  grDevices::dev.off()
+  grDevices::png(f, 5, 2, units = "in", res = 72)
+  on.exit(grDevices::dev.off())
+  expect_no_warning(grDevices::replayPlot(rec))
+})
+
+test_that("display() needs a scene or a compile function", {
+  expect_error(display(), "scene")
+  expect_error(display(compile = "x"), "must be a function")
+})
+
 test_that("a PNG declares the scene's resolution in a pHYs chunk", {
   # 300 dpi = 11811 px per metre, which Word, PowerPoint and LaTeX read to place
   # a 2-inch figure at 2 inches.
