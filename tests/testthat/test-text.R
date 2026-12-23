@@ -645,6 +645,61 @@ test_that("a family registered after it was found missing is used, and dropped a
   expect_identical(suppressWarnings(.font_family(fam)), "")
 })
 
+test_that("a family registered again with another font file is measured in the new file", {
+  skip_if(nrow(systemfonts::registry_fonts()) > 0, "fonts already registered")
+  withr::defer(systemfonts::clear_registry())
+  sans <- systemfonts::match_fonts("")$path
+  mono <- systemfonts::match_fonts("mono")$path
+  skip_if(identical(sans, mono), "the default and mono fonts are one file")
+  fam <- "VellumSwappedFamily"
+  label <- "Hello wide world"
+  systemfonts::register_font(fam, plain = sans)
+  expect_identical(
+    vl_strwidth(label, family = fam),
+    vl_strwidth(label, family = "")
+  )
+  systemfonts::clear_registry()
+  systemfonts::register_font(fam, plain = mono)
+  expect_identical(
+    vl_strwidth(label, family = fam),
+    vl_strwidth(label, family = "mono")
+  )
+  expect_false(
+    vl_strwidth(label, family = fam) == vl_strwidth(label, family = "")
+  )
+})
+
+test_that("a registered variant's features apply to measured text", {
+  skip_if(nrow(systemfonts::registry_fonts()) > 0, "fonts already registered")
+  withr::defer(systemfonts::clear_registry())
+  base <- systemfonts::match_fonts("")
+  fam <- "VellumNoKernFamily"
+  systemfonts::register_variant(
+    fam,
+    systemfonts::font_info(path = base$path, index = base$index)$family,
+    features = systemfonts::font_feature(kern = 0L)
+  )
+  label <- "AVATAR To"
+  expect_identical(
+    vl_strwidth(label, family = fam),
+    vl_strwidth(label, features = c(kern = 0L))
+  )
+})
+
+test_that("labels measured together and repeated match the shaper's metrics", {
+  label <- c("a", "wider label", "a", "", "wider label")
+  size <- c(10, 12, 10, 12, 14)
+  sh <- textshaping::shape_text(label, size = size, res = 72)$metrics
+  expect_equal(vl_strwidth(label, fontsize = size, unit = "pt"), sh$width)
+  expect_equal(
+    vl_strheight(label, fontsize = size, unit = "pt"),
+    sh$height
+  )
+  # a second time, from the cache
+  expect_equal(vl_strwidth(label, fontsize = size, unit = "pt"), sh$width)
+  expect_identical(vl_strwidth(NA_character_, unit = "pt"), 0)
+})
+
 test_that("text in an installed family whose font file does not open warns and draws in the default font", {
   # macOS lists PingFang SC, but its faces live in a file FreeType cannot
   # open; shaping text in it crashed the R session.
