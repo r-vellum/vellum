@@ -20,7 +20,7 @@ use crate::geom::Part;
 /// not a plain label with glyphs other than white space: text set along a
 /// path, an empty or blank label, a degenerate box.
 fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)> {
-    let Node::Text {
+    let Node::Text(TextNode {
         h,
         gid,
         gx,
@@ -31,7 +31,7 @@ fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)>
         tpath,
         label,
         ..
-    } = node
+    }) = node
     else {
         return None;
     };
@@ -114,7 +114,7 @@ fn text_ink_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)> {
 /// of its recorded box: `u` from the box's left edge, `v` down from its top,
 /// in local px. `None` when the label draws no ink or is set along a path.
 fn text_ink_local(node: &Node) -> Option<(f64, f64, f64, f64)> {
-    let Node::Text {
+    let Node::Text(TextNode {
         h,
         gid,
         gx,
@@ -125,7 +125,7 @@ fn text_ink_local(node: &Node) -> Option<(f64, f64, f64, f64)> {
         rules,
         tpath,
         ..
-    } = node
+    }) = node
     else {
         return None;
     };
@@ -178,7 +178,7 @@ fn box_local_bbox(
     parts: &[Part],
     local: (f64, f64, f64, f64),
 ) -> Option<(f64, f64, f64, f64)> {
-    let Node::Text { w, h, .. } = node else {
+    let Node::Text(TextNode { w, h, .. }) = node else {
         return None;
     };
     let [Part::Fill { rings, .. }] = parts else {
@@ -311,19 +311,19 @@ fn pack_rgba(c: Rgba) -> f64 {
 
 fn node_kind(node: &Node) -> &'static str {
     match node {
-        Node::Rect { .. } | Node::Rects { .. } => "rect",
-        Node::RoundRect { .. } => "roundrect",
-        Node::Circle { .. } | Node::Circles { .. } => "circle",
-        Node::Markers { .. } => "points",
-        Node::Hexagons { .. } => "hexagon",
-        Node::Sectors { .. } => "sector",
-        Node::Segments { .. } => "segments",
-        Node::Loop { .. } => "loop",
-        Node::Lines { .. } => "lines",
-        Node::Polygon { .. } => "polygon",
-        Node::Path { .. } => "path",
-        Node::Text { .. } => "text",
-        Node::Image { .. } => "raster",
+        Node::Rect(_) | Node::Rects(_) => "rect",
+        Node::RoundRect(_) => "roundrect",
+        Node::Circle(_) | Node::Circles(_) => "circle",
+        Node::Markers(_) => "points",
+        Node::Hexagons(_) => "hexagon",
+        Node::Sectors(_) => "sector",
+        Node::Segments(_) => "segments",
+        Node::Loop(_) => "loop",
+        Node::Lines(_) => "lines",
+        Node::Polygon(_) => "polygon",
+        Node::Path(_) => "path",
+        Node::Text(_) => "text",
+        Node::Image(_) => "raster",
         _ => "",
     }
 }
@@ -331,13 +331,13 @@ fn node_kind(node: &Node) -> &'static str {
 /// How many elements a node draws (1 for single-shape marks).
 fn node_count(node: &Node) -> usize {
     match node {
-        Node::Rects { x, .. }
-        | Node::Circles { x, .. }
-        | Node::Markers { x, .. }
-        | Node::Hexagons { x, .. }
-        | Node::Sectors { x, .. }
-        | Node::Loop { x, .. } => x.len(),
-        Node::Segments { x0, .. } => x0.len(),
+        Node::Rects(RectsNode { x, .. })
+        | Node::Circles(CirclesNode { x, .. })
+        | Node::Markers(MarkersNode { x, .. })
+        | Node::Hexagons(HexagonsNode { x, .. })
+        | Node::Sectors(SectorsNode { x, .. })
+        | Node::Loop(LoopNode { x, .. }) => x.len(),
+        Node::Segments(SegmentsNode { x0, .. }) => x0.len(),
         _ => 1,
     }
 }
@@ -349,11 +349,11 @@ fn node_count(node: &Node) -> usize {
 fn elem_count(node: &Node) -> usize {
     let min = |v: &[usize]| v.iter().copied().min().unwrap_or(0);
     match node {
-        Node::Rects { x, y, w, h, .. } => min(&[x.len(), y.len(), w.len(), h.len()]),
-        Node::Circles { x, y, r, .. } => min(&[x.len(), y.len(), r.len()]),
-        Node::Markers { x, y, size, .. } => min(&[x.len(), y.len(), size.len()]),
-        Node::Hexagons { x, y, .. } => min(&[x.len(), y.len()]),
-        Node::Sectors {
+        Node::Rects(RectsNode { x, y, w, h, .. }) => min(&[x.len(), y.len(), w.len(), h.len()]),
+        Node::Circles(CirclesNode { x, y, r, .. }) => min(&[x.len(), y.len(), r.len()]),
+        Node::Markers(MarkersNode { x, y, size, .. }) => min(&[x.len(), y.len(), size.len()]),
+        Node::Hexagons(HexagonsNode { x, y, .. }) => min(&[x.len(), y.len()]),
+        Node::Sectors(SectorsNode {
             x,
             y,
             r0,
@@ -361,7 +361,7 @@ fn elem_count(node: &Node) -> usize {
             theta0,
             theta1,
             ..
-        } => min(&[
+        }) => min(&[
             x.len(),
             y.len(),
             r0.len(),
@@ -369,10 +369,12 @@ fn elem_count(node: &Node) -> usize {
             theta0.len(),
             theta1.len(),
         ]),
-        Node::Segments { x0, y0, x1, y1, .. } => min(&[x0.len(), y0.len(), x1.len(), y1.len()]),
+        Node::Segments(SegmentsNode { x0, y0, x1, y1, .. }) => {
+            min(&[x0.len(), y0.len(), x1.len(), y1.len()])
+        }
         // Loops count only when keyed: a graph's unkeyed self-loops are not
         // marks a host addresses.
-        Node::Loop {
+        Node::Loop(LoopNode {
             x,
             y,
             size,
@@ -381,7 +383,7 @@ fn elem_count(node: &Node) -> usize {
             width,
             keys,
             ..
-        } if !keys.is_empty() => min(&[
+        }) if !keys.is_empty() => min(&[
             x.len(),
             y.len(),
             size.len(),
@@ -389,12 +391,12 @@ fn elem_count(node: &Node) -> usize {
             angle.len(),
             width.len(),
         ]),
-        Node::Text { key, .. }
-        | Node::RoundRect { key, .. }
-        | Node::Path { key, .. }
-        | Node::Polygon { key, .. }
-        | Node::Lines { key, .. }
-        | Node::Image { key, .. } => usize::from(key.is_some()),
+        Node::Text(TextNode { key, .. })
+        | Node::RoundRect(RoundRectNode { key, .. })
+        | Node::Path(PathNode { key, .. })
+        | Node::Polygon(PolygonNode { key, .. })
+        | Node::Lines(LinesNode { key, .. })
+        | Node::Image(ImageNode { key, .. }) => usize::from(key.is_some()),
         _ => 0,
     }
 }
@@ -402,19 +404,19 @@ fn elem_count(node: &Node) -> usize {
 /// The data key of element `i` of a node, if it has one.
 fn elem_key(node: &Node, i: usize) -> Option<&str> {
     match node {
-        Node::Rects { keys, .. }
-        | Node::Circles { keys, .. }
-        | Node::Markers { keys, .. }
-        | Node::Hexagons { keys, .. }
-        | Node::Sectors { keys, .. }
-        | Node::Segments { keys, .. }
-        | Node::Loop { keys, .. } => key_at(keys, i),
-        Node::Text { key, .. }
-        | Node::RoundRect { key, .. }
-        | Node::Path { key, .. }
-        | Node::Polygon { key, .. }
-        | Node::Lines { key, .. }
-        | Node::Image { key, .. } => key.as_deref(),
+        Node::Rects(RectsNode { keys, .. })
+        | Node::Circles(CirclesNode { keys, .. })
+        | Node::Markers(MarkersNode { keys, .. })
+        | Node::Hexagons(HexagonsNode { keys, .. })
+        | Node::Sectors(SectorsNode { keys, .. })
+        | Node::Segments(SegmentsNode { keys, .. })
+        | Node::Loop(LoopNode { keys, .. }) => key_at(keys, i),
+        Node::Text(TextNode { key, .. })
+        | Node::RoundRect(RoundRectNode { key, .. })
+        | Node::Path(PathNode { key, .. })
+        | Node::Polygon(PolygonNode { key, .. })
+        | Node::Lines(LinesNode { key, .. })
+        | Node::Image(ImageNode { key, .. }) => key.as_deref(),
         _ => None,
     }
 }
@@ -423,18 +425,18 @@ fn elem_key(node: &Node, i: usize) -> Option<&str> {
 /// for a keyable node; empty for a node that is never picked.
 fn pick_kind(node: &Node) -> &'static str {
     match node {
-        Node::Segments { .. } => "segment",
-        Node::Lines { .. } => "line",
-        Node::Polygon { .. } => "polygon",
-        Node::Path { .. } => "path",
-        Node::Circles { .. } | Node::Markers { .. } => "point",
-        Node::Rects { .. } => "rect",
-        Node::Hexagons { .. } => "hexagon",
-        Node::Sectors { .. } => "sector",
-        Node::Text { .. } => "text",
-        Node::RoundRect { .. } => "roundrect",
-        Node::Loop { .. } => "loop",
-        Node::Image { .. } => "raster",
+        Node::Segments(_) => "segment",
+        Node::Lines(_) => "line",
+        Node::Polygon(_) => "polygon",
+        Node::Path(_) => "path",
+        Node::Circles(_) | Node::Markers(_) => "point",
+        Node::Rects(_) => "rect",
+        Node::Hexagons(_) => "hexagon",
+        Node::Sectors(_) => "sector",
+        Node::Text(_) => "text",
+        Node::RoundRect(_) => "roundrect",
+        Node::Loop(_) => "loop",
+        Node::Image(_) => "raster",
         _ => "",
     }
 }
@@ -786,12 +788,12 @@ impl Scene {
             has_col.push(i32::from(gp.col.is_some_and(|c| c.a > 0)));
             // Text-only fields; 0 / "" elsewhere.
             match node {
-                Node::Text {
+                Node::Text(TextNode {
                     gsize,
                     label: l,
                     gid,
                     ..
-                } => {
+                }) => {
                     font_px.push(gsize.iter().cloned().fold(0.0_f64, f64::max));
                     label.push(l.clone());
                     // Glyph 0 is `.notdef` by OpenType convention: the shaper
@@ -964,7 +966,8 @@ impl Scene {
                 // upright rounded rect) as two opposite corners of its box, a
                 // round mark as its centre, everything else (a turned rounded
                 // rect too, whose box is not its shape) as its rings / polylines.
-                let turned = matches!(node, Node::RoundRect { rot, .. } if *rot != 0.0);
+                let turned =
+                    matches!(node, Node::RoundRect(RoundRectNode { rot, .. }) if *rot != 0.0);
                 let runs = match knd {
                     "roundrect" if turned => parts_runs(parts),
                     "rect" | "roundrect" | "raster" => match parts_bbox(parts) {
@@ -1092,7 +1095,7 @@ impl Scene {
         use std::collections::BTreeMap;
         let mut counts: BTreeMap<(String, u32), i32> = BTreeMap::new();
         for (_, node) in self.nodes.iter() {
-            if let Node::Text { gpath, gface, .. } = node {
+            if let Node::Text(TextNode { gpath, gface, .. }) = node {
                 for i in 0..gpath.len().min(gface.len()) {
                     *counts.entry((gpath[i].clone(), gface[i])).or_insert(0) += 1;
                 }
