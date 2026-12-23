@@ -80,8 +80,9 @@ A `vellum_sketch` object for a grob's `sketch` argument.
 ## Details
 
 Sketch is a deliberate exception to vellum's crisp, fidelity-first
-defaults — see `vignette` / `_docs/DESIGN-ROUGHR.md`. Text is never
-sketched.
+defaults: it trades exact geometry for an informal look, so it suits
+sketches and teaching figures rather than plots read for precise values.
+Text is never sketched.
 
 ## Examples
 

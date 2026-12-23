@@ -259,12 +259,12 @@ can still read them, except for the labels drawn as outlines (see
 <div class="section level2">
 <h2 id="fonts-you-can-trust">Fonts you can trust<a class="anchor" aria-label="anchor" href="#fonts-you-can-trust"></a>
 </h2>
-<p><code>DESIGN.md</code> opens by claiming identical pixels on every OS
-and in CI. Layout, shaping and rasterisation deliver that. <strong>Font
-resolution does not</strong>, and cannot: <code>"sans"</code> is
-Helvetica on macOS, DejaVu Sans on many Linux systems, Arial elsewhere.
-The pixels then differ for a reason the claim does not cover, and until
-now nothing said so.</p>
+<p>vellum promises identical pixels on every OS and in CI. Layout,
+shaping and rasterisation deliver that. <strong>Font resolution does
+not</strong>, and cannot: <code>"sans"</code> is Helvetica on macOS,
+DejaVu Sans on many Linux systems, Arial elsewhere. The pixels then
+differ for a reason the promise does not cover, and until now nothing
+said so.</p>
 <p><code><a href="../reference/scene_fonts.html">scene_fonts()</a></code> reports the font <em>files</em> a scene’s
 text actually resolved to — read off the shaped glyphs, so it says what
 was used rather than what would be picked if asked again:</p>

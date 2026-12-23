@@ -127,11 +127,11 @@ outlines (see
 
 ## Fonts you can trust
 
-`DESIGN.md` opens by claiming identical pixels on every OS and in CI.
-Layout, shaping and rasterisation deliver that. **Font resolution does
-not**, and cannot: `"sans"` is Helvetica on macOS, DejaVu Sans on many
-Linux systems, Arial elsewhere. The pixels then differ for a reason the
-claim does not cover, and until now nothing said so.
+vellum promises identical pixels on every OS and in CI. Layout, shaping
+and rasterisation deliver that. **Font resolution does not**, and
+cannot: `"sans"` is Helvetica on macOS, DejaVu Sans on many Linux
+systems, Arial elsewhere. The pixels then differ for a reason the
+promise does not cover, and until now nothing said so.
 
 [`scene_fonts()`](https://r-vellum.github.io/vellum/reference/scene_fonts.md)
 reports the font *files* a scene’s text actually resolved to — read off

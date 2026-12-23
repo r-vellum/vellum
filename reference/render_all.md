@@ -3,8 +3,8 @@
 Renders a list of independent scenes across cores. This is
 embarrassingly parallel — one whole scene per worker, nothing shared —
 which is why it exists while *tiling a single raster* across threads
-does not: that needs synchronised access to one pixmap and is declined
-in `PERFORMANCE.md`.
+does not: that needs synchronised access to one pixmap, a complexity the
+narrow speed-up does not justify.
 
 ## Usage
 

@@ -357,8 +357,8 @@ tree.</p>
 <p><code><a href="../reference/render_all.html">render_all()</a></code> renders independent scenes across cores. It
 is embarrassingly parallel — one whole scene per worker, nothing shared
 — which is exactly why it exists while tiling a <em>single</em> raster
-across threads does not: that needs synchronised access to one pixmap,
-and <code>PERFORMANCE.md</code> declines it on those grounds.</p>
+across threads does not: that needs synchronised access to one pixmap, a
+complexity the narrow speed-up does not justify.</p>
 <p>The saving is worth having when the scenes are substantial and there
 are several of them (about 3× on four report figures here). For a
 handful of small figures the overhead dominates;

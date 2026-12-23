@@ -18,8 +18,7 @@ break the layers above it silently.
 
 **This article is the authoritative description of that seam.** If you
 are building on vellum, or changing vellum’s output, this is the
-contract to hold to. (It supersedes the internal design note
-`_docs/DESIGN-INTERACTIVITY.md`, which is kept only as history.)
+contract to hold to.
 
 ## The seam, in one picture
 
