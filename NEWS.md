@@ -1,6 +1,25 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
-# vellum (development version)
+# vellum 0.22.0.9001
+
+## Bug fixes
+
+- SVG text in a font family that is not installed names the default font it was drawn in, not the missing family (#221).
+
+- SVG text keeps right-aligned lines flush when a line ends in white space (#223).
+
+- Text in an installed font family whose file cannot be loaded warns and draws in the default font, where it crashed R on macOS (#217).
+
+- `vl_lint()`, `vl_place()` and `vl_repel()` leave the trailing white space of right-to-left text out of its box (#222).
+
+- SVG text writes the lines of right- or centre-aligned multi-line text with `text-anchor` `end` or `middle`, so they stay aligned in a browser's fallback font (#220).
+
+- `text_grob(align =)` aligns the lines of a multi-line `md()` label too (#218).
+
+## Features
+
+- `display()` takes a `compile` function that lays the scene out again for each size the device takes (#219).
+
 
 # vellum 0.22.0
 
