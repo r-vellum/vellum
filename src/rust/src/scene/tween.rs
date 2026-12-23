@@ -32,7 +32,11 @@ use extendr_api::prelude::*;
 use rayon::prelude::*;
 use tiny_skia::Pixmap;
 
-use super::{ElemStyle, MaskDef, Node, Scene};
+use super::{
+    CircleNode, CirclesNode, ElemStyle, HexagonsNode, ImageNode, LinesNode, LoopNode, MarkersNode,
+    MaskDef, Node, PathNode, PolygonNode, RectNode, RectsNode, RoundRectNode, Scene, SectorsNode,
+    SegmentsNode, TextNode,
+};
 use crate::color::{Inh, Paint, PartialGpar, Rgba};
 use crate::oklab::{oklab_to_rgba, rgba_to_oklab};
 use crate::render::{png_pixel_dims, save_png, straight_rgba, RasterBackend};
@@ -318,27 +322,55 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
         return snap(a, b, t).clone();
     }
     match (a, b) {
-        (
-            Node::Rect {
-                x: ax,
-                y: ay,
-                w: aw,
-                h: ah,
-                xu,
-                yu,
-                wu,
-                hu,
-                gp: agp,
-            },
-            Node::Rect {
-                x: bx,
-                y: by,
-                w: bw,
-                h: bh,
-                gp: bgp,
-                ..
-            },
-        ) => Node::Rect {
+        (Node::Rect(a), Node::Rect(b)) => Node::Rect(a.lerp(b, fr)),
+        (Node::RoundRect(a), Node::RoundRect(b)) => Node::RoundRect(a.lerp(b, fr)),
+        (Node::Circle(a), Node::Circle(b)) => Node::Circle(a.lerp(b, fr)),
+        (Node::Lines(a), Node::Lines(b)) => Node::Lines(a.lerp(b, fr)),
+        (Node::Polygon(a), Node::Polygon(b)) => Node::Polygon(a.lerp(b, fr)),
+        (Node::Rects(a), Node::Rects(b)) => Node::Rects(a.lerp(b, fr)),
+        (Node::Circles(a), Node::Circles(b)) => Node::Circles(a.lerp(b, fr)),
+        (Node::Markers(a), Node::Markers(b)) => Node::Markers(a.lerp(b, fr)),
+        (Node::Hexagons(a), Node::Hexagons(b)) => Node::Hexagons(a.lerp(b, fr)),
+        (Node::Sectors(a), Node::Sectors(b)) => Node::Sectors(a.lerp(b, fr)),
+        (Node::Segments(a), Node::Segments(b)) => Node::Segments(a.lerp(b, fr)),
+        (Node::Loop(a), Node::Loop(b)) => Node::Loop(a.lerp(b, fr)),
+        (Node::Path(a), Node::Path(b)) => Node::Path(a.lerp(b, fr)),
+        (Node::Text(a), Node::Text(b)) => Node::Text(a.lerp(b, fr)),
+        // Structural nodes (image/group/subraster/panel) and any variant mismatch
+        // carry through unchanged from the near side.
+        _ => snap(a, b, t).clone(),
+    }
+}
+
+/// Interpolation of one node variant against the same variant in the other
+/// keyframe, under the rules `lerp_node` describes.
+trait Lerp {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self;
+}
+
+impl Lerp for RectNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let RectNode {
+            x: ax,
+            y: ay,
+            w: aw,
+            h: ah,
+            xu,
+            yu,
+            wu,
+            hu,
+            gp: agp,
+        } = self;
+        let RectNode {
+            x: bx,
+            y: by,
+            w: bw,
+            h: bh,
+            gp: bgp,
+            ..
+        } = b;
+        RectNode {
             x: lerp(*ax, *bx, t),
             y: lerp(*ay, *by, t),
             w: lerp(*aw, *bw, t),
@@ -348,35 +380,40 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             wu: *wu,
             hu: *hu,
             gp: lerp_gpar(agp, bgp, fr),
-        },
-        (
-            Node::RoundRect {
-                x: ax,
-                y: ay,
-                w: aw,
-                h: ah,
-                r: ar,
-                rot: arot,
-                xu,
-                yu,
-                wu,
-                hu,
-                ru,
-                sketch,
-                key,
-                gp: agp,
-            },
-            Node::RoundRect {
-                x: bx,
-                y: by,
-                w: bw,
-                h: bh,
-                r: br,
-                rot: brot,
-                gp: bgp,
-                ..
-            },
-        ) => Node::RoundRect {
+        }
+    }
+}
+
+impl Lerp for RoundRectNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let RoundRectNode {
+            x: ax,
+            y: ay,
+            w: aw,
+            h: ah,
+            r: ar,
+            rot: arot,
+            xu,
+            yu,
+            wu,
+            hu,
+            ru,
+            sketch,
+            key,
+            gp: agp,
+        } = self;
+        let RoundRectNode {
+            x: bx,
+            y: by,
+            w: bw,
+            h: bh,
+            r: br,
+            rot: brot,
+            gp: bgp,
+            ..
+        } = b;
+        RoundRectNode {
             x: lerp(*ax, *bx, t),
             y: lerp(*ay, *by, t),
             w: lerp(*aw, *bw, t),
@@ -391,26 +428,31 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             key: key.clone(),
-        },
-        (
-            Node::Circle {
-                x: ax,
-                y: ay,
-                r: ar,
-                xu,
-                yu,
-                ru,
-                sketch,
-                gp: agp,
-            },
-            Node::Circle {
-                x: bx,
-                y: by,
-                r: br,
-                gp: bgp,
-                ..
-            },
-        ) => Node::Circle {
+        }
+    }
+}
+
+impl Lerp for CircleNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let CircleNode {
+            x: ax,
+            y: ay,
+            r: ar,
+            xu,
+            yu,
+            ru,
+            sketch,
+            gp: agp,
+        } = self;
+        let CircleNode {
+            x: bx,
+            y: by,
+            r: br,
+            gp: bgp,
+            ..
+        } = b;
+        CircleNode {
             x: lerp(*ax, *bx, t),
             y: lerp(*ay, *by, t),
             r: lerp_size(*ar, *br, fr.size),
@@ -419,29 +461,35 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             ru: *ru,
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
-        },
-        (
-            Node::Lines {
-                x: ax,
-                y: ay,
-                xu,
-                yu,
-                scap,
-                ecap,
-                off,
-                arrow,
-                sketch,
-                hw: ahw,
-                gp: agp,
-                key,
-            },
-            Node::Lines {
-                x: bx,
-                y: by,
-                hw: bhw,
-                ..
-            },
-        ) => Node::Lines {
+        }
+    }
+}
+
+impl Lerp for LinesNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let LinesNode {
+            x: ax,
+            y: ay,
+            xu,
+            yu,
+            scap,
+            ecap,
+            off,
+            arrow,
+            sketch,
+            hw: ahw,
+            gp: agp,
+            key,
+        } = self;
+        let LinesNode {
+            x: bx,
+            y: by,
+            hw: bhw,
+            gp: bgp,
+            ..
+        } = b;
+        LinesNode {
             x: lerp_vec(ax, bx, t),
             y: lerp_vec(ay, by, t),
             xu: xu.clone(),
@@ -459,26 +507,31 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
                 (Some(a2), Some(b2)) => Some(lerp_vec_size(a2, b2, fr.size)),
                 _ => snap(ahw, bhw, t).clone(),
             },
-            gp: lerp_gpar(agp, snap_node_gp(b, agp), fr),
+            gp: lerp_gpar(agp, bgp, fr),
             key: key.clone(),
-        },
-        (
-            Node::Polygon {
-                x: ax,
-                y: ay,
-                xu,
-                yu,
-                sketch,
-                gp: agp,
-                key,
-            },
-            Node::Polygon {
-                x: bx,
-                y: by,
-                gp: bgp,
-                ..
-            },
-        ) => Node::Polygon {
+        }
+    }
+}
+
+impl Lerp for PolygonNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let PolygonNode {
+            x: ax,
+            y: ay,
+            xu,
+            yu,
+            sketch,
+            gp: agp,
+            key,
+        } = self;
+        let PolygonNode {
+            x: bx,
+            y: by,
+            gp: bgp,
+            ..
+        } = b;
+        PolygonNode {
             x: lerp_vec(ax, bx, t),
             y: lerp_vec(ay, by, t),
             xu: xu.clone(),
@@ -486,32 +539,37 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             key: key.clone(),
-        },
-        (
-            Node::Rects {
-                x: ax,
-                y: ay,
-                w: aw,
-                h: ah,
-                xu,
-                yu,
-                wu,
-                hu,
-                sketch,
-                gp: agp,
-                keys,
-                style: astyle,
-            },
-            Node::Rects {
-                x: bx,
-                y: by,
-                w: bw,
-                h: bh,
-                gp: bgp,
-                style: bstyle,
-                ..
-            },
-        ) => Node::Rects {
+        }
+    }
+}
+
+impl Lerp for RectsNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let RectsNode {
+            x: ax,
+            y: ay,
+            w: aw,
+            h: ah,
+            xu,
+            yu,
+            wu,
+            hu,
+            sketch,
+            gp: agp,
+            keys,
+            style: astyle,
+        } = self;
+        let RectsNode {
+            x: bx,
+            y: by,
+            w: bw,
+            h: bh,
+            gp: bgp,
+            style: bstyle,
+            ..
+        } = b;
+        RectsNode {
             x: lerp_vec(ax, bx, t),
             y: lerp_vec(ay, by, t),
             w: lerp_vec(aw, bw, t),
@@ -524,29 +582,34 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
             style: lerp_style(astyle, agp, bstyle, bgp, fr),
-        },
-        (
-            Node::Circles {
-                x: ax,
-                y: ay,
-                r: ar,
-                xu,
-                yu,
-                ru,
-                sketch,
-                gp: agp,
-                keys,
-                style: astyle,
-            },
-            Node::Circles {
-                x: bx,
-                y: by,
-                r: br,
-                gp: bgp,
-                style: bstyle,
-                ..
-            },
-        ) => Node::Circles {
+        }
+    }
+}
+
+impl Lerp for CirclesNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let CirclesNode {
+            x: ax,
+            y: ay,
+            r: ar,
+            xu,
+            yu,
+            ru,
+            sketch,
+            gp: agp,
+            keys,
+            style: astyle,
+        } = self;
+        let CirclesNode {
+            x: bx,
+            y: by,
+            r: br,
+            gp: bgp,
+            style: bstyle,
+            ..
+        } = b;
+        CirclesNode {
             x: lerp_vec(ax, bx, t),
             y: lerp_vec(ay, by, t),
             r: lerp_vec_size(ar, br, fr.size),
@@ -557,30 +620,35 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
             style: lerp_style(astyle, agp, bstyle, bgp, fr),
-        },
-        (
-            Node::Markers {
-                x: ax,
-                y: ay,
-                size: asz,
-                xu,
-                yu,
-                su,
-                shape,
-                sketch,
-                gp: agp,
-                keys,
-                style: astyle,
-            },
-            Node::Markers {
-                x: bx,
-                y: by,
-                size: bsz,
-                gp: bgp,
-                style: bstyle,
-                ..
-            },
-        ) => Node::Markers {
+        }
+    }
+}
+
+impl Lerp for MarkersNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let MarkersNode {
+            x: ax,
+            y: ay,
+            size: asz,
+            xu,
+            yu,
+            su,
+            shape,
+            sketch,
+            gp: agp,
+            keys,
+            style: astyle,
+        } = self;
+        let MarkersNode {
+            x: bx,
+            y: by,
+            size: bsz,
+            gp: bgp,
+            style: bstyle,
+            ..
+        } = b;
+        MarkersNode {
             x: lerp_vec(ax, bx, t),
             y: lerp_vec(ay, by, t),
             size: lerp_vec_size(asz, bsz, fr.size),
@@ -592,35 +660,40 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
             style: lerp_style(astyle, agp, bstyle, bgp, fr),
-        },
-        (
-            Node::Hexagons {
-                x: ax,
-                y: ay,
-                size: asz,
-                w: aw,
-                h: ah,
-                xu,
-                yu,
-                su,
-                wu,
-                hu,
-                flat,
-                gp: agp,
-                keys,
-                style: astyle,
-            },
-            Node::Hexagons {
-                x: bx,
-                y: by,
-                size: bsz,
-                w: bw,
-                h: bh,
-                gp: bgp,
-                style: bstyle,
-                ..
-            },
-        ) => Node::Hexagons {
+        }
+    }
+}
+
+impl Lerp for HexagonsNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let HexagonsNode {
+            x: ax,
+            y: ay,
+            size: asz,
+            w: aw,
+            h: ah,
+            xu,
+            yu,
+            su,
+            wu,
+            hu,
+            flat,
+            gp: agp,
+            keys,
+            style: astyle,
+        } = self;
+        let HexagonsNode {
+            x: bx,
+            y: by,
+            size: bsz,
+            w: bw,
+            h: bh,
+            gp: bgp,
+            style: bstyle,
+            ..
+        } = b;
+        HexagonsNode {
             x: lerp_vec(ax, bx, t),
             y: lerp_vec(ay, by, t),
             size: lerp_vec_size(asz, bsz, fr.size),
@@ -637,37 +710,42 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
             style: lerp_style(astyle, agp, bstyle, bgp, fr),
-        },
-        (
-            Node::Sectors {
-                x: ax,
-                y: ay,
-                r0: ar0,
-                r1: ar1,
-                theta0: at0,
-                theta1: at1,
-                xu,
-                yu,
-                r0u,
-                r1u,
-                arrow,
-                sketch,
-                gp: agp,
-                keys,
-                style: astyle,
-            },
-            Node::Sectors {
-                x: bx,
-                y: by,
-                r0: br0,
-                r1: br1,
-                theta0: bt0,
-                theta1: bt1,
-                gp: bgp,
-                style: bstyle,
-                ..
-            },
-        ) => Node::Sectors {
+        }
+    }
+}
+
+impl Lerp for SectorsNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let SectorsNode {
+            x: ax,
+            y: ay,
+            r0: ar0,
+            r1: ar1,
+            theta0: at0,
+            theta1: at1,
+            xu,
+            yu,
+            r0u,
+            r1u,
+            arrow,
+            sketch,
+            gp: agp,
+            keys,
+            style: astyle,
+        } = self;
+        let SectorsNode {
+            x: bx,
+            y: by,
+            r0: br0,
+            r1: br1,
+            theta0: bt0,
+            theta1: bt1,
+            gp: bgp,
+            style: bstyle,
+            ..
+        } = b;
+        SectorsNode {
             x: lerp_vec(ax, bx, t),
             y: lerp_vec(ay, by, t),
             r0: lerp_vec(ar0, br0, t),
@@ -683,39 +761,44 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
             style: lerp_style(astyle, agp, bstyle, bgp, fr),
-        },
-        (
-            Node::Segments {
-                x0: ax0,
-                y0: ay0,
-                x1: ax1,
-                y1: ay1,
-                x0u,
-                y0u,
-                x1u,
-                y1u,
-                scap,
-                ecap,
-                scapu,
-                ecapu,
-                off,
-                offu,
-                arrow,
-                sketch,
-                gp: agp,
-                keys,
-                style: astyle,
-            },
-            Node::Segments {
-                x0: bx0,
-                y0: by0,
-                x1: bx1,
-                y1: by1,
-                gp: bgp,
-                style: bstyle,
-                ..
-            },
-        ) => Node::Segments {
+        }
+    }
+}
+
+impl Lerp for SegmentsNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let SegmentsNode {
+            x0: ax0,
+            y0: ay0,
+            x1: ax1,
+            y1: ay1,
+            x0u,
+            y0u,
+            x1u,
+            y1u,
+            scap,
+            ecap,
+            scapu,
+            ecapu,
+            off,
+            offu,
+            arrow,
+            sketch,
+            gp: agp,
+            keys,
+            style: astyle,
+        } = self;
+        let SegmentsNode {
+            x0: bx0,
+            y0: by0,
+            x1: bx1,
+            y1: by1,
+            gp: bgp,
+            style: bstyle,
+            ..
+        } = b;
+        SegmentsNode {
             style: lerp_style(astyle, agp, bstyle, bgp, fr),
             x0: lerp_vec(ax0, bx0, t),
             y0: lerp_vec(ay0, by0, t),
@@ -735,36 +818,41 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             keys: keys.clone(),
-        },
-        (
-            Node::Loop {
-                x: ax,
-                y: ay,
-                xu,
-                yu,
-                size: asz,
-                su,
-                foot: af,
-                fu,
-                angle: aang,
-                width: aw,
-                arrow,
-                gp: agp,
-                style: astyle,
-                keys,
-            },
-            Node::Loop {
-                x: bx,
-                y: by,
-                size: bsz,
-                foot: bf,
-                angle: bang,
-                width: bw,
-                gp: bgp,
-                style: bstyle,
-                ..
-            },
-        ) => Node::Loop {
+        }
+    }
+}
+
+impl Lerp for LoopNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let LoopNode {
+            x: ax,
+            y: ay,
+            xu,
+            yu,
+            size: asz,
+            su,
+            foot: af,
+            fu,
+            angle: aang,
+            width: aw,
+            arrow,
+            gp: agp,
+            style: astyle,
+            keys,
+        } = self;
+        let LoopNode {
+            x: bx,
+            y: by,
+            size: bsz,
+            foot: bf,
+            angle: bang,
+            width: bw,
+            gp: bgp,
+            style: bstyle,
+            ..
+        } = b;
+        LoopNode {
             x: lerp_vec(ax, bx, t),
             y: lerp_vec(ay, by, t),
             xu: xu.clone(),
@@ -782,26 +870,31 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             gp: lerp_gpar(agp, bgp, fr),
             style: lerp_style(astyle, agp, bstyle, bgp, fr),
             keys: keys.clone(),
-        },
-        (
-            Node::Path {
-                x: ax,
-                y: ay,
-                xu,
-                yu,
-                nper,
-                evenodd,
-                sketch,
-                gp: agp,
-                key,
-            },
-            Node::Path {
-                x: bx,
-                y: by,
-                gp: bgp,
-                ..
-            },
-        ) => Node::Path {
+        }
+    }
+}
+
+impl Lerp for PathNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let PathNode {
+            x: ax,
+            y: ay,
+            xu,
+            yu,
+            nper,
+            evenodd,
+            sketch,
+            gp: agp,
+            key,
+        } = self;
+        let PathNode {
+            x: bx,
+            y: by,
+            gp: bgp,
+            ..
+        } = b;
+        PathNode {
             x: lerp_vec(ax, bx, t),
             y: lerp_vec(ay, by, t),
             xu: xu.clone(),
@@ -811,94 +904,91 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
             sketch: sketch.clone(),
             gp: lerp_gpar(agp, bgp, fr),
             key: key.clone(),
-        },
-        (
-            Node::Text {
-                x: ax,
-                y: ay,
-                rot: arot,
-                gp: agp,
-                ..
-            },
-            Node::Text {
-                x: bx,
-                y: by,
-                rot: brot,
-                gp: bgp,
-                ..
-            },
-        ) => {
-            // Position and rotation tween. Everything else -- the string, its
-            // glyph layout and extent, font, halo, baseline path -- is layout,
-            // not a continuous quantity: take it whole from the near keyframe, so
-            // a changed label switches at the positional midpoint and the last
-            // keyframe's text is what the final frame shows.
-            let Node::Text {
-                xu,
-                yu,
-                hjust,
-                vjust,
-                w,
-                h,
-                gid,
-                gx,
-                gy,
-                gsize,
-                gpath,
-                gface,
-                gcol,
-                rules,
-                gtext,
-                spans,
-                halo,
-                label,
-                family,
-                primary,
-                face,
-                size,
-                lineheight,
-                tpath,
-                key,
-                ..
-            } = snap(a, b, t)
-            else {
-                unreachable!()
-            };
-            Node::Text {
-                halo: *halo,
-                x: lerp(*ax, *bx, t),
-                y: lerp(*ay, *by, t),
-                xu: *xu,
-                yu: *yu,
-                rot: lerp(*arot, *brot, t),
-                hjust: *hjust,
-                vjust: *vjust,
-                w: *w,
-                h: *h,
-                gid: gid.clone(),
-                gx: gx.clone(),
-                gy: gy.clone(),
-                gsize: gsize.clone(),
-                gpath: gpath.clone(),
-                gface: gface.clone(),
-                gcol: gcol.clone(),
-                rules: rules.clone(),
-                gtext: gtext.clone(),
-                spans: spans.clone(),
-                label: label.clone(),
-                family: family.clone(),
-                primary: primary.clone(),
-                face: face.clone(),
-                size: *size,
-                lineheight: *lineheight,
-                tpath: tpath.clone(),
-                key: key.clone(),
-                gp: lerp_gpar(agp, bgp, fr),
-            }
         }
-        // Structural nodes (image/group/subraster/panel) and any variant mismatch
-        // carry through unchanged from the near side.
-        _ => snap(a, b, t).clone(),
+    }
+}
+
+impl Lerp for TextNode {
+    fn lerp(&self, b: &Self, fr: &Fracs) -> Self {
+        let t = fr.pos;
+        let TextNode {
+            x: ax,
+            y: ay,
+            rot: arot,
+            gp: agp,
+            ..
+        } = self;
+        let TextNode {
+            x: bx,
+            y: by,
+            rot: brot,
+            gp: bgp,
+            ..
+        } = b;
+        // Position and rotation tween. Everything else -- the string, its
+        // glyph layout and extent, font, halo, baseline path -- is layout,
+        // not a continuous quantity: take it whole from the near keyframe, so
+        // a changed label switches at the positional midpoint and the last
+        // keyframe's text is what the final frame shows.
+        let TextNode {
+            xu,
+            yu,
+            hjust,
+            vjust,
+            w,
+            h,
+            gid,
+            gx,
+            gy,
+            gsize,
+            gpath,
+            gface,
+            gcol,
+            rules,
+            gtext,
+            spans,
+            halo,
+            label,
+            family,
+            primary,
+            face,
+            size,
+            lineheight,
+            tpath,
+            key,
+            ..
+        } = snap(self, b, t);
+        TextNode {
+            halo: *halo,
+            x: lerp(*ax, *bx, t),
+            y: lerp(*ay, *by, t),
+            xu: *xu,
+            yu: *yu,
+            rot: lerp(*arot, *brot, t),
+            hjust: *hjust,
+            vjust: *vjust,
+            w: *w,
+            h: *h,
+            gid: gid.clone(),
+            gx: gx.clone(),
+            gy: gy.clone(),
+            gsize: gsize.clone(),
+            gpath: gpath.clone(),
+            gface: gface.clone(),
+            gcol: gcol.clone(),
+            rules: rules.clone(),
+            gtext: gtext.clone(),
+            spans: spans.clone(),
+            label: label.clone(),
+            family: family.clone(),
+            primary: primary.clone(),
+            face: face.clone(),
+            size: *size,
+            lineheight: *lineheight,
+            tpath: tpath.clone(),
+            key: key.clone(),
+            gp: lerp_gpar(agp, bgp, fr),
+        }
     }
 }
 
@@ -909,22 +999,28 @@ fn lerp_node(a: &Node, b: &Node, fr: &Fracs) -> Node {
 /// taken from the near side inside `lerp_node`.
 fn same_shape(a: &Node, b: &Node) -> bool {
     match (a, b) {
-        (Node::Lines { x: ax, .. }, Node::Lines { x: bx, .. })
-        | (Node::Polygon { x: ax, .. }, Node::Polygon { x: bx, .. })
-        | (Node::Rects { x: ax, .. }, Node::Rects { x: bx, .. })
-        | (Node::Circles { x: ax, .. }, Node::Circles { x: bx, .. })
-        | (Node::Markers { x: ax, .. }, Node::Markers { x: bx, .. })
-        | (Node::Hexagons { x: ax, .. }, Node::Hexagons { x: bx, .. })
-        | (Node::Sectors { x: ax, .. }, Node::Sectors { x: bx, .. })
-        | (Node::Loop { x: ax, .. }, Node::Loop { x: bx, .. })
-        | (Node::Segments { x0: ax, .. }, Node::Segments { x0: bx, .. }) => ax.len() == bx.len(),
+        (Node::Lines(LinesNode { x: ax, .. }), Node::Lines(LinesNode { x: bx, .. }))
+        | (Node::Polygon(PolygonNode { x: ax, .. }), Node::Polygon(PolygonNode { x: bx, .. }))
+        | (Node::Rects(RectsNode { x: ax, .. }), Node::Rects(RectsNode { x: bx, .. }))
+        | (Node::Circles(CirclesNode { x: ax, .. }), Node::Circles(CirclesNode { x: bx, .. }))
+        | (Node::Markers(MarkersNode { x: ax, .. }), Node::Markers(MarkersNode { x: bx, .. }))
+        | (
+            Node::Hexagons(HexagonsNode { x: ax, .. }),
+            Node::Hexagons(HexagonsNode { x: bx, .. }),
+        )
+        | (Node::Sectors(SectorsNode { x: ax, .. }), Node::Sectors(SectorsNode { x: bx, .. }))
+        | (Node::Loop(LoopNode { x: ax, .. }), Node::Loop(LoopNode { x: bx, .. }))
+        | (
+            Node::Segments(SegmentsNode { x0: ax, .. }),
+            Node::Segments(SegmentsNode { x0: bx, .. }),
+        ) => ax.len() == bx.len(),
         (
-            Node::Path {
+            Node::Path(PathNode {
                 x: ax, nper: an, ..
-            },
-            Node::Path {
+            }),
+            Node::Path(PathNode {
                 x: bx, nper: bn, ..
-            },
+            }),
         ) => ax.len() == bx.len() && an == bn,
         _ => std::mem::discriminant(a) == std::mem::discriminant(b),
     }
@@ -1124,22 +1220,22 @@ fn units_for(
 fn morph_pair(a: &Node, b: &Node) -> Option<(Node, Node)> {
     match (a, b) {
         (
-            Node::Lines {
+            Node::Lines(LinesNode {
                 x: ax,
                 y: ay,
                 xu: axu,
                 yu: ayu,
                 hw: ahw,
                 ..
-            },
-            Node::Lines {
+            }),
+            Node::Lines(LinesNode {
                 x: bx,
                 y: by,
                 xu: bxu,
                 yu: byu,
                 hw: bhw,
                 ..
-            },
+            }),
         ) if ax.len() != bx.len() && ahw.is_none() && bhw.is_none() => {
             let (ux, uy) = morph_units(axu, ayu, bxu, byu)?;
             let (sx, sy) = joint_scale(ax, ay, bx, by)?;
@@ -1147,13 +1243,13 @@ fn morph_pair(a: &Node, b: &Node) -> Option<(Node, Node)> {
             let n = ax2.len();
             let mut a2 = a.clone();
             let mut b2 = b.clone();
-            if let Node::Lines { x, y, xu, yu, .. } = &mut a2 {
+            if let Node::Lines(LinesNode { x, y, xu, yu, .. }) = &mut a2 {
                 *xu = units_for(xu, ux, x.len(), n);
                 *yu = units_for(yu, uy, x.len(), n);
                 *x = ax2;
                 *y = ay2;
             }
-            if let Node::Lines { x, y, xu, yu, .. } = &mut b2 {
+            if let Node::Lines(LinesNode { x, y, xu, yu, .. }) = &mut b2 {
                 *xu = units_for(xu, ux, x.len(), n);
                 *yu = units_for(yu, uy, x.len(), n);
                 *x = bx2;
@@ -1162,20 +1258,20 @@ fn morph_pair(a: &Node, b: &Node) -> Option<(Node, Node)> {
             Some((a2, b2))
         }
         (
-            Node::Polygon {
+            Node::Polygon(PolygonNode {
                 x: ax,
                 y: ay,
                 xu: axu,
                 yu: ayu,
                 ..
-            },
-            Node::Polygon {
+            }),
+            Node::Polygon(PolygonNode {
                 x: bx,
                 y: by,
                 xu: bxu,
                 yu: byu,
                 ..
-            },
+            }),
         ) if ax.len() != bx.len() => {
             let (ux, uy) = morph_units(axu, ayu, bxu, byu)?;
             let (sx, sy) = joint_scale(ax, ay, bx, by)?;
@@ -1183,13 +1279,13 @@ fn morph_pair(a: &Node, b: &Node) -> Option<(Node, Node)> {
             let n = ax2.len();
             let mut a2 = a.clone();
             let mut b2 = b.clone();
-            if let Node::Polygon { x, y, xu, yu, .. } = &mut a2 {
+            if let Node::Polygon(PolygonNode { x, y, xu, yu, .. }) = &mut a2 {
                 *xu = units_for(xu, ux, x.len(), n);
                 *yu = units_for(yu, uy, x.len(), n);
                 *x = ax2;
                 *y = ay2;
             }
-            if let Node::Polygon { x, y, xu, yu, .. } = &mut b2 {
+            if let Node::Polygon(PolygonNode { x, y, xu, yu, .. }) = &mut b2 {
                 *xu = units_for(xu, ux, x.len(), n);
                 *yu = units_for(yu, uy, x.len(), n);
                 *x = bx2;
@@ -1198,22 +1294,22 @@ fn morph_pair(a: &Node, b: &Node) -> Option<(Node, Node)> {
             Some((a2, b2))
         }
         (
-            Node::Path {
+            Node::Path(PathNode {
                 x: ax,
                 y: ay,
                 xu: axu,
                 yu: ayu,
                 nper: an,
                 ..
-            },
-            Node::Path {
+            }),
+            Node::Path(PathNode {
                 x: bx,
                 y: by,
                 xu: bxu,
                 yu: byu,
                 nper: bn,
                 ..
-            },
+            }),
         ) if an.len() == bn.len()
             && !an.is_empty()
             && (ax.len() != bx.len() || an != bn)
@@ -1246,14 +1342,14 @@ fn morph_pair(a: &Node, b: &Node) -> Option<(Node, Node)> {
             let n = xa.len();
             let mut a2 = a.clone();
             let mut b2 = b.clone();
-            if let Node::Path {
+            if let Node::Path(PathNode {
                 x,
                 y,
                 xu,
                 yu,
                 nper: np,
                 ..
-            } = &mut a2
+            }) = &mut a2
             {
                 *xu = units_for(xu, ux, x.len(), n);
                 *yu = units_for(yu, uy, x.len(), n);
@@ -1261,14 +1357,14 @@ fn morph_pair(a: &Node, b: &Node) -> Option<(Node, Node)> {
                 *y = ya;
                 *np = nper.clone();
             }
-            if let Node::Path {
+            if let Node::Path(PathNode {
                 x,
                 y,
                 xu,
                 yu,
                 nper: np,
                 ..
-            } = &mut b2
+            }) = &mut b2
             {
                 *xu = units_for(xu, ux, x.len(), n);
                 *yu = units_for(yu, uy, x.len(), n);
@@ -1280,13 +1376,6 @@ fn morph_pair(a: &Node, b: &Node) -> Option<(Node, Node)> {
         }
         _ => None,
     }
-}
-
-/// A `Lines`/`Polygon`/etc. gp lookup fallback: `Node::gp()` returns the node's
-/// own gpar, used when the `b` arm didn't bind it. (Lines binds `gp` on `a` but
-/// the `b` pattern elides it with `..`; pull it back out.)
-fn snap_node_gp<'a>(b: &'a Node, fallback: &'a PartialGpar) -> &'a PartialGpar {
-    b.gp().unwrap_or(fallback)
 }
 
 // --- enter / exit (per-element, keyed) --------------------------------------
@@ -1333,7 +1422,7 @@ fn gather_per<T: Clone>(v: &[T], idx: &[usize], n: usize) -> Vec<T> {
 /// gathered and the shared fields kept. Any other node comes back whole.
 fn batch_select(n: &Node, idx: &[usize]) -> Node {
     match n {
-        Node::Markers {
+        Node::Markers(MarkersNode {
             x,
             y,
             size,
@@ -1345,7 +1434,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp,
             keys,
             style,
-        } => Node::Markers {
+        }) => Node::Markers(MarkersNode {
             x: gather(x, idx),
             y: gather(y, idx),
             size: gather(size, idx),
@@ -1357,8 +1446,8 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp: gp.clone(),
             keys: gather(keys, idx),
             style: style.gather(idx, x.len()),
-        },
-        Node::Circles {
+        }),
+        Node::Circles(CirclesNode {
             x,
             y,
             r,
@@ -1369,7 +1458,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp,
             keys,
             style,
-        } => Node::Circles {
+        }) => Node::Circles(CirclesNode {
             x: gather(x, idx),
             y: gather(y, idx),
             r: gather(r, idx),
@@ -1380,8 +1469,8 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp: gp.clone(),
             keys: gather(keys, idx),
             style: style.gather(idx, x.len()),
-        },
-        Node::Rects {
+        }),
+        Node::Rects(RectsNode {
             x,
             y,
             w,
@@ -1394,7 +1483,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp,
             keys,
             style,
-        } => Node::Rects {
+        }) => Node::Rects(RectsNode {
             x: gather(x, idx),
             y: gather(y, idx),
             w: gather(w, idx),
@@ -1407,8 +1496,8 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp: gp.clone(),
             keys: gather(keys, idx),
             style: style.gather(idx, x.len()),
-        },
-        Node::Hexagons {
+        }),
+        Node::Hexagons(HexagonsNode {
             x,
             y,
             size,
@@ -1423,9 +1512,9 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp,
             keys,
             style,
-        } => {
+        }) => {
             let m = x.len();
-            Node::Hexagons {
+            Node::Hexagons(HexagonsNode {
                 x: gather(x, idx),
                 y: gather(y, idx),
                 size: gather_per(size, idx, m),
@@ -1440,9 +1529,9 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
                 gp: gp.clone(),
                 keys: gather_per(keys, idx, m),
                 style: style.gather(idx, m),
-            }
+            })
         }
-        Node::Sectors {
+        Node::Sectors(SectorsNode {
             x,
             y,
             r0,
@@ -1458,9 +1547,9 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp,
             keys,
             style,
-        } => {
+        }) => {
             let m = x.len();
-            Node::Sectors {
+            Node::Sectors(SectorsNode {
                 x: gather(x, idx),
                 y: gather(y, idx),
                 r0: gather_per(r0, idx, m),
@@ -1476,9 +1565,9 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
                 gp: gp.clone(),
                 keys: gather_per(keys, idx, m),
                 style: style.gather(idx, m),
-            }
+            })
         }
-        Node::Segments {
+        Node::Segments(SegmentsNode {
             x0,
             y0,
             x1,
@@ -1498,9 +1587,9 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp,
             keys,
             style,
-        } => {
+        }) => {
             let m = x0.len();
-            Node::Segments {
+            Node::Segments(SegmentsNode {
                 x0: gather(x0, idx),
                 y0: gather(y0, idx),
                 x1: gather(x1, idx),
@@ -1520,9 +1609,9 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
                 gp: gp.clone(),
                 keys: gather_per(keys, idx, m),
                 style: style.gather(idx, m),
-            }
+            })
         }
-        Node::Loop {
+        Node::Loop(LoopNode {
             x,
             y,
             xu,
@@ -1537,9 +1626,9 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
             gp,
             keys,
             style,
-        } => {
+        }) => {
             let m = x.len();
-            Node::Loop {
+            Node::Loop(LoopNode {
                 x: gather(x, idx),
                 y: gather(y, idx),
                 xu: gather_per(xu, idx, m),
@@ -1554,7 +1643,7 @@ fn batch_select(n: &Node, idx: &[usize]) -> Node {
                 gp: gp.clone(),
                 keys: gather_per(keys, idx, m),
                 style: style.gather(idx, m),
-            }
+            })
         }
         _ => n.clone(),
     }
@@ -1617,23 +1706,23 @@ enum Keys<'a> {
 
 fn node_keys(n: &Node) -> Keys<'_> {
     match n {
-        Node::Markers { keys, .. }
-        | Node::Circles { keys, .. }
-        | Node::Rects { keys, .. }
-        | Node::Hexagons { keys, .. }
-        | Node::Sectors { keys, .. }
-        | Node::Segments { keys, .. }
-        | Node::Loop { keys, .. }
+        Node::Markers(MarkersNode { keys, .. })
+        | Node::Circles(CirclesNode { keys, .. })
+        | Node::Rects(RectsNode { keys, .. })
+        | Node::Hexagons(HexagonsNode { keys, .. })
+        | Node::Sectors(SectorsNode { keys, .. })
+        | Node::Segments(SegmentsNode { keys, .. })
+        | Node::Loop(LoopNode { keys, .. })
             if keys.iter().any(|k| !k.is_empty()) =>
         {
             Keys::Batch(keys)
         }
-        Node::RoundRect { key, .. }
-        | Node::Lines { key, .. }
-        | Node::Polygon { key, .. }
-        | Node::Path { key, .. }
-        | Node::Text { key, .. }
-        | Node::Image { key, .. } => match key.as_deref() {
+        Node::RoundRect(RoundRectNode { key, .. })
+        | Node::Lines(LinesNode { key, .. })
+        | Node::Polygon(PolygonNode { key, .. })
+        | Node::Path(PathNode { key, .. })
+        | Node::Text(TextNode { key, .. })
+        | Node::Image(ImageNode { key, .. }) => match key.as_deref() {
             Some(k) if !k.is_empty() => Keys::One(k),
             _ => Keys::None,
         },
@@ -2230,7 +2319,7 @@ fn text_variants_of(scenes: &[Scene]) -> Vec<TextVariant> {
         .map(|sc| {
             let mut m = TextVariant::new();
             for (_, n) in &sc.nodes {
-                if let Node::Text { key: Some(k), .. } = n {
+                if let Node::Text(TextNode { key: Some(k), .. }) = n {
                     m.entry(k.clone()).or_insert_with(|| n.clone());
                 }
             }
@@ -2252,7 +2341,7 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) -> Vec<usize> 
         return patched;
     }
     for (i, (_, n)) in nodes.iter_mut().enumerate() {
-        let Node::Text {
+        let Node::Text(TextNode {
             key: Some(k),
             w,
             h,
@@ -2273,11 +2362,11 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) -> Vec<usize> 
             size,
             lineheight,
             ..
-        } = n
+        }) = n
         else {
             continue;
         };
-        let Some(Node::Text {
+        let Some(Node::Text(TextNode {
             w: vw,
             h: vh,
             gid: vgid,
@@ -2297,7 +2386,7 @@ fn patch_text(nodes: &mut [(usize, Node)], variant: &TextVariant) -> Vec<usize> 
             size: vsize,
             lineheight: vlineheight,
             ..
-        }) = variant.get(k.as_str())
+        })) = variant.get(k.as_str())
         else {
             continue;
         };
@@ -2608,19 +2697,19 @@ fn hoist_defs(body: String, frame_prefix: &str, shared: &mut SharedDefs) -> Stri
 fn clear_keys(sc: &mut Scene) {
     for (_, n) in sc.nodes.iter_mut() {
         match n {
-            Node::Rects { keys, .. }
-            | Node::Circles { keys, .. }
-            | Node::Markers { keys, .. }
-            | Node::Hexagons { keys, .. }
-            | Node::Sectors { keys, .. }
-            | Node::Segments { keys, .. }
-            | Node::Loop { keys, .. } => keys.clear(),
-            Node::RoundRect { key, .. }
-            | Node::Lines { key, .. }
-            | Node::Polygon { key, .. }
-            | Node::Path { key, .. }
-            | Node::Text { key, .. }
-            | Node::Image { key, .. } => *key = None,
+            Node::Rects(RectsNode { keys, .. })
+            | Node::Circles(CirclesNode { keys, .. })
+            | Node::Markers(MarkersNode { keys, .. })
+            | Node::Hexagons(HexagonsNode { keys, .. })
+            | Node::Sectors(SectorsNode { keys, .. })
+            | Node::Segments(SegmentsNode { keys, .. })
+            | Node::Loop(LoopNode { keys, .. }) => keys.clear(),
+            Node::RoundRect(RoundRectNode { key, .. })
+            | Node::Lines(LinesNode { key, .. })
+            | Node::Polygon(PolygonNode { key, .. })
+            | Node::Path(PathNode { key, .. })
+            | Node::Text(TextNode { key, .. })
+            | Node::Image(ImageNode { key, .. }) => *key = None,
             _ => {}
         }
     }
@@ -3366,7 +3455,7 @@ mod tests {
 
     fn text_node(label: &str, key: Option<&str>, x: f64, w: f64) -> Node {
         use crate::units::Unit;
-        Node::Text {
+        Node::Text(TextNode {
             x,
             y: 0.5,
             xu: Unit::from_code_off(0, 0.0),
@@ -3396,7 +3485,7 @@ mod tests {
             tpath: None,
             key: key.map(|k| k.to_string()),
             gp: gp(1.0, 1.0),
-        }
+        })
     }
 
     #[test]
@@ -3412,9 +3501,9 @@ mod tests {
         );
         patch_text(&mut nodes, &v);
         match &nodes[0].1 {
-            Node::Text {
+            Node::Text(TextNode {
                 label, x, w, gid, ..
-            } => {
+            }) => {
                 assert_eq!(label, "1954.5");
                 assert_eq!(*x, 0.3); // position from the tween, not the variant
                 assert_eq!(*w, 60.0); // extent from the variant's layout
@@ -3423,7 +3512,7 @@ mod tests {
             _ => unreachable!(),
         }
         match &nodes[1].1 {
-            Node::Text { label, .. } => assert_eq!(label, "axis"), // unkeyed: untouched
+            Node::Text(TextNode { label, .. }) => assert_eq!(label, "axis"), // unkeyed: untouched
             _ => unreachable!(),
         }
         assert!(frame_variant(&[v], &[0, 1], 0).is_none());
