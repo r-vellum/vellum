@@ -231,340 +231,46 @@ fn slice_per<T: Clone>(v: &[T], s: usize, e: usize) -> Vec<T> {
 
 #[derive(Clone, Debug)]
 pub(super) enum Node {
-    Rect {
-        x: f64,
-        y: f64,
-        w: f64,
-        h: f64,
-        xu: Unit,
-        yu: Unit,
-        wu: Unit,
-        hu: Unit,
-        gp: PartialGpar,
-    },
-    RoundRect {
-        x: f64,
-        y: f64,
-        w: f64,
-        h: f64,
-        r: f64,
-        /// Rotation about the box's centre, degrees counter-clockwise.
-        rot: f64,
-        xu: Unit,
-        yu: Unit,
-        wu: Unit,
-        hu: Unit,
-        ru: Unit,
-        sketch: Option<crate::sketch::SketchOpts>,
-        key: Option<String>,
-        gp: PartialGpar,
-    },
-    Lines {
-        x: Vec<f64>,
-        y: Vec<f64>,
-        xu: Vec<Unit>,
-        yu: Vec<Unit>,
-        /// Optional whole-path end caps (absolute-length units): trim the first/
-        /// last vertex inward by this device length, resolved at render. `None` =
-        /// untouched. See `Segments` for the per-element form.
-        scap: Option<(f64, Unit)>,
-        ecap: Option<(f64, Unit)>,
-        /// Optional signed perpendicular offset (absolute unit): rigidly translate
-        /// the whole polyline sideways by this device length along the normal of
-        /// its overall (chord) direction. `None` = untouched.
-        off: Option<(f64, Unit)>,
-        arrow: Option<Arrow>,
-        /// Optional hand-drawn (sketch) rendering; `None` = crisp. See `sketch.rs`.
-        sketch: Option<crate::sketch::SketchOpts>,
-        /// Optional per-vertex width MULTIPLIER of the resolved `lwd`, one per
-        /// vertex. `None` = a uniform stroke (the byte-identical path). `Some`
-        /// makes this a variable-width stroke: the draw arm builds the ribbon
-        /// with `ribbon::variable_stroke` and FILLS it, because no backend can
-        /// stroke one path at several widths. Mutually exclusive with `sketch`
-        /// (rejected in R).
-        ///
-        /// A multiplier rather than an absolute half-width because `lwd` may be
-        /// INHERITED from the enclosing gpar stack: only the resolved `Gpar` in
-        /// the draw arm knows the width this profile is scaling.
-        hw: Option<Vec<f64>>,
-        gp: PartialGpar,
-        /// Optional data key for this single element (interactivity): emitted as
-        /// `data-key` in SVG. `None` = none. See `Rects.keys` for the batched form.
-        key: Option<String>,
-    },
-    Polygon {
-        x: Vec<f64>,
-        y: Vec<f64>,
-        xu: Vec<Unit>,
-        yu: Vec<Unit>,
-        sketch: Option<crate::sketch::SketchOpts>,
-        gp: PartialGpar,
-        /// Optional data key (see `Lines.key`).
-        key: Option<String>,
-    },
-    Circle {
-        x: f64,
-        y: f64,
-        r: f64,
-        xu: Unit,
-        yu: Unit,
-        ru: Unit,
-        sketch: Option<crate::sketch::SketchOpts>,
-        gp: PartialGpar,
-    },
-    Text {
-        x: f64,
-        y: f64,
-        xu: Unit,
-        yu: Unit,
-        rot: f64,
-        hjust: f64,
-        vjust: f64,
-        w: f64,
-        h: f64,
-        gid: Vec<u32>,
-        gx: Vec<f64>,
-        gy: Vec<f64>,
-        gsize: Vec<f64>,
-        gpath: Vec<String>,
-        gface: Vec<u32>,
-        /// Per-glyph fill colour. **Empty** means "use the shared `gp` colour" — the
-        /// plain single-style path leaves this empty so its rendering is unchanged.
-        /// A rich (multi-run) label fills it with one `Rgba` per glyph.
-        gcol: Vec<Rgba>,
-        /// Filled rectangles drawn with the label (a `tex()` label's fraction
-        /// bars and radical overbars), in the glyph frame. Empty for every
-        /// other label.
-        rules: Vec<crate::render::TextRule>,
-        /// Text for PDF extraction, one character per glyph, when it differs
-        /// from `label` (a `tex()` label keeps its TeX source in `label`
-        /// for queries and lint). Empty means "use `label`".
-        gtext: String,
-        /// Styled runs of an `md()` label (see `TextSpan`), for backends that
-        /// write native rich text. Empty for every other label.
-        spans: Vec<crate::render::TextSpan>,
-        /// Optional halo (shadowtext): `(colour, width_px)`. The glyph outlines are
-        /// stroked in this colour *under* the fill, so a label stays legible over
-        /// busy marks or map imagery. `None` (the default) leaves every backend's
-        /// text path byte-for-byte as it was.
-        halo: Option<(Rgba, f64)>,
-        /// Source string + font descriptor, for vector backends that emit real
-        /// `<text>` / embedded glyphs rather than filled outlines.
-        label: String,
-        family: String,
-        /// See `TextRun::primary`.
-        primary: String,
-        face: String,
-        size: f64,
-        /// Line pitch as a multiple of `size` (the gp's `lineheight`); see
-        /// `TextRun::lineheight`.
-        lineheight: f64,
-        /// Optional baseline path. `None` (every ordinary label) places the glyph
-        /// run at `(x, y)` exactly as before. `Some` walks the polyline by arc
-        /// length and places each glyph at its pen position along it, rotated to
-        /// the local tangent — see `TextPath`.
-        tpath: Option<TextPath>,
-        /// Optional data key (see `Lines.key`). A vectorised text grob compiles to
-        /// one node per label, so this is genuinely per-label.
-        key: Option<String>,
-        gp: PartialGpar,
-    },
+    Rect(RectNode),
+    RoundRect(RoundRectNode),
+    Lines(LinesNode),
+    Polygon(PolygonNode),
+    Circle(CircleNode),
+    Text(TextNode),
     /// A batch of rectangles sharing one gpar (one FFI call, one resolve).
-    Rects {
-        x: Vec<f64>,
-        y: Vec<f64>,
-        w: Vec<f64>,
-        h: Vec<f64>,
-        xu: Vec<Unit>,
-        yu: Vec<Unit>,
-        wu: Vec<Unit>,
-        hu: Vec<Unit>,
-        sketch: Option<crate::sketch::SketchOpts>,
-        gp: PartialGpar,
-        /// Optional per-element data keys (interactivity): empty = none, else
-        /// length `n`. Emitted as `data-key` on each rect in the SVG backend;
-        /// ignored by raster/PDF.
-        keys: Vec<String>,
-        /// Per-element colours over `gp` (see [`ElemStyle`]).
-        style: ElemStyle,
-    },
+    Rects(RectsNode),
     /// A batch of circles sharing one gpar (also serves `points`). Markers with a
     /// solid/no fill take a fast path (one path, per-element transform).
-    Circles {
-        x: Vec<f64>,
-        y: Vec<f64>,
-        r: Vec<f64>,
-        xu: Vec<Unit>,
-        yu: Vec<Unit>,
-        ru: Vec<Unit>,
-        sketch: Option<crate::sketch::SketchOpts>,
-        gp: PartialGpar,
-        /// Per-element data keys (see `Rects.keys`). Non-empty forces the
-        /// per-element emission path (the batched `draw_circles` fast path can't
-        /// tag individual elements).
-        keys: Vec<String>,
-        /// Per-element colours over `gp` (see [`ElemStyle`]).
-        style: ElemStyle,
-    },
+    Circles(CirclesNode),
     /// A batch of point markers with per-element `shape` codes (0 circle, 1 square,
     /// 2 triangle, 3 diamond, 4 plus, 5 cross, 6 triangle_down, 7 star); `size` is
     /// the marker radius.
-    Markers {
-        x: Vec<f64>,
-        y: Vec<f64>,
-        size: Vec<f64>,
-        xu: Vec<Unit>,
-        yu: Vec<Unit>,
-        su: Vec<Unit>,
-        shape: Vec<u32>,
-        sketch: Option<crate::sketch::SketchOpts>,
-        gp: PartialGpar,
-        /// Per-element data keys (see `Rects.keys`).
-        keys: Vec<String>,
-        /// Per-element colours over `gp` (see [`ElemStyle`]).
-        style: ElemStyle,
-    },
+    Markers(MarkersNode),
     /// A batch of hexagons (for hex-binning): `flat` the orientation. Geometry
     /// comes from one of two paths: if `w`
     /// (and `h`) are empty, each hex is *regular* with circumradius `size`; if they
     /// are non-empty they give the per-hex **full** width/height (corner-to-corner
     /// along each axis), resolved per-axis so the hex can be non-regular (`size` is
     /// then ignored).
-    Hexagons {
-        x: Vec<f64>,
-        y: Vec<f64>,
-        size: Vec<f64>,
-        w: Vec<f64>,
-        h: Vec<f64>,
-        xu: Vec<Unit>,
-        yu: Vec<Unit>,
-        su: Vec<Unit>,
-        wu: Vec<Unit>,
-        hu: Vec<Unit>,
-        flat: bool,
-        gp: PartialGpar,
-        /// Per-element data keys (see `Rects.keys`).
-        keys: Vec<String>,
-        /// Per-element style over `gp` (see [`ElemStyle`]): the binned-count
-        /// fill colour, typically.
-        style: ElemStyle,
-    },
+    Hexagons(HexagonsNode),
     /// A batch of annular sectors: centre `(x,y)`, inner/outer radius `r0`/`r1`,
     /// angles `theta0`/`theta1` in radians (0 at 3 o'clock, CCW). `r0=0` ⇒ pie
     /// slice; `r0=r1` ⇒ an unfilled arc outline.
-    Sectors {
-        x: Vec<f64>,
-        y: Vec<f64>,
-        r0: Vec<f64>,
-        r1: Vec<f64>,
-        theta0: Vec<f64>,
-        theta1: Vec<f64>,
-        xu: Vec<Unit>,
-        yu: Vec<Unit>,
-        r0u: Vec<Unit>,
-        r1u: Vec<Unit>,
-        /// Optional arrowhead on the outer arc's end(s) — for directed self-loops
-        /// (an open arc, `r0 == r1`, with an absolute mm radius at a native
-        /// centre). Placed tangent to the arc. `None` = no head (unchanged).
-        arrow: Option<Arrow>,
-        sketch: Option<crate::sketch::SketchOpts>,
-        gp: PartialGpar,
-        /// Per-element data keys (see `Rects.keys`).
-        keys: Vec<String>,
-        /// Per-element style over `gp` (see [`ElemStyle`]).
-        style: ElemStyle,
-    },
+    Sectors(SectorsNode),
     /// A batch of disjoint line segments `(x0,y0)->(x1,y1)`, stroked in one pass.
-    Segments {
-        x0: Vec<f64>,
-        y0: Vec<f64>,
-        x1: Vec<f64>,
-        y1: Vec<f64>,
-        x0u: Vec<Unit>,
-        y0u: Vec<Unit>,
-        x1u: Vec<Unit>,
-        y1u: Vec<Unit>,
-        /// Optional per-element start/end caps (absolute-length units): shorten
-        /// the drawn segment inward from each end by this device length, resolved
-        /// at render. Empty = no caps (the batch is unchanged). Recycled on the R
-        /// side to the element count, so `scap.len()` is either 0 or `n`.
-        scap: Vec<f64>,
-        ecap: Vec<f64>,
-        scapu: Vec<Unit>,
-        ecapu: Vec<Unit>,
-        /// Optional per-element signed perpendicular offset (absolute unit): shift
-        /// both endpoints sideways by this device length along the segment's left
-        /// normal, applied *before* the caps/arrow. Empty = none; else length `n`.
-        off: Vec<f64>,
-        offu: Vec<Unit>,
-        arrow: Option<Arrow>,
-        sketch: Option<crate::sketch::SketchOpts>,
-        gp: PartialGpar,
-        /// Per-element data keys (see `Rects.keys`). Non-empty forces per-segment
-        /// emission (the batch is otherwise stroked as one combined path).
-        keys: Vec<String>,
-        /// Per-segment stroke style over `gp` (see [`ElemStyle`]). Empty: the
-        /// batch is stroked as one combined path. Otherwise each segment is
-        /// stroked on its own, which is what varying the pen costs.
-        style: ElemStyle,
-    },
+    Segments(SegmentsNode),
     /// A batch of igraph-style self-loops: a cubic-Bézier teardrop per element,
     /// leaving/re-entering the vertex `(x,y)`, sized by an absolute `size` (and
     /// `foot` = the node radius the feet attach at), bulging along `angle` (rad),
     /// with an optional arrowhead tangent to the returning foot. All lengths are
     /// resolved to device px at render, so the loop tracks an mm node at any size.
-    Loop {
-        x: Vec<f64>,
-        y: Vec<f64>,
-        xu: Vec<Unit>,
-        yu: Vec<Unit>,
-        size: Vec<f64>,
-        su: Vec<Unit>,
-        foot: Vec<f64>,
-        fu: Vec<Unit>,
-        angle: Vec<f64>,
-        /// Lateral petal scale (dimensionless, per element): multiplies the
-        /// teardrop's half-width so a loop can be narrowed without shortening it.
-        width: Vec<f64>,
-        arrow: Option<Arrow>,
-        gp: PartialGpar,
-        /// Per-element style over `gp` (see [`ElemStyle`]).
-        style: ElemStyle,
-        /// Per-element data keys (see `Rects.keys`).
-        keys: Vec<String>,
-    },
+    Loop(LoopNode),
     /// A general path: `nper` gives the point count of each closed sub-path
     /// (consecutive runs of `x`/`y`), filled by the winding or even-odd rule.
-    Path {
-        x: Vec<f64>,
-        y: Vec<f64>,
-        xu: Vec<Unit>,
-        yu: Vec<Unit>,
-        nper: Vec<usize>,
-        evenodd: bool,
-        sketch: Option<crate::sketch::SketchOpts>,
-        gp: PartialGpar,
-        /// Optional data key (see `Lines.key`) — e.g. one sf feature's polygon.
-        key: Option<String>,
-    },
+    Path(PathNode),
     /// A straight-RGBA image (`iw` x `ih`, top-left) filling a `w` x `h` cell
     /// centred at `(x, y)`. Carries no gpar (handled in the walk's pre-pass).
-    Image {
-        rgba: Vec<u8>,
-        iw: u32,
-        ih: u32,
-        x: f64,
-        y: f64,
-        w: f64,
-        h: f64,
-        xu: Unit,
-        yu: Unit,
-        wu: Unit,
-        hu: Unit,
-        interpolate: bool,
-        /// Optional data key (see `Lines.key`).
-        key: Option<String>,
-    },
+    Image(ImageNode),
     /// Opens an isolated compositing layer (paired with `GroupEnd`), optionally
     /// modulated by mask `mask` (an index into `Scene::masks`), composited at group
     /// opacity `alpha` (1.0 = opaque) and blend mode `blend`. The mask/opacity/blend
@@ -582,7 +288,9 @@ pub(super) enum Node {
     /// content-identity token from R) plus the boundary's resolved transform/clip
     /// and page size/dpi, and reuses it on later renders when unchanged. Vector
     /// backends ignore it and render the subtree inline (staying vector).
-    SubrasterStart { nid: f64 },
+    SubrasterStart {
+        nid: f64,
+    },
     /// Closes the repaint boundary; the captured layer is memoised and composited.
     SubrasterEnd,
     /// Opens a named panel group (paired with `PanelEnd`): the SVG backend wraps the
@@ -592,22 +300,379 @@ pub(super) enum Node {
     /// `<g data-vellum-panel>` around an inner `<g data-vellum-pan>` (hoisting the
     /// panel's clip to the outer, untransformed group) so a host can set a
     /// `transform` on the inner group and pan/zoom the marks while the clip stays put.
-    PanelStart { name: String, pannable: bool },
+    PanelStart {
+        name: String,
+        pannable: bool,
+    },
     /// Closes the named panel group.
     PanelEnd,
+}
+
+/// The fields of [`Node::Rect`].
+#[derive(Clone, Debug)]
+pub(super) struct RectNode {
+    pub(super) x: f64,
+    pub(super) y: f64,
+    pub(super) w: f64,
+    pub(super) h: f64,
+    pub(super) xu: Unit,
+    pub(super) yu: Unit,
+    pub(super) wu: Unit,
+    pub(super) hu: Unit,
+    pub(super) gp: PartialGpar,
+}
+
+/// The fields of [`Node::RoundRect`].
+#[derive(Clone, Debug)]
+pub(super) struct RoundRectNode {
+    pub(super) x: f64,
+    pub(super) y: f64,
+    pub(super) w: f64,
+    pub(super) h: f64,
+    pub(super) r: f64,
+    /// Rotation about the box's centre, degrees counter-clockwise.
+    pub(super) rot: f64,
+    pub(super) xu: Unit,
+    pub(super) yu: Unit,
+    pub(super) wu: Unit,
+    pub(super) hu: Unit,
+    pub(super) ru: Unit,
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    pub(super) key: Option<String>,
+    pub(super) gp: PartialGpar,
+}
+
+/// The fields of [`Node::Lines`].
+#[derive(Clone, Debug)]
+pub(super) struct LinesNode {
+    pub(super) x: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) xu: Vec<Unit>,
+    pub(super) yu: Vec<Unit>,
+    /// Optional whole-path end caps (absolute-length units): trim the first/
+    /// last vertex inward by this device length, resolved at render. `None` =
+    /// untouched. See `Segments` for the per-element form.
+    pub(super) scap: Option<(f64, Unit)>,
+    pub(super) ecap: Option<(f64, Unit)>,
+    /// Optional signed perpendicular offset (absolute unit): rigidly translate
+    /// the whole polyline sideways by this device length along the normal of
+    /// its overall (chord) direction. `None` = untouched.
+    pub(super) off: Option<(f64, Unit)>,
+    pub(super) arrow: Option<Arrow>,
+    /// Optional hand-drawn (sketch) rendering; `None` = crisp. See `sketch.rs`.
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    /// Optional per-vertex width MULTIPLIER of the resolved `lwd`, one per
+    /// vertex. `None` = a uniform stroke (the byte-identical path). `Some`
+    /// makes this a variable-width stroke: the draw arm builds the ribbon
+    /// with `ribbon::variable_stroke` and FILLS it, because no backend can
+    /// stroke one path at several widths. Mutually exclusive with `sketch`
+    /// (rejected in R).
+    ///
+    /// A multiplier rather than an absolute half-width because `lwd` may be
+    /// INHERITED from the enclosing gpar stack: only the resolved `Gpar` in
+    /// the draw arm knows the width this profile is scaling.
+    pub(super) hw: Option<Vec<f64>>,
+    pub(super) gp: PartialGpar,
+    /// Optional data key for this single element (interactivity): emitted as
+    /// `data-key` in SVG. `None` = none. See `Rects.keys` for the batched form.
+    pub(super) key: Option<String>,
+}
+
+/// The fields of [`Node::Polygon`].
+#[derive(Clone, Debug)]
+pub(super) struct PolygonNode {
+    pub(super) x: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) xu: Vec<Unit>,
+    pub(super) yu: Vec<Unit>,
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    pub(super) gp: PartialGpar,
+    /// Optional data key (see `Lines.key`).
+    pub(super) key: Option<String>,
+}
+
+/// The fields of [`Node::Circle`].
+#[derive(Clone, Debug)]
+pub(super) struct CircleNode {
+    pub(super) x: f64,
+    pub(super) y: f64,
+    pub(super) r: f64,
+    pub(super) xu: Unit,
+    pub(super) yu: Unit,
+    pub(super) ru: Unit,
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    pub(super) gp: PartialGpar,
+}
+
+/// The fields of [`Node::Text`].
+#[derive(Clone, Debug)]
+pub(super) struct TextNode {
+    pub(super) x: f64,
+    pub(super) y: f64,
+    pub(super) xu: Unit,
+    pub(super) yu: Unit,
+    pub(super) rot: f64,
+    pub(super) hjust: f64,
+    pub(super) vjust: f64,
+    pub(super) w: f64,
+    pub(super) h: f64,
+    pub(super) gid: Vec<u32>,
+    pub(super) gx: Vec<f64>,
+    pub(super) gy: Vec<f64>,
+    pub(super) gsize: Vec<f64>,
+    pub(super) gpath: Vec<String>,
+    pub(super) gface: Vec<u32>,
+    /// Per-glyph fill colour. **Empty** means "use the shared `gp` colour" — the
+    /// plain single-style path leaves this empty so its rendering is unchanged.
+    /// A rich (multi-run) label fills it with one `Rgba` per glyph.
+    pub(super) gcol: Vec<Rgba>,
+    /// Filled rectangles drawn with the label (a `tex()` label's fraction
+    /// bars and radical overbars), in the glyph frame. Empty for every
+    /// other label.
+    pub(super) rules: Vec<crate::render::TextRule>,
+    /// Text for PDF extraction, one character per glyph, when it differs
+    /// from `label` (a `tex()` label keeps its TeX source in `label`
+    /// for queries and lint). Empty means "use `label`".
+    pub(super) gtext: String,
+    /// Styled runs of an `md()` label (see `TextSpan`), for backends that
+    /// write native rich text. Empty for every other label.
+    pub(super) spans: Vec<crate::render::TextSpan>,
+    /// Optional halo (shadowtext): `(colour, width_px)`. The glyph outlines are
+    /// stroked in this colour *under* the fill, so a label stays legible over
+    /// busy marks or map imagery. `None` (the default) leaves every backend's
+    /// text path byte-for-byte as it was.
+    pub(super) halo: Option<(Rgba, f64)>,
+    /// Source string + font descriptor, for vector backends that emit real
+    /// `<text>` / embedded glyphs rather than filled outlines.
+    pub(super) label: String,
+    pub(super) family: String,
+    /// See `TextRun::primary`.
+    pub(super) primary: String,
+    pub(super) face: String,
+    pub(super) size: f64,
+    /// Line pitch as a multiple of `size` (the gp's `lineheight`); see
+    /// `TextRun::lineheight`.
+    pub(super) lineheight: f64,
+    /// Optional baseline path. `None` (every ordinary label) places the glyph
+    /// run at `(x, y)` exactly as before. `Some` walks the polyline by arc
+    /// length and places each glyph at its pen position along it, rotated to
+    /// the local tangent — see `TextPath`.
+    pub(super) tpath: Option<TextPath>,
+    /// Optional data key (see `Lines.key`). A vectorised text grob compiles to
+    /// one node per label, so this is genuinely per-label.
+    pub(super) key: Option<String>,
+    pub(super) gp: PartialGpar,
+}
+
+/// The fields of [`Node::Rects`].
+#[derive(Clone, Debug)]
+pub(super) struct RectsNode {
+    pub(super) x: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) w: Vec<f64>,
+    pub(super) h: Vec<f64>,
+    pub(super) xu: Vec<Unit>,
+    pub(super) yu: Vec<Unit>,
+    pub(super) wu: Vec<Unit>,
+    pub(super) hu: Vec<Unit>,
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    pub(super) gp: PartialGpar,
+    /// Optional per-element data keys (interactivity): empty = none, else
+    /// length `n`. Emitted as `data-key` on each rect in the SVG backend;
+    /// ignored by raster/PDF.
+    pub(super) keys: Vec<String>,
+    /// Per-element colours over `gp` (see [`ElemStyle`]).
+    pub(super) style: ElemStyle,
+}
+
+/// The fields of [`Node::Circles`].
+#[derive(Clone, Debug)]
+pub(super) struct CirclesNode {
+    pub(super) x: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) r: Vec<f64>,
+    pub(super) xu: Vec<Unit>,
+    pub(super) yu: Vec<Unit>,
+    pub(super) ru: Vec<Unit>,
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    pub(super) gp: PartialGpar,
+    /// Per-element data keys (see `Rects.keys`). Non-empty forces the
+    /// per-element emission path (the batched `draw_circles` fast path can't
+    /// tag individual elements).
+    pub(super) keys: Vec<String>,
+    /// Per-element colours over `gp` (see [`ElemStyle`]).
+    pub(super) style: ElemStyle,
+}
+
+/// The fields of [`Node::Markers`].
+#[derive(Clone, Debug)]
+pub(super) struct MarkersNode {
+    pub(super) x: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) size: Vec<f64>,
+    pub(super) xu: Vec<Unit>,
+    pub(super) yu: Vec<Unit>,
+    pub(super) su: Vec<Unit>,
+    pub(super) shape: Vec<u32>,
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    pub(super) gp: PartialGpar,
+    /// Per-element data keys (see `Rects.keys`).
+    pub(super) keys: Vec<String>,
+    /// Per-element colours over `gp` (see [`ElemStyle`]).
+    pub(super) style: ElemStyle,
+}
+
+/// The fields of [`Node::Hexagons`].
+#[derive(Clone, Debug)]
+pub(super) struct HexagonsNode {
+    pub(super) x: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) size: Vec<f64>,
+    pub(super) w: Vec<f64>,
+    pub(super) h: Vec<f64>,
+    pub(super) xu: Vec<Unit>,
+    pub(super) yu: Vec<Unit>,
+    pub(super) su: Vec<Unit>,
+    pub(super) wu: Vec<Unit>,
+    pub(super) hu: Vec<Unit>,
+    pub(super) flat: bool,
+    pub(super) gp: PartialGpar,
+    /// Per-element data keys (see `Rects.keys`).
+    pub(super) keys: Vec<String>,
+    /// Per-element style over `gp` (see [`ElemStyle`]): the binned-count
+    /// fill colour, typically.
+    pub(super) style: ElemStyle,
+}
+
+/// The fields of [`Node::Sectors`].
+#[derive(Clone, Debug)]
+pub(super) struct SectorsNode {
+    pub(super) x: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) r0: Vec<f64>,
+    pub(super) r1: Vec<f64>,
+    pub(super) theta0: Vec<f64>,
+    pub(super) theta1: Vec<f64>,
+    pub(super) xu: Vec<Unit>,
+    pub(super) yu: Vec<Unit>,
+    pub(super) r0u: Vec<Unit>,
+    pub(super) r1u: Vec<Unit>,
+    /// Optional arrowhead on the outer arc's end(s) — for directed self-loops
+    /// (an open arc, `r0 == r1`, with an absolute mm radius at a native
+    /// centre). Placed tangent to the arc. `None` = no head (unchanged).
+    pub(super) arrow: Option<Arrow>,
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    pub(super) gp: PartialGpar,
+    /// Per-element data keys (see `Rects.keys`).
+    pub(super) keys: Vec<String>,
+    /// Per-element style over `gp` (see [`ElemStyle`]).
+    pub(super) style: ElemStyle,
+}
+
+/// The fields of [`Node::Segments`].
+#[derive(Clone, Debug)]
+pub(super) struct SegmentsNode {
+    pub(super) x0: Vec<f64>,
+    pub(super) y0: Vec<f64>,
+    pub(super) x1: Vec<f64>,
+    pub(super) y1: Vec<f64>,
+    pub(super) x0u: Vec<Unit>,
+    pub(super) y0u: Vec<Unit>,
+    pub(super) x1u: Vec<Unit>,
+    pub(super) y1u: Vec<Unit>,
+    /// Optional per-element start/end caps (absolute-length units): shorten
+    /// the drawn segment inward from each end by this device length, resolved
+    /// at render. Empty = no caps (the batch is unchanged). Recycled on the R
+    /// side to the element count, so `scap.len()` is either 0 or `n`.
+    pub(super) scap: Vec<f64>,
+    pub(super) ecap: Vec<f64>,
+    pub(super) scapu: Vec<Unit>,
+    pub(super) ecapu: Vec<Unit>,
+    /// Optional per-element signed perpendicular offset (absolute unit): shift
+    /// both endpoints sideways by this device length along the segment's left
+    /// normal, applied *before* the caps/arrow. Empty = none; else length `n`.
+    pub(super) off: Vec<f64>,
+    pub(super) offu: Vec<Unit>,
+    pub(super) arrow: Option<Arrow>,
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    pub(super) gp: PartialGpar,
+    /// Per-element data keys (see `Rects.keys`). Non-empty forces per-segment
+    /// emission (the batch is otherwise stroked as one combined path).
+    pub(super) keys: Vec<String>,
+    /// Per-segment stroke style over `gp` (see [`ElemStyle`]). Empty: the
+    /// batch is stroked as one combined path. Otherwise each segment is
+    /// stroked on its own, which is what varying the pen costs.
+    pub(super) style: ElemStyle,
+}
+
+/// The fields of [`Node::Loop`].
+#[derive(Clone, Debug)]
+pub(super) struct LoopNode {
+    pub(super) x: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) xu: Vec<Unit>,
+    pub(super) yu: Vec<Unit>,
+    pub(super) size: Vec<f64>,
+    pub(super) su: Vec<Unit>,
+    pub(super) foot: Vec<f64>,
+    pub(super) fu: Vec<Unit>,
+    pub(super) angle: Vec<f64>,
+    /// Lateral petal scale (dimensionless, per element): multiplies the
+    /// teardrop's half-width so a loop can be narrowed without shortening it.
+    pub(super) width: Vec<f64>,
+    pub(super) arrow: Option<Arrow>,
+    pub(super) gp: PartialGpar,
+    /// Per-element style over `gp` (see [`ElemStyle`]).
+    pub(super) style: ElemStyle,
+    /// Per-element data keys (see `Rects.keys`).
+    pub(super) keys: Vec<String>,
+}
+
+/// The fields of [`Node::Path`].
+#[derive(Clone, Debug)]
+pub(super) struct PathNode {
+    pub(super) x: Vec<f64>,
+    pub(super) y: Vec<f64>,
+    pub(super) xu: Vec<Unit>,
+    pub(super) yu: Vec<Unit>,
+    pub(super) nper: Vec<usize>,
+    pub(super) evenodd: bool,
+    pub(super) sketch: Option<crate::sketch::SketchOpts>,
+    pub(super) gp: PartialGpar,
+    /// Optional data key (see `Lines.key`) — e.g. one sf feature's polygon.
+    pub(super) key: Option<String>,
+}
+
+/// The fields of [`Node::Image`].
+#[derive(Clone, Debug)]
+pub(super) struct ImageNode {
+    pub(super) rgba: Vec<u8>,
+    pub(super) iw: u32,
+    pub(super) ih: u32,
+    pub(super) x: f64,
+    pub(super) y: f64,
+    pub(super) w: f64,
+    pub(super) h: f64,
+    pub(super) xu: Unit,
+    pub(super) yu: Unit,
+    pub(super) wu: Unit,
+    pub(super) hu: Unit,
+    pub(super) interpolate: bool,
+    /// Optional data key (see `Lines.key`).
+    pub(super) key: Option<String>,
 }
 
 impl Node {
     /// The per-element style of a batch that has one, else `None`.
     pub(super) fn elem_style(&self) -> Option<&ElemStyle> {
         match self {
-            Node::Rects { style, .. }
-            | Node::Circles { style, .. }
-            | Node::Markers { style, .. }
-            | Node::Hexagons { style, .. }
-            | Node::Sectors { style, .. }
-            | Node::Segments { style, .. }
-            | Node::Loop { style, .. }
+            Node::Rects(RectsNode { style, .. })
+            | Node::Circles(CirclesNode { style, .. })
+            | Node::Markers(MarkersNode { style, .. })
+            | Node::Hexagons(HexagonsNode { style, .. })
+            | Node::Sectors(SectorsNode { style, .. })
+            | Node::Segments(SegmentsNode { style, .. })
+            | Node::Loop(LoopNode { style, .. })
                 if !style.is_empty() =>
             {
                 Some(style)
@@ -621,7 +686,7 @@ impl Node {
     pub(super) fn styled_len(&self) -> usize {
         let min = |v: &[usize]| v.iter().copied().min().unwrap_or(0);
         match self {
-            Node::Rects {
+            Node::Rects(RectsNode {
                 x,
                 y,
                 w,
@@ -632,7 +697,7 @@ impl Node {
                 hu,
                 style,
                 ..
-            } => min(&[
+            }) => min(&[
                 x.len(),
                 y.len(),
                 w.len(),
@@ -643,7 +708,7 @@ impl Node {
                 hu.len(),
                 style.len(),
             ]),
-            Node::Circles {
+            Node::Circles(CirclesNode {
                 x,
                 y,
                 r,
@@ -652,7 +717,7 @@ impl Node {
                 ru,
                 style,
                 ..
-            } => min(&[
+            }) => min(&[
                 x.len(),
                 y.len(),
                 r.len(),
@@ -661,7 +726,7 @@ impl Node {
                 ru.len(),
                 style.len(),
             ]),
-            Node::Markers {
+            Node::Markers(MarkersNode {
                 x,
                 y,
                 size,
@@ -671,7 +736,7 @@ impl Node {
                 shape,
                 style,
                 ..
-            } => min(&[
+            }) => min(&[
                 x.len(),
                 y.len(),
                 size.len(),
@@ -681,7 +746,7 @@ impl Node {
                 shape.len(),
                 style.len(),
             ]),
-            Node::Hexagons {
+            Node::Hexagons(HexagonsNode {
                 x,
                 y,
                 size,
@@ -694,7 +759,7 @@ impl Node {
                 hu,
                 style,
                 ..
-            } => {
+            }) => {
                 // `w`/`h` are empty for the regular (size-driven) path.
                 let ext = if w.is_empty() {
                     [size.len(), su.len(), size.len(), su.len()]
@@ -703,7 +768,7 @@ impl Node {
                 };
                 min(&[x.len(), y.len(), xu.len(), yu.len(), style.len()]).min(min(&ext))
             }
-            Node::Sectors {
+            Node::Sectors(SectorsNode {
                 x,
                 y,
                 r0,
@@ -716,7 +781,7 @@ impl Node {
                 r1u,
                 style,
                 ..
-            } => min(&[
+            }) => min(&[
                 x.len(),
                 y.len(),
                 r0.len(),
@@ -729,7 +794,7 @@ impl Node {
                 r1u.len(),
                 style.len(),
             ]),
-            Node::Segments {
+            Node::Segments(SegmentsNode {
                 x0,
                 y0,
                 x1,
@@ -740,7 +805,7 @@ impl Node {
                 y1u,
                 style,
                 ..
-            } => min(&[
+            }) => min(&[
                 x0.len(),
                 y0.len(),
                 x1.len(),
@@ -751,7 +816,7 @@ impl Node {
                 y1u.len(),
                 style.len(),
             ]),
-            Node::Loop {
+            Node::Loop(LoopNode {
                 x,
                 y,
                 xu,
@@ -764,7 +829,7 @@ impl Node {
                 width,
                 style,
                 ..
-            } => min(&[
+            }) => min(&[
                 x.len(),
                 y.len(),
                 xu.len(),
@@ -796,7 +861,7 @@ impl Node {
             })
         };
         match self {
-            Node::Rects {
+            Node::Rects(RectsNode {
                 x,
                 y,
                 w,
@@ -809,7 +874,7 @@ impl Node {
                 gp,
                 keys,
                 ..
-            } => Node::Rects {
+            }) => Node::Rects(RectsNode {
                 x: sl(x),
                 y: sl(y),
                 w: sl(w),
@@ -822,8 +887,8 @@ impl Node {
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
-            },
-            Node::Circles {
+            }),
+            Node::Circles(CirclesNode {
                 x,
                 y,
                 r,
@@ -834,7 +899,7 @@ impl Node {
                 gp,
                 keys,
                 ..
-            } => Node::Circles {
+            }) => Node::Circles(CirclesNode {
                 x: sl(x),
                 y: sl(y),
                 r: sl(r),
@@ -845,8 +910,8 @@ impl Node {
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
-            },
-            Node::Markers {
+            }),
+            Node::Markers(MarkersNode {
                 x,
                 y,
                 size,
@@ -858,7 +923,7 @@ impl Node {
                 gp,
                 keys,
                 ..
-            } => Node::Markers {
+            }) => Node::Markers(MarkersNode {
                 x: sl(x),
                 y: sl(y),
                 size: sl(size),
@@ -870,8 +935,8 @@ impl Node {
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
-            },
-            Node::Hexagons {
+            }),
+            Node::Hexagons(HexagonsNode {
                 x,
                 y,
                 size,
@@ -886,7 +951,7 @@ impl Node {
                 gp,
                 keys,
                 ..
-            } => Node::Hexagons {
+            }) => Node::Hexagons(HexagonsNode {
                 x: sl(x),
                 y: sl(y),
                 size: sl(size),
@@ -901,8 +966,8 @@ impl Node {
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
-            },
-            Node::Sectors {
+            }),
+            Node::Sectors(SectorsNode {
                 x,
                 y,
                 r0,
@@ -918,7 +983,7 @@ impl Node {
                 gp,
                 keys,
                 ..
-            } => Node::Sectors {
+            }) => Node::Sectors(SectorsNode {
                 x: sl(x),
                 y: sl(y),
                 r0: sl(r0),
@@ -934,8 +999,8 @@ impl Node {
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
-            },
-            Node::Loop {
+            }),
+            Node::Loop(LoopNode {
                 x,
                 y,
                 xu,
@@ -950,7 +1015,7 @@ impl Node {
                 gp,
                 keys,
                 ..
-            } => Node::Loop {
+            }) => Node::Loop(LoopNode {
                 x: sl(x),
                 y: sl(y),
                 xu: su_(xu),
@@ -965,7 +1030,7 @@ impl Node {
                 gp: gp.clone(),
                 keys: slice_per(keys, s, e),
                 style: ElemStyle::default(),
-            },
+            }),
             _ => self.clone(),
         }
     }
@@ -977,21 +1042,21 @@ impl Node {
     /// exhaustive so a new variant must be classified at compile time.
     pub(super) fn gp(&self) -> Option<&PartialGpar> {
         match self {
-            Node::Rect { gp, .. }
-            | Node::RoundRect { gp, .. }
-            | Node::Lines { gp, .. }
-            | Node::Polygon { gp, .. }
-            | Node::Circle { gp, .. }
-            | Node::Rects { gp, .. }
-            | Node::Circles { gp, .. }
-            | Node::Markers { gp, .. }
-            | Node::Hexagons { gp, .. }
-            | Node::Sectors { gp, .. }
-            | Node::Segments { gp, .. }
-            | Node::Loop { gp, .. }
-            | Node::Path { gp, .. }
-            | Node::Text { gp, .. } => Some(gp),
-            Node::Image { .. }
+            Node::Rect(RectNode { gp, .. })
+            | Node::RoundRect(RoundRectNode { gp, .. })
+            | Node::Lines(LinesNode { gp, .. })
+            | Node::Polygon(PolygonNode { gp, .. })
+            | Node::Circle(CircleNode { gp, .. })
+            | Node::Rects(RectsNode { gp, .. })
+            | Node::Circles(CirclesNode { gp, .. })
+            | Node::Markers(MarkersNode { gp, .. })
+            | Node::Hexagons(HexagonsNode { gp, .. })
+            | Node::Sectors(SectorsNode { gp, .. })
+            | Node::Segments(SegmentsNode { gp, .. })
+            | Node::Loop(LoopNode { gp, .. })
+            | Node::Path(PathNode { gp, .. })
+            | Node::Text(TextNode { gp, .. }) => Some(gp),
+            Node::Image(_)
             | Node::GroupStart { .. }
             | Node::GroupEnd
             | Node::SubrasterStart { .. }
@@ -1005,20 +1070,20 @@ impl Node {
     /// tween fades an entering or leaving element through it.
     pub(super) fn gp_mut(&mut self) -> Option<&mut PartialGpar> {
         match self {
-            Node::Rect { gp, .. }
-            | Node::RoundRect { gp, .. }
-            | Node::Lines { gp, .. }
-            | Node::Polygon { gp, .. }
-            | Node::Circle { gp, .. }
-            | Node::Rects { gp, .. }
-            | Node::Circles { gp, .. }
-            | Node::Markers { gp, .. }
-            | Node::Hexagons { gp, .. }
-            | Node::Sectors { gp, .. }
-            | Node::Segments { gp, .. }
-            | Node::Loop { gp, .. }
-            | Node::Path { gp, .. }
-            | Node::Text { gp, .. } => Some(gp),
+            Node::Rect(RectNode { gp, .. })
+            | Node::RoundRect(RoundRectNode { gp, .. })
+            | Node::Lines(LinesNode { gp, .. })
+            | Node::Polygon(PolygonNode { gp, .. })
+            | Node::Circle(CircleNode { gp, .. })
+            | Node::Rects(RectsNode { gp, .. })
+            | Node::Circles(CirclesNode { gp, .. })
+            | Node::Markers(MarkersNode { gp, .. })
+            | Node::Hexagons(HexagonsNode { gp, .. })
+            | Node::Sectors(SectorsNode { gp, .. })
+            | Node::Segments(SegmentsNode { gp, .. })
+            | Node::Loop(LoopNode { gp, .. })
+            | Node::Path(PathNode { gp, .. })
+            | Node::Text(TextNode { gp, .. }) => Some(gp),
             _ => None,
         }
     }
@@ -1029,21 +1094,21 @@ impl Node {
     /// never keyed. A batch counts as keyed if any of its elements is.
     pub(super) fn is_keyed(&self) -> bool {
         match self {
-            Node::RoundRect { key, .. }
-            | Node::Lines { key, .. }
-            | Node::Polygon { key, .. }
-            | Node::Text { key, .. }
-            | Node::Path { key, .. }
-            | Node::Image { key, .. } => key.as_deref().is_some_and(|k| !k.is_empty()),
-            Node::Rects { keys, .. }
-            | Node::Circles { keys, .. }
-            | Node::Markers { keys, .. }
-            | Node::Hexagons { keys, .. }
-            | Node::Sectors { keys, .. }
-            | Node::Segments { keys, .. }
-            | Node::Loop { keys, .. } => keys.iter().any(|k| !k.is_empty()),
-            Node::Rect { .. }
-            | Node::Circle { .. }
+            Node::RoundRect(RoundRectNode { key, .. })
+            | Node::Lines(LinesNode { key, .. })
+            | Node::Polygon(PolygonNode { key, .. })
+            | Node::Text(TextNode { key, .. })
+            | Node::Path(PathNode { key, .. })
+            | Node::Image(ImageNode { key, .. }) => key.as_deref().is_some_and(|k| !k.is_empty()),
+            Node::Rects(RectsNode { keys, .. })
+            | Node::Circles(CirclesNode { keys, .. })
+            | Node::Markers(MarkersNode { keys, .. })
+            | Node::Hexagons(HexagonsNode { keys, .. })
+            | Node::Sectors(SectorsNode { keys, .. })
+            | Node::Segments(SegmentsNode { keys, .. })
+            | Node::Loop(LoopNode { keys, .. }) => keys.iter().any(|k| !k.is_empty()),
+            Node::Rect(_)
+            | Node::Circle(_)
             | Node::GroupStart { .. }
             | Node::GroupEnd
             | Node::SubrasterStart { .. }
@@ -1377,7 +1442,7 @@ mod tests {
 
     #[test]
     fn a_batch_slice_keeps_its_elements_and_drops_the_style() {
-        let n = Node::Circles {
+        let n = Node::Circles(CirclesNode {
             x: vec![1.0, 2.0, 3.0],
             y: vec![4.0, 5.0, 6.0],
             r: vec![1.0; 3],
@@ -1391,9 +1456,9 @@ mod tests {
                 fill: vec![RED, BLUE, BLUE],
                 ..Default::default()
             },
-        };
+        });
         assert_eq!(n.styled_len(), 3);
-        let Node::Circles { x, keys, style, .. } = n.batch_slice(1, 3) else {
+        let Node::Circles(CirclesNode { x, keys, style, .. }) = n.batch_slice(1, 3) else {
             panic!("a slice of circles is circles");
         };
         assert_eq!(x, vec![2.0, 3.0]);
@@ -1432,7 +1497,7 @@ mod tests {
     fn a_hand_drawn_slice_keeps_each_elements_seed() {
         let sk = crate::sketch::SketchOpts::default();
         let seed = sk.seed;
-        let n = Node::Rects {
+        let n = Node::Rects(RectsNode {
             x: vec![1.0; 3],
             y: vec![1.0; 3],
             w: vec![1.0; 3],
@@ -1445,10 +1510,10 @@ mod tests {
             gp: PartialGpar::inherit_all(),
             keys: vec![],
             style: ElemStyle::default(),
-        };
-        let Node::Rects {
+        });
+        let Node::Rects(RectsNode {
             sketch: Some(o), ..
-        } = n.batch_slice(2, 3)
+        }) = n.batch_slice(2, 3)
         else {
             panic!("a slice of rects is rects");
         };

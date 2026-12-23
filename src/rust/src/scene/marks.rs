@@ -8,13 +8,13 @@ use super::*;
 /// Draw a [`Node::Rect`].
 pub(super) fn draw_rect<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &RectNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Rect {
+    let RectNode {
         x,
         y,
         w,
@@ -24,10 +24,7 @@ pub(super) fn draw_rect<B: RenderBackend>(
         wu,
         hu,
         ..
-    } = node
-    else {
-        unreachable!("draw_rect called on another node kind")
-    };
+    } = node;
     let cx = vp.x_pos(*x, *xu);
     let cy = vp.y_pos(*y, *yu);
     let pw = vp.x_extent(*w, *wu);
@@ -43,13 +40,13 @@ pub(super) fn draw_rect<B: RenderBackend>(
 /// Draw a [`Node::RoundRect`].
 pub(super) fn draw_round_rect<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &RoundRectNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::RoundRect {
+    let RoundRectNode {
         x,
         y,
         w,
@@ -64,10 +61,7 @@ pub(super) fn draw_round_rect<B: RenderBackend>(
         sketch,
         key,
         ..
-    } = node
-    else {
-        unreachable!("draw_round_rect called on another node kind")
-    };
+    } = node;
     b.set_element_key(key.as_deref());
     let cx = vp.x_pos(*x, *xu);
     let cy = vp.y_pos(*y, *yu);
@@ -124,14 +118,14 @@ pub(super) fn draw_round_rect<B: RenderBackend>(
 /// [`RenderOpts::simplify_tol`]).
 pub(super) fn draw_lines<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &LinesNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
     tol: f32,
 ) {
-    let Node::Lines {
+    let LinesNode {
         x,
         y,
         xu,
@@ -144,10 +138,7 @@ pub(super) fn draw_lines<B: RenderBackend>(
         hw,
         key,
         ..
-    } = node
-    else {
-        unreachable!("draw_lines called on another node kind")
-    };
+    } = node;
     b.set_element_key(key.as_deref());
     let lwd = gp.lwd_px(vp.dpi) as f64;
     if sketch.is_some() || hw.is_some() {
@@ -272,14 +263,14 @@ pub(super) fn draw_lines<B: RenderBackend>(
 /// [`RenderOpts::simplify_tol`]).
 pub(super) fn draw_polygon<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &PolygonNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
     tol: f32,
 ) {
-    let Node::Polygon {
+    let PolygonNode {
         x,
         y,
         xu,
@@ -287,10 +278,7 @@ pub(super) fn draw_polygon<B: RenderBackend>(
         sketch,
         key,
         ..
-    } = node
-    else {
-        unreachable!("draw_polygon called on another node kind")
-    };
+    } = node;
     b.set_element_key(key.as_deref());
     if let Some(g) = b.geom_sink() {
         // The vertices as given (before any display
@@ -314,13 +302,13 @@ pub(super) fn draw_polygon<B: RenderBackend>(
 /// Draw a [`Node::Circle`].
 pub(super) fn draw_circle<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &CircleNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Circle {
+    let CircleNode {
         x,
         y,
         r,
@@ -329,10 +317,7 @@ pub(super) fn draw_circle<B: RenderBackend>(
         ru,
         sketch,
         ..
-    } = node
-    else {
-        unreachable!("draw_circle called on another node kind")
-    };
+    } = node;
     let cx = vp.x_pos(*x, *xu);
     let cy = vp.y_pos(*y, *yu);
     let rr = vp.r_len(*r, *ru);
@@ -385,13 +370,13 @@ pub(super) fn draw_styled<B: RenderBackend>(
         if let Some(g) = b.geom_sink() {
             g.set_base(s);
         }
-        match sub {
-            Node::Rects { .. } => draw_rects(b, &sub, &rgp, vp, t, clip),
-            Node::Circles { .. } => draw_circles(b, &sub, &rgp, vp, t, clip),
-            Node::Markers { .. } => draw_markers(b, &sub, &rgp, vp, t, clip),
-            Node::Hexagons { .. } => draw_hexagons(b, &sub, &rgp, vp, t, clip),
-            Node::Sectors { .. } => draw_sectors(b, &sub, &rgp, vp, t, clip),
-            Node::Loop { .. } => draw_loop(b, &sub, &rgp, vp, t, clip),
+        match &sub {
+            Node::Rects(n) => draw_rects(b, n, &rgp, vp, t, clip),
+            Node::Circles(n) => draw_circles(b, n, &rgp, vp, t, clip),
+            Node::Markers(n) => draw_markers(b, n, &rgp, vp, t, clip),
+            Node::Hexagons(n) => draw_hexagons(b, n, &rgp, vp, t, clip),
+            Node::Sectors(n) => draw_sectors(b, n, &rgp, vp, t, clip),
+            Node::Loop(n) => draw_loop(b, n, &rgp, vp, t, clip),
             _ => {}
         }
         s = e;
@@ -421,7 +406,7 @@ fn styled_circles_batched<B: RenderBackend>(
     clip: &Clip,
     n: usize,
 ) -> bool {
-    let Node::Circles {
+    let Node::Circles(CirclesNode {
         x,
         y,
         r,
@@ -430,7 +415,7 @@ fn styled_circles_batched<B: RenderBackend>(
         ru,
         sketch: None,
         ..
-    } = node
+    }) = node
     else {
         return false;
     };
@@ -488,13 +473,13 @@ fn styled_circles_batched<B: RenderBackend>(
 /// Draw a [`Node::Rects`].
 pub(super) fn draw_rects<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &RectsNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Rects {
+    let RectsNode {
         x,
         y,
         w,
@@ -506,10 +491,7 @@ pub(super) fn draw_rects<B: RenderBackend>(
         sketch,
         keys,
         ..
-    } = node
-    else {
-        unreachable!("draw_rects called on another node kind")
-    };
+    } = node;
     let n = [
         x.len(),
         y.len(),
@@ -640,13 +622,13 @@ pub(super) fn draw_rects<B: RenderBackend>(
 /// Draw a [`Node::Circles`].
 pub(super) fn draw_circles<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &CirclesNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Circles {
+    let CirclesNode {
         x,
         y,
         r,
@@ -656,10 +638,7 @@ pub(super) fn draw_circles<B: RenderBackend>(
         sketch,
         keys,
         ..
-    } = node
-    else {
-        unreachable!("draw_circles called on another node kind")
-    };
+    } = node;
     let n = [x.len(), y.len(), r.len(), xu.len(), yu.len(), ru.len()]
         .into_iter()
         .min()
@@ -757,13 +736,13 @@ pub(super) fn draw_circles<B: RenderBackend>(
 /// Draw a [`Node::Markers`].
 pub(super) fn draw_markers<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &MarkersNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Markers {
+    let MarkersNode {
         x,
         y,
         size,
@@ -774,10 +753,7 @@ pub(super) fn draw_markers<B: RenderBackend>(
         sketch,
         keys,
         ..
-    } = node
-    else {
-        unreachable!("draw_markers called on another node kind")
-    };
+    } = node;
     let n = [
         x.len(),
         y.len(),
@@ -1020,13 +996,13 @@ pub(super) fn draw_markers<B: RenderBackend>(
 /// Draw a [`Node::Hexagons`].
 pub(super) fn draw_hexagons<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &HexagonsNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Hexagons {
+    let HexagonsNode {
         x,
         y,
         size,
@@ -1040,10 +1016,7 @@ pub(super) fn draw_hexagons<B: RenderBackend>(
         flat,
         keys,
         ..
-    } = node
-    else {
-        unreachable!("draw_hexagons called on another node kind")
-    };
+    } = node;
     // n excludes w/h: they are empty for the regular (size-driven) path.
     let nonreg = !w.is_empty();
     // Every array the loop indexes bounds it: the size-driven path reads
@@ -1105,13 +1078,13 @@ pub(super) fn draw_hexagons<B: RenderBackend>(
 /// Draw a [`Node::Sectors`].
 pub(super) fn draw_sectors<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &SectorsNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Sectors {
+    let SectorsNode {
         x,
         y,
         r0,
@@ -1126,10 +1099,7 @@ pub(super) fn draw_sectors<B: RenderBackend>(
         sketch,
         keys,
         ..
-    } = node
-    else {
-        unreachable!("draw_sectors called on another node kind")
-    };
+    } = node;
     let n = [
         x.len(),
         y.len(),
@@ -1249,13 +1219,13 @@ pub(super) fn draw_sectors<B: RenderBackend>(
 /// Draw a [`Node::Text`].
 pub(super) fn draw_text<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &TextNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Text {
+    let TextNode {
         x,
         y,
         xu,
@@ -1285,10 +1255,7 @@ pub(super) fn draw_text<B: RenderBackend>(
         tpath,
         key,
         ..
-    } = node
-    else {
-        unreachable!("draw_text called on another node kind")
-    };
+    } = node;
     // A keyed label is an addressable element like any other
     // mark, so it carries `data-key` into the SVG.
     b.set_element_key(key.as_deref());
@@ -1486,14 +1453,14 @@ pub(super) fn style_batches(ids: &[u32], boxes: &[[f32; 4]]) -> Vec<Vec<usize>> 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn draw_segments<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &SegmentsNode,
     gp: &Gpar,
     pens: &[Gpar],
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Segments {
+    let SegmentsNode {
         x0,
         y0,
         x1,
@@ -1513,10 +1480,7 @@ pub(super) fn draw_segments<B: RenderBackend>(
         keys,
         style: estyle,
         ..
-    } = node
-    else {
-        unreachable!("draw_segments called on another node kind")
-    };
+    } = node;
     let per_el = !pens.is_empty();
     // A segment's recorded stroke width, in device px.
     let shared_lwd = gp.lwd_px(vp.dpi) as f64;
@@ -1821,13 +1785,13 @@ pub(super) fn draw_segments<B: RenderBackend>(
 /// Draw a [`Node::Loop`].
 pub(super) fn draw_loop<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &LoopNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Loop {
+    let LoopNode {
         x,
         y,
         xu,
@@ -1841,10 +1805,7 @@ pub(super) fn draw_loop<B: RenderBackend>(
         arrow,
         keys,
         ..
-    } = node
-    else {
-        unreachable!("draw_loop called on another node kind")
-    };
+    } = node;
     if let Some(g) = b.geom_sink() {
         let n = [
             x.len(),
@@ -1957,13 +1918,13 @@ pub(super) fn draw_loop<B: RenderBackend>(
 /// Draw a [`Node::Path`].
 pub(super) fn draw_path<B: RenderBackend>(
     b: &mut B,
-    node: &Node,
+    node: &PathNode,
     gp: &Gpar,
     vp: &Vp,
     t: Transform,
     clip: &Clip,
 ) {
-    let Node::Path {
+    let PathNode {
         x,
         y,
         xu,
@@ -1973,10 +1934,7 @@ pub(super) fn draw_path<B: RenderBackend>(
         sketch,
         key,
         ..
-    } = node
-    else {
-        unreachable!("draw_path called on another node kind")
-    };
+    } = node;
     b.set_element_key(key.as_deref());
     let win = b.far_window(t);
     if let Some(g) = b.geom_sink() {

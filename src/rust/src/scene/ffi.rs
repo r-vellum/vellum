@@ -308,7 +308,7 @@ impl Scene {
         stroke: Robj,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
-        self.emit_node(Node::Rect {
+        self.emit_node(Node::Rect(RectNode {
             x,
             y,
             w,
@@ -318,7 +318,7 @@ impl Scene {
             wu: Unit::from_code_off(wu, woff),
             hu: Unit::from_code_off(hu, hoff),
             gp,
-        });
+        }));
     }
 
     // Rounded rects, one node each. A batch is sent in one call: per-element
@@ -403,7 +403,7 @@ impl Scene {
             if !style.is_empty() && (i == 0 || !style.same(i - 1, i)) {
                 run_gp = style.gpar_at(&gp, i);
             }
-            self.emit_node(Node::RoundRect {
+            self.emit_node(Node::RoundRect(RoundRectNode {
                 x: x[i],
                 y: y[i],
                 w: w[i],
@@ -419,7 +419,7 @@ impl Scene {
                 sketch: sketch.clone(),
                 key: keys.get(i).cloned().and_then(opt_key),
                 gp: run_gp.clone(),
-            });
+            }));
         }
     }
 
@@ -481,7 +481,7 @@ impl Scene {
         } else {
             Some(hw.to_vec())
         };
-        self.emit_node(Node::Lines {
+        self.emit_node(Node::Lines(LinesNode {
             x: x.to_vec(),
             y: y.to_vec(),
             xu: codes_off(xu, xoff),
@@ -494,7 +494,7 @@ impl Scene {
             hw,
             gp,
             key: opt_key(key),
-        });
+        }));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -537,7 +537,7 @@ impl Scene {
             spreserve,
             sseed,
         );
-        self.emit_node(Node::Polygon {
+        self.emit_node(Node::Polygon(PolygonNode {
             x: x.to_vec(),
             y: y.to_vec(),
             xu: codes_off(xu, xoff),
@@ -545,7 +545,7 @@ impl Scene {
             sketch,
             gp,
             key: opt_key(key),
-        });
+        }));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -567,7 +567,7 @@ impl Scene {
         stroke: Robj,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
-        self.emit_node(Node::Circle {
+        self.emit_node(Node::Circle(CircleNode {
             x,
             y,
             r,
@@ -576,7 +576,7 @@ impl Scene {
             ru: Unit::from_code_off(ru, roff),
             sketch: None,
             gp,
-        });
+        }));
     }
 
     /// A whole batch of rectangles in one call, sharing one gpar. Coordinates and
@@ -629,7 +629,7 @@ impl Scene {
             spreserve,
             sseed,
         );
-        self.emit_node(Node::Rects {
+        self.emit_node(Node::Rects(RectsNode {
             x: x.to_vec(),
             y: y.to_vec(),
             w: w.to_vec(),
@@ -642,7 +642,7 @@ impl Scene {
             gp,
             keys,
             style: ElemStyle::from_robj(&estyle),
-        });
+        }));
     }
 
     /// A whole batch of circles in one call, sharing one gpar (also used for
@@ -691,7 +691,7 @@ impl Scene {
             spreserve,
             sseed,
         );
-        self.emit_node(Node::Circles {
+        self.emit_node(Node::Circles(CirclesNode {
             x: x.to_vec(),
             y: y.to_vec(),
             r: r.to_vec(),
@@ -702,7 +702,7 @@ impl Scene {
             gp,
             keys,
             style: ElemStyle::from_robj(&estyle),
-        });
+        }));
     }
 
     /// A batch of markers (point glyphs) sharing one gpar. Like `circles` but each
@@ -755,7 +755,7 @@ impl Scene {
             spreserve,
             sseed,
         );
-        self.emit_node(Node::Markers {
+        self.emit_node(Node::Markers(MarkersNode {
             x: x.to_vec(),
             y: y.to_vec(),
             size: size.to_vec(),
@@ -767,7 +767,7 @@ impl Scene {
             gp,
             keys,
             style: ElemStyle::from_robj(&estyle),
-        });
+        }));
     }
 
     /// A batch of hexagons for hex-binning. `flat` picks flat-top vs pointy-top;
@@ -803,7 +803,7 @@ impl Scene {
         keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&fill, &col, &lwd, &alpha, &stroke);
-        self.emit_node(Node::Hexagons {
+        self.emit_node(Node::Hexagons(HexagonsNode {
             x: x.to_vec(),
             y: y.to_vec(),
             size: size.to_vec(),
@@ -818,7 +818,7 @@ impl Scene {
             gp,
             keys,
             style: ElemStyle::from_robj(&estyle),
-        });
+        }));
     }
 
     /// A batch of annular sectors (pie/donut/rose wedges). `(x,y)` is the centre,
@@ -879,7 +879,7 @@ impl Scene {
             spreserve,
             sseed,
         );
-        self.emit_node(Node::Sectors {
+        self.emit_node(Node::Sectors(SectorsNode {
             x: x.to_vec(),
             y: y.to_vec(),
             r0: r0.to_vec(),
@@ -895,7 +895,7 @@ impl Scene {
             gp,
             keys,
             style: ElemStyle::from_robj(&estyle),
-        });
+        }));
     }
 
     /// A batch of disjoint line segments (stroke only), sharing one gpar.
@@ -955,7 +955,7 @@ impl Scene {
             spreserve,
             sseed,
         );
-        self.emit_node(Node::Segments {
+        self.emit_node(Node::Segments(SegmentsNode {
             x0: x0.to_vec(),
             y0: y0.to_vec(),
             x1: x1.to_vec(),
@@ -975,7 +975,7 @@ impl Scene {
             gp,
             keys,
             style: ElemStyle::from_robj(&estyle),
-        });
+        }));
     }
 
     /// A batch of self-loops (cubic-Bézier teardrops). See `Node::Loop`.
@@ -1010,7 +1010,7 @@ impl Scene {
         keys: Vec<String>,
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &lwd, &alpha, &stroke);
-        self.emit_node(Node::Loop {
+        self.emit_node(Node::Loop(LoopNode {
             x: x.to_vec(),
             y: y.to_vec(),
             xu: codes_off(xu, xoff),
@@ -1025,7 +1025,7 @@ impl Scene {
             gp,
             style: ElemStyle::from_robj(&estyle),
             keys,
-        });
+        }));
     }
 
     /// A general path. `nper` gives the number of points in each closed sub-path
@@ -1072,7 +1072,7 @@ impl Scene {
             spreserve,
             sseed,
         );
-        self.emit_node(Node::Path {
+        self.emit_node(Node::Path(PathNode {
             x: x.to_vec(),
             y: y.to_vec(),
             xu: codes_off(xu, xoff),
@@ -1082,7 +1082,7 @@ impl Scene {
             sketch,
             gp,
             key: opt_key(key),
-        });
+        }));
     }
 
     /// A raster image: `rgba` is a flat straight-RGBA integer vector (`iw` x `ih`,
@@ -1109,7 +1109,7 @@ impl Scene {
         key: &str,
     ) {
         let bytes: Vec<u8> = rgba.iter().map(|&v| v.clamp(0, 255) as u8).collect();
-        self.emit_node(Node::Image {
+        self.emit_node(Node::Image(ImageNode {
             rgba: bytes,
             iw: iw.max(0) as u32,
             ih: ih.max(0) as u32,
@@ -1123,7 +1123,7 @@ impl Scene {
             hu: Unit::from_code_off(hu, hoff),
             interpolate,
             key: (!key.is_empty()).then(|| key.to_string()),
-        });
+        }));
     }
 
     /// Add pre-shaped text. The R wrapper does shaping (via `textshaping`) and
@@ -1163,7 +1163,7 @@ impl Scene {
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &rnull(), &alpha, &rnull());
         let halo = halo_of(&halo_col, halo_width);
-        self.emit_node(Node::Text {
+        self.emit_node(Node::Text(TextNode {
             x,
             y,
             xu: Unit::from_code_off(xu, xoff),
@@ -1193,7 +1193,7 @@ impl Scene {
             tpath: None,
             key: opt_key(key),
             gp,
-        });
+        }));
     }
 
     /// Add one pre-shaped label set along a polyline baseline. Identical to
@@ -1233,7 +1233,7 @@ impl Scene {
     ) {
         let gp = PartialGpar::from_robj(&rnull(), &col, &rnull(), &alpha, &rnull());
         let halo = halo_of(&halo_col, halo_width);
-        self.emit_node(Node::Text {
+        self.emit_node(Node::Text(TextNode {
             // The anchor is unused when `tpath` is set, but keep it meaningful so
             // bbox/lint queries on this node still land somewhere sensible.
             x: px.first().copied().unwrap_or(0.5),
@@ -1277,7 +1277,7 @@ impl Scene {
                 offset,
             }),
             gp,
-        });
+        }));
     }
 
     /// Add a whole batch of pre-shaped text labels in one call (one shaping pass
@@ -1368,7 +1368,7 @@ impl Scene {
             let hi = (off + cnt).min(gmax);
             off = hi;
             self.text_glyphs += hi - lo; // drives the glyph-bitmap threshold
-            self.emit_node(Node::Text {
+            self.emit_node(Node::Text(TextNode {
                 x: x[i],
                 y: y[i],
                 xu: Unit::from_code_off(xu[i], xoff.get(i).copied().unwrap_or(0.0)),
@@ -1405,7 +1405,7 @@ impl Scene {
                 } else {
                     style.gpar_at(&gp, i)
                 },
-            });
+            }));
         }
     }
 
@@ -1546,7 +1546,7 @@ impl Scene {
             let hi = (off + cnt).min(gmax);
             off = hi;
             self.text_glyphs += hi - lo; // drives the glyph-bitmap threshold
-            self.emit_node(Node::Text {
+            self.emit_node(Node::Text(TextNode {
                 x: x[i],
                 y: y[i],
                 xu: Unit::from_code_off(xu[i], xoff.get(i).copied().unwrap_or(0.0)),
@@ -1584,7 +1584,7 @@ impl Scene {
                 tpath: None,
                 key: key_at(&keys, i).map(str::to_string),
                 gp: gp.clone(),
-            });
+            }));
         }
     }
 
