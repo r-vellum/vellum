@@ -130,3 +130,27 @@ test_that("the unchecked constructors store the attributes in the checked ones' 
   same_order(new_vl_viewport(row = 1, col = 2), vl_viewport(row = 1, col = 2))
   same_order(new_text_grob("a", rot = 90), text_grob("a", rot = 90))
 })
+
+test_that("the unchecked constructors match the checked ones in this session", {
+  local_mocked_bindings(.unchecked = new.env(parent = emptyenv()))
+  expect_true(.unchecked_ok())
+  expect_true(.unchecked$ok)
+})
+
+test_that("the unchecked constructors use the checked ones when they would differ", {
+  local_mocked_bindings(.unchecked = new.env(parent = emptyenv()))
+  # an S7 storage change makes the copied attributes describe another object
+  local_mocked_bindings(
+    .s7_build = function(cls, args) structure(list(), class = "not_s7")
+  )
+  expect_false(.unchecked_ok())
+  # every constructor now checks its arguments and builds the S7 object
+  expect_error(new_vl_gpar(lwd = -1), "lwd")
+  expect_identical(new_vl_gpar(col = "red"), vl_gpar(col = "red"))
+  expect_identical(new_vl_viewport(name = "a"), vl_viewport(name = "a"))
+  expect_identical(new_text_grob("a"), text_grob("a"))
+  expect_error(new_vl_unit(1, "furlong"))
+  expect_identical(new_vl_unit(c(1, 2), "mm"), vl_unit(c(1, 2), "mm"))
+  # the answer is kept for the session
+  expect_false(.unchecked$ok)
+})
