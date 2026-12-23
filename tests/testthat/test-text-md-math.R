@@ -147,16 +147,29 @@ test_that("multi-line labels with math stack at least a leading apart", {
 })
 
 test_that("tall lines keep TeX's lineskip apart: line boxes never meet", {
-  h <- function(x) .label_compose(md(x), "", "plain", 10, "black")$h
+  comp <- function(x) .label_compose(md(x), "", "plain", 10, "black")
   for (pair in list(
     c("$\\frac{1}{n}$", "$\\beta$"),
     c("$\\alpha_1$", "$\\sqrt[3]{x}$"),
     c("$\\displaystyle\\sum_{i=1}^n x_i$", "$\\frac{a}{b}$")
   )) {
-    both <- h(paste(pair, collapse = "\n"))
-    # Stacked boxes: never less than the two boxes plus the lineskip
-    # (1pt at 10pt), and never less than a leading apart.
-    expect_gte(both, h(pair[1]) + h(pair[2]) + 1 - 1e-6)
+    a <- comp(pair[1])
+    b <- comp(pair[2])
+    both <- comp(paste(pair, collapse = "\n"))$h
+    # The depth of the first line plus the height of the second: whether it
+    # fits in the 12pt leading depends on the text font's strut, so both
+    # branches of TeX's rule are checked against it.
+    need <- a$baseline + (b$h - b$baseline)
+    if (need > 12) {
+      # Boxes that would overlap a leading apart are set the lineskip
+      # (1pt at 10pt) apart.
+      expect_equal(both, a$h + b$h + 1, tolerance = 1e-6)
+    } else {
+      # Otherwise the baselines are a leading apart, and the boxes still
+      # do not meet.
+      expect_equal(both, (a$h - a$baseline) + 12 + b$baseline, tolerance = 1e-6)
+    }
+    expect_gte(both, a$h + b$h - 1e-6)
   }
 })
 

@@ -64,11 +64,20 @@ test_that("the measured box is the drawn box and holds all the ink", {
 test_that("ordinary tex labels share the baseline and box of plain/md labels", {
   comp <- function(l) .label_compose(l, "", "plain", 14, "black")
   ref <- comp(md("a"))
-  for (l in list(tex("a"), tex("b"), tex("y"), tex("x+1"))) {
+  for (l in list(tex("a"), tex("b"), tex("x+1"))) {
     g <- comp(l)
     expect_equal(g$h, ref$h)
     expect_equal(g$baseline, ref$gy[1])
   }
+  # A descender keeps the height above the baseline. Whether it fits in the
+  # strut depends on the text font: the math font's "y" reaches below Arial's
+  # descent (the default font on Windows) but not Helvetica's, so the box
+  # extends downward only as far as the ink reaches.
+  f <- .math_font()
+  ink <- rs_math_layout("y", f$path, f$index, 14, FALSE)
+  g <- comp(tex("y"))
+  expect_equal(g$h - g$baseline, ref$h - ref$gy[1])
+  expect_equal(g$baseline, max(ref$gy[1], ink$depth))
   # Ink taller than the strut extends the box upward only; the baseline
   # stays put.
   tall <- comp(tex("\\frac{a}{b}", display = TRUE))
