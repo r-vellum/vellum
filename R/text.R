@@ -304,15 +304,18 @@ vl_font_metrics <- function(
   # Measurement must use the same features as drawing, or a `grobwidth`-sized
   # track reserves the wrong space for the glyphs that actually get drawn.
   family <- .font_family(family, face$italic, face$weight)
-  pt <- textshaping::shape_text(
-    label,
-    family = family,
-    italic = face$italic,
-    weight = .snap_weight(family, face$italic, face$weight),
-    size = fontsize * cex,
-    res = 72,
-    features = .as_font_feature(features)
-  )$metrics[[which]]
+  # Labels are measured through the shape cache, once per distinct label and
+  # size: layout measures the same tick and legend labels on every pass.
+  # `fontsize` and `cex` recycle over the labels, as textshaping takes them.
+  size <- rep_len(fontsize * cex, length(label))
+  field <- if (which == "width") "w" else "h"
+  pt <- double(length(label))
+  for (sz in unique(size)) {
+    at <- size == sz
+    u <- unique(label[at])
+    sh <- .shape_cached(u, family, face$italic, face$weight, sz, features)
+    pt[at] <- vapply(sh, `[[`, double(1), field)[match(label[at], u)]
+  }
   # A multi-line label's height is the block `.draw_text_batch()` draws: its
   # lines stacked `lineheight` font sizes apart, as `grobheight()` measures it.
   # textshaping spaces lines differently (a fifth of the font size per extra
@@ -320,9 +323,7 @@ vl_font_metrics <- function(
   # width, keep textshaping's metrics.
   multi <- which == "height" & grepl("\n", label, fixed = TRUE)
   if (any(multi)) {
-    # `fontsize` and `cex` recycle over the labels, as textshaping takes them;
-    # the lines are composed once per distinct size.
-    size <- rep_len(fontsize * cex, length(label))
+    # The lines are composed once per distinct size.
     for (sz in unique(size[multi])) {
       at <- multi & size == sz
       ext <- .compose_plain_batch(
@@ -439,13 +440,15 @@ vl_font_metrics <- function(
   )
 }
 
-# A per-string shape cache. Shaping (and the font resolution inside it)
-# is the dominant render-side cost for text-heavy plots, and the *same* strings
-# recur across grobs (axis ticks, legend labels, facet strips). We memoise the
-# shaped glyph run + metrics per (string, family, italic, weight, size), in POINT
-# space (dpi-independent — the caller scales by dpi/72). Entries are immutable
-# (shaping is deterministic), so the cache never needs invalidation; a crude size
-# cap bounds memory.
+# A per-string shape cache. Shaping is the dominant render-side cost for
+# text-heavy plots, and the *same* strings recur across grobs (axis ticks,
+# legend labels, facet strips) and across the layout passes that measure them.
+# We memoise the shaped glyph run + metrics per (string, font file and face,
+# features, size), in POINT space (dpi-independent — the caller scales by
+# dpi/72). The key names the file the family resolves to (`.font_file()`), not
+# the family, so a family registered again with another file shapes afresh.
+# Entries are immutable (shaping a file is deterministic); a crude size cap
+# bounds memory.
 .shape_cache <- new.env(parent = emptyenv())
 .shape_cache$.n <- 0L
 .SHAPE_CACHE_CAP <- 50000L
@@ -460,13 +463,16 @@ vl_font_metrics <- function(
   .check_font_size(size)
   family <- .font_family(family, italic, weight)
   weight <- .snap_weight(family, italic, weight)
+  font <- .font_file(family, italic, weight)
+  # A registered variant's own features come first, as the shaper puts them
+  # when it matches the family itself.
+  features <- c(font$features, .as_font_feature(features))
   # The feature set is part of the font's identity for shaping: the same string
   # in the same font shapes to different glyphs under `smcp` or `onum`, so it
   # must be in the key, or a second grob would be served the first one's glyphs.
   keys <- paste(
-    family,
-    italic,
-    weight,
+    font$path,
+    font$index,
     size,
     .feature_key(features),
     uniq,
@@ -476,14 +482,18 @@ vl_font_metrics <- function(
   # long label (a caption of a few thousand words, or ~3,600 CJK characters)
   # failed to compile. Keys past a threshold are hashed. A hashed key
   # starts with the separator, which a plain key never does (it starts with the
-  # family name, or with the italic flag when the family is ""), so the two
-  # never collide. Ordinary keys are unchanged.
+  # font's file path), so the two never collide.
   long <- nchar(keys, type = "bytes") > .SHAPE_KEY_MAX
   if (any(long)) {
     keys[long] <- paste0(
       "\037",
       vapply(keys[long], rlang::hash, character(1), USE.NAMES = FALSE)
     )
+  }
+  # A missing string pastes as "NA" but shapes to nothing, so its key starts
+  # with a separator of its own.
+  if (anyNA(uniq)) {
+    keys[is.na(uniq)] <- paste0("\036", keys[is.na(uniq)])
   }
   if (.shape_cache$.n > .SHAPE_CACHE_CAP) {
     # memory backstop: drop everything
@@ -504,11 +514,10 @@ vl_font_metrics <- function(
   if (length(miss)) {
     sh <- textshaping::shape_text(
       uniq[miss],
-      family = family,
-      italic = italic,
-      weight = weight,
       size = size,
-      features = .as_font_feature(features)
+      features = features,
+      path = font$path,
+      index = font$index
     )
     g <- sh$shape
     by_id <- split(seq_len(nrow(g)), g$metric_id) # glyph rows per shaped string
@@ -536,6 +545,34 @@ vl_font_metrics <- function(
   lapply(keys, get, envir = .shape_cache, inherits = FALSE)
 }
 
+# The font file, face index and registered features (`list(path, index,
+# features)`) that the shaper draws `family` in a face from: what
+# `systemfonts::match_fonts()` answers, which the shaper would otherwise ask
+# for on every call. The answers are kept per family and face until the font
+# registry changes, as `register_font()`, `register_variant()` and
+# `clear_registry()` change what a family matches; reading the registry costs
+# less than matching the family again.
+.font_files <- new.env(parent = emptyenv())
+.font_file <- function(family, italic, weight) {
+  reg <- systemfonts::registry_fonts()
+  if (!identical(reg, .font_files$reg)) {
+    .font_files$reg <- reg
+    .font_files$hit <- new.env(parent = emptyenv())
+  }
+  key <- paste(family, italic, weight, sep = "\r")
+  hit <- .font_files$hit[[key]]
+  if (is.null(hit)) {
+    m <- systemfonts::match_fonts(family, italic = italic, weight = weight)
+    hit <- list(
+      path = m$path[1],
+      index = m$index[1],
+      features = m$features[[1]]
+    )
+    .font_files$hit[[key]] <- hit
+  }
+  hit
+}
+
 # A stable string for a feature set, for the shape-cache key. NULL and an empty
 # set collapse to "" so a scene that asks for no features keys exactly as before.
 .feature_key <- function(features) {
@@ -543,7 +580,10 @@ vl_font_metrics <- function(
     return("")
   }
   if (inherits(features, "font_feature")) {
+    # a font_feature holds its tags and their values side by side
+    tags <- unlist(features[[1]])
     features <- unlist(features[[2]])
+    names(features) <- tags
   }
   o <- order(names(features))
   paste0(names(features)[o], "=", features[o], collapse = ",")
@@ -2229,13 +2269,14 @@ md <- function(text) {
 #
 # A missing family matches what the default family matches at regular weight,
 # so only such a family is looked up in the font lists; any other answer means
-# the family is there. How a family was found is remembered: one the system
-# has (or one a font added with `add_fonts()` gave a match of its own) stays
-# found, while one only the font registry knows (`systemfonts::register_font()`
-# with the default font's file, `register_variant()`) is checked against the
-# registry each time, as `clear_registry()` can drop it. A missing family is
-# asked about again each time, so a font registered or added later is used;
-# the system font list is read once per missing family.
+# the family is there. The font registry (`systemfonts::register_font()`,
+# `register_variant()`) is asked first on every call, as `register_font()`
+# and `clear_registry()` can change it at any time; a registered family wins
+# over a system family of the same name, as it does in the shaper. A family
+# the system has (or one a font added with `add_fonts()` gave a match of its
+# own) is then remembered as found. A missing family is asked about again
+# each time, so a font registered or added later is used; the system font
+# list is read once per missing family.
 #
 # A family the system has can still match a file the shaper cannot open:
 # macOS lists PingFang SC, but its faces live in PingFangUI.ttc, whose glyph
@@ -2251,10 +2292,9 @@ md <- function(text) {
   if (!nzchar(family) || tolower(family) %in% .GENERIC_FAMILIES) {
     return(family)
   }
-  how <- .family_known[[family]]
-  if (identical(how, "system")) {
-    return(.loadable_family(family, italic, weight))
-  }
+  # The registry comes first, as it does for the shaper: a font registered
+  # under the name of a family the system has (in other letter case, say)
+  # is the one drawn, even after the system's family was found.
   face <- .registered_face(family, italic, weight)
   if (!is.null(face)) {
     .family_known[[family]] <- "registry"
@@ -2262,6 +2302,9 @@ md <- function(text) {
       return(family)
     }
     return(.loadable_family(family, italic, weight, face = face))
+  }
+  if (identical(.family_known[[family]], "system")) {
+    return(.loadable_family(family, italic, weight))
   }
   if (startsWith(family, ".")) {
     return(.missing_family(family))

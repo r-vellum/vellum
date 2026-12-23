@@ -11,16 +11,20 @@ use crate::geom::Part;
 /// across its band) records that whole box, which can be far wider than the
 /// words in it, so a lint rule comparing boxes would find the label where no
 /// text is. Trailing white space does not widen the box (the shaper leaves it
-/// out of a label's width too). Right-to-left text ends at its left, so there
-/// the box starts at its leftmost glyph that is not white space, and leading
-/// white space, at the right, counts. `parts` is the label's recorded quad.
-/// `None` for anything that is not a plain label with glyphs other than white
-/// space: text set along a path, an empty or blank label, a degenerate box.
+/// out of a label's width too). Each line is set in its own direction, from
+/// its first character of a strong bidi class, as the shaper sets it.
+/// Right-to-left text ends at its left, so there the line starts at its
+/// leftmost glyph that is not white space, and leading white space, at the
+/// right, counts; the directional marks it starts with do not, as they have
+/// no ink. `parts` is the label's recorded quad. `None` for anything that is
+/// not a plain label with glyphs other than white space: text set along a
+/// path, an empty or blank label, a degenerate box.
 fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)> {
     let Node::Text {
         h,
         gid,
         gx,
+        gy,
         gsize,
         gpath,
         gface,
@@ -37,22 +41,43 @@ fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)>
     let n = gid
         .len()
         .min(gx.len())
+        .min(gy.len())
         .min(gsize.len())
         .min(gpath.len())
         .min(gface.len());
-    let rtl = starts_right_to_left(label);
+    let runs = glyph_lines(&gy[..n], &gsize[..n]);
+    // The label's lines that draw glyphs, one per run of glyphs; a label
+    // wrapped into a box has more runs than lines, and then every run takes
+    // the label's direction.
+    let lines: Vec<&str> = label.split('\n').filter(|l| !l.is_empty()).collect();
+    let per_line = lines.len() == runs.len();
     let (mut u0, mut u1) = (f64::INFINITY, f64::NEG_INFINITY);
-    for i in 0..n {
-        let space = crate::font::is_space_glyph_cached(&gpath[i], gface[i], gid[i]);
-        // White space at the end the text finishes at is left out.
-        if !(rtl && space) {
-            u0 = u0.min(gx[i]);
-        }
-        if rtl || !space {
-            let adv =
-                crate::font::glyph_advance_cached(&gpath[i], gface[i], gid[i], gsize[i] as f32)
-                    .unwrap_or(0.0);
-            u1 = u1.max(gx[i] + adv);
+    for (k, run) in runs.iter().enumerate() {
+        let text = if per_line { lines[k] } else { label.as_str() };
+        let rtl = crate::bidi::starts_right_to_left(text);
+        // A right-to-left line's first characters are its rightmost glyphs.
+        let mut marks = if rtl && (per_line || k == 0) {
+            crate::bidi::leading_marks(text)
+        } else {
+            0
+        };
+        for i in run.clone().rev() {
+            let space = crate::font::is_space_glyph_cached(&gpath[i], gface[i], gid[i]);
+            if marks > 0 && space {
+                marks -= 1;
+                continue;
+            }
+            marks = 0;
+            // White space at the end the text finishes at is left out.
+            if !(rtl && space) {
+                u0 = u0.min(gx[i]);
+            }
+            if rtl || !space {
+                let adv =
+                    crate::font::glyph_advance_cached(&gpath[i], gface[i], gid[i], gsize[i] as f32)
+                        .unwrap_or(0.0);
+                u1 = u1.max(gx[i] + adv);
+            }
         }
     }
     if !(u0.is_finite() && u1.is_finite() && u1 > u0) {
@@ -61,29 +86,22 @@ fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)>
     box_local_bbox(node, parts, (u0, 0.0, u1, *h))
 }
 
-/// Whether `text` reads right to left: its first character of a strong
-/// direction belongs to a right-to-left script (Hebrew, Arabic, Syriac, Thaana,
-/// N'Ko and their extensions and presentation forms, and the historic
-/// right-to-left blocks), the rule the shaper sets a paragraph's direction by.
-/// Digits and punctuation have no strong direction and are skipped.
-fn starts_right_to_left(text: &str) -> bool {
-    for c in text.chars() {
-        let u = c as u32;
-        let arabic_digit = (0x0660..=0x0669).contains(&u) || (0x06F0..=0x06F9).contains(&u);
-        let rtl = !arabic_digit
-            && ((0x0590..=0x08FF).contains(&u)
-                || (0xFB1D..=0xFDFF).contains(&u)
-                || (0xFE70..=0xFEFF).contains(&u)
-                || (0x10800..=0x10FFF).contains(&u)
-                || (0x1E800..=0x1EFFF).contains(&u));
-        if rtl {
-            return true;
-        }
-        if c.is_alphabetic() {
-            return false;
+/// The runs of a label's glyphs that sit on one line: a glyph whose baseline
+/// is more than half its size from the one before starts a new line. Marks
+/// and sub/superscripts shift a glyph by less.
+fn glyph_lines(gy: &[f64], gsize: &[f64]) -> Vec<std::ops::Range<usize>> {
+    let mut runs = Vec::new();
+    let mut start = 0;
+    for i in 1..gy.len() {
+        if (gy[i] - gy[i - 1]).abs() > 0.5 * gsize[i].max(gsize[i - 1]) {
+            runs.push(start..i);
+            start = i;
         }
     }
-    false
+    if start < gy.len() {
+        runs.push(start..gy.len());
+    }
+    runs
 }
 
 /// The device-px box of a label's inked glyphs (see [`text_extent_bbox`] for
@@ -1219,17 +1237,13 @@ fn joined_rgba(v: &[Rgba]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::starts_right_to_left;
+    use super::glyph_lines;
 
     #[test]
-    fn text_reads_right_to_left_by_its_first_strong_character() {
-        assert!(starts_right_to_left("שלום"));
-        assert!(starts_right_to_left("مرحبا   "));
-        assert!(starts_right_to_left("  12 שלום abc"));
-        assert!(!starts_right_to_left("abc שלום"));
-        assert!(!starts_right_to_left("Ünïcode"));
-        assert!(!starts_right_to_left("٣ abc"));
-        assert!(!starts_right_to_left("   "));
-        assert!(!starts_right_to_left(""));
+    fn glyphs_split_into_lines_where_the_baseline_drops() {
+        let gy = [10.0, 10.0, 8.0, 30.0, 30.0, 50.0];
+        let gs = [16.0; 6];
+        assert_eq!(glyph_lines(&gy, &gs), vec![0..3, 3..5, 5..6]);
+        assert!(glyph_lines(&[], &[]).is_empty());
     }
 }
