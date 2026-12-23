@@ -9,7 +9,7 @@
 # Notes:
 #  - the grid time depends on the active PNG device (cairo/quartz/etc.).
 #  - marker-size semantics differ slightly (grid `pch` size ~ glyph diameter;
-#    vellum `points_grob` size = radius), so the two images aren't pixel-identical;
+#    vellum `vl_points_grob()` size = radius), so the two images aren't pixel-identical;
 #    the comparison is of end-to-end time to draw N markers, not of fidelity.
 
 # grid and vellum share many names (viewport/unit/gpar/push/pop), so qualify
@@ -69,15 +69,15 @@ t_grid <- bench("grid", {
 vellum_png <- file.path(out_dir, "scatter-vellum.png")
 t_vellum <- bench("vellum", {
   s <- vellum::vl_scene(width, height, dpi = dpi, bg = "white") |>
-    vellum::push(vellum::vl_viewport(xscale = c(0, 1), yscale = c(0, 1))) |>
-    vellum::draw(vellum::points_grob(
+    vellum::vl_push(vellum::vl_viewport(xscale = c(0, 1), yscale = c(0, 1))) |>
+    vellum::vl_draw(vellum::vl_points_grob(
       vellum::vl_unit(x, "native"),
       vellum::vl_unit(y, "native"),
       size = vellum::vl_unit(1, "mm"),
       gp = vellum::vl_gpar(fill = col, col = NA)
     )) |>
-    vellum::pop()
-  vellum::render(s, vellum_png)
+    vellum::vl_pop()
+  vellum::vl_render(s, vellum_png)
 })
 
 cat(sprintf("\n  speedup (grid / vellum): %.1fx\n", t_grid / t_vellum))

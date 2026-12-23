@@ -1,4 +1,4 @@
-# `loop_grob()` draws a self-loop as an igraph-style cubic-Bézier
+# `vl_loop_grob()` draws a self-loop as an igraph-style cubic-Bézier
 # **teardrop** (not a ring), sized in mm at a native anchor and resolved in device
 # space — so it tracks an mm node at any figure size/dpi.
 # Rightmost inked column relative to the centre, on the centre row of a wxw page.
@@ -14,7 +14,7 @@ reach <- function(s, w) {
 
 test_that("a loop is a teardrop through the vertex, not a hollow ring", {
   s <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       0.5,
       0.5,
       size = vl_unit(20, "mm"),
@@ -30,7 +30,7 @@ test_that("a loop is a teardrop through the vertex, not a hollow ring", {
 test_that("the teardrop is a fixed physical size (resolution independent)", {
   r1 <- reach(
     white_scene(3, 3) |>
-      draw(loop_grob(
+      vl_draw(vl_loop_grob(
         0.5,
         0.5,
         size = vl_unit(20, "mm"),
@@ -40,7 +40,7 @@ test_that("the teardrop is a fixed physical size (resolution independent)", {
   )
   r2 <- reach(
     white_scene(3, 3, dpi = 200) |>
-      draw(loop_grob(
+      vl_draw(vl_loop_grob(
         0.5,
         0.5,
         size = vl_unit(20, "mm"),
@@ -53,7 +53,7 @@ test_that("the teardrop is a fixed physical size (resolution independent)", {
 
 test_that("angle rotates the loop's outward direction", {
   right <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       0.5,
       0.5,
       size = vl_unit(20, "mm"),
@@ -61,7 +61,7 @@ test_that("angle rotates the loop's outward direction", {
       gp = vl_gpar(col = "black", lwd = 2)
     ))
   left <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       0.5,
       0.5,
       size = vl_unit(20, "mm"),
@@ -77,7 +77,7 @@ test_that("angle rotates in the native (y-up) frame: pi/2 bulges up, not down", 
   # the teardrop must occupy the region *above* the vertex and leave below it empty.
   # Guards the same y-down flip as sector_grob (#14): a mirrored loop would bulge down.
   s <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       0.5,
       0.5,
       size = vl_unit(20, "mm"),
@@ -92,14 +92,14 @@ test_that("angle rotates in the native (y-up) frame: pi/2 bulges up, not down", 
 
 test_that("nested loops (growing size) give concentric teardrops", {
   small <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       0.5,
       0.5,
       size = vl_unit(15, "mm"),
       gp = vl_gpar(col = "black", lwd = 2)
     ))
   big <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       0.5,
       0.5,
       size = vl_unit(30, "mm"),
@@ -110,7 +110,7 @@ test_that("nested loops (growing size) give concentric teardrops", {
 
 test_that("a batch of loops draws each at its own anchor", {
   s <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       x = c(0.25, 0.75),
       y = c(0.5, 0.5),
       size = vl_unit(12, "mm"),
@@ -124,7 +124,7 @@ test_that("a batch of loops draws each at its own anchor", {
 test_that("a directed loop puts an arrowhead near the returning foot", {
   mk <- function(arr, foot) {
     white_scene(3, 3) |>
-      draw(loop_grob(
+      vl_draw(vl_loop_grob(
         0.5,
         0.5,
         size = vl_unit(20, "mm"),
@@ -161,7 +161,7 @@ test_that("a positive foot lifts the feet off the vertex onto the boundary", {
   # no longer on the curve (with foot = 0 it is).
   at_vertex <- function(foot) {
     s <- white_scene(3, 3) |>
-      draw(loop_grob(
+      vl_draw(vl_loop_grob(
         0.5,
         0.5,
         size = vl_unit(20, "mm"),
@@ -193,7 +193,7 @@ extent <- function(s, w, along) {
 
 test_that("width narrows the petal's waist without shortening it", {
   full <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       0.5,
       0.5,
       size = vl_unit(24, "mm"),
@@ -202,7 +202,7 @@ test_that("width narrows the petal's waist without shortening it", {
       gp = vl_gpar(col = "black", lwd = 2)
     ))
   thin <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       0.5,
       0.5,
       size = vl_unit(24, "mm"),
@@ -224,7 +224,7 @@ test_that("width narrows the petal's waist without shortening it", {
 
 test_that("vector width narrows each loop in a batch independently", {
   s <- white_scene(3, 3) |>
-    draw(loop_grob(
+    vl_draw(vl_loop_grob(
       x = c(0.25, 0.75),
       y = c(0.5, 0.5),
       size = vl_unit(16, "mm"),
@@ -246,9 +246,9 @@ test_that("vector width narrows each loop in a batch independently", {
 })
 
 test_that("width = 1 renders byte-for-byte like the default width", {
-  a <- scene_raster(
+  a <- vl_scene_raster(
     white_scene(3, 3) |>
-      draw(loop_grob(
+      vl_draw(vl_loop_grob(
         0.5,
         0.5,
         size = vl_unit(20, "mm"),
@@ -257,9 +257,9 @@ test_that("width = 1 renders byte-for-byte like the default width", {
         gp = vl_gpar(col = "black", lwd = 2)
       ))
   )
-  b <- scene_raster(
+  b <- vl_scene_raster(
     white_scene(3, 3) |>
-      draw(loop_grob(
+      vl_draw(vl_loop_grob(
         0.5,
         0.5,
         size = vl_unit(20, "mm"),
@@ -273,8 +273,11 @@ test_that("width = 1 renders byte-for-byte like the default width", {
 })
 
 test_that("loop_grob requires absolute size/foot", {
-  expect_error(loop_grob(0.5, 0.5, size = vl_unit(0.2, "native")), "absolute")
-  expect_error(loop_grob(0.5, 0.5, size = vl_unit(-1, "mm")), "non-negative")
-  g <- loop_grob(0.5, 0.5, size = 4) # bare numeric -> mm
+  expect_error(
+    vl_loop_grob(0.5, 0.5, size = vl_unit(0.2, "native")),
+    "absolute"
+  )
+  expect_error(vl_loop_grob(0.5, 0.5, size = vl_unit(-1, "mm")), "non-negative")
+  g <- vl_loop_grob(0.5, 0.5, size = 4) # bare numeric -> mm
   expect_true(S7::S7_inherits(g, grob_loop))
 })

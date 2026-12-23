@@ -1,6 +1,6 @@
 # A worked vellum example: colour-vision-deficiency simulation.
 #
-# `render(scene, path, cvd = )` and `scene_raster(scene, cvd = )` re-render the
+# `vl_render(scene, path, cvd = )` and `vl_scene_raster(scene, cvd = )` re-render the
 # finished raster as a viewer with a given deficiency would see it. It turns an
 # accessibility check from an export-and-upload round trip into an argument.
 #
@@ -19,9 +19,9 @@ swatch <- function() {
   s <- vl_scene(5, 1.4, dpi = 150, bg = "white")
   n <- length(pal)
   for (i in seq_len(n)) {
-    s <- draw(
+    s <- vl_draw(
       s,
-      rect_grob(
+      vl_rect_grob(
         x = (i - 0.5) / n,
         width = 1 / n * 0.9,
         height = 0.62,
@@ -29,9 +29,9 @@ swatch <- function() {
         gp = vl_gpar(fill = pal[[i]], col = NA)
       )
     )
-    s <- draw(
+    s <- vl_draw(
       s,
-      text_grob(
+      vl_text_grob(
         names(pal)[i],
         x = (i - 0.5) / n,
         y = 0.14,
@@ -46,7 +46,7 @@ kinds <- c("none", "protanopia", "deuteranopia", "tritanopia", "achromatopsia")
 for (k in kinds) {
   f <- sprintf("%s-%s.png", prefix, k)
   vl_clear_render_cache()
-  render(swatch(), f, cvd = k)
+  vl_render(swatch(), f, cvd = k)
   cat(sprintf("wrote %s\n", f))
 }
 
@@ -54,7 +54,7 @@ for (k in kinds) {
 # colours *after* simulation? A pair that collapses is a pair a reader cannot
 # tell apart.
 sep <- function(a, b, kind) {
-  r <- scene_raster(swatch(), cvd = kind)
+  r <- vl_scene_raster(swatch(), cvd = kind)
   n <- length(pal)
   at <- function(i) r[1:3, round((i - 0.5) / n * 750), 80]
   sum(abs(as.integer(at(a)) - as.integer(at(b))))

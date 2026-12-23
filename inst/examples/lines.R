@@ -3,18 +3,18 @@
 # useless blob when drawn as vector paths, rendered instead by aggregating the
 # lines into a canvas-sized density grid in one pass:
 #
-#   1. A dense bundle of random-walk timeseries (`datashade_lines()`): hundreds of
+#   1. A dense bundle of random-walk timeseries (`vl_datashade_lines()`): hundreds of
 #      traces sharing a time axis, packed into ONE call via a `group` id. The grid
 #      records where the walks concentrate, which an opaque band of vertices hides.
-#   2. A network hairball (`datashade_segments()`): tens of thousands of edges over
+#   2. A network hairball (`vl_datashade_segments()`): tens of thousands of edges over
 #      a two-cluster node layout, aggregated into an edge-DENSITY field showing
 #      where the edges actually run rather than a solid mass.
 #
 # Both use the same aggregate-then-shade engine as points: an anti-aliased line
 # rasteriser accumulates coverage per cell (overlapping lines ADD), then histogram
 # equalisation (`eq_hist`) keeps structure visible across orders of density
-# magnitude. `dynspread()` bolds the thin edge raster so sparse regions stay
-# legible. Panels are composited with `grid_layout`.
+# magnitude. `vl_dynspread()` bolds the thin edge raster so sparse regions stay
+# legible. Panels are composited with `vl_grid_layout()`.
 #
 # Run with:  Rscript inst/examples/lines.R [output.png] [scale] [seed]
 #   output.png  where to write (default: lines.png in the working dir)
@@ -53,7 +53,7 @@ t <- rep(seq_len(m), times = k)
 y <- as.vector(walks)
 grp <- rep(seq_len(k), each = m)
 
-ts_panel <- datashade_lines(
+ts_panel <- vl_datashade_lines(
   t,
   y,
   group = grp,
@@ -79,7 +79,7 @@ message(sprintf(
 ea <- sample(n_nodes, n_edges, replace = TRUE)
 eb <- sample(n_nodes, n_edges, replace = TRUE)
 
-net_panel <- datashade_segments(
+net_panel <- vl_datashade_segments(
   node_x[ea],
   node_y[ea],
   node_x[eb],
@@ -97,23 +97,28 @@ H <- 5
 dpi <- 100
 
 s <- vl_scene(width = W, height = H, dpi = dpi, bg = "white") |>
-  push(vl_viewport(
-    layout = grid_layout(
+  vl_push(vl_viewport(
+    layout = vl_grid_layout(
       widths = vl_unit(c(1, 1), "null"),
       heights = vl_unit(1, "null")
     )
   )) |>
-  push(vl_viewport(row = 1, col = 1, xscale = range(t), yscale = range(y))) |>
-  draw(ts_panel) |>
-  pop() |>
-  push(vl_viewport(
+  vl_push(vl_viewport(
+    row = 1,
+    col = 1,
+    xscale = range(t),
+    yscale = range(y)
+  )) |>
+  vl_draw(ts_panel) |>
+  vl_pop() |>
+  vl_push(vl_viewport(
     row = 1,
     col = 2,
     xscale = range(node_x),
     yscale = range(node_y)
   )) |>
-  draw(net_panel) |>
-  pop()
+  vl_draw(net_panel) |>
+  vl_pop()
 
-render(s, out)
+vl_render(s, out)
 message("wrote ", out)

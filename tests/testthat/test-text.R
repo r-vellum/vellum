@@ -21,22 +21,22 @@ test_that("empty or NA labels are a no-op", {
   # "" and NA shape to nothing; whitespace shapes to (blank) space glyphs and
   # still emits one node.
   s <- vl_scene(1, 1, dpi = 50) |>
-    draw(text_grob("")) |>
-    draw(text_grob(NA)) |>
-    draw(text_grob("   "))
+    vl_draw(vl_text_grob("")) |>
+    vl_draw(vl_text_grob(NA)) |>
+    vl_draw(vl_text_grob("   "))
   expect_equal(scene_len(s), 1L)
 })
 
 test_that("a text grob adds a node and paints ink, leaving the background intact", {
   s <- vl_scene(width = 2, height = 1, dpi = 100, bg = "white") |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "ABC",
       x = 0.5,
       y = 0.5,
       gp = vl_gpar(fontsize = 40, col = "black")
     ))
   expect_equal(scene_len(s), 1L)
-  r <- scene_raster(s) # dim c(4, w, h)
+  r <- vl_scene_raster(s) # dim c(4, w, h)
   expect_equal(dim(r), c(4L, 200L, 100L))
   expect_lt(min(r[1, , ]), 100L) # dark ink somewhere
   expect_equal(r[1:3, 1, 1], c(255L, 255L, 255L)) # corner still white
@@ -44,8 +44,8 @@ test_that("a text grob adds a node and paints ink, leaving the background intact
 
 test_that("text colour reaches the raster", {
   s <- vl_scene(width = 2, height = 1, dpi = 100, bg = "white") |>
-    draw(text_grob("ABC", gp = vl_gpar(fontsize = 40, col = "red")))
-  r <- scene_raster(s)
+    vl_draw(vl_text_grob("ABC", gp = vl_gpar(fontsize = 40, col = "red")))
+  r <- vl_scene_raster(s)
   green <- r[2, , ]
   idx <- which(green == min(green), arr.ind = TRUE)[1, ]
   p <- r[, idx[1], idx[2]]
@@ -62,7 +62,7 @@ test_that("the shape cache is transparent: cold and warm renders are identical",
   }
   scene <- function() {
     white_scene(2, 1) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         c("Ab", "Ab", "cD"),
         x = c(0.2, 0.5, 0.8),
         y = 0.5,
@@ -70,8 +70,8 @@ test_that("the shape cache is transparent: cold and warm renders are identical",
       ))
   }
   clear()
-  cold <- scene_raster(scene()) # populates the cache (one shape per distinct label)
-  warm <- scene_raster(scene()) # all cache hits
+  cold <- vl_scene_raster(scene()) # populates the cache (one shape per distinct label)
+  warm <- vl_scene_raster(scene()) # all cache hits
   expect_identical(cold, warm)
 })
 
@@ -79,9 +79,9 @@ test_that("the shape cache keys on size (no cross-size collision)", {
   # Same string at two sizes must produce different ink widths -> the cache key
   # includes size (otherwise the second render would reuse the first's glyphs).
   ink_w <- function(sz) {
-    red <- scene_raster(
+    red <- vl_scene_raster(
       white_scene(3, 1) |>
-        draw(text_grob(
+        vl_draw(vl_text_grob(
           "WW",
           x = 0.5,
           y = 0.5,
@@ -101,14 +101,14 @@ test_that("labels with a size each are shaped once per 1/64 pt and keep their si
   )
   .shape_cache$.n <- 0L
   sizes <- seq(20, 20.1, length.out = 200)
-  g <- text_grob(
+  g <- vl_text_grob(
     rep("Wavy", 200),
     x = 0.5,
     y = 0.5,
     fontsize = sizes,
     gp = vl_gpar(col = "black")
   )
-  svg <- scene_svg(white_scene(2, 1) |> draw(g))
+  svg <- vl_scene_svg(white_scene(2, 1) |> vl_draw(g))
   # 20 to 20.1 pt rounds to 8 sizes, not 200
   expect_lte(.shape_cache$.n, 8L)
   # every label is drawn at its own size, not at the rounded one
@@ -136,28 +136,28 @@ test_that("labels with a size each are shaped once per 1/64 pt and keep their si
 
 test_that("the persistent glyph cache is transparent (cold == warm render)", {
   s <- white_scene(2, 1) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "Ahoy Ahoy",
       x = 0.5,
       y = 0.5,
       gp = vl_gpar(fontsize = 28, col = "black")
     ))
   rs_clear_glyph_cache()
-  cold <- scene_raster(s) # populates the persistent glyph cache
-  warm <- scene_raster(s) # reuses it
+  cold <- vl_scene_raster(s) # populates the persistent glyph cache
+  warm <- vl_scene_raster(s) # reuses it
   expect_identical(cold, warm)
 })
 
 test_that("a newline produces two stacked lines of text", {
   # "X" over "X": two separated dark bands in the central column.
   s <- white_scene(1, 1.5) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "X\nX",
       x = 0.5,
       y = 0.5,
       gp = vl_gpar(fontsize = 40, col = "black")
     ))
-  col <- scene_raster(s)[1, 50, ] # central column, top->bottom
+  col <- vl_scene_raster(s)[1, 50, ] # central column, top->bottom
   dark <- which(col < 128L)
   expect_gt(length(dark), 0L)
   # a gap between the two glyph bands => more than one contiguous run of ink
@@ -168,14 +168,14 @@ test_that("a newline produces two stacked lines of text", {
 test_that("justification places text on the correct side of the anchor", {
   inked_x <- function(hjust) {
     s <- vl_scene(width = 3, height = 1, dpi = 100, bg = "white") |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         "WORD",
         x = 0.5,
         y = 0.5,
         just = as.character(hjust),
         gp = vl_gpar(fontsize = 30, col = "black")
       ))
-    red <- scene_raster(s)[1, , ]
+    red <- vl_scene_raster(s)[1, , ]
     which(apply(red, 1, min) < 100) # x columns containing ink
   }
   anchor_px <- 150 # x = 0.5 of a 300px-wide device
@@ -190,7 +190,7 @@ test_that("text measured outside a render has a finite width, or errors", {
   expect_true(all(is.finite(w) & w > 0 & w < 100))
   h <- vl_strheight("Ag", fontsize = 8.8, unit = "mm")
   expect_true(is.finite(h) && h > 0 && h < 100)
-  expect_true(all(is.finite(vellum:::.grob_extent(text_grob("legend")))))
+  expect_true(all(is.finite(vellum:::.grob_extent(vl_text_grob("legend")))))
   # ... and a missing or non-finite one is an error, not textshaping's
   # platform-dependent cast (-33554432 pt on x86_64 Linux, 0 on arm64)
   for (fs in list(NULL, NA_real_, NaN, Inf)) {
@@ -202,7 +202,7 @@ test_that("text measured outside a render has a finite width, or errors", {
   }
   expect_error(vl_strwidth("p", cex = NA), "finite number of points")
   expect_error(
-    vl_strwidth(md("**p**"), fontsize = NA),
+    vl_strwidth(vl_md("**p**"), fontsize = NA),
     "finite number of points"
   )
 })
@@ -212,12 +212,12 @@ test_that("an absurd font size is an error, not a crash", {
   # refuses such a size before shaping. Run in a child so a crash fails
   # here rather than killing the test run.
   res <- run_vellum_child(c(
-    "s <- draw(vl_scene(2, 2), text_grob('Hello', gp = vl_gpar(fontsize = 1e30)))",
-    "msg <- tryCatch({render(s, tempfile(fileext = '.png')); 'drawn'},",
+    "s <- vl_draw(vl_scene(2, 2), vl_text_grob('Hello', gp = vl_gpar(fontsize = 1e30)))",
+    "msg <- tryCatch({vl_render(s, tempfile(fileext = '.png')); 'drawn'},",
     "  error = function(e) conditionMessage(e))",
     "cat(gsub('\\n', ' ', msg), '\\n')",
     "f <- tempfile(fileext = '.pdf')",
-    "render(draw(vl_scene(2, 2), text_grob('Hi', gp = vl_gpar(fontsize = 9000))), f)",
+    "vl_render(vl_draw(vl_scene(2, 2), vl_text_grob('Hi', gp = vl_gpar(fontsize = 9000))), f)",
     "cat('alive\\n')"
   ))
   expect_identical(res$status, 0L)
@@ -229,11 +229,11 @@ test_that("an absurd font size is an error, not a crash", {
   )
 })
 
-# Rich-text labels via md(): a markdown subset (**bold**, *italic*, ^sup^, ~sub~,
+# Rich-text labels via vl_md(): a markdown subset (**bold**, *italic*, ^sup^, ~sub~,
 # [text]{colour}) shaped into one multi-run label with per-glyph colour/size/baseline.
 
-test_that("md() parses the markup subset into styled runs", {
-  lab <- md("R^2^ = **0.91** and [hot]{#cc0000}")
+test_that("vl_md() parses the markup subset into styled runs", {
+  lab <- vl_md("R^2^ = **0.91** and [hot]{#cc0000}")
   expect_s3_class(lab, "vellum::vellum_md_label")
   expect_equal(lab@text, "R2 = 0.91 and hot") # markup-stripped plain text
   runs <- lab@runs
@@ -249,38 +249,38 @@ test_that("md() parses the markup subset into styled runs", {
   expect_equal(hot$col, "#cc0000")
 })
 
-test_that("md() with no markup equals the plain string", {
-  lab <- md("plain text")
+test_that("vl_md() with no markup equals the plain string", {
+  lab <- vl_md("plain text")
   expect_equal(lab@text, "plain text")
   expect_length(lab@runs, 1L)
   expect_false(lab@runs[[1]]$bold)
 })
 
-test_that("a plain md() label rasterizes identically to plain character text", {
+test_that("a plain vl_md() label rasterizes identically to plain character text", {
   mk <- function(label) {
     vl_scene(width = 2, height = 1, dpi = 100, bg = "white") |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         label,
         x = 0.5,
         y = 0.5,
         gp = vl_gpar(fontsize = 40, col = "black")
       ))
   }
-  r_plain <- scene_raster(mk("ABC"))
-  r_md <- scene_raster(mk(md("ABC")))
+  r_plain <- vl_scene_raster(mk("ABC"))
+  r_md <- vl_scene_raster(mk(vl_md("ABC")))
   expect_identical(r_md, r_plain) # rich path with one black run == fast path
 })
 
 test_that("a coloured span renders in its colour (raster)", {
   s <- white_scene(1, 1, dpi = 200) |>
-    draw(text_grob(
-      md("[X]{#ff0000}"),
+    vl_draw(vl_text_grob(
+      vl_md("[X]{#ff0000}"),
       x = 0.5,
       y = 0.5,
       gp = vl_gpar(fontsize = 120, col = "black")
     ))
   expect_equal(scene_len(s), 1L) # one batched node
-  r <- scene_raster(s)
+  r <- vl_scene_raster(s)
   # a strongly-red, low-green/blue pixel exists somewhere in the glyph
   red <- r[1, , ] > 200 & r[2, , ] < 80 & r[3, , ] < 80
   expect_true(any(red))
@@ -288,13 +288,13 @@ test_that("a coloured span renders in its colour (raster)", {
 
 test_that("the base gp$col applies to non-span runs while a span keeps its colour", {
   s <- white_scene(2, 1, dpi = 150) |>
-    draw(text_grob(
-      md("k [r]{#ff0000}"),
+    vl_draw(vl_text_grob(
+      vl_md("k [r]{#ff0000}"),
       x = 0.5,
       y = 0.5,
       gp = vl_gpar(fontsize = 80, col = "#0000ff")
     ))
-  r <- scene_raster(s)
+  r <- vl_scene_raster(s)
   has_blue <- any(r[3, , ] > 200 & r[1, , ] < 80 & r[2, , ] < 80) # base run blue
   has_red <- any(r[1, , ] > 200 & r[2, , ] < 80 & r[3, , ] < 80) # span run red
   expect_true(has_blue)
@@ -303,14 +303,19 @@ test_that("the base gp$col applies to non-span runs while a span keeps its colou
 
 test_that("a superscript raises the rich-label height versus the base", {
   fs <- 30
-  h_base <- .grob_extent(text_grob(md("a"), gp = vl_gpar(fontsize = fs)))[2]
-  h_sup <- .grob_extent(text_grob(md("a^2^"), gp = vl_gpar(fontsize = fs)))[2]
+  h_base <- .grob_extent(vl_text_grob(vl_md("a"), gp = vl_gpar(fontsize = fs)))[
+    2
+  ]
+  h_sup <- .grob_extent(vl_text_grob(
+    vl_md("a^2^"),
+    gp = vl_gpar(fontsize = fs)
+  ))[2]
   expect_gt(h_sup, h_base)
 })
 
 test_that("grobwidth/grobheight of a rich label are positive and finite", {
-  ext <- .grob_extent(text_grob(
-    md("R^2^ = **0.91**"),
+  ext <- .grob_extent(vl_text_grob(
+    vl_md("R^2^ = **0.91**"),
     gp = vl_gpar(fontsize = 14)
   ))
   expect_true(all(is.finite(ext)))
@@ -319,8 +324,8 @@ test_that("grobwidth/grobheight of a rich label are positive and finite", {
 
 test_that("rich labels render to SVG and PDF without error", {
   s <- white_scene(3, 1) |>
-    draw(text_grob(
-      md("a^2^ + **b** + [c]{#ff0000}"),
+    vl_draw(vl_text_grob(
+      vl_md("a^2^ + **b** + [c]{#ff0000}"),
       x = 0.5,
       y = 0.5,
       gp = vl_gpar(fontsize = 28, col = "black")
@@ -330,11 +335,11 @@ test_that("rich labels render to SVG and PDF without error", {
   expect_match(txt, "#ff0000|#f00", ignore.case = TRUE) # span colour reaches SVG
 })
 
-test_that("vl_strwidth()/vl_strheight() measure an md() label", {
+test_that("vl_strwidth()/vl_strheight() measure an vl_md() label", {
   # A rich label is measured through the same composition path it draws with, so
   # reserved layout space matches drawn glyphs (legend and axis titles built
-  # from md() must not measure as 0 and clip).
-  lbl <- md("Power (hp m^2^)")
+  # from vl_md() must not measure as 0 and clip).
+  lbl <- vl_md("Power (hp m^2^)")
   w_pt <- .label_extent_pt(lbl, "", "plain", 11)[1]
   h_pt <- .label_extent_pt(lbl, "", "plain", 11)[2]
   expect_equal(vl_strwidth(lbl, "", "plain", 11, unit = "pt"), w_pt)
@@ -343,17 +348,17 @@ test_that("vl_strwidth()/vl_strheight() measure an md() label", {
   expect_equal(vl_strheight(lbl, "", "plain", 11, unit = "pt"), h_pt)
 })
 
-test_that("vl_strwidth() accepts a list of md() labels, one width each", {
-  labs <- md(c("*a*", "**bbb**"))
+test_that("vl_strwidth() accepts a list of vl_md() labels, one width each", {
+  labs <- vl_md(c("*a*", "**bbb**"))
   w <- vl_strwidth(labs, "", "plain", 11, unit = "mm")
   expect_length(w, 2L)
   expect_true(all(w > 0))
   expect_gt(w[2], w[1]) # bold "bbb" is wider than a single italic "a"
 })
 
-test_that("a plain md() label measures like the equivalent character string", {
+test_that("a plain vl_md() label measures like the equivalent character string", {
   expect_equal(
-    vl_strwidth(md("plain text"), "", "plain", 12, unit = "mm"),
+    vl_strwidth(vl_md("plain text"), "", "plain", 12, unit = "mm"),
     vl_strwidth("plain text", "", "plain", 12, unit = "mm"),
     tolerance = 1e-6
   )
@@ -362,15 +367,15 @@ test_that("a plain md() label measures like the equivalent character string", {
 test_that("a space before a styled run keeps its width", {
   # The shaper drops trailing white space from a run's width, so the space in
   # "mass *M*" vanished and the label set as "massM".
-  spaced <- .label_extent_pt(md("mass *M*"), "", "plain", 12)[1]
-  joined <- .label_extent_pt(md("mass*M*"), "", "plain", 12)[1]
-  space <- .label_extent_pt(md("a b"), "", "plain", 12)[1] -
-    .label_extent_pt(md("ab"), "", "plain", 12)[1]
+  spaced <- .label_extent_pt(vl_md("mass *M*"), "", "plain", 12)[1]
+  joined <- .label_extent_pt(vl_md("mass*M*"), "", "plain", 12)[1]
+  space <- .label_extent_pt(vl_md("a b"), "", "plain", 12)[1] -
+    .label_extent_pt(vl_md("ab"), "", "plain", 12)[1]
   expect_gt(space, 0)
   expect_equal(spaced - joined, space, tolerance = 1e-6)
   # the glyph after the space starts one space further on
-  g1 <- .md_compose(md("mass *M*"), "", "plain", 12, "black")
-  g2 <- .md_compose(md("mass*M*"), "", "plain", 12, "black")
+  g1 <- .md_compose(vl_md("mass *M*"), "", "plain", 12, "black")
+  g2 <- .md_compose(vl_md("mass*M*"), "", "plain", 12, "black")
   expect_equal(
     utils::tail(g1$gx, 1) - utils::tail(g2$gx, 1),
     space,
@@ -378,8 +383,8 @@ test_that("a space before a styled run keeps its width", {
   )
   # a trailing space at the end of a label still adds nothing, as for plain text
   expect_equal(
-    .label_extent_pt(md("**mass** "), "", "plain", 12)[1],
-    .label_extent_pt(md("**mass**"), "", "plain", 12)[1]
+    .label_extent_pt(vl_md("**mass** "), "", "plain", 12)[1],
+    .label_extent_pt(vl_md("**mass**"), "", "plain", 12)[1]
   )
 })
 
@@ -387,14 +392,14 @@ test_that("PDF draws a superscript run at its own glyph size", {
   # The PDF backend drew every glyph of a rich label at the label's size, at
   # the positions shaped for the smaller superscript, so "x^0.75^" overprinted.
   s <- vl_scene(width = 3, height = 1) |>
-    draw(text_grob(md("mass^0.75^"), gp = vl_gpar(fontsize = 20)))
+    vl_draw(vl_text_grob(vl_md("mass^0.75^"), gp = vl_gpar(fontsize = 20)))
   # Font programs decompress too; keep the text content streams only.
   txt <- pdf_content(render_file(s, "pdf"), text_only = TRUE)
   m <- regmatches(txt, gregexpr("[0-9.]+ Tf", txt))
   sizes <- sort(unique(as.numeric(sub(" Tf", "", unlist(m)))))
   expect_length(sizes, 2L)
   # the superscript is drawn smaller than the base run, as on the raster
-  g <- .md_compose(md("mass^0.75^"), "", "plain", 20, "black")
+  g <- .md_compose(vl_md("mass^0.75^"), "", "plain", 20, "black")
   expect_equal(
     sizes[1] / sizes[2],
     min(g$gsize) / max(g$gsize),
@@ -404,15 +409,15 @@ test_that("PDF draws a superscript run at its own glyph size", {
 
 test_that("text colour inherits the enclosing viewport (not forced black)", {
   red <- white_scene() |>
-    push(vl_viewport(gp = vl_gpar(col = "red"))) |>
-    draw(text_grob("A", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 60)))
-  a <- scene_raster(red)
+    vl_push(vl_viewport(gp = vl_gpar(col = "red"))) |>
+    vl_draw(vl_text_grob("A", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 60)))
+  a <- vl_scene_raster(red)
   reddish <- a[1, , ] > a[2, , ] + 40 & a[1, , ] > 150
   expect_true(any(reddish)) # red ink present
   # default (no viewport col) still renders black
   blk <- white_scene() |>
-    draw(text_grob("A", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 60)))
-  expect_lt(min(scene_raster(blk)[1, , ]), 80L)
+    vl_draw(vl_text_grob("A", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 60)))
+  expect_lt(min(vl_scene_raster(blk)[1, , ]), 80L)
 })
 
 # --- vl_font_metrics() ------------------------------------------------------
@@ -580,7 +585,7 @@ test_that("vl_strwidth() takes a numeric fontface as vl_gpar() does", {
 })
 
 test_that("a weighted text grob measures as vl_strwidth() measures that weight", {
-  g <- text_grob("Hamburg", gp = vl_gpar(fontweight = 700))
+  g <- vl_text_grob("Hamburg", gp = vl_gpar(fontweight = 700))
   expect_equal(
     .grob_extent(g)[1],
     vl_strwidth("Hamburg", fontweight = 700, unit = "mm")
@@ -598,18 +603,18 @@ test_that("text in a missing font family warns and draws in the default font", {
   res <- run_vellum_child(c(
     "fam <- 'NoSuchFamilyVellum'",
     "w <- tryCatch(",
-    "  vl_strwidth(md('Plot **4** $x^2$'), family = fam, fontsize = 14),",
+    "  vl_strwidth(vl_md('Plot **4** $x^2$'), family = fam, fontsize = 14),",
     "  vellum_font_missing = function(w) 'warned'",
     ")",
     "cat('warn:', w, '\\n')",
     "w <- suppressWarnings(c(",
-    "  vl_strwidth(md('Plot **4** $x^2$'), family = fam, fontsize = 14),",
-    "  vl_strwidth(md('Plot **4** $x^2$'), family = '', fontsize = 14)",
+    "  vl_strwidth(vl_md('Plot **4** $x^2$'), family = fam, fontsize = 14),",
+    "  vl_strwidth(vl_md('Plot **4** $x^2$'), family = '', fontsize = 14)",
     "))",
     "cat('md:', w[1] == w[2], '\\n')",
     "s <- vl_scene(2, 1) |>",
-    "  draw(text_grob('4', fontfamily = fam, fontface = 'bold'))",
-    "p <- suppressWarnings(scene_raster(s))",
+    "  vl_draw(vl_text_grob('4', fontfamily = fam, fontface = 'bold'))",
+    "p <- suppressWarnings(vl_scene_raster(s))",
     "cat('bold:', any(p[4, , ] > 0), '\\n')"
   ))
   expect_identical(res$status, 0L)
@@ -723,8 +728,8 @@ test_that("text in an installed family whose font file does not open warns and d
     "  vl_strwidth('abc', family = '')",
     "))",
     "cat('default:', w[1] == w[2], '\\n')",
-    "s <- vl_scene(2, 1) |> draw(text_grob('4', fontfamily = fam))",
-    "p <- suppressWarnings(scene_raster(s))",
+    "s <- vl_scene(2, 1) |> vl_draw(vl_text_grob('4', fontfamily = fam))",
+    "p <- suppressWarnings(vl_scene_raster(s))",
     "cat('drawn:', any(p[4, , ] > 0), '\\n')",
     "# the same file registered under a name of its own",
     sprintf(
@@ -762,8 +767,8 @@ test_that("SVG names the default font for the one face of a family that does not
     ")",
     "font_of <- function(face) {",
     "  s <- vl_scene(2, 1) |>",
-    "    draw(text_grob('Hello', gp = vl_gpar(fontfamily = 'VellumHalfFamily', fontface = face)))",
-    "  svg <- suppressWarnings(scene_svg(s, text = 'native'))",
+    "    vl_draw(vl_text_grob('Hello', gp = vl_gpar(fontfamily = 'VellumHalfFamily', fontface = face)))",
+    "  svg <- suppressWarnings(vl_scene_svg(s, text = 'native'))",
     "  regmatches(svg, regexpr('font-family=\"[^\"]*\"', svg))",
     "}",
     "cat('plain:', font_of('plain'), '\\n')",
@@ -838,9 +843,9 @@ test_that("SVG and PPTX name the font text in a missing family was drawn in", {
   fam <- "NoSuchFamilyVellumSvg"
   mk <- function(family) {
     vl_scene(3, 1) |>
-      draw(text_grob("Hello", gp = vl_gpar(fontfamily = family))) |>
-      draw(text_grob(
-        md("**Hi** there"),
+      vl_draw(vl_text_grob("Hello", gp = vl_gpar(fontfamily = family))) |>
+      vl_draw(vl_text_grob(
+        vl_md("**Hi** there"),
         y = 0.2,
         gp = vl_gpar(fontfamily = family)
       ))
@@ -848,8 +853,8 @@ test_that("SVG and PPTX name the font text in a missing family was drawn in", {
   font_of <- function(svg) {
     regmatches(svg, gregexpr('font-family="[^"]*"', svg))[[1]]
   }
-  missing <- suppressWarnings(scene_svg(mk(fam), text = "native"))
-  default <- scene_svg(mk(""), text = "native")
+  missing <- suppressWarnings(vl_scene_svg(mk(fam), text = "native"))
+  default <- vl_scene_svg(mk(""), text = "native")
   expect_false(grepl(fam, missing, fixed = TRUE))
   expect_identical(font_of(missing), font_of(default))
   typeface <- function(xml) {

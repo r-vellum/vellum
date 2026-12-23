@@ -30,11 +30,11 @@ test_that("features reach measurement", {
 test_that("features reach grob measurement through gpar", {
   skip_if_no_kerning()
   g <- function(...) {
-    text_grob("AV", gp = vl_gpar(fontfamily = KERN_FAM, fontsize = 40, ...))
+    vl_text_grob("AV", gp = vl_gpar(fontfamily = KERN_FAM, fontsize = 40, ...))
   }
   expect_false(identical(
-    format(grobwidth(g())),
-    format(grobwidth(g(features = c(kern = 0))))
+    format(vl_grob_width(g())),
+    format(vl_grob_width(g(features = c(kern = 0))))
   ))
 })
 
@@ -42,7 +42,7 @@ test_that("features reach drawing", {
   skip_if_no_kerning()
   mk <- function(f) {
     vl_scene(3, 1, dpi = 150) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         "AV Wa To",
         gp = vl_gpar(fontfamily = KERN_FAM, fontsize = 30, features = f)
       ))
@@ -63,7 +63,7 @@ test_that("the shape cache is keyed on the feature set", {
 
 test_that("a systemfonts font_feature() object is accepted directly", {
   skip_if_no_kerning()
-  a <- format(grobwidth(text_grob(
+  a <- format(vl_grob_width(vl_text_grob(
     "AV",
     gp = vl_gpar(
       fontfamily = KERN_FAM,
@@ -71,7 +71,7 @@ test_that("a systemfonts font_feature() object is accepted directly", {
       features = c(kern = 0)
     )
   )))
-  b <- format(grobwidth(text_grob(
+  b <- format(vl_grob_width(vl_text_grob(
     "AV",
     gp = vl_gpar(
       fontfamily = KERN_FAM,
@@ -85,7 +85,10 @@ test_that("a systemfonts font_feature() object is accepted directly", {
 test_that("no features leaves output unchanged", {
   mk <- function(f) {
     vl_scene(2, 1, dpi = 100) |>
-      draw(text_grob("Text 123", gp = vl_gpar(fontsize = 14, features = f)))
+      vl_draw(vl_text_grob(
+        "Text 123",
+        gp = vl_gpar(fontsize = 14, features = f)
+      ))
   }
   expect_identical(render_md5(mk(NULL)), render_md5(mk(character(0))))
 })
@@ -99,12 +102,12 @@ test_that("malformed feature specs are rejected", {
   expect_error(.gp_features(vl_gpar(features = c(ab = 1))), "four characters")
 })
 
-test_that("features apply to rich md() labels too", {
+test_that("features apply to rich vl_md() labels too", {
   skip_if_no_kerning()
   mk <- function(f) {
     vl_scene(3, 1, dpi = 150) |>
-      draw(text_grob(
-        md("**AV** Wa"),
+      vl_draw(vl_text_grob(
+        vl_md("**AV** Wa"),
         gp = vl_gpar(fontfamily = KERN_FAM, fontsize = 30, features = f)
       ))
   }
@@ -129,14 +132,20 @@ test_that("prefix-of-a-formal tags build a feature set, never partial-matched", 
 
 test_that("features = c(liga = 0) renders on every backend", {
   sc <- vl_scene(2, 2) |>
-    draw(text_grob("fi", gp = vl_gpar(fontsize = 30, features = c(liga = 0))))
-  expect_type(scene_svg(sc), "character")
-  expect_type(scene_svg(sc, text = "outline"), "character")
-  expect_type(scene_png(sc), "raw")
-  expect_type(scene_pdf(sc), "raw")
+    vl_draw(vl_text_grob(
+      "fi",
+      gp = vl_gpar(fontsize = 30, features = c(liga = 0))
+    ))
+  expect_type(vl_scene_svg(sc), "character")
+  expect_type(vl_scene_svg(sc, text = "outline"), "character")
+  expect_type(vl_scene_png(sc), "raw")
+  expect_type(vl_scene_pdf(sc), "raw")
   sc2 <- vl_scene(2, 2) |>
-    draw(text_grob("12", gp = vl_gpar(fontsize = 30, features = c(numb = 1))))
-  expect_type(scene_svg(sc2), "character")
+    vl_draw(vl_text_grob(
+      "12",
+      gp = vl_gpar(fontsize = 30, features = c(numb = 1))
+    ))
+  expect_type(vl_scene_svg(sc2), "character")
 })
 
 test_that("features = c(liga = 0) actually switches the fi ligature off", {
@@ -162,13 +171,13 @@ test_that("features = c(liga = 0) actually switches the fi ligature off", {
   expect_identical(n_off, 2L)
   mk <- function(f) {
     vl_scene(2, 2) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         "fi",
         gp = vl_gpar(fontfamily = fam, fontsize = 40, features = f)
       ))
   }
   expect_false(identical(
-    scene_svg(mk(NULL), text = "outline"),
-    scene_svg(mk(c(liga = 0)), text = "outline")
+    vl_scene_svg(mk(NULL), text = "outline"),
+    vl_scene_svg(mk(c(liga = 0)), text = "outline")
   ))
 })

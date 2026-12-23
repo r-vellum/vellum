@@ -37,13 +37,13 @@ anchored <- function(n, seed = 1) {
   x <- runif(n)
   y <- runif(n)
   white_scene(5, 3, dpi = 96) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x,
       y,
       gp = vl_gpar(fill = "steelblue", col = NA),
       name = "pts"
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       paste0("item ", seq_len(n)),
       x = x,
       y = y,
@@ -81,7 +81,7 @@ test_that("two labels stacked exactly on each other come apart", {
   # The degenerate case: identical anchors, so there is no separating direction
   # to read off the geometry and the solver has to pick one.
   s <- white_scene(4, 2, dpi = 96) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       c("alpha", "beta"),
       x = c(0.5, 0.5),
       y = c(0.5, 0.5),
@@ -118,7 +118,7 @@ test_that("node boxes are device coordinates, not viewport-local ones", {
   # because tests draw into the default full-page viewport, where the transform
   # is the identity and local == device.
   s <- white_scene(7.5, 5, dpi = 150) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       name = "panel",
       x = 0.53,
       y = 0.42,
@@ -127,21 +127,21 @@ test_that("node boxes are device coordinates, not viewport-local ones", {
       xscale = c(0, 10),
       yscale = c(0, 100)
     )) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       vl_unit(5, "native"),
       vl_unit(50, "native"),
       size = vl_unit(4, "mm"),
       gp = vl_gpar(fill = "red"),
       name = "pt"
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "X",
       x = vl_unit(5, "native"),
       y = vl_unit(50, "native"),
       gp = vl_gpar(fontsize = 20),
       name = "tx"
     )) |>
-    pop()
+    vl_pop()
   b <- .scene_to_backend(s)
   lt <- as.data.frame(b$lint_table(), stringsAsFactors = FALSE)
   et <- as.data.frame(b$element_table(), stringsAsFactors = FALSE)
@@ -173,7 +173,7 @@ test_that("repel clears markers inside an offset panel", {
   px <- runif(k) * 10
   py <- 30 + cumsum(rnorm(k, 1.5, 6))
   s <- white_scene(7.5, 5, dpi = 150) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       name = "panel",
       x = 0.53,
       y = 0.42,
@@ -182,21 +182,21 @@ test_that("repel clears markers inside an offset panel", {
       xscale = c(0, 10),
       yscale = range(py) + c(-12, 12)
     )) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       vl_unit(px, "native"),
       vl_unit(py, "native"),
       size = vl_unit(2.4, "mm"),
       gp = vl_gpar(fill = "steelblue"),
       name = "sites"
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       paste0("site ", seq_len(k)),
       x = vl_unit(px, "native"),
       y = vl_unit(py, "native"),
       gp = vl_gpar(fontsize = 7.5),
       name = "labels"
     )) |>
-    pop()
+    vl_pop()
   touching <- function(sc) {
     nd <- .resolved_nodes(sc)
     L <- nd[nd$kind == "text", , drop = FALSE]
@@ -222,36 +222,36 @@ test_that("repel works in a scaled viewport, and in more than one at once", {
     x <- runif(14) * 100
     y <- runif(14) * 0.01
     white_scene(6, 3, dpi = 96) |>
-      push(vl_viewport(
+      vl_push(vl_viewport(
         name = "left",
         x = 0.25,
         width = 0.45,
         xscale = c(0, 100),
         yscale = c(0, 0.01)
       )) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         paste0("n", seq_len(14)),
         x = vl_unit(x, "native"),
         y = vl_unit(y, "native"),
         gp = vl_gpar(fontsize = 8),
         name = "L"
       )) |>
-      pop() |>
-      push(vl_viewport(
+      vl_pop() |>
+      vl_push(vl_viewport(
         name = "right",
         x = 0.75,
         width = 0.45,
         xscale = c(0, 100),
         yscale = c(0, 0.01)
       )) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         paste0("m", seq_len(14)),
         x = vl_unit(rev(x), "native"),
         y = vl_unit(y, "native"),
         gp = vl_gpar(fontsize = 8),
         name = "R"
       )) |>
-      pop()
+      vl_pop()
   }
   s <- mk()
   expect_gt(overlap_pairs(s), 0L)
@@ -282,25 +282,25 @@ test_that("a panel background does not defeat the solver", {
   x <- runif(24)
   y <- runif(24)
   withbg <- white_scene(5, 3, dpi = 96) |>
-    push(vl_viewport(name = "panel", width = 0.9, height = 0.9)) |>
-    draw(rect_grob(
+    vl_push(vl_viewport(name = "panel", width = 0.9, height = 0.9)) |>
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(fill = "grey96", col = "grey80"),
       name = "panelbg"
     )) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x,
       y,
       gp = vl_gpar(fill = "steelblue", col = NA),
       name = "pts"
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       paste0("item ", seq_along(x)),
       x = x,
       y = y,
       gp = vl_gpar(fontsize = 9),
       name = "lab"
     )) |>
-    pop()
+    vl_pop()
   expect_gt(overlap_pairs(withbg), 0L)
   expect_equal(overlap_pairs(vl_repel(withbg)), 0L)
   # And the background is genuinely in the obstacle set -- it is ignored per
@@ -312,7 +312,7 @@ test_that("an obstacle containing a label is not treated as an obstacle", {
   # A label deliberately annotating the inside of a bar must not be pushed out
   # of it -- the same rule that ignores the panel background.
   s <- white_scene(4, 3, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.5,
       y = 0.5,
       width = 0.6,
@@ -320,7 +320,7 @@ test_that("an obstacle containing a label is not treated as an obstacle", {
       gp = vl_gpar(fill = "steelblue"),
       name = "bar"
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "42",
       x = 0.5,
       y = 0.5,
@@ -337,7 +337,7 @@ test_that("a title set in a wide box is an obstacle only where its words are", {
   # The title's box spans the page; its words take the left quarter of it.
   s <- function(x) {
     white_scene(4, 2, dpi = 100) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         "Short title",
         x = 0,
         y = 0.95,
@@ -346,7 +346,7 @@ test_that("a title set in a wide box is an obstacle only where its words are", {
         gp = vl_gpar(fontsize = 16),
         name = "title"
       )) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         "label here",
         x = x,
         y = 0.93,
@@ -376,7 +376,7 @@ test_that("labels and obstacles can be chosen by name", {
   expect_equal(nrow(vl_place(s, labels = "pts")), 1L)
   # Naming nothing that exists leaves the scene alone.
   expect_equal(nrow(vl_place(s, labels = "nope")), 0L)
-  expect_identical(scene_png(vl_repel(s, labels = "nope")), scene_png(s))
+  expect_identical(vl_scene_png(vl_repel(s, labels = "nope")), vl_scene_png(s))
 })
 
 test_that("a solve stays valid only for the scene it was solved on", {
@@ -401,9 +401,9 @@ test_that("a solve stays valid only for the scene it was solved on", {
     # Device px -> npc (npc y is up).
     nx <- function(v) v / d[1]
     ny <- function(v) 1 - v / d[2]
-    draw(
+    vl_draw(
       sc,
-      segments_grob(
+      vl_segments_grob(
         x0 = nx(L$x0[moved]),
         y0 = ny(L$y0[moved]),
         x1 = nx(L$x1[moved]),
@@ -433,19 +433,19 @@ test_that("a solve stays valid only for the scene it was solved on", {
 
 test_that("a scene with nothing to place is returned untouched", {
   s <- white_scene(3, 2, dpi = 96) |>
-    draw(points_grob(c(0.3, 0.7), c(0.5, 0.5)))
+    vl_draw(vl_points_grob(c(0.3, 0.7), c(0.5, 0.5)))
   expect_equal(nrow(vl_place(s)), 0L)
-  expect_identical(scene_png(vl_repel(s)), scene_png(s))
+  expect_identical(vl_scene_png(vl_repel(s)), vl_scene_png(s))
 })
 
 test_that("a single label never moves", {
   s <- white_scene(3, 2, dpi = 96) |>
-    draw(text_grob("only", name = "lab"))
+    vl_draw(vl_text_grob("only", name = "lab"))
   sol <- vl_place(s)
   expect_equal(sol$dx, 0)
   expect_equal(sol$dy, 0)
   expect_true(sol$resolved)
-  expect_identical(scene_png(vl_repel(s)), scene_png(s))
+  expect_identical(vl_scene_png(vl_repel(s)), vl_scene_png(s))
 })
 
 test_that("obstacles are per element, not per batch", {
@@ -454,13 +454,13 @@ test_that("obstacles are per element, not per batch", {
   # label could ever be placed.
   set.seed(4)
   s <- white_scene(4, 3, dpi = 96) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       runif(50),
       runif(50),
       gp = vl_gpar(fill = "grey40", col = NA),
       name = "pts"
     )) |>
-    draw(text_grob("here", x = 0.5, y = 0.5, name = "lab"))
+    vl_draw(vl_text_grob("here", x = 0.5, y = 0.5, name = "lab"))
   obs <- .obstacle_boxes(s)
   pts <- obs[obs$name == "pts", , drop = FALSE]
   expect_equal(nrow(pts), 50L)
@@ -472,7 +472,7 @@ test_that("obstacles are per element, not per batch", {
 test_that("the empty region finds the free half of a page", {
   set.seed(1)
   s <- white_scene(4, 3, dpi = 96) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       runif(60) * 0.45,
       runif(60),
       gp = vl_gpar(fill = "steelblue", col = NA)
@@ -487,7 +487,7 @@ test_that("the empty region never claims occupied space", {
   # Boxes are rounded outward, so the answer is conservative by construction.
   set.seed(5)
   s <- white_scene(4, 3, dpi = 96) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       runif(30),
       runif(30),
       size = vl_unit(3, "mm"),
@@ -513,14 +513,14 @@ test_that("an empty page gives the whole page, a full one gives nothing", {
   expect_equal(unname(r), c(0, 0, 1, 1), tolerance = 0.02)
 
   full <- white_scene(4, 3, dpi = 96) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey")))
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey")))
   expect_equal(unname(vl_empty_region(full)), c(0, 0, 0, 0))
 })
 
 test_that("the empty region honours `within` and `avoid`", {
   set.seed(1)
   s <- white_scene(4, 3, dpi = 96) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       runif(40),
       runif(40),
       gp = vl_gpar(fill = "grey40", col = NA),

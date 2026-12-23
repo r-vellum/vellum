@@ -2,7 +2,7 @@
 #
 # Three new destinations for a finished scene. None of them is a new backend:
 # each reuses machinery that already existed (the tween, the PDF page writer,
-# `render()`), which is why they were worth doing before the formats that need
+# `vl_render()`), which is why they were worth doing before the formats that need
 # a writer of their own.
 
 library(vellum)
@@ -15,22 +15,22 @@ library(vellum)
 wave <- lapply(seq(0, 2 * pi, length.out = 9)[-9], function(phase) {
   x <- seq(0.05, 0.95, length.out = 80)
   vl_scene(5, 2.4, dpi = 96, bg = "white") |>
-    push(vl_viewport(name = "panel", width = 0.9, height = 0.8)) |>
-    draw(lines_grob(
+    vl_push(vl_viewport(name = "panel", width = 0.9, height = 0.8)) |>
+    vl_draw(vl_lines_grob(
       x,
       0.5 + 0.3 * sin(x * 4 * pi + phase),
       gp = vl_gpar(col = "#2C6FA6", lwd = 2.5)
     )) |>
-    draw(lines_grob(
+    vl_draw(vl_lines_grob(
       x,
       0.5 + 0.3 * sin(x * 4 * pi + phase + pi / 2),
       gp = vl_gpar(col = "#C0392B", lwd = 2.5)
     )) |>
-    pop()
+    vl_pop()
 })
 wave <- lapply(
   wave,
-  describe,
+  vl_describe,
   title = "Two travelling waves",
   desc = "Two sine waves a quarter-cycle apart, moving rightward."
 )
@@ -90,7 +90,7 @@ cat(sprintf(
 set.seed(1)
 cloud <- lapply(c(0.2, 1), function(t) {
   vl_scene(4, 3, dpi = 96, bg = "white") |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       runif(2000),
       runif(2000) * t,
       size = vl_unit(1.2, "mm"),
@@ -123,22 +123,22 @@ cat(sprintf(
 
 # --- 2. multi-page PDF -------------------------------------------------------
 #
-# `render()` writes one page. `pdf_pages()` writes a document.
+# `vl_render()` writes one page. `vl_pdf_pages()` writes a document.
 
 regions <- c("North", "South", "East", "West")
 set.seed(4)
 report <- lapply(regions, function(r) {
   v <- cumsum(rnorm(24, 2, 6))
-  describe(
+  vl_describe(
     vl_scene(6, 3.5, dpi = 150, bg = "white") |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         paste("Monthly trend —", r),
         y = 0.93,
         gp = vl_gpar(fontsize = 13),
         role = "heading",
         name = paste("Monthly trend —", r)
       )) |>
-      push(vl_viewport(
+      vl_push(vl_viewport(
         name = "panel",
         y = 0.45,
         width = 0.86,
@@ -146,24 +146,24 @@ report <- lapply(regions, function(r) {
         xscale = c(1, 24),
         yscale = range(v)
       )) |>
-      draw(rect_grob(
+      vl_draw(vl_rect_grob(
         gp = vl_gpar(fill = "grey97", col = "grey85"),
         role = "presentation",
         name = "panel"
       )) |>
-      draw(lines_grob(
+      vl_draw(vl_lines_grob(
         vl_unit(1:24, "native"),
         vl_unit(v, "native"),
         gp = vl_gpar(col = "#2C6FA6", lwd = 2),
         role = "img",
         name = sprintf("%s: 24 months of values", r)
       )) |>
-      pop(),
+      vl_pop(),
     title = paste(r, "monthly trend"),
     desc = sprintf("A line chart of 24 monthly values for %s.", r)
   )
 })
-pdf_pages(report, "output-report.pdf")
+vl_pdf_pages(report, "output-report.pdf")
 cat(
   "report pages:",
   length(report),
@@ -180,9 +180,9 @@ cat(
 # tree per document, which is why pages hand their groups up rather than each
 # setting a tree of their own.
 
-# `pdf_pages(scenes)` with no path returns the bytes, for the same reason
-# `scene_pdf()` does: writing to a temp file and reading it back is not an API.
-bytes <- pdf_pages(report)
+# `vl_pdf_pages(scenes)` with no path returns the bytes, for the same reason
+# `vl_scene_pdf()` does: writing to a temp file and reading it back is not an API.
+bytes <- vl_pdf_pages(report)
 cat("as raw:", length(bytes), "bytes, starts with", rawToChar(bytes[1:4]), "\n")
 
 # --- 3. batch rendering ------------------------------------------------------
@@ -199,11 +199,11 @@ figures <- stats::setNames(
 )
 
 dir.create("figures", showWarnings = FALSE)
-render_all(figures, "figures") # named scenes + a directory = named files
+vl_render_all(figures, "figures") # named scenes + a directory = named files
 cat("wrote:", paste(basename(list.files("figures")), collapse = ", "), "\n")
 
-# Or give explicit paths, and pass anything `render()` takes:
-render_all(
+# Or give explicit paths, and pass anything `vl_render()` takes:
+vl_render_all(
   figures,
   file.path("figures", paste0(names(figures), "@2x.png")),
   scale = 2
@@ -212,11 +212,11 @@ render_all(
 # The saving is real when the scenes are substantial and there are several. For
 # a handful of small figures the overhead dominates and a plain loop is as fast;
 # `workers = 1` gets you that without changing the call.
-t_par <- system.time(render_all(
+t_par <- system.time(vl_render_all(
   figures,
   file.path("figures", paste0(names(figures), "-p.png"))
 ))
-t_seq <- system.time(render_all(
+t_seq <- system.time(vl_render_all(
   figures,
   file.path("figures", paste0(names(figures), "-s.png")),
   workers = 1

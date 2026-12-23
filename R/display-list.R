@@ -16,11 +16,11 @@
 #'   1 rect, 2 path), `paint` (0-based row of `paints`), `key` (0-based index
 #'   into `keys`), `flags` (bitfield, see below), `clip` (1-based row of
 #'   `clips`, 0 = unclipped) and `panel` (1-based into `panels`: the innermost
-#'   named panel the mark is drawn in, as in `scene_model()$elements$panel`;
+#'   named panel the mark is drawn in, as in `vl_scene_model()$elements$panel`;
 #'   0 = none). The *i*-th record of a kind is the *i*-th row of
 #'   that kind's table.
 #' * `point`: `cx`, `cy`, `r` (device px) and `shape` (0 circle, else the
-#'   [points_grob()] marker code: 1 square, 2 triangle, 3 diamond, 4 plus,
+#'   [vl_points_grob()] marker code: 1 square, 2 triangle, 3 diamond, 4 plus,
 #'   5 cross, 6 triangle down, 7 star).
 #' * `rect`: axis-aligned rectangles, top-left `x`, `y` and size `w`, `h`.
 #' * `path`: polygons and polylines. `xy` holds interleaved vertices,
@@ -94,7 +94,7 @@
 #' @section Hatched fills:
 #' A [vl_hatch()] fill is not flagged for its paint in either version:
 #' vellum turns it into geometry before the list is made, so a hatched rect,
-#' path, polygon, circle or [points_grob()] marker is listed as two exact
+#' path, polygon, circle or [vl_points_grob()] marker is listed as two exact
 #' records, the shape filled with the hatch's
 #' `bg` (transparent when `bg = NA`) and a path of the rules stroked in the
 #' hatch's colour, then the shape's own stroke if it has one. The rules are
@@ -112,7 +112,7 @@
 #'   belongs to (1-based, 0 = none) and `runs` their count. A run is a stretch
 #'   of flagged marks in paint order that no exactly drawn mark interrupts;
 #'   every record of a node with a flagged record, and of an opacity group
-#'   holding one, is in it. `scene_png(layer = "keyed_flagged", run = k)`
+#'   holding one, is in it. `vl_scene_png(layer = "keyed_flagged", run = k)`
 #'   draws run `k`, so a client can draw the exact records itself and
 #'   composite each run's raster where the run starts.
 #' * Blend modes in runs: `run_blend` gives, per run, how its raster
@@ -146,8 +146,8 @@
 #' @param what Which marks to list. Only `"keyed"` for now.
 #' @param panels `NULL` (the default) to list keyed marks wherever they are, or
 #'   a character vector of panel names to list only those whose innermost named
-#'   panel (`scene_model()$elements$panel`) is one of them, the same rule as
-#'   `scene_png(layer = "keyed", panels = )`. vellumwidget passes its data
+#'   panel (`vl_scene_model()$elements$panel`) is one of them, the same rule as
+#'   `vl_scene_png(layer = "keyed", panels = )`. vellumwidget passes its data
 #'   panels, which leaves out a legend's keyed swatches.
 #' @param version The format version, `1` (the default) or `2` (see the
 #'   *Version 2* section).
@@ -159,12 +159,12 @@
 #'   `"u24"` to quantise each column to 16 or 24 bits within its range; or a
 #'   positive number, the largest rounding error allowed in device px, to use
 #'   the fewest of 8, 16 or 24 bits that keeps each column within it (`f32`
-#'   when none does). `0.005`, half the 0.01 px grid [scene_svg()] writes
+#'   when none does). `0.005`, half the 0.01 px grid [vl_scene_svg()] writes
 #'   coordinates on, takes 16 bits for a column spanning up to 655 px.
 #' @return The display list, as described in the *Format* section.
 #' @keywords internal
 #' @export
-scene_display_list <- function(
+vl_scene_display_list <- function(
   scene,
   what = "keyed",
   panels = NULL,

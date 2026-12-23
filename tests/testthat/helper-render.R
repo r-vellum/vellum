@@ -1,14 +1,14 @@
 # Render helpers.
 
-# Render `scene` through `render()` to a temporary `.ext` file and return its
+# Render `scene` through `vl_render()` to a temporary `.ext` file and return its
 # path. The file lives until the calling test (or function) exits.
 render_file <- function(scene, ext, ..., .env = parent.frame()) {
   f <- withr::local_tempfile(fileext = paste0(".", ext), .local_envir = .env)
-  render(scene, f, ...)
+  vl_render(scene, f, ...)
   f
 }
 
-# The SVG a scene renders to through `render(scene, file, ...)`, as lines or as
+# The SVG a scene renders to through `vl_render(scene, file, ...)`, as lines or as
 # one string joined by `collapse`.
 svg_lines <- function(scene, ...) {
   readLines(render_file(scene, "svg", ...), warn = FALSE)
@@ -21,7 +21,7 @@ svg_text <- function(scene, collapse = "", ...) {
 # Render `scene` to a PDF file, which must start with the PDF header.
 expect_pdf_renders <- function(scene) {
   f <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(render(scene, f))
+  expect_no_error(vl_render(scene, f))
   expect_equal(rawToChar(readBin(f, "raw", 5)), "%PDF-")
 }
 
@@ -71,13 +71,13 @@ pdf_content <- function(path, text_only = FALSE) {
   paste(txt[keep], collapse = "\n")
 }
 
-# Draw `scene` with `display()` into a fresh `grDevices::png(f, ...)` device
+# Draw `scene` with `vl_display()` into a fresh `grDevices::png(f, ...)` device
 # and return the PNG's path; the file lives until the caller exits.
 display_png <- function(scene, ..., .env = parent.frame()) {
   f <- withr::local_tempfile(fileext = ".png", .local_envir = .env)
   grDevices::png(f, ...)
   on.exit(grDevices::dev.off())
-  display(scene)
+  vl_display(scene)
   f
 }
 

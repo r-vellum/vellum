@@ -35,12 +35,12 @@ drawn.
 
 ``` r
 plot <- vl_scene(4, 2, bg = "white") |>
-  push(vl_viewport(name = "panel", xscale = c(0, 10), yscale = c(0, 10))) |>
-  draw(points_grob(vl_unit(c(2, 5, 8), "native"), vl_unit(c(3, 7, 4), "native"),
+  vl_push(vl_viewport(name = "panel", xscale = c(0, 10), yscale = c(0, 10))) |>
+  vl_draw(vl_points_grob(vl_unit(c(2, 5, 8), "native"), vl_unit(c(3, 7, 4), "native"),
                    key = paste0("site-", 1:3), name = "sites")) |>
-  pop()
+  vl_pop()
 
-scene_model(plot)$elements[, c("key", "mark", "panel", "x0", "y0", "x1", "y1")]
+vl_scene_model(plot)$elements[, c("key", "mark", "panel", "x0", "y0", "x1", "y1")]
 #>      key  mark panel        x0        y0        x1        y1
 #> 1 site-1 point panel  69.24094 126.84094  84.35906 141.95906
 #> 2 site-2 point panel 184.44094  50.04094 199.55906  65.15906
@@ -52,7 +52,7 @@ font until the block fits. Each probe re-wraps, because the line breaks
 depend on the size.
 
 ``` r
-text_grob(caption, width = vl_unit(60, "mm"), height = vl_unit(20, "mm"),
+vl_text_grob(caption, width = vl_unit(60, "mm"), height = vl_unit(20, "mm"),
           align = "justify", fit = TRUE)
 ```
 
@@ -73,10 +73,10 @@ the findings onto the figure.
 
 ``` r
 vl_scene(4, 2, dpi = 96, bg = "white") |>
-  draw(text_grob("n = 120", x = 0.1, y = 0.9, gp = vl_gpar(fontsize = 2.5),
+  vl_draw(vl_text_grob("n = 120", x = 0.1, y = 0.9, gp = vl_gpar(fontsize = 2.5),
                  name = "n_label")) |>
-  draw(points_grob(2.4, 0.5, name = "stray_point")) |>
-  draw(text_grob("watermark", gp = vl_gpar(fontsize = 22, col = "#F2F2F2"),
+  vl_draw(vl_points_grob(2.4, 0.5, name = "stray_point")) |>
+  vl_draw(vl_text_grob("watermark", gp = vl_gpar(fontsize = 22, col = "#F2F2F2"),
                  name = "watermark")) |>
   vl_lint()
 #> 3 lint findings (3 warnings):
@@ -91,8 +91,8 @@ A structural diff is a far better regression test than an image diff,
 because it is immune to the font stack:
 
 ``` r
-scene_hash(a) == scene_hash(b)
-scene_diff(a, b)                    # what changed, not which pixels
+vl_scene_hash(a) == vl_scene_hash(b)
+vl_scene_diff(a, b)                    # what changed, not which pixels
 ```
 
 **Ship accessible output.** Simulate colour-vision deficiency in the
@@ -101,8 +101,8 @@ render, encode redundantly with real hatch *geometry*, and emit a
 from the same `role`/`name` metadata that drives the SVG.
 
 ``` r
-render(plot, "check.png", cvd = "deuteranopia")
-render(plot, "report.pdf")          # tagged, if the marks carry role/name
+vl_render(plot, "check.png", cvd = "deuteranopia")
+vl_render(plot, "report.pdf")          # tagged, if the marks carry role/name
 ```
 
 And more that has no device-driven equivalent: **text set along a
@@ -116,21 +116,21 @@ claimed.
 
 ## How a scene is built
 
-Functionally: `vl_scene()` then a pipeline of `push()`, `draw()` and
-`pop()` over an immutable tree, rendered with `render()`, which picks
+Functionally: `vl_scene()` then a pipeline of `vl_push()`, `vl_draw()` and
+`vl_pop()` over an immutable tree, rendered with `vl_render()`, which picks
 the backend from the file extension.
 
 ``` r
 library(vellum)
 
 vl_scene(width = 5, height = 2.4, bg = "white") |>
-  draw(rect_grob(width = 0.94, height = 0.82,
-                 gp = vl_gpar(fill = linear_gradient(c("#1b2a4a", "#3a7bd5")), col = NA))) |>
-  draw(circle_grob(x = 0.16, y = 0.5, r = 0.28,
+  vl_draw(vl_rect_grob(width = 0.94, height = 0.82,
+                 gp = vl_gpar(fill = vl_linear_gradient(c("#1b2a4a", "#3a7bd5")), col = NA))) |>
+  vl_draw(vl_circle_grob(x = 0.16, y = 0.5, r = 0.28,
                    gp = vl_gpar(fill = "#f7c948", col = NA))) |>
-  draw(text_grob("vellum", x = 0.62, y = 0.5,
+  vl_draw(vl_text_grob("vellum", x = 0.62, y = 0.5,
                  gp = vl_gpar(fontsize = 64, col = "white", fontface = "bold"))) |>
-  render("hello.png")
+  vl_render("hello.png")
 ```
 
 ## The rest of the engine
@@ -140,7 +140,7 @@ expect of a graphics engine and would miss if they were absent.
 
 - **Layout is solved once, not once per device.** The *same* solved
   scene is walked for each backend, so
-  `render(scene, "plot.png" | "plot.svg" | "plot.pdf" | "plot.pptx")`
+  `vl_render(scene, "plot.png" | "plot.svg" | "plot.pdf" | "plot.pptx")`
   agree on geometry rather than each re-solving it against their own
   font metrics. Output is byte-stable, so figures are snapshot-testable.
   Where a backend cannot honour something it **says so** rather than
@@ -150,19 +150,19 @@ expect of a graphics engine and would miss if they were absent.
   [systemfonts](https://github.com/r-lib/systemfonts), the stack ragg
   and svglite use, with per-glyph fallback, OpenType features (`tnum`,
   `smcp`, `onum`), numeric font weights (`vl_gpar(fontweight = 300)`),
-  haloed text, and Markdown-style rich labels (`md()`). Math is typeset
-  in process from TeX (`tex()`, or `$...$` inside `md()`) or R’s
-  plotmath notation (`plotmath()`). `vl_strwidth()` measures without
+  haloed text, and Markdown-style rich labels (`vl_md()`). Math is typeset
+  in process from TeX (`vl_tex()`, or `$...$` inside `vl_md()`) or R’s
+  plotmath notation (`vl_plotmath()`). `vl_strwidth()` measures without
   opening a device.
 - **A modern paint model, everywhere.** Linear and radial **gradients**
   (on strokes too), tiling **patterns**, real hatch **geometry**, alpha
   and luminance **masks**, group opacity, blur, drop shadow and glow.
-- **Named, editable nodes.** `node_names()` / `get_node()` /
-  `edit_node()` work much as `grid.ls()` / `getGrob()` / `editGrob()`
+- **Named, editable nodes.** `vl_node_names()` / `vl_get_node()` /
+  `vl_edit_node()` work much as `grid.ls()` / `getGrob()` / `editGrob()`
   do. The difference is that the tree is a value you hold rather than
   device state you recover, so an edit returns a new scene and nothing
   has to be undrawn.
-- **Big data without the blob.** `datashade()` bins millions of points
+- **Big data without the blob.** `vl_datashade()` bins millions of points
   into a density raster in one pass, at a cost that scales with output
   pixels rather than row count, and rasterises line segments with Wu
   antialiasing rather than binning endpoints.
@@ -174,7 +174,7 @@ expect of a graphics engine and would miss if they were absent.
   rects/circles/points/segments/text, nested viewports with rotation and
   arbitrary-path clipping, and a row/column layout solver with `"null"`
   tracks.
-- **Grid interop.** `as_vellum()` / `render_grid()` render an existing
+- **Grid interop.** `as_vellum()` / `vl_render_grid()` render an existing
   grid grob tree, including **ggplot2** and **lattice**, through the
   vellum backend.
 
@@ -247,25 +247,25 @@ hatching.*
 Gradients, a tiling pattern, and a mask, composed with viewports:
 
 ``` r
-tile <- list(rect_grob(gp = vl_gpar(fill = "#ecf0f1", col = NA)),
-             circle_grob(r = 0.32, gp = vl_gpar(fill = "#e74c3c", col = NA)))
+tile <- list(vl_rect_grob(gp = vl_gpar(fill = "#ecf0f1", col = NA)),
+             vl_circle_grob(r = 0.32, gp = vl_gpar(fill = "#e74c3c", col = NA)))
 
 vl_scene(6, 2.1, bg = "white") |>
   # radial gradient
-  push(vl_viewport(x = 1/6, width = 1/3)) |>
-    draw(circle_grob(r = 0.42, gp = vl_gpar(fill = radial_gradient(c("#f6d365", "#fda085")), col = NA))) |>
-  pop() |>
+  vl_push(vl_viewport(x = 1/6, width = 1/3)) |>
+    vl_draw(vl_circle_grob(r = 0.42, gp = vl_gpar(fill = vl_radial_gradient(c("#f6d365", "#fda085")), col = NA))) |>
+  vl_pop() |>
   # tiling pattern
-  push(vl_viewport(x = 3/6, width = 1/3)) |>
-    draw(rect_grob(width = 0.84, height = 0.84,
+  vl_push(vl_viewport(x = 3/6, width = 1/3)) |>
+    vl_draw(vl_rect_grob(width = 0.84, height = 0.84,
                    gp = vl_gpar(fill = vl_pattern(tile, width = 0.22, height = 0.22), col = NA))) |>
-  pop() |>
+  vl_pop() |>
   # a linear gradient, clipped to a circular mask
-  push(vl_viewport(x = 5/6, width = 1/3,
-                mask = as_mask(circle_grob(r = 0.42, gp = vl_gpar(fill = "white", col = NA))))) |>
-    draw(rect_grob(gp = vl_gpar(fill = linear_gradient(c("#7f53ac", "#647dee")), col = NA))) |>
-  pop() |>
-  render("man/figures/README-paint.png")
+  vl_push(vl_viewport(x = 5/6, width = 1/3,
+                mask = vl_as_mask(vl_circle_grob(r = 0.42, gp = vl_gpar(fill = "white", col = NA))))) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = vl_linear_gradient(c("#7f53ac", "#647dee")), col = NA))) |>
+  vl_pop() |>
+  vl_render("man/figures/README-paint.png")
 ```
 
 ![](man/figures/README-paint.png)
@@ -282,20 +282,20 @@ x <- runif(60, 0, 10)
 y <- 1.8 * x + rnorm(60, 0, 4)
 
 vl_scene(4.5, 3, bg = "white") |>
-  push(vl_viewport(x = 0.57, y = 0.57, width = 0.82, height = 0.82,
+  vl_push(vl_viewport(x = 0.57, y = 0.57, width = 0.82, height = 0.82,
                 xscale = c(0, 10), yscale = range(pretty(y)))) |>
-    draw(rect_grob(gp = vl_gpar(fill = "#f4f6f8", col = "#cfd8dc"))) |>
-    draw(points_grob(vl_unit(x, "native"), vl_unit(y, "native"), size = vl_unit(3.2, "mm"),
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "#f4f6f8", col = "#cfd8dc"))) |>
+    vl_draw(vl_points_grob(vl_unit(x, "native"), vl_unit(y, "native"), size = vl_unit(3.2, "mm"),
                      gp = vl_gpar(fill = "#3a7bd5", col = "#1b2a4a", lwd = 1))) |>
-  pop() |>
-  render("man/figures/README-scatter.png")
+  vl_pop() |>
+  vl_render("man/figures/README-scatter.png")
 ```
 
 ![](man/figures/README-scatter.png)
 
-### A million points with `datashade()`
+### A million points with `vl_datashade()`
 
-`datashade()` aggregates the points into a grid the size of the output
+`vl_datashade()` aggregates the points into a grid the size of the output
 raster, counts how many land in each cell, and colours each cell by that
 count. Because the work scales with the number of pixels rather than the
 number of points, it draws millions of points quickly, shows true
@@ -309,8 +309,8 @@ xx <- rnorm(n)
 yy <- xx * 0.55 + rnorm(n)
 
 vl_scene(4.5, 3, bg = "white") |>
-  draw(datashade(xx, yy, width = 450, height = 300, colors = c("#fde0dd", "#7a0177"))) |>
-  render("man/figures/README-datashade.png")
+  vl_draw(vl_datashade(xx, yy, width = 450, height = 300, colors = c("#fde0dd", "#7a0177"))) |>
+  vl_render("man/figures/README-datashade.png")
 ```
 
 ![](man/figures/README-datashade.png)
@@ -319,12 +319,12 @@ vl_scene(4.5, 3, bg = "white") |>
 
 ``` r
 s <- vl_scene(4, 3) |>
-  draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato", col = NA)))
+  vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato", col = NA)))
 
-render(s, "out.png")  # raster   (tiny-skia)
-render(s, "out.svg")  # vector   (hand-rolled SVG)
-render(s, "out.pdf")  # vector   (krilla)
-render(s, "out.pptx") # editable PowerPoint shapes
+vl_render(s, "out.png")  # raster   (tiny-skia)
+vl_render(s, "out.svg")  # vector   (hand-rolled SVG)
+vl_render(s, "out.pdf")  # vector   (krilla)
+vl_render(s, "out.pptx") # editable PowerPoint shapes
 ```
 
 ## Relationship to grid and ggplot2
@@ -332,13 +332,13 @@ render(s, "out.pptx") # editable PowerPoint shapes
 vellum sits at grid’s level of the stack: units, viewports, grobs,
 layout, and rendering. What it adds is device-independent measurement
 (so layout is solved once, not once per output format), geometry
-read-back (`scene_model()`, `hit_test()`), a modern paint model, and
+read-back (`vl_scene_model()`, `vl_hit_test()`), a modern paint model, and
 built-in aggregation for large data. It is **not** a grammar of graphics
 (no scales, stats, geoms, or facets); that is
 [vellumplot](https://github.com/r-vellum/vellumplot), which compiles a
 plot spec into a vellum scene. To render *existing* grid / ggplot2 /
 lattice output through the vellum backend, use `as_vellum()` /
-`render_grid()`.
+`vl_render_grid()`.
 
 ## The vellum ecosystem
 
@@ -352,7 +352,7 @@ scene itself: a value each layer can pass on, query, or annotate.
   scene.
 - **[vellumwidget](https://github.com/r-vellum/vellumwidget)**, *the
   annotation:* interactive HTML widgets built entirely client-side on
-  `scene_model()`’s geometry, giving hover, brush, lasso, linked zoom
+  `vl_scene_model()`’s geometry, giving hover, brush, lasso, linked zoom
   and crosstalk with no server round trip.
 - **[vellumverse](https://github.com/r-vellum/vellumverse)** installs
   and loads the whole ecosystem in one step.

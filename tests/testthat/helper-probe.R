@@ -6,7 +6,7 @@ px <- function(scene, x, y) {
   .scene_to_backend(scene)$pixel(as.integer(x), as.integer(y))
 }
 
-# `scene_raster()` is an exported package function (channels x x y array);
+# `vl_scene_raster()` is an exported package function (channels x x y array);
 # tests use it directly.
 
 scene_dim <- function(scene) .scene_to_backend(scene)$dim()

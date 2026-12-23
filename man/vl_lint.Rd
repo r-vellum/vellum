@@ -59,7 +59,7 @@ dense cluster in the hundreds.}
 \code{"deuteranopia"} (the default, and the most common form),
 \code{"protanopia"}, \code{"tritanopia"}, \code{"achromatopsia"} — which doubles as
 "will this survive a greyscale printer" — or \code{"none"} to switch the rule
-off. Simulated with the same matrices \code{render(cvd = )} draws with.}
+off. Simulated with the same matrices \code{vl_render(cvd = )} draws with.}
 
 \item{min_cvd_delta}{How close two colours may come, as an Oklab distance
 after simulation, before \code{cvd_collision} calls them the same colour.
@@ -94,10 +94,10 @@ The rule set is extensible — see \code{\link[=vl_lint_rule]{vl_lint_rule()}}.
 \examples{
 # A label pushed off the page, and one too small to read.
 s <- vl_scene(3, 2) |>
-  draw(text_grob("off the edge", x = 1.6, y = 0.5)) |>
-  draw(text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
+  vl_draw(vl_text_grob("off the edge", x = 1.6, y = 0.5)) |>
+  vl_draw(vl_text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
 vl_lint(s)
 }
 \seealso{
-\code{\link[=vl_lint_rule]{vl_lint_rule()}}, \code{\link[=scene_stats]{scene_stats()}}, \code{\link[=why_size]{why_size()}}
+\code{\link[=vl_lint_rule]{vl_lint_rule()}}, \code{\link[=vl_scene_stats]{vl_scene_stats()}}, \code{\link[=vl_why_size]{vl_why_size()}}
 }

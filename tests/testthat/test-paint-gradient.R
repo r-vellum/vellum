@@ -3,22 +3,22 @@
 # pixel equivalence is exercised in the worked example.
 
 test_that("linear_gradient/radial_gradient validate their inputs", {
-  expect_s3_class(linear_gradient(c("black", "white")), "vellum_gradient")
-  expect_error(linear_gradient(character(0)), "at least one colour")
+  expect_s3_class(vl_linear_gradient(c("black", "white")), "vellum_gradient")
+  expect_error(vl_linear_gradient(character(0)), "at least one colour")
   expect_error(
-    linear_gradient(c("red", "blue"), stops = 0.5),
+    vl_linear_gradient(c("red", "blue"), stops = 0.5),
     "one offset per colour"
   )
-  expect_error(radial_gradient("red", units = "furlong"))
-  expect_error(linear_gradient("red", x1 = Inf), "finite")
+  expect_error(vl_radial_gradient("red", units = "furlong"))
+  expect_error(vl_linear_gradient("red", x1 = Inf), "finite")
 })
 
 test_that("a horizontal linear gradient blends left to right (raster)", {
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
-        fill = linear_gradient(
+        fill = vl_linear_gradient(
           c("black", "white"),
           x1 = 0,
           y1 = 0.5,
@@ -39,10 +39,15 @@ test_that("a horizontal linear gradient blends left to right (raster)", {
 
 test_that("a radial gradient runs from centre colour to edge colour (raster)", {
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
-        fill = radial_gradient(c("red", "yellow"), cx = 0.5, cy = 0.5, r = 0.5)
+        fill = vl_radial_gradient(
+          c("red", "yellow"),
+          cx = 0.5,
+          cy = 0.5,
+          r = 0.5
+        )
       )
     ))
   centre <- px(s, 50, 50)
@@ -52,18 +57,21 @@ test_that("a radial gradient runs from centre colour to edge colour (raster)", {
 })
 
 test_that("radial gradient radii must be non-negative", {
-  expect_error(radial_gradient(c("red", "yellow"), r = -0.1), "non-negative")
-  expect_error(radial_gradient(c("red", "yellow"), fr = -0.1), "non-negative")
+  expect_error(vl_radial_gradient(c("red", "yellow"), r = -0.1), "non-negative")
+  expect_error(
+    vl_radial_gradient(c("red", "yellow"), fr = -0.1),
+    "non-negative"
+  )
 })
 
 test_that("a focal offset moves the radial highlight off-centre (raster)", {
   # White (offset 0) sits at the focal circle; navy (offset 1) at the outer edge.
   # With the focus pushed to the left, the white highlight follows it.
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
-        fill = radial_gradient(
+        fill = vl_radial_gradient(
           c("white", "navy"),
           cx = 0.5,
           cy = 0.5,
@@ -82,12 +90,12 @@ test_that("a focal offset moves the radial highlight off-centre (raster)", {
 test_that("SVG emits fx/fy/fr only for a focal (non-concentric) radial", {
   svg_of <- function(g) {
     svg_text(
-      white_scene() |> draw(rect_grob(gp = vl_gpar(col = NA, fill = g))),
+      white_scene() |> vl_draw(vl_rect_grob(gp = vl_gpar(col = NA, fill = g))),
       "\n"
     )
   }
-  focal <- svg_of(radial_gradient(c("white", "navy"), fx = 0.3, fy = 0.4))
-  conc <- svg_of(radial_gradient(c("white", "navy"))) # concentric default
+  focal <- svg_of(vl_radial_gradient(c("white", "navy"), fx = 0.3, fy = 0.4))
+  conc <- svg_of(vl_radial_gradient(c("white", "navy"))) # concentric default
   # Coords are baked to device px (userSpaceOnUse): fx 0.3 npc -> 30; fy 0.4 npc
   # -> 60 after the y-flip on a 100px page.
   expect_match(focal, 'fx="30"')
@@ -99,11 +107,11 @@ test_that("SVG emits fx/fy/fr only for a focal (non-concentric) radial", {
 
 test_that("vl_gpar alpha fades a gradient's stops (raster)", {
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
         alpha = 0.5,
-        fill = linear_gradient(c("black", "black")) # solid-black gradient at 50%
+        fill = vl_linear_gradient(c("black", "black")) # solid-black gradient at 50%
       )
     ))
   p <- px(s, 50, 50)
@@ -116,11 +124,11 @@ test_that("gradient geometry transforms with a nested, scaled viewport (raster)"
   # spans only that half: its white end lands at the viewport's right edge
   # (device x ~ 50), not the page's.
   s <- white_scene() |>
-    push(vl_viewport(x = 0.25, y = 0.5, width = 0.5, height = 1)) |>
-    draw(rect_grob(
+    vl_push(vl_viewport(x = 0.25, y = 0.5, width = 0.5, height = 1)) |>
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
-        fill = linear_gradient(
+        fill = vl_linear_gradient(
           c("black", "white"),
           x1 = 0,
           y1 = 0.5,
@@ -135,12 +143,12 @@ test_that("gradient geometry transforms with a nested, scaled viewport (raster)"
 
 test_that("SVG emits gradient defs referenced by the fill", {
   s <- white_scene() |>
-    draw(rect_grob(
-      gp = vl_gpar(col = NA, fill = linear_gradient(c("black", "white")))
+    vl_draw(vl_rect_grob(
+      gp = vl_gpar(col = NA, fill = vl_linear_gradient(c("black", "white")))
     )) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       r = 0.3,
-      gp = vl_gpar(col = NA, fill = radial_gradient(c("red", "yellow")))
+      gp = vl_gpar(col = NA, fill = vl_radial_gradient(c("red", "yellow")))
     ))
   svg <- svg_text(s, "\n")
   expect_match(svg, "<linearGradient")
@@ -152,15 +160,15 @@ test_that("SVG emits gradient defs referenced by the fill", {
 
 test_that("identical gradient fills share a single SVG def", {
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.25,
       width = 0.4,
-      gp = vl_gpar(col = NA, fill = linear_gradient(c("black", "white")))
+      gp = vl_gpar(col = NA, fill = vl_linear_gradient(c("black", "white")))
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.75,
       width = 0.4,
-      gp = vl_gpar(col = NA, fill = linear_gradient(c("black", "white")))
+      gp = vl_gpar(col = NA, fill = vl_linear_gradient(c("black", "white")))
     ))
   svg <- svg_text(s, "\n")
   # Two shapes, one shared <linearGradient> def (deduplicated by signature).
@@ -169,12 +177,12 @@ test_that("identical gradient fills share a single SVG def", {
 
 test_that("PDF with gradient fills renders without error", {
   s <- vl_scene(2, 1, dpi = 100) |>
-    draw(rect_grob(
-      gp = vl_gpar(col = NA, fill = linear_gradient(c("navy", "white")))
+    vl_draw(vl_rect_grob(
+      gp = vl_gpar(col = NA, fill = vl_linear_gradient(c("navy", "white")))
     )) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       r = 0.3,
-      gp = vl_gpar(col = NA, fill = radial_gradient(c("red", "yellow")))
+      gp = vl_gpar(col = NA, fill = vl_radial_gradient(c("red", "yellow")))
     ))
   expect_pdf_renders(s)
 })
@@ -186,10 +194,10 @@ test_that("PDF with gradient fills renders without error", {
 # A left-to-right ramp between `cols` filling a 100 x 100 px page.
 ramp_scene <- function(interp, cols = c("black", "white")) {
   white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
-        fill = linear_gradient(
+        fill = vl_linear_gradient(
           cols,
           x1 = 0,
           y1 = 0.5,
@@ -202,19 +210,31 @@ ramp_scene <- function(interp, cols = c("black", "white")) {
 }
 
 test_that("interpolation is validated and stored", {
-  g <- linear_gradient(c("black", "white"), interpolation = "oklab")
+  g <- vl_linear_gradient(c("black", "white"), interpolation = "oklab")
   expect_identical(g$interpolation, "oklab")
   # default is sRGB
-  expect_identical(linear_gradient(c("black", "white"))$interpolation, "srgb")
   expect_identical(
-    radial_gradient(c("red", "yellow"), interpolation = "oklab")$interpolation,
+    vl_linear_gradient(c("black", "white"))$interpolation,
+    "srgb"
+  )
+  expect_identical(
+    vl_radial_gradient(
+      c("red", "yellow"),
+      interpolation = "oklab"
+    )$interpolation,
     "oklab"
   )
   expect_identical(
-    linear_gradient(c("blue", "yellow"), interpolation = "oklch")$interpolation,
+    vl_linear_gradient(
+      c("blue", "yellow"),
+      interpolation = "oklch"
+    )$interpolation,
     "oklch"
   )
-  expect_error(linear_gradient(c("black", "white"), interpolation = "furlong"))
+  expect_error(vl_linear_gradient(
+    c("black", "white"),
+    interpolation = "furlong"
+  ))
 })
 
 # A blue->yellow ramp: near-complementary, so the straight Oklab line dips toward
@@ -260,7 +280,7 @@ test_that("endpoints are preserved under oklab", {
 })
 
 test_that("oklab and oklch pre-sample into more SVG stops; srgb is unchanged", {
-  n_stops <- function(scene) lengths(gregexpr("<stop ", scene_svg(scene)))
+  n_stops <- function(scene) lengths(gregexpr("<stop ", vl_scene_svg(scene)))
   for (ramp in list(ramp_scene, bluyel_scene)) {
     expect_equal(n_stops(ramp("srgb")), 2L) # the two author stops, verbatim
     expect_gt(n_stops(ramp("oklab")), 2L) # densely sampled
@@ -269,18 +289,18 @@ test_that("oklab and oklch pre-sample into more SVG stops; srgb is unchanged", {
 })
 
 test_that("the default gradient is byte-identical to explicit srgb (additivity)", {
-  default <- scene_svg(
+  default <- vl_scene_svg(
     vl_scene(1, 1, dpi = 100) |>
-      draw(rect_grob(
-        gp = vl_gpar(col = NA, fill = linear_gradient(c("black", "white")))
+      vl_draw(vl_rect_grob(
+        gp = vl_gpar(col = NA, fill = vl_linear_gradient(c("black", "white")))
       ))
   )
-  explicit <- scene_svg(
+  explicit <- vl_scene_svg(
     vl_scene(1, 1, dpi = 100) |>
-      draw(rect_grob(
+      vl_draw(vl_rect_grob(
         gp = vl_gpar(
           col = NA,
-          fill = linear_gradient(c("black", "white"), interpolation = "srgb")
+          fill = vl_linear_gradient(c("black", "white"), interpolation = "srgb")
         )
       ))
   )

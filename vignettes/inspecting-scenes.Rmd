@@ -27,8 +27,8 @@ questions — where will this land, how big will that text be, what is expensive
 and answer them exactly, without opening a device.
 
 This article covers the three tools built on that: `vl_lint()` finds likely
-mistakes, `scene_stats()` measures coverage and crowding, and
-`profile_render()` says where the time goes.
+mistakes, `vl_scene_stats()` measures coverage and crowding, and
+`vl_profile_render()` says where the time goes.
 
 ## Why this can exist here
 
@@ -48,24 +48,24 @@ normally discover by exporting the figure and squinting at it.
 
 ```{r}
 bad <- vl_scene(5, 3, dpi = 96) |>
-  push(vl_viewport(name = "panel", y = 0.55, width = 0.85, height = 0.7,
+  vl_push(vl_viewport(name = "panel", y = 0.55, width = 0.85, height = 0.7,
                    xscale = c(0, 1), yscale = c(0, 1), clip = TRUE)) |>
-  draw(rect_grob(gp = vl_gpar(fill = "grey96", col = "grey70"))) |>
-  draw(points_grob(runif(120), runif(120), size = vl_unit(1.6, "mm"),
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey96", col = "grey70"))) |>
+  vl_draw(vl_points_grob(runif(120), runif(120), size = vl_unit(1.6, "mm"),
                    gp = vl_gpar(fill = "#7FB2E5", col = NA), name = "cloud")) |>
   # 1. outside the panel's clip: silently never drawn
-  draw(points_grob(2.4, 0.5, size = vl_unit(3, "mm"),
+  vl_draw(vl_points_grob(2.4, 0.5, size = vl_unit(3, "mm"),
                    gp = vl_gpar(fill = "tomato", col = NA), name = "stray_point")) |>
   # 2. too small to read
-  draw(text_grob("n = 120", x = 0.06, y = 0.93, just = c("left", "top"),
+  vl_draw(vl_text_grob("n = 120", x = 0.06, y = 0.93, just = c("left", "top"),
                  gp = vl_gpar(fontsize = 2.5), name = "n_label")) |>
   # 3. will not contrast with the panel behind it
-  draw(text_grob("watermark", gp = vl_gpar(fontsize = 22, col = "#F2F2F2"),
+  vl_draw(vl_text_grob("watermark", gp = vl_gpar(fontsize = 22, col = "#F2F2F2"),
                  name = "watermark")) |>
   # 4. nothing will ever paint it
-  draw(rect_grob(x = 0.8, y = 0.2, width = 0.2, height = 0.1,
+  vl_draw(vl_rect_grob(x = 0.8, y = 0.2, width = 0.2, height = 0.1,
                  gp = vl_gpar(fill = NA, col = NA), name = "empty_box")) |>
-  pop()
+  vl_pop()
 
 vl_lint(bad)
 ```
@@ -81,7 +81,7 @@ rules that fired, red for warnings and orange for notes:
 
 ```{r}
 #| fig.alt: "The scene above with red and orange boxes drawn around each linted mark."
-display(vl_lint_overlay(bad))
+vl_display(vl_lint_overlay(bad))
 ```
 
 The box around `empty_box` is the one to notice: there is nothing there to see,
@@ -109,7 +109,7 @@ default and still unreadable on paper:
 ```{r}
 tiny <- function(dpi) {
   vl_scene(3, 1, dpi = dpi) |>
-    draw(text_grob("4 pt caption", gp = vl_gpar(fontsize = 4)))
+    vl_draw(vl_text_grob("4 pt caption", gp = vl_gpar(fontsize = 4)))
 }
 vl_lint(tiny(96))$message
 vl_lint(tiny(300))$message
@@ -121,17 +121,17 @@ marks behind it — rather than assuming the page colour:
 
 ```{r}
 faint <- vl_scene(4, 1.2, dpi = 96, bg = "white") |>
-  draw(text_grob("hard to read", gp = vl_gpar(fontsize = 22, col = "#DDDDDD")))
+  vl_draw(vl_text_grob("hard to read", gp = vl_gpar(fontsize = 22, col = "#DDDDDD")))
 vl_lint(faint)
 
 # Same text colour, dark page: now it is fine, and the linter agrees.
 vl_lint(vl_scene(4, 1.2, dpi = 96, bg = "grey15") |>
-  draw(text_grob("easy to read", gp = vl_gpar(fontsize = 22, col = "#DDDDDD"))))
+  vl_draw(vl_text_grob("easy to read", gp = vl_gpar(fontsize = 22, col = "#DDDDDD"))))
 ```
 
 **`cvd_collision` catches what the person reviewing the figure cannot.** Two
 colours meant to be told apart, that a colour-blind reader sees as one. The
-colours go through the same simulation matrices `render(cvd = )` draws with, and
+colours go through the same simulation matrices `vl_render(cvd = )` draws with, and
 distances are compared in Oklab:
 
 ```{r}
@@ -139,7 +139,7 @@ swatches <- function(cols) {
   s <- vl_scene(4, 1, dpi = 96, bg = "white")
   xs <- seq(0.1, 0.9, length.out = length(cols))
   for (i in seq_along(cols)) {
-    s <- draw(s, rect_grob(x = xs[i], width = 0.12, height = 0.6,
+    s <- vl_draw(s, vl_rect_grob(x = xs[i], width = 0.12, height = 0.6,
                            gp = vl_gpar(fill = cols[i], col = NA)))
   }
   s
@@ -162,10 +162,10 @@ check, or switch it off with `cvd = "none"`. See
 **`font_fallback` reports characters no font on *this machine* can draw.** They
 shape to glyph 0 and render as tofu boxes, and nothing about the label string
 says so. The answer is deliberately machine-dependent, which makes it the rule
-most worth running in CI — alongside `font_pin()` for the related question of
+most worth running in CI — alongside `vl_font_pin()` for the related question of
 whether the fonts moved.
 
-**`overplotted`** is the rule form of the `scene_stats()` measurement below,
+**`overplotted`** is the rule form of the `vl_scene_stats()` measurement below,
 measured per layer so it names the one to fix.
 
 ### Adding your own rules
@@ -214,27 +214,27 @@ a `rule_error` finding naming the rule, and everything else still runs.
 
 Register from your package's `.onLoad()` and your users get your rules for free.
 
-## `scene_stats()`: how crowded is this, really?
+## `vl_scene_stats()`: how crowded is this, really?
 
 A mark count tells you nothing about whether the marks land on top of each
-other. `scene_stats()` measures what actually reached the canvas:
+other. `vl_scene_stats()` measures what actually reached the canvas:
 
 ```{r}
 cloud <- function(n, sd = NA) {
   xy <- if (is.na(sd)) list(runif(n), runif(n)) else list(rnorm(n, 0.5, sd), rnorm(n, 0.5, sd))
   vl_scene(4, 3, dpi = 96) |>
-    draw(points_grob(xy[[1]], xy[[2]], gp = vl_gpar(fill = "steelblue", col = NA)))
+    vl_draw(vl_points_grob(xy[[1]], xy[[2]], gp = vl_gpar(fill = "steelblue", col = NA)))
 }
 
 round(rbind(
-  scattered = scene_stats(cloud(2000)),
-  clustered = scene_stats(cloud(2000, sd = 0.03))
+  scattered = vl_scene_stats(cloud(2000)),
+  clustered = vl_scene_stats(cloud(2000, sd = 0.03))
 ), 3)
 ```
 
 Identical element counts; wildly different plots. `overplot` estimates how many
 times an average inked pixel was painted over — `1` means no overlap — and it is
-the honest trigger for reaching for `datashade()`. Thirty thousand well-separated
+the honest trigger for reaching for `vl_datashade()`. Thirty thousand well-separated
 points are fine; eight thousand piled up are not, and only this number knows the
 difference.
 
@@ -242,27 +242,27 @@ It is computed from bounding boxes, so treat it as an index rather than a
 measurement: a circle fills about 79% of its box, and text and unkeyed
 lines/polygons contribute to `ink` but not to `overplot`.
 
-## `profile_render()`: where the time goes
+## `vl_profile_render()`: where the time goes
 
 ```{r}
 heavy <- vl_scene(6, 4, dpi = 96) |>
-  draw(points_grob(runif(20000), runif(20000), name = "points")) |>
-  draw(segments_grob(runif(2000), runif(2000), runif(2000), runif(2000), name = "edges")) |>
-  draw(text_grob(format(1:200), x = runif(200), y = runif(200),
+  vl_draw(vl_points_grob(runif(20000), runif(20000), name = "points")) |>
+  vl_draw(vl_segments_grob(runif(2000), runif(2000), runif(2000), runif(2000), name = "edges")) |>
+  vl_draw(vl_text_grob(format(1:200), x = runif(200), y = runif(200),
                  gp = vl_gpar(fontsize = 8), name = "labels"))
 
-profile_render(heavy, reps = 1)
+vl_profile_render(heavy, reps = 1)
 ```
 
 **Read the phase split first.** A render is three phases: *build* (constructing
 the R value), *compile* (the R→Rust replay, including text shaping), and *raster*
 (drawing). If compile dominates — which it does on scenes made of many small
 grobs, where the cost is S7 validation and grob construction — then the backend
-is not your problem and tuning it will not help. `profile_render()` says so
+is not your problem and tuning it will not help. `vl_profile_render()` says so
 explicitly when that happens.
 
 The per-mark table covers raster time, aggregated by mark rather than by node: a
-vectorised `text_grob()` of 200 labels compiles to 200 nodes, and 200 rows of
+vectorised `vl_text_grob()` of 200 labels compiles to 200 nodes, and 200 rows of
 almost nothing is noise rather than a profile.
 
 Timing is armed only for that call, so ordinary renders pay nothing for it.
@@ -300,5 +300,5 @@ image, the CI run genuinely checks something the author's machine could not.
 
 - `vignette("render-quality")`: colour-vision simulation, crisp gridlines, and
   group effects — the other half of "will this actually read".
-- `vignette("retained-mode")`: `scene_model()`, `hit_test()`, and editing nodes
+- `vignette("retained-mode")`: `vl_scene_model()`, `vl_hit_test()`, and editing nodes
   by name.

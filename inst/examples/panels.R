@@ -24,9 +24,9 @@ cells <- list(c(1, 1), c(1, 2), c(2, 1), c(2, 2))
 
 # shared style (lwd inherited by every panel line) + a 2x2 layout
 s <- vl_scene(width = 7, height = 5, dpi = 150, bg = "white") |>
-  push(vl_viewport(
+  vl_push(vl_viewport(
     gp = vl_gpar(lwd = 2),
-    layout = grid_layout(
+    layout = vl_grid_layout(
       widths = vl_unit(c(1, 1), "null"),
       heights = vl_unit(c(1, 1), "null")
     )
@@ -37,8 +37,8 @@ for (i in seq_along(series)) {
   d <- series[[i]]
   yr <- range(d$y)
   s <- s |>
-    push(vl_viewport(row = rc[1], col = rc[2])) |> # cell
-    push(vl_viewport(
+    vl_push(vl_viewport(row = rc[1], col = rc[2])) |> # cell
+    vl_push(vl_viewport(
       x = 0.5,
       y = 0.45,
       width = 0.86,
@@ -47,33 +47,33 @@ for (i in seq_along(series)) {
       yscale = yr,
       clip = TRUE
     )) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey97", col = NA))) |>
-    draw(lines_grob(
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey97", col = NA))) |>
+    vl_draw(vl_lines_grob(
       vl_unit(range(xs), "native"),
       vl_unit(c(0, 0), "native"),
       gp = vl_gpar(col = "grey80", lwd = 1)
     )) |>
-    draw(lines_grob(
+    vl_draw(vl_lines_grob(
       vl_unit(xs, "native"),
       vl_unit(d$y, "native"),
       gp = vl_gpar(col = d$col)
     )) |>
-    pop() |>
-    draw(rect_grob(
+    vl_pop() |>
+    vl_draw(vl_rect_grob(
       x = 0.5,
       y = 0.45,
       width = 0.86,
       height = 0.74,
       gp = vl_gpar(fill = NA, col = "grey60", lwd = 1)
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       d$title,
       x = 0.5,
       y = 0.9,
       just = c("centre", "top"),
       gp = vl_gpar(fontface = "bold", fontsize = 13)
     )) |>
-    pop()
+    vl_pop()
 }
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -82,5 +82,5 @@ out <- if (length(args) >= 1) {
 } else {
   file.path(tempdir(), "vellum-panels.png")
 }
-render(s, out)
+vl_render(s, out)
 message("wrote ", out)

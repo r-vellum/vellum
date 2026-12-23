@@ -25,7 +25,7 @@
 #     axis text that must not turn into thousands of phantom elements. (Roundrect
 #     is a batch, not a single shape: counted as a single shape it would
 #     undercount a multi-box keyed grob — one row in the walk against N boxes
-#     from the backend — and abort `scene_model()`.)
+#     from the backend — and abort `vl_scene_model()`.)
 .sm_mark_of <- function(node) {
   if (S7::S7_inherits(node, grob_rect)) {
     "rect"
@@ -82,11 +82,11 @@
 
 #' A serializable, per-element model of a scene
 #'
-#' `scene_model()` walks a rendered scene and returns one row per drawn element of
+#' `vl_scene_model()` walks a rendered scene and returns one row per drawn element of
 #' the *keyable* marks, pairing each element's grammar-supplied identity — its data `key`, free-form
 #' `meta`, grob `id`/`name`, and enclosing `panel` — with its resolved device-pixel
 #' bounding box. It is the host-agnostic bridge underlying interactivity: a host
-#' renders the SVG (each element tagged with `data-key`, see [scene_svg()]) and
+#' renders the SVG (each element tagged with `data-key`, see [vl_scene_svg()]) and
 #' uses this table to map an event back to the originating datum.
 #'
 #' Elements are returned in paint order. Batched marks (points, circles, rects,
@@ -120,11 +120,11 @@
 #'   Several viewports may share a name. Each is its own panel: `instance` is
 #'   `k` for the `k`-th viewport of that name in paint order (`1` for a unique
 #'   name), which is also the `k`-th `data-vellum-panel` group of that name in
-#'   [scene_svg()]. An element's `panel_instance` says which one holds it, so
+#'   [vl_scene_svg()]. An element's `panel_instance` says which one holds it, so
 #'   `name` and `instance` together identify a panel.
-#' @seealso [scene_svg()]
+#' @seealso [vl_scene_svg()]
 #' @export
-scene_model <- function(scene, meta = c("records", "columns")) {
+vl_scene_model <- function(scene, meta = c("records", "columns")) {
   meta_form <- .check_choice(meta, c("records", "columns"), "meta")
   scene <- as_vellum_scene(scene)
   root <- .materialize(scene)
@@ -290,7 +290,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   # column must agree at every position (a drift would be a compiler bug).
   if (length(gx0) != length(mark)) {
     cli::cli_abort(c(
-      "scene_model(): element count mismatch between the grammar walk and the backend.",
+      "vl_scene_model(): element count mismatch between the grammar walk and the backend.",
       i = "{length(mark)} element{?s} from grobs, {length(gx0)} from the backend."
     ))
   }
@@ -298,7 +298,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   et_key[!nzchar(et_key)] <- NA_character_
   if (!identical(et_key, key)) {
     cli::cli_abort(
-      "scene_model(): element order/key mismatch between grammar and backend."
+      "vl_scene_model(): element order/key mismatch between grammar and backend."
     )
   }
 
@@ -339,7 +339,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
 # --- Element meta: records and columns ----------------------------------------
 #
 # A grob's `meta` is either a list of records (one per element) or a data frame
-# (one row per element, one column per field). `scene_model()` hands it on as
+# (one row per element, one column per field). `vl_scene_model()` hands it on as
 # records (the default, the documented list-column) or as columns
 # (`meta = "columns"`, a data-frame column), converting whichever form a grob
 # carried. The columnar path never builds a per-element list, which is what
@@ -687,7 +687,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
 }
 
 # Compile the scene once, capturing the viewport id<->name/`vp` map (as the debug
-# path does) without drawing any overlay, so `scene_model()` can get element
+# path does) without drawing any overlay, so `vl_scene_model()` can get element
 # geometry, resolved viewport geometry, and the panel viewport objects from one
 # consistent backend. Bypasses the render cache (a cache hit would skip the compile
 # and so capture no map); scene_model is a once-per-build call, not the render path.
@@ -702,8 +702,8 @@ scene_model <- function(scene, meta = c("records", "columns")) {
   backend <- .compile_backend(scene, cid = cid, opts = opts)
   # A cache *hit* would skip the id<->name capture (`.push_vp` only records during a
   # compile), so we always compile here rather than reuse a cached backend. But
-  # write the freshly compiled backend to the render cache, so the `scene_svg()` /
-  # `render()` that typically follows in the same build reuses it instead of
+  # write the freshly compiled backend to the render cache, so the `vl_scene_svg()` /
+  # `vl_render()` that typically follows in the same build reuses it instead of
   # compiling a second time. Mirrors the cache guard in `.scene_to_backend()`
   # (only with a scene id, and only when caching is enabled).
   if (!is.null(cid) && isTRUE(getOption("vellum.cache", TRUE))) {

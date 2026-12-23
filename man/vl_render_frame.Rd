@@ -28,7 +28,7 @@ integer in \code{1:(length(keyframes) - 1)}).}
 (a single number; \code{0} is keyframe \code{seg}, \code{1} is keyframe \code{seg + 1}).}
 
 \item{path}{Output file path; the format is taken from the extension
-(\code{.png}, \code{.svg} or \code{.pdf}), as for \code{\link[=render]{render()}}.}
+(\code{.png}, \code{.svg} or \code{.pdf}), as for \code{\link[=vl_render]{vl_render()}}.}
 
 \item{frac_col, frac_size, frac_alpha}{The fractions of the other property
 classes; default \code{frac}.}
@@ -63,10 +63,10 @@ in the animation (see \emph{Matching marks by identity} in
 same way.
 }
 \examples{
-a <- vl_scene(2, 2) |> draw(circle_grob(r = 0.1, gp = vl_gpar(fill = "tomato")))
-b <- vl_scene(2, 2) |> draw(circle_grob(r = 0.4, gp = vl_gpar(fill = "tomato")))
+a <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(r = 0.1, gp = vl_gpar(fill = "tomato")))
+b <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = "tomato")))
 vl_render_frame(list(a, b), 1, 0.5, tempfile(fileext = ".png"))
 }
 \seealso{
-\code{\link[=vl_render_animation]{vl_render_animation()}}, \code{\link[=render]{render()}}
+\code{\link[=vl_render_animation]{vl_render_animation()}}, \code{\link[=vl_render]{vl_render()}}
 }

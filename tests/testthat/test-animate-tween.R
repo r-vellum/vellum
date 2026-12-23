@@ -6,11 +6,11 @@
 
 panel_scene <- function(...) {
   s <- white_scene(2, 1.5, dpi = 60) |>
-    push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel"))
+    vl_push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel"))
   for (g in list(...)) {
-    s <- draw(s, g)
+    s <- vl_draw(s, g)
   }
-  pop(s)
+  vl_pop(s)
 }
 
 # Render the frames `seg`/`frac` of `keys` and return them as arrays.
@@ -26,14 +26,14 @@ still <- function(s) tween_frames(list(s, s), 0)[[1L]]
 test_that("an unkeyed node with no counterpart switches at the midpoint", {
   skip_if_not_installed("png")
   circ <- function(x) {
-    circle_grob(
+    vl_circle_grob(
       x = x,
       y = 0.5,
       r = 0.2,
       gp = vl_gpar(fill = "steelblue", col = NA)
     )
   }
-  sq <- rect_grob(
+  sq <- vl_rect_grob(
     x = 0.2,
     y = 0.2,
     width = 0.2,
@@ -58,19 +58,19 @@ test_that("an unkeyed node with no counterpart switches at the midpoint", {
 
 test_that("keyframes on different viewport trees cut at the midpoint", {
   skip_if_not_installed("png")
-  dot <- circle_grob(
+  dot <- vl_circle_grob(
     x = 0.3,
     r = 0.2,
     gp = vl_gpar(fill = "steelblue", col = NA)
   )
   a <- panel_scene(dot)
   b <- white_scene(2, 1.5, dpi = 60) |>
-    push(vl_viewport(width = 0.5, xscale = c(0, 1), name = "left")) |>
-    draw(dot) |>
-    pop() |>
-    push(vl_viewport(x = 0.75, width = 0.5, name = "right")) |>
-    draw(dot) |>
-    pop()
+    vl_push(vl_viewport(width = 0.5, xscale = c(0, 1), name = "left")) |>
+    vl_draw(dot) |>
+    vl_pop() |>
+    vl_push(vl_viewport(x = 0.75, width = 0.5, name = "right")) |>
+    vl_draw(dot) |>
+    vl_pop()
   fr <- tween_frames(list(a, b), c(0.4, 0.6))
   expect_equal(fr[[1]], still(a))
   expect_equal(fr[[2]], still(b))
@@ -84,11 +84,11 @@ test_that("keyframes on different viewport trees cut at the midpoint", {
 # A scene of keyed point batches, one per colour (like one node per colour group).
 keyed_scene <- function(groups) {
   s <- white_scene(2, 1.5, dpi = 60) |>
-    push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel"))
+    vl_push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel"))
   for (g in groups) {
-    s <- draw(
+    s <- vl_draw(
       s,
-      points_grob(
+      vl_points_grob(
         x = g$x,
         y = g$y,
         size = vl_unit(4, "mm"),
@@ -97,7 +97,7 @@ keyed_scene <- function(groups) {
       )
     )
   }
-  pop(s)
+  vl_pop(s)
 }
 grp <- function(fill, key, x, y = rep(0.5, length(x))) {
   list(fill = fill, key = key, x = x, y = y)
@@ -172,10 +172,10 @@ test_that("keyed rects and labels slide to their new places", {
   skip_if_not_installed("png")
   bars <- function(order) {
     s <- white_scene(2, 1.5, dpi = 60) |>
-      push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel"))
+      vl_push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel"))
     for (k in seq_along(order)) {
       s <- s |>
-        draw(rect_grob(
+        vl_draw(vl_rect_grob(
           x = 0.35,
           y = k / 4,
           width = 0.5,
@@ -186,14 +186,14 @@ test_that("keyed rects and labels slide to their new places", {
           ),
           key = order[k]
         )) |>
-        draw(text_grob(
+        vl_draw(vl_text_grob(
           order[k],
           x = 0.7,
           y = k / 4,
           key = paste0("t", order[k])
         ))
     }
-    pop(s)
+    vl_pop(s)
   }
   a <- bars(c("A", "B", "C"))
   b <- bars(c("C", "A", "B"))
@@ -210,12 +210,12 @@ test_that("keyed rects and labels slide to their new places", {
 
 test_that("a line whose vertex count changes morphs and ends on the later shape", {
   skip_if_not_installed("png")
-  a <- panel_scene(lines_grob(
+  a <- panel_scene(vl_lines_grob(
     x = c(0.1, 0.5, 0.9),
     y = c(0.2, 0.4, 0.2),
     key = "L"
   ))
-  b <- panel_scene(lines_grob(
+  b <- panel_scene(vl_lines_grob(
     x = c(0.1, 0.3, 0.5, 0.7, 0.9),
     y = c(0.2, 0.8, 0.2, 0.8, 0.2),
     key = "L"
@@ -241,16 +241,20 @@ test_that("a line whose vertex count changes morphs and ends on the later shape"
 
 test_that("polygons and paths with different vertex counts morph", {
   a <- panel_scene(
-    polygon_grob(x = c(0.1, 0.3, 0.2), y = c(0.6, 0.6, 0.9), key = "P"),
-    path_grob(x = c(0.1, 0.3, 0.2), y = c(0.1, 0.1, 0.3), key = "Q")
+    vl_polygon_grob(x = c(0.1, 0.3, 0.2), y = c(0.6, 0.6, 0.9), key = "P"),
+    vl_path_grob(x = c(0.1, 0.3, 0.2), y = c(0.1, 0.1, 0.3), key = "Q")
   )
   b <- panel_scene(
-    polygon_grob(
+    vl_polygon_grob(
       x = c(0.6, 0.9, 0.9, 0.6),
       y = c(0.6, 0.6, 0.9, 0.9),
       key = "P"
     ),
-    path_grob(x = c(0.6, 0.9, 0.9, 0.6), y = c(0.1, 0.1, 0.3, 0.3), key = "Q")
+    vl_path_grob(
+      x = c(0.6, 0.9, 0.9, 0.6),
+      y = c(0.1, 0.1, 0.3, 0.3),
+      key = "Q"
+    )
   )
   expect_identical(vl_tween_pairing(list(a, b))$snapped, 0L)
   x0 <- function(f, k) {
@@ -264,8 +268,8 @@ test_that("polygons and paths with different vertex counts morph", {
 })
 
 test_that("a line in mixed units still switches at the midpoint", {
-  a <- panel_scene(lines_grob(x = c(0.1, 0.9), y = c(0.2, 0.2), key = "L"))
-  b <- panel_scene(lines_grob(
+  a <- panel_scene(vl_lines_grob(x = c(0.1, 0.9), y = c(0.2, 0.2), key = "L"))
+  b <- panel_scene(vl_lines_grob(
     x = vl_unit(c(0.1, 0.5, 0.9), "npc"),
     y = vl_unit(c(10, 20, 10), "mm"),
     key = "L"
@@ -275,8 +279,8 @@ test_that("a line in mixed units still switches at the midpoint", {
 
 test_that("an equal-shape line still tweens (no snap)", {
   skip_if_not_installed("png")
-  a <- panel_scene(lines_grob(x = c(0.1, 0.9), y = c(0.2, 0.2)))
-  b <- panel_scene(lines_grob(x = c(0.1, 0.9), y = c(0.8, 0.8)))
+  a <- panel_scene(vl_lines_grob(x = c(0.1, 0.9), y = c(0.2, 0.2)))
+  b <- panel_scene(vl_lines_grob(x = c(0.1, 0.9), y = c(0.8, 0.8)))
   mid <- tween_frames(list(a, b), 0.5)[[1]]
   expect_false(isTRUE(all.equal(mid, still(a))))
   expect_false(isTRUE(all.equal(mid, still(b))))
@@ -285,8 +289,8 @@ test_that("an equal-shape line still tweens (no snap)", {
 
 test_that("a changed text label switches to the later string at the midpoint", {
   skip_if_not_installed("png")
-  a <- panel_scene(text_grob("first", x = 0.5, y = 0.5))
-  b <- panel_scene(text_grob("third!", x = 0.5, y = 0.5))
+  a <- panel_scene(vl_text_grob("first", x = 0.5, y = 0.5))
+  b <- panel_scene(vl_text_grob("third!", x = 0.5, y = 0.5))
   fr <- tween_frames(list(a, b), c(0.4, 0.6, 1))
   expect_equal(fr[[1]], still(a))
   expect_equal(fr[[2]], still(b))
@@ -295,13 +299,13 @@ test_that("a changed text label switches to the later string at the midpoint", {
 
 test_that("easing overshoot never draws a negative size or out-of-range alpha", {
   skip_if_not_installed("png")
-  a <- panel_scene(circle_grob(
+  a <- panel_scene(vl_circle_grob(
     x = 0.5,
     y = 0.5,
     r = 0.05,
     gp = vl_gpar(fill = "black", alpha = 0.2)
   ))
-  b <- panel_scene(circle_grob(
+  b <- panel_scene(vl_circle_grob(
     x = 0.5,
     y = 0.5,
     r = 0.4,
@@ -337,12 +341,12 @@ css_names <- function(svg) {
 
 test_that("two animated SVGs use distinct CSS names (no page-wide collision)", {
   k1 <- list(
-    panel_scene(circle_grob(x = 0.2, r = 0.1)),
-    panel_scene(circle_grob(x = 0.8, r = 0.1))
+    panel_scene(vl_circle_grob(x = 0.2, r = 0.1)),
+    panel_scene(vl_circle_grob(x = 0.8, r = 0.1))
   )
   k2 <- list(
-    panel_scene(rect_grob(x = 0.2, width = 0.1)),
-    panel_scene(rect_grob(x = 0.8, width = 0.1))
+    panel_scene(vl_rect_grob(x = 0.2, width = 0.1)),
+    panel_scene(vl_rect_grob(x = 0.8, width = 0.1))
   )
   s1 <- anim_svg(k1, rep(1L, 4), (0:3) / 3)
   s2 <- anim_svg(k2, rep(1L, 8), (0:7) / 7, fps = 4)
@@ -367,8 +371,8 @@ test_that("two animated SVGs use distinct CSS names (no page-wide collision)", {
 
 test_that("an explicit a11y prefix becomes a valid CSS identifier", {
   k <- list(
-    panel_scene(circle_grob(x = 0.2, r = 0.1)),
-    panel_scene(circle_grob(x = 0.8, r = 0.1))
+    panel_scene(vl_circle_grob(x = 0.2, r = 0.1)),
+    panel_scene(vl_circle_grob(x = 0.8, r = 0.1))
   )
   k <- lapply(k, function(s) {
     s@a11y_prefix <- "my fig.1"
@@ -380,8 +384,8 @@ test_that("an explicit a11y prefix becomes a valid CSS identifier", {
 
 test_that("reduced motion holds the last frame when the schedule ends on the last keyframe", {
   k <- list(
-    panel_scene(circle_grob(x = 0.2, r = 0.1)),
-    panel_scene(circle_grob(x = 0.8, r = 0.1))
+    panel_scene(vl_circle_grob(x = 0.2, r = 0.1)),
+    panel_scene(vl_circle_grob(x = 0.8, r = 0.1))
   )
   still_index <- function(svg) {
     g <- regmatches(
@@ -418,8 +422,8 @@ test_that("fps becomes an exact rational frame delay", {
 test_that("the APNG and animated SVG carry the exact delay", {
   skip_if_not_installed("png")
   k <- list(
-    panel_scene(circle_grob(x = 0.2, r = 0.1)),
-    panel_scene(circle_grob(x = 0.8, r = 0.1))
+    panel_scene(vl_circle_grob(x = 0.2, r = 0.1)),
+    panel_scene(vl_circle_grob(x = 0.8, r = 0.1))
   )
   out <- withr::local_tempfile(fileext = ".png")
   vl_render_animation(
@@ -442,8 +446,8 @@ test_that("the APNG and animated SVG carry the exact delay", {
 
 test_that("a GIF above 50 fps warns that it will play slower", {
   k <- list(
-    panel_scene(circle_grob(x = 0.2, r = 0.1)),
-    panel_scene(circle_grob(x = 0.8, r = 0.1))
+    panel_scene(vl_circle_grob(x = 0.2, r = 0.1)),
+    panel_scene(vl_circle_grob(x = 0.8, r = 0.1))
   )
   out <- withr::local_tempfile(fileext = ".gif")
   expect_warning(
@@ -497,9 +501,9 @@ test_that("keyed hexagons, sectors and segments match by key, not order", {
   k <- c("a", "b", "c")
   build <- function(o) {
     panel_scene(
-      hexagon_grob(x = xs, y = 0.8, size = vl_unit(1, "mm"), key = k[o]),
-      sector_grob(x = xs, y = 0.5, r1 = 0.05, key = paste0("s", k[o])),
-      segments_grob(
+      vl_hexagon_grob(x = xs, y = 0.8, size = vl_unit(1, "mm"), key = k[o]),
+      vl_sector_grob(x = xs, y = 0.5, r1 = 0.05, key = paste0("s", k[o])),
+      vl_segments_grob(
         x0 = xs,
         y0 = 0.2,
         x1 = xs + 0.05,
@@ -528,9 +532,14 @@ test_that("keyed hexagons, sectors and segments match by key, not order", {
   expect_lt(c1[["c"]], c0[["c"]])
   # A keyed hexagon that leaves fades out instead of switching.
   b2 <- panel_scene(
-    hexagon_grob(x = xs[1:2], y = 0.8, size = vl_unit(1, "mm"), key = k[1:2]),
-    sector_grob(x = xs, y = 0.5, r1 = 0.05, key = paste0("s", k)),
-    segments_grob(
+    vl_hexagon_grob(
+      x = xs[1:2],
+      y = 0.8,
+      size = vl_unit(1, "mm"),
+      key = k[1:2]
+    ),
+    vl_sector_grob(x = xs, y = 0.5, r1 = 0.05, key = paste0("s", k)),
+    vl_segments_grob(
       x0 = xs,
       y0 = 0.2,
       x1 = xs + 0.05,
@@ -544,7 +553,7 @@ test_that("keyed hexagons, sectors and segments match by key, not order", {
 
 test_that("overlapping marks swap paint order at the midpoint, not the keyframe", {
   sq <- function(key, fill, x) {
-    rect_grob(
+    vl_rect_grob(
       x = x,
       y = 0.5,
       width = 0.4,
@@ -565,14 +574,14 @@ test_that("overlapping marks swap paint order at the midpoint, not the keyframe"
   expect_identical(order_at(0.5), c("red", "blue"))
   expect_identical(order_at(0.75), c("red", "blue"))
   # Within one batch too.
-  a1 <- panel_scene(rect_grob(
+  a1 <- panel_scene(vl_rect_grob(
     x = c(0.45, 0.55),
     y = 0.5,
     width = 0.4,
     height = 0.6,
     key = c("p", "q")
   ))
-  b1 <- panel_scene(rect_grob(
+  b1 <- panel_scene(vl_rect_grob(
     x = c(0.55, 0.45),
     y = 0.5,
     width = 0.4,
@@ -591,18 +600,18 @@ test_that("vl_render_frame() draws the animation's frame on its own", {
   skip_if_not_installed("png")
   dot <- function(x, r, lab) {
     panel_scene(
-      circle_grob(
+      vl_circle_grob(
         x = x,
         y = 0.5,
         r = r,
         gp = vl_gpar(fill = "steelblue", col = NA)
       ),
-      text_grob(lab, x = 0.5, y = 0.9, key = "t")
+      vl_text_grob(lab, x = 0.5, y = 0.9, key = "t")
     )
   }
   a <- dot(0.2, 0.1, "A")
   b <- dot(0.8, 0.3, "B")
-  v <- vl_scene(2, 1.5, dpi = 60) |> draw(text_grob("mid", key = "t"))
+  v <- vl_scene(2, 1.5, dpi = 60) |> vl_draw(vl_text_grob("mid", key = "t"))
   fr <- tween_frames(
     list(a, b),
     c(0.3, 0.6),
@@ -636,9 +645,12 @@ test_that("vl_render_frame() draws the animation's frame on its own", {
 
 cached_circle <- function(r, cache = TRUE) {
   white_scene(2, 1.5, dpi = 60) |>
-    push(vl_viewport(cache = cache)) |>
-    draw(circle_grob(r = r, gp = vl_gpar(fill = "steelblue", col = NA))) |>
-    pop()
+    vl_push(vl_viewport(cache = cache)) |>
+    vl_draw(vl_circle_grob(
+      r = r,
+      gp = vl_gpar(fill = "steelblue", col = NA)
+    )) |>
+    vl_pop()
 }
 
 test_that("a tweened repaint boundary draws every frame of its subtree", {
@@ -675,27 +687,27 @@ test_that("a repaint boundary unchanged between keyframes stays cached in the fr
   skip_if_not_installed("png")
   two <- function(fg_cache) {
     white_scene(2, 1, dpi = 60) |>
-      push(vl_viewport(cache = TRUE, name = "bg")) |>
-      draw(circle_grob(
+      vl_push(vl_viewport(cache = TRUE, name = "bg")) |>
+      vl_draw(vl_circle_grob(
         x = 0.3,
         r = 0.3,
         gp = vl_gpar(fill = "tomato", col = NA)
       )) |>
-      pop() |>
-      push(vl_viewport(cache = fg_cache, name = "fg")) |>
-      draw(circle_grob(
+      vl_pop() |>
+      vl_push(vl_viewport(cache = fg_cache, name = "fg")) |>
+      vl_draw(vl_circle_grob(
         x = 0.7,
         r = 0.3,
         gp = vl_gpar(fill = "blue", col = NA),
         name = "dot"
       )) |>
-      pop()
+      vl_pop()
   }
   # Editing the foreground keeps the background's identity, so both keyframes
   # share its boundary; the foreground's changes.
   keys <- function(fg_cache) {
     a <- two(fg_cache)
-    list(a, edit_node(a, "dot", gp = vl_gpar(fill = "gold", col = NA)))
+    list(a, vl_edit_node(a, "dot", gp = vl_gpar(fill = "gold", col = NA)))
   }
   frac <- seq(0, 1, length.out = 6)
   vl_clear_render_cache()
@@ -719,26 +731,26 @@ test_that("per-frame text inside a shared repaint boundary is drawn", {
   page <- function() white_scene(2, 1.5, dpi = 60)
   keys <- function(cache) {
     a <- page() |>
-      push(vl_viewport(cache = cache, name = "lab")) |>
-      draw(text_grob(
+      vl_push(vl_viewport(cache = cache, name = "lab")) |>
+      vl_draw(vl_text_grob(
         "1990",
         key = "yr",
         name = "yr",
         gp = vl_gpar(fontsize = 30)
       )) |>
-      pop() |>
-      push(vl_viewport(name = "fg")) |>
-      draw(circle_grob(
+      vl_pop() |>
+      vl_push(vl_viewport(name = "fg")) |>
+      vl_draw(vl_circle_grob(
         x = 0.2,
         r = 0.1,
         name = "dot",
         gp = vl_gpar(fill = "red")
       )) |>
-      pop()
-    list(a, edit_node(a, "dot", gp = vl_gpar(fill = "gold")))
+      vl_pop()
+    list(a, vl_edit_node(a, "dot", gp = vl_gpar(fill = "gold")))
   }
   variant <- page() |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "2024",
       key = "yr",
       name = "yr",
@@ -768,7 +780,7 @@ test_that("per-frame text inside a shared repaint boundary is drawn", {
 test_that("per-element colours blend between keyframes", {
   skip_if_not_installed("png")
   dots <- function(fill) {
-    circle_grob(
+    vl_circle_grob(
       c(0.25, 0.75),
       0.5,
       0.2,
@@ -792,7 +804,7 @@ test_that("per-element colours blend between keyframes", {
 test_that("per-element segment colours blend between keyframes", {
   skip_if_not_installed("png")
   segs <- function(col) {
-    segments_grob(
+    vl_segments_grob(
       0.1,
       c(0.3, 0.7),
       0.9,
@@ -817,7 +829,7 @@ test_that("per-element segment colours blend between keyframes", {
 test_that("per-element widths and opacities blend between keyframes", {
   skip_if_not_installed("png")
   dots <- function(alpha) {
-    circle_grob(
+    vl_circle_grob(
       c(0.25, 0.75),
       0.5,
       0.2,
@@ -842,19 +854,23 @@ test_that("a viewport's gpar blends between keyframes like a grob's", {
   # the rect) and once on the rect itself.
   on_vp <- function(fill, alpha) {
     white_scene(1, 1, dpi = 40) |>
-      push(vl_viewport(gp = vl_gpar(fill = fill, alpha = alpha))) |>
-      draw(rect_grob(width = 0.6, height = 0.6, gp = vl_gpar(col = NA))) |>
-      pop()
+      vl_push(vl_viewport(gp = vl_gpar(fill = fill, alpha = alpha))) |>
+      vl_draw(vl_rect_grob(
+        width = 0.6,
+        height = 0.6,
+        gp = vl_gpar(col = NA)
+      )) |>
+      vl_pop()
   }
   on_grob <- function(fill, alpha) {
     white_scene(1, 1, dpi = 40) |>
-      push(vl_viewport()) |>
-      draw(rect_grob(
+      vl_push(vl_viewport()) |>
+      vl_draw(vl_rect_grob(
         width = 0.6,
         height = 0.6,
         gp = vl_gpar(fill = fill, alpha = alpha, col = NA)
       )) |>
-      pop()
+      vl_pop()
   }
   frac <- c(0, 0.25, 0.5, 1)
   vp <- tween_frames(list(on_vp("red", 1), on_vp("blue", 0.4)), frac)
@@ -868,7 +884,7 @@ test_that("a viewport's gpar blends between keyframes like a grob's", {
 test_that("one colour blends into per-element colours", {
   skip_if_not_installed("png")
   dots <- function(fill) {
-    circle_grob(
+    vl_circle_grob(
       c(0.25, 0.75),
       0.5,
       0.2,
@@ -889,7 +905,7 @@ test_that("one colour blends into per-element colours", {
 test_that("keyed loops pair by key, not by their order in the batch", {
   skip_if_not_installed("png")
   loops <- function(x, key) {
-    loop_grob(
+    vl_loop_grob(
       x,
       0.3,
       size = 12,

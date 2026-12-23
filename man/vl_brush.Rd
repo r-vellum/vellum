@@ -30,7 +30,7 @@ vl_lasso(
 does not matter.}
 
 \item{units}{\code{"npc"} (default, y up) or \code{"px"} (device pixels, y down) — the
-same convention as \code{\link[=hit_test]{hit_test()}}.}
+same convention as \code{\link[=vl_hit_test]{vl_hit_test()}}.}
 
 \item{mode}{\code{"intersect"} (default), \code{"contain"} or \code{"centre"}; see below.}
 
@@ -86,8 +86,8 @@ scene, so an edited scene (a new object) gets a fresh one.
 
 \examples{
 s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-  draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
-  draw(points_grob(c(0.2, 0.8), c(0.8, 0.2), key = c("tl", "br")))
+  vl_draw(vl_segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
+  vl_draw(vl_points_grob(c(0.2, 0.8), c(0.8, 0.2), key = c("tl", "br")))
 
 # The diagonal's bounding box covers this corner, but the line does not.
 vl_brush(s, 0.7, 0.9, 0.1, 0.3)
@@ -98,5 +98,5 @@ vl_lasso(s, c(0.05, 0.4, 0.05), c(0.6, 0.95, 0.95))
 }
 \seealso{
 \code{\link[=vl_nearest]{vl_nearest()}} for the nearest marks to a point,
-\code{\link[=element_geometry]{element_geometry()}} for the geometry itself.
+\code{\link[=vl_element_geometry]{vl_element_geometry()}} for the geometry itself.
 }

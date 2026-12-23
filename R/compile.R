@@ -930,7 +930,7 @@ S7::method(compile, gtree) <- function(node, scene) {
   idx <- scene$mask_begin(m$code) # route mask grobs into the mask
   on.exit(scene$mask_end(), add = TRUE, after = FALSE)
   # Debug capture: viewports pushed while drawing a mask are flagged, since a
-  # mask emits no `data-vellum-panel` group (see `scene_model()`).
+  # mask emits no `data-vellum-panel` group (see `vl_scene_model()`).
   reg <- .debug_state$reg
   if (!is.null(reg)) {
     reg$in_mask <- (reg$in_mask %||% 0L) + 1L

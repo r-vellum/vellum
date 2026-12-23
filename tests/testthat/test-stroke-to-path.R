@@ -1,8 +1,8 @@
-# --- stroke_to_path() --------------------------------------------------------
+# --- vl_stroke_to_path() --------------------------------------------------------
 
 # A zigzag polyline; the tests below expand its stroke.
 zig <- function(lwd = 12, col = "black") {
-  lines_grob(
+  vl_lines_grob(
     c(0.1, 0.35, 0.6, 0.9),
     c(0.2, 0.8, 0.2, 0.8),
     gp = vl_gpar(col = col, lwd = lwd)
@@ -10,7 +10,7 @@ zig <- function(lwd = 12, col = "black") {
 }
 
 test_that("stroke_to_path returns a fillable path", {
-  o <- stroke_to_path(zig(col = "steelblue"), width = 3, height = 2)
+  o <- vl_stroke_to_path(zig(col = "steelblue"), width = 3, height = 2)
   expect_true(S7::S7_inherits(o, grob_path))
   expect_gt(length(vctrs::field(o@x, "value")), 4L)
   # Absolute units, because an outline is baked at one size.
@@ -22,12 +22,12 @@ test_that("the outline covers roughly the area the stroke inked", {
   # closely (the outline is the region the stroke covered, by construction).
   ink <- function(g) {
     vl_clear_render_cache()
-    r <- scene_raster(white_scene(3, 2) |> draw(g))
+    r <- vl_scene_raster(white_scene(3, 2) |> vl_draw(g))
     mean(r[1, , ] < 250)
   }
   a <- ink(zig(col = "steelblue"))
   b <- ink(S7::set_props(
-    stroke_to_path(zig(col = "steelblue"), width = 3, height = 2),
+    vl_stroke_to_path(zig(col = "steelblue"), width = 3, height = 2),
     gp = vl_gpar(fill = "steelblue", col = NA)
   ))
   expect_equal(b, a, tolerance = 0.1)
@@ -35,7 +35,7 @@ test_that("the outline covers roughly the area the stroke inked", {
 
 test_that("a wider stroke gives a larger outline", {
   area <- function(lwd) {
-    o <- stroke_to_path(
+    o <- vl_stroke_to_path(
       zig(col = "steelblue"),
       width = 3,
       height = 2,
@@ -50,7 +50,7 @@ test_that("a wider stroke gives a larger outline", {
 
 test_that("cap and join style reach the expansion", {
   pts <- function(cap) {
-    o <- stroke_to_path(
+    o <- vl_stroke_to_path(
       zig(col = "steelblue"),
       width = 3,
       height = 2,
@@ -63,10 +63,10 @@ test_that("cap and join style reach the expansion", {
 })
 
 test_that("stroke_to_path rejects what it cannot expand", {
-  expect_error(stroke_to_path(circle_grob()), "lines_grob")
-  expect_error(stroke_to_path(rect_grob()), "lines_grob")
+  expect_error(vl_stroke_to_path(vl_circle_grob()), "lines_grob")
+  expect_error(vl_stroke_to_path(vl_rect_grob()), "lines_grob")
   expect_error(
-    stroke_to_path(lines_grob(
+    vl_stroke_to_path(vl_lines_grob(
       vl_unit(c(1, 2), "null"),
       vl_unit(c(1, 2), "null")
     )),
@@ -75,8 +75,8 @@ test_that("stroke_to_path rejects what it cannot expand", {
 })
 
 test_that("a closed shape expands too", {
-  o <- stroke_to_path(
-    polygon_grob(
+  o <- vl_stroke_to_path(
+    vl_polygon_grob(
       c(0.2, 0.8, 0.5),
       c(0.2, 0.2, 0.8),
       gp = vl_gpar(col = "black", lwd = 8)
@@ -89,31 +89,35 @@ test_that("a closed shape expands too", {
   expect_gt(length(vctrs::field(o@x, "value")), 6L)
 })
 
-# Variable-width stroke expansion: `stroke_to_path(lwd_profile =)`. The generator
+# Variable-width stroke expansion: `vl_stroke_to_path(lwd_profile =)`. The generator
 # lives in src/rust/src/ribbon.rs and has its own unit tests; these exercise the
 # R surface, the two parameterisations, and the wiring.
 
 bar <- function(lwd = 20, y = 0.5) {
-  lines_grob(c(0.05, 0.95), c(y, y), gp = vl_gpar(col = "black", lwd = lwd))
+  vl_lines_grob(c(0.05, 0.95), c(y, y), gp = vl_gpar(col = "black", lwd = lwd))
 }
 
 filled <- function(o) S7::set_props(o, gp = vl_gpar(fill = "black", col = NA))
 
 outline <- function(g, ..., w = 3, h = 2) {
-  stroke_to_path(g, width = w, height = h, ...)
+  vl_stroke_to_path(g, width = w, height = h, ...)
 }
 
 # Fraction of dark pixels in the whole scene.
 ink <- function(o, w = 3, h = 2) {
   vl_clear_render_cache()
-  r <- scene_raster(vl_scene(w, h, dpi = 100, bg = "white") |> draw(filled(o)))
+  r <- vl_scene_raster(
+    vl_scene(w, h, dpi = 100, bg = "white") |> vl_draw(filled(o))
+  )
   mean(r[1, , ] < 250)
 }
 
 # Dark pixels in one column, addressed as a fraction of the width.
 darkcol <- function(o, frac, w = 3, h = 2) {
   vl_clear_render_cache()
-  r <- scene_raster(vl_scene(w, h, dpi = 100, bg = "white") |> draw(filled(o)))
+  r <- vl_scene_raster(
+    vl_scene(w, h, dpi = 100, bg = "white") |> vl_draw(filled(o))
+  )
   col <- max(1L, min(dim(r)[2], round(frac * dim(r)[2])))
   sum(r[1, col, ] < 250)
 }
@@ -165,7 +169,7 @@ test_that("the profile is oriented along the line", {
 })
 
 test_that("per-vertex and arc-length coincide on evenly spaced vertices", {
-  g <- lines_grob(
+  g <- vl_lines_grob(
     c(0.1, 0.36667, 0.63333, 0.9),
     c(0.5, 0.5, 0.5, 0.5),
     gp = vl_gpar(col = "black", lwd = 20)
@@ -179,7 +183,7 @@ test_that("per-vertex and arc-length coincide on evenly spaced vertices", {
 })
 
 test_that("per-vertex and arc-length differ when vertices are not evenly spaced", {
-  g <- lines_grob(
+  g <- vl_lines_grob(
     c(0.05, 0.12, 0.2, 0.95),
     c(0.5, 0.5, 0.5, 0.5),
     gp = vl_gpar(col = "black", lwd = 20)
@@ -231,7 +235,7 @@ test_that("a closed ring's profile wraps", {
       x <- x[i]
       y <- y[i]
     }
-    polygon_grob(x, y, gp = vl_gpar(col = "black", lwd = 10))
+    vl_polygon_grob(x, y, gp = vl_gpar(col = "black", lwd = 10))
   }
   a <- outline(ring(0L), lwd_profile = c(1, 0.3))
   b <- outline(ring(1L), lwd_profile = c(1, 0.3))
@@ -245,7 +249,7 @@ test_that("a closed ring's profile wraps", {
 })
 
 test_that("a multi-sub-path path_grob tapers each sub-path", {
-  p <- path_grob(
+  p <- vl_path_grob(
     c(0.1, 0.9, 0.1, 0.9),
     c(0.3, 0.3, 0.7, 0.7),
     path_id = c(1, 1, 2, 2),
@@ -292,5 +296,5 @@ test_that("stroke_to_path rejects an unusable profile", {
 
 test_that("a tapered outline renders on all three backends", {
   o <- filled(outline(zig(), lwd_profile = c(0.15, 1, 0.15)))
-  expect_renders_everywhere(white_scene(3, 2) |> draw(o))
+  expect_renders_everywhere(white_scene(3, 2) |> vl_draw(o))
 })

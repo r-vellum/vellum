@@ -1,6 +1,6 @@
 Package: vellum
 Title: Low-Level Graphics with Device-Independent Layout and Queryable Scenes
-Version: 0.23.0.9000
+Version: 0.23.0.9001
 Authors@R: 
     c(
       person("David", "Schoch", , "david.schoch@cynkra.com", role = c("aut", "cre")),
@@ -46,6 +46,7 @@ Imports:
     cli,
     grDevices,
     grid,
+    lifecycle,
     rlang,
     S7,
     systemfonts (>= 1.1.0),
@@ -62,6 +63,7 @@ Collate:
     'curves.R'
     'datashade.R'
     'debug.R'
+    'deprecated.R'
     'device.R'
     'display-list.R'
     'dml.R'

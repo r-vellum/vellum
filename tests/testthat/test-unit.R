@@ -136,14 +136,14 @@ test_that("vl_convert() resolves npc against the page, per axis", {
 
 test_that("vl_convert() resolves against a named viewport", {
   s <- vl_scene(4, 3, dpi = 100) |>
-    push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
+    vl_push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
   # Half of a 4in page is 2in = 50.8mm; half of that again is 25.4mm.
   expect_equal(vl_convert(vl_unit(0.5, "npc"), "mm", s, name = "panel"), 25.4)
 })
 
 test_that("vl_convert() distinguishes a native length from a native position", {
   s <- vl_scene(4, 3, dpi = 100) |>
-    push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
+    vl_push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
   # Panel is 50.8mm across a scale spanning 10 units.
   expect_equal(
     vl_convert(vl_unit(12, "native"), "mm", s, name = "panel"),
@@ -202,8 +202,8 @@ test_that(".unit_codes match the documented Rust ABI (Unit::from_code)", {
 test_that("per-axis units: x in native, y in npc, render to the right pixel", {
   # centre: native x = 5 -> device x 50; npc y = 0.9 -> near the top, device y 10
   s <- white_scene() |> # 100 x 100
-    push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
-    draw(rect_grob(
+    vl_push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
+    vl_draw(vl_rect_grob(
       x = vl_unit(5, "native"),
       y = vl_unit(0.9, "npc"),
       width = vl_unit(0.16, "npc"),
@@ -219,7 +219,7 @@ test_that("each unit code resolves to the expected length in the backend", {
   # at 100 dpi. Absolute positions are measured from the left edge.
   band_centre <- function(xu) {
     s <- white_scene(2, 1) |> # 200 x 100
-      draw(rect_grob(
+      vl_draw(vl_rect_grob(
         x = xu,
         y = vl_unit(0.5, "npc"),
         width = vl_unit(6, "pt"),
@@ -227,7 +227,7 @@ test_that("each unit code resolves to the expected length in the backend", {
         gp = vl_gpar(fill = "red", col = NA)
       ))
     # red fill: detect ink via the GREEN channel (0 in red, 255 in white bg)
-    green <- scene_raster(s)[2, , ]
+    green <- vl_scene_raster(s)[2, , ]
     cols <- which(apply(green, 1, min) < 100)
     mean(range(cols))
   }
@@ -242,11 +242,11 @@ test_that("a compound base + mm unit offsets by an exact device length", {
   band_centre <- function(xu, xscale = NULL) {
     s <- white_scene(2, 1)
     if (!is.null(xscale)) {
-      s <- push(s, vl_viewport(xscale = xscale, yscale = c(0, 1)))
+      s <- vl_push(s, vl_viewport(xscale = xscale, yscale = c(0, 1)))
     }
-    s <- draw(
+    s <- vl_draw(
       s,
-      rect_grob(
+      vl_rect_grob(
         x = xu,
         y = vl_unit(0.5, "npc"),
         width = vl_unit(6, "pt"),
@@ -254,7 +254,7 @@ test_that("a compound base + mm unit offsets by an exact device length", {
         gp = vl_gpar(fill = "red", col = NA)
       )
     )
-    green <- scene_raster(s)[2, , ]
+    green <- vl_scene_raster(s)[2, , ]
     cols <- which(apply(green, 1, min) < 100)
     mean(range(cols))
   }
@@ -288,15 +288,15 @@ test_that("a compound y offset moves up (R's y-up convention)", {
   # a point at npc y 0.5 (=50px) + 10mm should sit *above* centre (smaller device y)
   yc <- function(yu) {
     s <- white_scene() |>
-      draw(points_grob(
+      vl_draw(vl_points_grob(
         vl_unit(0.5, "npc"),
         yu,
         size = vl_unit(2, "mm"),
         gp = vl_gpar(fill = "red")
       ))
-    m <- scene_model(
+    m <- vl_scene_model(
       s |>
-        draw(points_grob(
+        vl_draw(vl_points_grob(
           vl_unit(0.5, "npc"),
           yu,
           size = vl_unit(2, "mm"),
@@ -315,8 +315,8 @@ test_that("a compound y offset moves up (R's y-up convention)", {
 test_that("per-vertex units within a polyline (mixed axes) work", {
   # a horizontal line at npc y = 0.5 across native x = 2..8
   s <- white_scene() |>
-    push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
-    draw(lines_grob(
+    vl_push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
+    vl_draw(vl_lines_grob(
       x = vl_unit(c(2, 8), "native"),
       y = vl_unit(c(0.5, 0.5), "npc"),
       gp = vl_gpar(col = "black", lwd = 4)

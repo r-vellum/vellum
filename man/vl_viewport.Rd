@@ -2,7 +2,7 @@
 % Please edit documentation in R/viewport.R
 \name{vl_viewport}
 \alias{vl_viewport}
-\alias{grid_layout}
+\alias{vl_grid_layout}
 \title{Viewports and layouts}
 \usage{
 vl_viewport(
@@ -32,7 +32,7 @@ vl_viewport(
   default_units = "npc"
 )
 
-grid_layout(
+vl_grid_layout(
   widths = vl_unit(1, "null"),
   heights = vl_unit(1, "null"),
   respect = FALSE
@@ -50,18 +50,18 @@ grid_layout(
 \item{angle}{Rotation in degrees, counter-clockwise about the centre.}
 
 \item{clip}{Clip drawing to this viewport: \code{TRUE}/\code{FALSE} for the viewport
-rectangle, or a \code{\link[=polygon_grob]{polygon_grob()}}/\code{\link[=path_grob]{path_grob()}} (in this viewport's
+rectangle, or a \code{\link[=vl_polygon_grob]{vl_polygon_grob()}}/\code{\link[=vl_path_grob]{vl_path_grob()}} (in this viewport's
 coordinates) to clip to an arbitrary path.}
 
 \item{gp}{Inheritable graphical parameters, from \code{\link[=vl_gpar]{vl_gpar()}}.}
 
-\item{layout}{An optional \code{\link[=grid_layout]{grid_layout()}}.}
+\item{layout}{An optional \code{\link[=vl_grid_layout]{vl_grid_layout()}}.}
 
 \item{row, col}{Cell (1-based) of the parent's layout to place into.}
 
 \item{rowspan, colspan}{Number of cells to span.}
 
-\item{mask}{An optional mask: a grob (or list of grobs), or an \code{\link[=as_mask]{as_mask()}}
+\item{mask}{An optional mask: a grob (or list of grobs), or an \code{\link[=vl_as_mask]{vl_as_mask()}}
 result. The viewport's contents are rendered as an isolated layer and the
 mask modulates their visibility.}
 
@@ -89,12 +89,12 @@ no filter model and warns.}
 contents as one silhouette. A shadow with no offset is a glow. Same
 per-backend behaviour as \code{blur}.}
 
-\item{name}{Optional name (for \code{\link[=edit_node]{edit_node()}}).}
+\item{name}{Optional name (for \code{\link[=vl_edit_node]{vl_edit_node()}}).}
 
 \item{meta}{Optional free-form metadata for this viewport (any R object,
 default \code{NULL}). Like a grob's \code{meta}, it never crosses to the rendering
 backend --- it rides on the R scene and surfaces, for a \emph{named} viewport, as
-the \code{meta} column of \code{scene_model()}'s \code{panels} table. A host (e.g.
+the \code{meta} column of \code{vl_scene_model()}'s \code{panels} table. A host (e.g.
 \code{vellumwidget}) reads it; \code{vellum} neither inspects nor validates it. This is
 the panel-level counterpart of the per-element grob \code{meta} channel, intended
 for panel-scoped conventions such as axis/scale descriptors.}
@@ -112,9 +112,9 @@ transforms it.}
 viewport's subtree as a cached sub-raster: on render it is rasterised once to
 its own layer and, on later renders where the subtree is \strong{unchanged}, the
 cached pixels are composited instead of re-drawing the subtree. This makes
-partial redraw cheap — highlight/hover (\code{\link[=edit_node]{edit_node()}} one element and
+partial redraw cheap — highlight/hover (\code{\link[=vl_edit_node]{vl_edit_node()}} one element and
 re-render) or animation (one subtree changes, others static) re-rasterise
-only what changed. Raster/\code{\link[=display]{display()}} only; SVG/PDF ignore it and render the
+only what changed. Raster/\code{\link[=vl_display]{vl_display()}} only; SVG/PDF ignore it and render the
 subtree as vector (no fidelity loss). The subtree is drawn into its own
 8-bit layer, so its pixels can differ from drawing it inline: by a channel
 step or two at anti-aliased edges on an opaque page, and on a translucent
@@ -144,18 +144,18 @@ built on top of vellum.}
 \value{
 A \code{viewport} object.
 
-\code{grid_layout()}: a layout object.
+\code{vl_grid_layout()}: a layout object.
 }
 \description{
 A \code{viewport} is a rectangular region that establishes its own coordinate
 systems (its \code{xscale}/\code{yscale} for \code{"native"} units), optionally rotated,
 clipped, and carrying inheritable graphical parameters. Push one onto a scene
-with \code{\link[=push]{push()}}. A viewport may define a row/column \code{\link[=grid_layout]{grid_layout()}}; child
+with \code{\link[=vl_push]{vl_push()}}. A viewport may define a row/column \code{\link[=vl_grid_layout]{vl_grid_layout()}}; child
 viewports are then placed into cells via \code{row}/\code{col}.
 }
 \details{
 The group effects (\code{mask}, \code{alpha}, \code{blend}, \code{blur}, \code{shadow}) apply the
-same way whether the viewport is pushed with \code{\link[=push]{push()}} or given as a single
+same way whether the viewport is pushed with \code{\link[=vl_push]{vl_push()}} or given as a single
 grob's own \code{vp}.
 }
 \examples{

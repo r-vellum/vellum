@@ -4,14 +4,14 @@
 #' left `NULL` is inherited from the enclosing viewport; `alpha` multiplies down
 #' the viewport tree. A colour value sets it; `NA` means "no paint".
 #'
-#' @param col Stroke/text colour, or a gradient from [linear_gradient()] /
-#'   [radial_gradient()] or a [vl_pattern()] to **stroke with a gradient or
+#' @param col Stroke/text colour, or a gradient from [vl_linear_gradient()] /
+#'   [vl_radial_gradient()] or a [vl_pattern()] to **stroke with a gradient or
 #'   pattern** — the same paint model as `fill`, applied to the stroked region
 #'   instead of the enclosed one. A gradient here affects stroked paths; text
 #'   and markers fall back to its first stop, since a glyph run has no path to
 #'   run a ramp along. A [vl_hatch()] is fill-only and is an error here.
-#' @param fill Fill colour, or a gradient from [linear_gradient()] /
-#'   [radial_gradient()]. A colour (for `col` or `fill`) may be a vector, which
+#' @param fill Fill colour, or a gradient from [vl_linear_gradient()] /
+#'   [vl_radial_gradient()]. A colour (for `col` or `fill`) may be a vector, which
 #'   the batched grobs take per element (see **Per-element style** in
 #'   [grob]), but not an empty one: use `NA` for no paint or `NULL` to
 #'   inherit.
@@ -48,7 +48,7 @@
 #' @param cex Multiplier applied to `fontsize` (grid semantics), so a theme can
 #'   ask for a relative size without knowing the base one. `cex = 2` is exactly
 #'   equivalent to doubling `fontsize`: it scales drawn text, `char`/`line`
-#'   units, and [grobwidth()]/[grobheight()] measurement alike. `NULL` (the
+#'   units, and [vl_grob_width()]/[vl_grob_height()] measurement alike. `NULL` (the
 #'   default) means 1.
 #' @param halo_col Halo colour for text (a "shadowtext" outline drawn *under*
 #'   the glyphs, so a label stays legible over dense marks or map imagery).
@@ -80,7 +80,7 @@
 #' @param lineheight Line-height multiple: the distance between the baselines
 #'   of a multi-line label's lines, as a multiple of the font size, as in grid.
 #'   `NULL` (default) means 1.2; 0 draws the lines on top of each other, as
-#'   grid does. A text grob's [grobheight()] measures its lines
+#'   grid does. A text grob's [vl_grob_height()] measures its lines
 #'   at the same spacing they are drawn at.
 #' @return A `gpar` object.
 #' @examples

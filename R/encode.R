@@ -306,7 +306,7 @@
     .encode_stroke(vp@gp, scene)
   )
   # Debug capture: record this viewport's backend id, name, and node for the
-  # layout-debug overlay / why_size() (only active during a debug render).
+  # layout-debug overlay / vl_why_size() (only active during a debug render).
   if (!is.null(.debug_state$reg)) {
     reg <- .debug_state$reg
     reg$items[[length(reg$items) + 1L]] <- list(
@@ -364,7 +364,7 @@
     )
   } else {
     cli::cli_abort(
-      "A viewport {.arg clip} grob must be a {.fn polygon_grob} or {.fn path_grob}."
+      "A viewport {.arg clip} grob must be a {.fn vl_polygon_grob} or {.fn vl_path_grob}."
     )
   }
 }
@@ -383,7 +383,7 @@
   names(.unit_codes)[match(vctrs::field(u, "unit"), .unit_codes)]
 }
 
-.as_size <- function(x) if (is_unit(x)) x else vl_unit(x, "in")
+.as_size <- function(x) if (vl_is_unit(x)) x else vl_unit(x, "in")
 
 # A single absolute length in inches (page size, arrowhead length). Validated:
 # a vector, a relative unit or a non-finite value is an error, never a silent

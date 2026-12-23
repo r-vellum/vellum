@@ -15,20 +15,26 @@ lab <- paste0("station ", seq_len(n))
 
 scatter <- function() {
   vl_scene(6, 3.4, dpi = 150, bg = "white") |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x,
       y,
       size = vl_unit(2, "mm"),
       gp = vl_gpar(fill = "#C0392B", col = NA),
       name = "pts"
     )) |>
-    draw(text_grob(lab, x = x, y = y, gp = vl_gpar(fontsize = 8), name = "lab"))
+    vl_draw(vl_text_grob(
+      lab,
+      x = x,
+      y = y,
+      gp = vl_gpar(fontsize = 8),
+      name = "lab"
+    ))
 }
 
 # --- 1. repulsion ------------------------------------------------------------
 
-render(scatter(), "labels-before.png")
-render(vl_repel(scatter(), padding = 0.6), "labels-after.png")
+vl_render(scatter(), "labels-before.png")
+vl_render(vl_repel(scatter(), padding = 0.6), "labels-after.png")
 
 # `vl_place()` is the same solve without applying it: one row per label, with
 # the shift in millimetres and whether it ended up clear. Use it when you want
@@ -52,9 +58,9 @@ cat(sum(!sol$resolved), "of", nrow(sol), "labels could not be placed cleanly\n")
 # leaders land exactly on the labels.
 moved <- which(abs(sol$dx) + abs(sol$dy) > 1)
 placed <- vl_repel(scatter(), padding = 0.6)
-render(
+vl_render(
   placed |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x0 = vl_unit(x[moved], "npc"),
       y0 = vl_unit(y[moved], "npc"),
       x1 = vl_unit(x[moved], "npc") + vl_unit(sol$dx[moved], "mm"),
@@ -74,30 +80,30 @@ for (i in 1:2) {
   px <- runif(16) * 100
   py <- runif(16) * 0.01 # a wildly different scale on the other axis
   two_panel <- two_panel |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       name = paste0("p", i),
       x = c(0.25, 0.75)[i],
       width = 0.46,
       xscale = c(0, 100),
       yscale = c(0, 0.01)
     )) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey97", col = "grey85"))) |>
-    draw(points_grob(
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey97", col = "grey85"))) |>
+    vl_draw(vl_points_grob(
       vl_unit(px, "native"),
       vl_unit(py, "native"),
       size = vl_unit(1.6, "mm"),
       gp = vl_gpar(fill = "#2C6FA6", col = NA)
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       paste0(c("a", "b")[i], seq_len(16)),
       x = vl_unit(px, "native"),
       y = vl_unit(py, "native"),
       gp = vl_gpar(fontsize = 7),
       name = paste0("lab", i)
     )) |>
-    pop()
+    vl_pop()
 }
-render(vl_repel(two_panel, padding = 0.5), "labels-panels.png")
+vl_render(vl_repel(two_panel, padding = 0.5), "labels-panels.png")
 
 # --- 2. where is there room? -------------------------------------------------
 #
@@ -107,7 +113,7 @@ render(vl_repel(two_panel, padding = 0.5), "labels-panels.png")
 
 set.seed(9)
 cloud <- vl_scene(5, 3.2, dpi = 150, bg = "white") |>
-  draw(points_grob(
+  vl_draw(vl_points_grob(
     rbeta(220, 2, 5),
     runif(220),
     size = vl_unit(1.6, "mm"),
@@ -121,14 +127,14 @@ gap <- vl_empty_region(cloud, grid = 260)
 # gap that was just found, rather than to a width guessed in advance.
 gap_mm <- vl_empty_region(cloud, grid = 260, unit = "mm")
 legend <- cloud |>
-  draw(rect_grob(
+  vl_draw(vl_rect_grob(
     x = mean(gap[c("x0", "x1")]),
     y = mean(gap[c("y0", "y1")]),
     width = gap[["x1"]] - gap[["x0"]],
     height = gap[["y1"]] - gap[["y0"]],
     gp = vl_gpar(fill = "#FFFFFFCC", col = "grey60")
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "placed in the emptiest rectangle, and fitted to it",
     x = mean(gap[c("x0", "x1")]),
     y = mean(gap[c("y0", "y1")]),
@@ -138,7 +144,7 @@ legend <- cloud |>
     fit = TRUE,
     gp = vl_gpar(fontsize = 11, col = "grey30")
   ))
-render(legend, "labels-empty-region.png")
+vl_render(legend, "labels-empty-region.png")
 
 # Occupancy is rasterised onto a grid, so the answer is exact on that grid and
 # conservative off it: boxes round outward, and the region never claims space
@@ -161,12 +167,12 @@ for (g in 1:2) {
   h <- vl_hull(p$x, p$y, concavity = 4)
   b <- vl_buffer(h$x, h$y, 0.03)
   hulls <- hulls |>
-    draw(polygon_grob(
+    vl_draw(vl_polygon_grob(
       b$x,
       b$y,
       gp = vl_gpar(fill = c("#E8F0F9", "#FBEDE7")[g], col = NA)
     )) |>
-    draw(polygon_grob(
+    vl_draw(vl_polygon_grob(
       h$x,
       h$y,
       gp = vl_gpar(
@@ -176,14 +182,14 @@ for (g in 1:2) {
         lty = "dashed"
       )
     )) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       p$x,
       p$y,
       size = vl_unit(1.5, "mm"),
       gp = vl_gpar(fill = c("#2C6FA6", "#C0392B")[g], col = NA)
     ))
 }
-render(hulls, "labels-hulls.png")
+vl_render(hulls, "labels-hulls.png")
 
 # `concavity` runs the other way from what the name suggests: LARGER is more
 # convex. `Inf` is the convex hull, 8 follows the points loosely, 4 is a good

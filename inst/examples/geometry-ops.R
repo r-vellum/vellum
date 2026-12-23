@@ -20,31 +20,31 @@ ops <- vl_scene(8, 2, dpi = 150, bg = "white")
 o <- c("union", "intersect", "difference", "xor")
 for (i in seq_along(o)) {
   ops <- ops |>
-    push(vl_viewport(x = (i - 0.5) / 4, width = 0.25)) |>
-    draw(vl_path_op(
+    vl_push(vl_viewport(x = (i - 0.5) / 4, width = 0.25)) |>
+    vl_draw(vl_path_op(
       a,
       b,
       o[i],
       gp = vl_gpar(fill = "#7FB2E5", col = "#1B4F72", lwd = 1.5)
     )) |>
-    draw(polygon_grob(
+    vl_draw(vl_polygon_grob(
       a$x,
       a$y,
       gp = vl_gpar(fill = NA, col = "grey75", lty = "dashed")
     )) |>
-    draw(polygon_grob(
+    vl_draw(vl_polygon_grob(
       b$x,
       b$y,
       gp = vl_gpar(fill = NA, col = "grey75", lty = "dashed")
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       o[i],
       y = 0.08,
       gp = vl_gpar(fontsize = 9, col = "grey40")
     )) |>
-    pop()
+    vl_pop()
 }
-render(ops, "geometry-booleans.png")
+vl_render(ops, "geometry-booleans.png")
 
 # Why geometry rather than a render-time mask? vellum can already clip one shape
 # by another, and for simply *showing* an intersection that is often enough. But
@@ -59,27 +59,31 @@ c3 <- circ(0.50, 0.36, 0.24)
 # The centre cell of a three-set Venn: an intersection of intersections.
 centre <- vl_path_op(vl_path_op(c1, c2, "intersect"), c3, "intersect")
 for (cc in list(c1, c2, c3)) {
-  venn <- draw(
+  venn <- vl_draw(
     venn,
-    polygon_grob(cc$x, cc$y, gp = vl_gpar(fill = "#2C6FA655", col = "#1B4F72"))
+    vl_polygon_grob(
+      cc$x,
+      cc$y,
+      gp = vl_gpar(fill = "#2C6FA655", col = "#1B4F72")
+    )
   )
 }
 venn <- venn |>
-  draw(S7::set_props(
+  vl_draw(S7::set_props(
     centre,
     gp = vl_gpar(
-      fill = linear_gradient(c("#F1C40F", "#E67E22")),
+      fill = vl_linear_gradient(c("#F1C40F", "#E67E22")),
       col = "grey20",
       lwd = 1
     )
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "a cell you can fill",
     x = 0.5,
     y = 0.08,
     gp = vl_gpar(fontsize = 9, col = "grey40")
   ))
-render(venn, "geometry-venn.png")
+vl_render(venn, "geometry-venn.png")
 
 # Cutting holes. The result's rings are wound opposite one another, so the hole
 # is a hole rather than a second solid island.
@@ -88,9 +92,9 @@ holes <- plate
 for (cx in c(0.3, 0.5, 0.7)) {
   holes <- vl_path_op(holes, circ(cx, 0.5, 0.08), "difference")
 }
-render(
+vl_render(
   vl_scene(4, 2, dpi = 150, bg = "white") |>
-    draw(S7::set_props(holes, gp = vl_gpar(fill = "#34495E", col = NA))),
+    vl_draw(S7::set_props(holes, gp = vl_gpar(fill = "#34495E", col = NA))),
   "geometry-holes.png"
 )
 
@@ -116,35 +120,35 @@ levels <- seq(0.1, 0.9, by = 0.1)
 cl <- vl_contour(z, levels = levels, xlim = c(-3, 3), ylim = c(-3, 3))
 shade <- grDevices::colorRampPalette(c("#DCE7F5", "#1B4F72"))(length(levels))
 
-# One grob per level: `lines_grob()` carries a single stroke colour, so a
+# One grob per level: `vl_lines_grob()` carries a single stroke colour, so a
 # colour ramp across levels means one grob each. They batch fine.
 contours <- vl_scene(4, 4, dpi = 150, bg = "white") |>
-  push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3)))
+  vl_push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3)))
 for (i in seq_along(levels)) {
   part <- cl[cl$level == levels[i], ]
   if (!nrow(part)) {
     next
   }
-  contours <- draw(
+  contours <- vl_draw(
     contours,
-    contour_grob(part, gp = vl_gpar(col = shade[i], lwd = 1.4))
+    vl_contour_grob(part, gp = vl_gpar(col = shade[i], lwd = 1.4))
   )
 }
-render(pop(contours), "geometry-contours.png")
+vl_render(vl_pop(contours), "geometry-contours.png")
 
 # Closed contours come back marked `closed`, so they can be *filled* as well as
 # stroked -- which is what a filled density plot is.
 ring <- cl[cl$level == 0.5 & cl$closed, ]
-render(
+vl_render(
   vl_scene(4, 4, dpi = 150, bg = "white") |>
-    push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
-    draw(path_grob(
+    vl_push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
+    vl_draw(vl_path_grob(
       vl_unit(ring$x, "native"),
       vl_unit(ring$y, "native"),
       id = ring$id,
       gp = vl_gpar(fill = "#7FB2E599", col = "#1B4F72")
     )) |>
-    pop(),
+    vl_pop(),
   "geometry-contour-fill.png"
 )
 
@@ -154,7 +158,7 @@ set.seed(11)
 N <- 200000
 px <- c(rnorm(N / 2, -1, 0.7), rnorm(N / 2, 1.2, 0.5))
 py <- c(rnorm(N / 2, 0.5, 0.6), rnorm(N / 2, -0.8, 0.9))
-base <- datashade(
+base <- vl_datashade(
   px,
   py,
   width = 480,
@@ -180,12 +184,12 @@ iso <- vl_contour(
   ylim = c(-4, 4)
 )
 
-render(
+vl_render(
   vl_scene(4, 4, dpi = 150, bg = "white") |>
-    push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
-    draw(base) |>
-    draw(contour_grob(iso, gp = vl_gpar(col = "#F1C40F", lwd = 1.6))) |>
-    pop(),
+    vl_push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
+    vl_draw(base) |>
+    vl_draw(vl_contour_grob(iso, gp = vl_gpar(col = "#F1C40F", lwd = 1.6))) |>
+    vl_pop(),
   "geometry-datashade-contours.png"
 )
 
@@ -205,23 +209,23 @@ ICONS <- list(
 icons <- vl_scene(6, 2, dpi = 150, bg = "white")
 for (i in seq_along(ICONS)) {
   icons <- icons |>
-    draw(svg_grob(
+    vl_draw(vl_svg_grob(
       ICONS[[i]],
       x = (i - 0.5) / length(ICONS),
       y = 0.58,
       size = vl_unit(16, "mm"),
       gp = vl_gpar(fill = "#2C6FA6", col = "grey20", lwd = 0.8)
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       names(ICONS)[i],
       x = (i - 0.5) / length(ICONS),
       y = 0.12,
       gp = vl_gpar(fontsize = 9, col = "grey40")
     ))
 }
-render(icons, "geometry-icons.png")
+vl_render(icons, "geometry-icons.png")
 
-# `ring` above is two subpaths, and `svg_grob()` draws with the even-odd rule,
+# `ring` above is two subpaths, and `vl_svg_grob()` draws with the even-odd rule,
 # so the inner circle is a hole -- which is how icon sets express a ring.
 
 # As markers. Because these are paths, they take a gradient fill and stay sharp
@@ -232,18 +236,18 @@ mx <- seq(0.06, 0.94, length.out = k)
 my <- 0.5 + 0.28 * sin(seq(0, 3 * pi, length.out = k))
 markers <- vl_scene(6, 2, dpi = 150, bg = "white")
 for (i in seq_len(k)) {
-  markers <- draw(
+  markers <- vl_draw(
     markers,
-    svg_grob(
+    vl_svg_grob(
       ICONS$star,
       x = mx[i],
       y = my[i],
       size = vl_unit(4 + 5 * (i / k), "mm"),
-      gp = vl_gpar(fill = linear_gradient(c("#F1C40F", "#C0392B")), col = NA)
+      gp = vl_gpar(fill = vl_linear_gradient(c("#F1C40F", "#C0392B")), col = NA)
     )
   )
 }
-render(markers, "geometry-svg-markers.png")
+vl_render(markers, "geometry-svg-markers.png")
 
 # And because the import is geometry, it composes with the booleans above:
 # an icon can be cut by a shape.
@@ -256,15 +260,15 @@ half <- vl_path_op(
 )
 sx <- as.numeric(vctrs::field(half@x, "value"))
 sy <- as.numeric(vctrs::field(half@y, "value"))
-render(
+vl_render(
   vl_scene(3, 3, dpi = 150, bg = "white") |>
-    push(vl_viewport(xscale = c(0, 24), yscale = c(24, 0))) |>
-    draw(path_grob(
+    vl_push(vl_viewport(xscale = c(0, 24), yscale = c(24, 0))) |>
+    vl_draw(vl_path_grob(
       vl_unit(sx, "native"),
       vl_unit(sy, "native"),
       id = rep(seq_along(half@nper), half@nper),
       gp = vl_gpar(fill = "#E67E22", col = "grey20")
     )) |>
-    pop(),
+    vl_pop(),
   "geometry-icon-boolean.png"
 )

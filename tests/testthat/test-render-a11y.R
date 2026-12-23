@@ -10,8 +10,8 @@ test_that("a titled scene emits role=img + aria-labelledby + <title>/<desc>", {
     title = "Two dots",
     desc = "Two red points."
   ) |>
-    draw(points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red")))
-  svg <- scene_svg(s)
+    vl_draw(vl_points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red")))
+  svg <- vl_scene_svg(s)
   expect_match(svg, 'role="img"', fixed = TRUE)
   expect_match(svg, "aria-labelledby=")
   expect_match(svg, '<title id="vl[0-9a-f]{8}-t">Two dots</title>')
@@ -23,8 +23,8 @@ test_that("a titled scene emits role=img + aria-labelledby + <title>/<desc>", {
 
 test_that("a scene with no title/desc emits no accessibility markup", {
   s <- vl_scene(2, 2, bg = "white") |>
-    draw(points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red")))
-  svg <- scene_svg(s)
+    vl_draw(vl_points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red")))
+  svg <- vl_scene_svg(s)
   expect_no_match(svg, "role=", fixed = TRUE)
   expect_no_match(svg, "<title", fixed = TRUE)
   expect_no_match(svg, "<desc", fixed = TRUE)
@@ -33,9 +33,9 @@ test_that("a scene with no title/desc emits no accessibility markup", {
 
 test_that("desc-only or title-only still labels the image", {
   s <- vl_scene(2, 2) |>
-    draw(points_grob(0.5, 0.5, gp = vl_gpar(fill = "red"))) |>
-    describe(desc = "A single red point.")
-  svg <- scene_svg(s)
+    vl_draw(vl_points_grob(0.5, 0.5, gp = vl_gpar(fill = "red"))) |>
+    vl_describe(desc = "A single red point.")
+  svg <- vl_scene_svg(s)
   expect_match(svg, 'role="img"', fixed = TRUE)
   expect_match(svg, "<desc")
   expect_no_match(svg, "<title", fixed = TRUE)
@@ -43,9 +43,9 @@ test_that("desc-only or title-only still labels the image", {
 
 test_that("title/desc are XML-escaped (no markup injection)", {
   s <- vl_scene(2, 2) |>
-    draw(points_grob(0.5, 0.5, gp = vl_gpar(fill = "red"))) |>
-    describe(title = "a < b & c", desc = "x > y")
-  svg <- scene_svg(s)
+    vl_draw(vl_points_grob(0.5, 0.5, gp = vl_gpar(fill = "red"))) |>
+    vl_describe(title = "a < b & c", desc = "x > y")
+  svg <- vl_scene_svg(s)
   expect_match(svg, "a &lt; b &amp; c", fixed = TRUE)
   expect_match(svg, "x &gt; y", fixed = TRUE)
 })
@@ -67,8 +67,8 @@ test_that("a described scene renders a tagged PDF (structure tree + Alt)", {
     title = "Dots",
     desc = "Two red points on white."
   ) |>
-    draw(points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red")))
-  render(s, f)
+    vl_draw(vl_points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red")))
+  vl_render(s, f)
   expect_true(has(f, "StructTreeRoot")) # tagged (has a structure tree)
   expect_true(has(f, "MarkInfo"))
   expect_true(has(f, "Figure")) # the chart is a Figure
@@ -76,22 +76,22 @@ test_that("a described scene renders a tagged PDF (structure tree + Alt)", {
 
   # an undescribed scene is an ordinary, untagged PDF
   f2 <- withr::local_tempfile(fileext = ".pdf")
-  render(
+  vl_render(
     vl_scene(2, 2, bg = "white") |>
-      draw(points_grob(0.5, 0.5, gp = vl_gpar(fill = "red"))),
+      vl_draw(vl_points_grob(0.5, 0.5, gp = vl_gpar(fill = "red"))),
     f2
   )
   expect_false(has(f2, "StructTreeRoot"))
 })
 
-test_that("describe() sets accessibility on an existing scene", {
+test_that("vl_describe() sets accessibility on an existing scene", {
   base <- vl_scene(2, 2) |>
-    draw(points_grob(0.5, 0.5, gp = vl_gpar(fill = "red")))
-  expect_no_match(scene_svg(base), "role=", fixed = TRUE)
-  labelled <- describe(base, title = "T", desc = "D")
-  expect_match(scene_svg(labelled), 'role="img"', fixed = TRUE)
+    vl_draw(vl_points_grob(0.5, 0.5, gp = vl_gpar(fill = "red")))
+  expect_no_match(vl_scene_svg(base), "role=", fixed = TRUE)
+  labelled <- vl_describe(base, title = "T", desc = "D")
+  expect_match(vl_scene_svg(labelled), 'role="img"', fixed = TRUE)
   # the drawn geometry is unchanged (a11y is additive metadata only)
-  expect_equal(scene_raster(base), scene_raster(labelled))
+  expect_equal(vl_scene_raster(base), vl_scene_raster(labelled))
 })
 
 # Tagged PDF output and reproducible font resolution.
@@ -121,18 +121,18 @@ pdf_labels <- function(pdf) {
 
 marked_scene <- function() {
   white_scene(4, 3, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(fill = "grey95"),
       role = "presentation",
       name = "panel"
     )) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       c(0.3, 0.7),
       c(0.4, 0.6),
       name = "observations",
       role = "img"
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "Sales by region",
       y = 0.9,
       name = "Sales by region",
@@ -141,7 +141,7 @@ marked_scene <- function() {
 }
 
 test_that("per-mark metadata produces a PDF structure tree", {
-  pdf <- scene_pdf(marked_scene())
+  pdf <- vl_scene_pdf(marked_scene())
   expect_true(has_bytes(pdf, "StructTreeRoot"))
   expect_true(has_bytes(pdf, "/Marked"))
   # The role mapping reached the file: a heading became H1, a mark a Figure.
@@ -152,18 +152,18 @@ test_that("per-mark metadata produces a PDF structure tree", {
 test_that("alt text comes from the mark's name", {
   expect_true(any(grepl(
     "observations",
-    pdf_labels(scene_pdf(marked_scene())),
+    pdf_labels(vl_scene_pdf(marked_scene())),
     fixed = TRUE
   )))
 })
 
-test_that("describe() supplies the figure's alt text", {
-  s <- describe(
+test_that("vl_describe() supplies the figure's alt text", {
+  s <- vl_describe(
     marked_scene(),
     title = "Regional sales",
     desc = "A scatter of sales by region."
   )
-  expect_true(has_bytes(scene_pdf(s), "A scatter of sales by region."))
+  expect_true(has_bytes(vl_scene_pdf(s), "A scatter of sales by region."))
 })
 
 test_that("a scene with no metadata is untagged and unchanged", {
@@ -171,23 +171,23 @@ test_that("a scene with no metadata is untagged and unchanged", {
   # byte-for-byte what it was before tagging existed.
   plain <- function() {
     white_scene(4, 3, dpi = 96) |>
-      draw(points_grob(c(0.3, 0.7), c(0.4, 0.6))) |>
-      draw(text_grob("hello", y = 0.9))
+      vl_draw(vl_points_grob(c(0.3, 0.7), c(0.4, 0.6))) |>
+      vl_draw(vl_text_grob("hello", y = 0.9))
   }
-  pdf <- scene_pdf(plain())
+  pdf <- vl_scene_pdf(plain())
   expect_false(has_bytes(pdf, "StructTreeRoot"))
-  expect_identical(pdf, scene_pdf(plain()))
+  expect_identical(pdf, vl_scene_pdf(plain()))
 })
 
 test_that("a described but unmarked scene keeps the single-figure tagging", {
   # Per-mark tagging and the whole-content span are mutually exclusive (PDF
   # forbids nesting tagged spans), so this path must still work on its own.
-  s <- describe(
-    white_scene(3, 2, dpi = 96) |> draw(points_grob(0.5, 0.5)),
+  s <- vl_describe(
+    white_scene(3, 2, dpi = 96) |> vl_draw(vl_points_grob(0.5, 0.5)),
     title = "One point",
     desc = "A single point."
   )
-  pdf <- scene_pdf(s)
+  pdf <- vl_scene_pdf(s)
   expect_true(has_bytes(pdf, "StructTreeRoot"))
   expect_true(has_bytes(pdf, "A single point."))
 })
@@ -196,13 +196,13 @@ test_that("decorative marks are artifacts, not structure entries", {
   # A gridline announced by a screen reader is noise. `role = "presentation"`
   # must not contribute an /Alt.
   deco <- white_scene(3, 2, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(fill = "grey95"),
       role = "presentation",
       name = "background panel"
     )) |>
-    draw(points_grob(0.5, 0.5, name = "the point", role = "img"))
-  alts <- paste(pdf_labels(scene_pdf(deco)), collapse = " ")
+    vl_draw(vl_points_grob(0.5, 0.5, name = "the point", role = "img"))
+  alts <- paste(pdf_labels(vl_scene_pdf(deco)), collapse = " ")
   expect_true(grepl("the point", alts, fixed = TRUE))
   expect_false(grepl("background panel", alts, fixed = TRUE))
 })
@@ -215,15 +215,15 @@ test_that("an all-decorative described scene still gets its single figure", {
   # and no Alt at all. Decorative metadata must not
   # count as per-mark metadata: the page stays one Figure carrying the
   # description, with the marks as its (artifact) content.
-  s <- describe(
+  s <- vl_describe(
     white_scene(3, 2, dpi = 96) |>
-      draw(points_grob(
+      vl_draw(vl_points_grob(
         c(0.3, 0.7),
         c(0.5, 0.5),
         id = "layer-1-point",
         role = "presentation"
       )) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         "peak",
         y = 0.9,
         name = "repel:panel-1-1:2:0",
@@ -232,7 +232,7 @@ test_that("an all-decorative described scene still gets its single figure", {
     title = "One figure",
     desc = "A described chart."
   )
-  pdf <- scene_pdf(s)
+  pdf <- vl_scene_pdf(s)
   expect_true(has_bytes(pdf, "StructTreeRoot"))
   expect_true(has_bytes(pdf, "/Figure"))
   # The description is the figure's alt text ...
@@ -247,22 +247,27 @@ test_that("tagging does not disturb the rendered pixels", {
   # Structure is metadata. The raster of a marked scene must equal the raster of
   # the same scene without the marks.
   marked <- white_scene(3, 2, dpi = 96) |>
-    draw(points_grob(c(0.3, 0.7), c(0.5, 0.5), name = "pts", role = "img"))
+    vl_draw(vl_points_grob(
+      c(0.3, 0.7),
+      c(0.5, 0.5),
+      name = "pts",
+      role = "img"
+    ))
   bare <- white_scene(3, 2, dpi = 96) |>
-    draw(points_grob(c(0.3, 0.7), c(0.5, 0.5)))
-  expect_identical(scene_raster(marked), scene_raster(bare))
-  expect_identical(scene_png(marked), scene_png(bare))
+    vl_draw(vl_points_grob(c(0.3, 0.7), c(0.5, 0.5)))
+  expect_identical(vl_scene_raster(marked), vl_scene_raster(bare))
+  expect_identical(vl_scene_png(marked), vl_scene_png(bare))
 })
 
 test_that("many marks all reach the tree", {
   s <- white_scene(4, 3, dpi = 96)
   for (i in 1:8) {
-    s <- draw(
+    s <- vl_draw(
       s,
-      points_grob(i / 9, 0.5, name = paste0("mark_", i), role = "img")
+      vl_points_grob(i / 9, 0.5, name = paste0("mark_", i), role = "img")
     )
   }
-  alts <- paste(pdf_labels(scene_pdf(s)), collapse = " ")
+  alts <- paste(pdf_labels(vl_scene_pdf(s)), collapse = " ")
   for (i in 1:8) {
     expect_true(grepl(paste0("mark_", i), alts, fixed = TRUE))
   }
@@ -271,7 +276,7 @@ test_that("many marks all reach the tree", {
 test_that("SVG output keeps its metadata attributes alongside PDF tagging", {
   # `begin_node()` carries the whole `NodeMeta`, which both the SVG attributes
   # and the PDF structure tree are written from.
-  svg <- scene_svg(marked_scene())
+  svg <- vl_scene_svg(marked_scene())
   expect_true(grepl('data-vellum-name="observations"', svg, fixed = TRUE))
   expect_true(grepl('role="img"', svg, fixed = TRUE))
 })

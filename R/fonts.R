@@ -19,12 +19,12 @@
 #' @return A data frame with `path`, `index` (the face within a font collection),
 #'   `glyphs` (how many glyphs came from that face), `file` (the basename) and
 #'   `exists`. Zero rows if the scene has no text.
-#' @seealso [font_pin()] to record this and check it later.
+#' @seealso [vl_font_pin()] to record this and check it later.
 #' @examples
-#' s <- vl_scene(4, 2) |> draw(text_grob("hello", gp = vl_gpar(fontfamily = "serif")))
-#' scene_fonts(s)
+#' s <- vl_scene(4, 2) |> vl_draw(vl_text_grob("hello", gp = vl_gpar(fontfamily = "serif")))
+#' vl_scene_fonts(s)
 #' @export
-scene_fonts <- function(scene) {
+vl_scene_fonts <- function(scene) {
   scene <- as_vellum_scene(scene)
   ft <- as.data.frame(
     .scene_to_backend(scene)$font_table(),
@@ -46,7 +46,7 @@ scene_fonts <- function(scene) {
 
 #' Pin a scene's fonts, and check them later
 #'
-#' `font_pin()` records the fonts a scene resolved to. `font_check()` re-resolves
+#' `vl_font_pin()` records the fonts a scene resolved to. `vl_font_check()` re-resolves
 #' the same scene and reports what changed — a different file, a missing file, or
 #' a family that now resolves somewhere else.
 #'
@@ -59,7 +59,7 @@ scene_fonts <- function(scene) {
 #'
 #' So the claim holds only if the fonts are the same. A pin turns "identical
 #' pixels" from an assumption into an assertion: record the manifest next to a
-#' reference image, and `font_check()` will say whether a pixel difference is
+#' reference image, and `vl_font_check()` will say whether a pixel difference is
 #' your change or the machine's font stack.
 #'
 #' @section What this does not do:
@@ -73,35 +73,39 @@ scene_fonts <- function(scene) {
 #' with `systemfonts::register_font()` and pin *that*.
 #'
 #' @param scene A [vl_scene()] (or anything with an [as_vellum_scene()] method).
-#' @param pin A manifest from `font_pin()`.
+#' @param pin A manifest from `vl_font_pin()`.
 #' @param on_mismatch `"warn"` (default), `"error"`, or `"ignore"` — what
-#'   `font_check()` should do when the fonts have moved.
-#' @return `font_pin()`: a `vellum_font_pin` object. `font_check()`: invisibly, a
+#'   `vl_font_check()` should do when the fonts have moved.
+#' @return `vl_font_pin()`: a `vellum_font_pin` object. `vl_font_check()`: invisibly, a
 #'   data frame of differences (zero rows when everything matches), with a
 #'   `status` of `"changed"`, `"missing"` or `"new"`.
 #' @examples
-#' s <- vl_scene(4, 2) |> draw(text_grob("hello"))
-#' pin <- font_pin(s)
+#' s <- vl_scene(4, 2) |> vl_draw(vl_text_grob("hello"))
+#' pin <- vl_font_pin(s)
 #' pin
 #' # In a test, next to a reference image:
-#' nrow(font_check(s, pin)) == 0
+#' nrow(vl_font_check(s, pin)) == 0
 #' @export
-font_pin <- function(scene) {
-  f <- scene_fonts(scene)
+vl_font_pin <- function(scene) {
+  f <- vl_scene_fonts(scene)
   structure(
     list(fonts = f[, c("path", "index", "glyphs")], created = Sys.time()),
     class = "vellum_font_pin"
   )
 }
 
-#' @rdname font_pin
+#' @rdname vl_font_pin
 #' @export
-font_check <- function(scene, pin, on_mismatch = c("warn", "error", "ignore")) {
+vl_font_check <- function(
+  scene,
+  pin,
+  on_mismatch = c("warn", "error", "ignore")
+) {
   on_mismatch <- match.arg(on_mismatch)
   if (!inherits(pin, "vellum_font_pin")) {
-    cli::cli_abort("{.arg pin} must come from {.fn font_pin}.")
+    cli::cli_abort("{.arg pin} must come from {.fn vl_font_pin}.")
   }
-  now <- scene_fonts(scene)
+  now <- vl_scene_fonts(scene)
   was <- pin$fonts
   key <- function(d) paste(d$path, d$index, sep = "#")
   # Compare by face identity, not by count: the same face used for a different

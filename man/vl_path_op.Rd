@@ -16,7 +16,7 @@ vl_path_op(
 )
 }
 \arguments{
-\item{a, b}{The operands: a \code{\link[=path_grob]{path_grob()}}, a \code{\link[=polygon_grob]{polygon_grob()}}, or a list with
+\item{a, b}{The operands: a \code{\link[=vl_path_grob]{vl_path_grob()}}, a \code{\link[=vl_polygon_grob]{vl_polygon_grob()}}, or a list with
 \code{x}, \code{y} and optionally \code{nper} (points per ring).}
 
 \item{op}{One of \code{"union"}, \code{"intersect"}, \code{"difference"} (\code{a} minus \code{b}), or
@@ -25,10 +25,10 @@ vl_path_op(
 \item{rule}{Fill rule for interpreting the inputs: \code{"nonzero"} (default) or
 \code{"evenodd"}.}
 
-\item{gp, name, vp, role}{Passed to the returned \code{\link[=path_grob]{path_grob()}}.}
+\item{gp, name, vp, role}{Passed to the returned \code{\link[=vl_path_grob]{vl_path_grob()}}.}
 }
 \value{
-A \code{\link[=path_grob]{path_grob()}} with \code{rule = "winding"}. An empty result (a
+A \code{\link[=vl_path_grob]{vl_path_grob()}} with \code{rule = "winding"}. An empty result (a
 disjoint intersection, say) gives a grob with no points, which draws
 nothing.
 }
@@ -54,7 +54,7 @@ the rule the operands were drawn with, or the answer will be correct for a
 shape you did not mean.
 
 The \strong{result} always uses the non-zero rule: holes come back wound opposite
-to their outer ring, which is how the returned \code{path_grob()} is set up.
+to their outer ring, which is how the returned \code{vl_path_grob()} is set up.
 
 Operands must be in a single coordinate space — one unit, no offsets — since
 a boolean has to be computed somewhere, and mixed units have no common space.
@@ -70,5 +70,5 @@ sq <- function(x0, y0, s = 0.4) {
 a <- sq(0.2, 0.3)
 b <- sq(0.45, 0.4)
 vl_scene(3, 2, dpi = 96, bg = "white") |>
-  draw(vl_path_op(a, b, "union", gp = vl_gpar(fill = "#DCE7F5", col = "steelblue")))
+  vl_draw(vl_path_op(a, b, "union", gp = vl_gpar(fill = "#DCE7F5", col = "steelblue")))
 }

@@ -29,16 +29,16 @@ correctly, and survives being converted to greyscale.
 }
 \details{
 That last point is the reason to reach for it. A colour encoding that fails
-for a red/green-blind reader — which \code{\link[=render]{render()}}'s \code{cvd} argument will show you
+for a red/green-blind reader — which \code{\link[=vl_render]{vl_render()}}'s \code{cvd} argument will show you
 and \code{\link[=vl_lint]{vl_lint()}} will flag — is fixed by encoding with \emph{texture} as well as
 hue. Hatching is the standard way to do that.
 }
 \examples{
 vl_scene(3, 2) |>
-  draw(rect_grob(width = 0.8, height = 0.8, gp = vl_gpar(
+  vl_draw(vl_rect_grob(width = 0.8, height = 0.8, gp = vl_gpar(
     fill = vl_hatch(angle = 45, spacing = 4), col = "grey30"
   )))
 }
 \seealso{
-\code{\link[=vl_pattern]{vl_pattern()}} for a tiled grob, \code{\link[=linear_gradient]{linear_gradient()}}, \code{\link[=vl_lint]{vl_lint()}}
+\code{\link[=vl_pattern]{vl_pattern()}} for a tiled grob, \code{\link[=vl_linear_gradient]{vl_linear_gradient()}}, \code{\link[=vl_lint]{vl_lint()}}
 }

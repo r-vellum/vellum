@@ -20,10 +20,10 @@ the capability matrix, and — more usefully — where each format *degrades*.
 
 ```{r}
 #| eval: false
-render(scene, "figure.png")  # raster
-render(scene, "figure.svg")  # vector, web
-render(scene, "figure.pdf")  # vector, print
-render(scene, "figure.pptx") # editable shapes, slides
+vl_render(scene, "figure.png")  # raster
+vl_render(scene, "figure.svg")  # vector, web
+vl_render(scene, "figure.pdf")  # vector, print
+vl_render(scene, "figure.pptx") # editable shapes, slides
 ```
 
 | | PNG | SVG | PDF | PPTX |
@@ -57,8 +57,8 @@ text becomes text boxes you can retype, and panels become named groups.
 DrawingML has no clipping, so geometry that a clip would hide is cut away before
 it is written. The same applies to text and fonts as in SVG: `text = "native"`
 (the default) is editable and uses whatever fonts the viewer has, and
-`text = "outline"` gives glyph outlines that look the same everywhere. A `tex()`
-or `plotmath()` formula, inline math in an `md()` label, haloed text and text on
+`text = "outline"` gives glyph outlines that look the same everywhere. A `vl_tex()`
+or `vl_plotmath()` formula, inline math in an `vl_md()` label, haloed text and text on
 a path are outlines in either mode (the table in `vignette("powerpoint")` lists
 every case). That article also covers placing scenes on slides.
 
@@ -114,16 +114,16 @@ complete picture of a reveal or a time series), and the first one otherwise.
 
 ```{r}
 #| eval: false
-pdf_pages(list_of_scenes, "report.pdf") # one document, many pages
-render_all(named_scenes, "figures/")    # many files, across cores
+vl_pdf_pages(list_of_scenes, "report.pdf") # one document, many pages
+vl_render_all(named_scenes, "figures/")    # many files, across cores
 ```
 
-`pdf_pages()` writes a document rather than a page: a report's figures, one
+`vl_pdf_pages()` writes a document rather than a page: a report's figures, one
 facet per page, an animation as a contact sheet. Pages may differ in size, and
 each page's tagging survives — every tagged page becomes a top-level figure in
 the document's structure tree.
 
-`render_all()` renders independent scenes across cores. It is embarrassingly
+`vl_render_all()` renders independent scenes across cores. It is embarrassingly
 parallel — one whole scene per worker, nothing shared — which is exactly why it
 exists while tiling a *single* raster across threads does not: that needs
 synchronised access to one pixmap, a complexity the narrow speed-up does not

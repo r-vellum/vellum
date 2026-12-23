@@ -2,11 +2,11 @@
 
 #' Inspect and edit a scene by node name
 #'
-#' `node_names()` lists the names in a scene. `get_node()` returns the first node
-#' with a given name. `edit_node()` returns a new scene with that node's
+#' `vl_node_names()` lists the names in a scene. `vl_get_node()` returns the first node
+#' with a given name. `vl_edit_node()` returns a new scene with that node's
 #' properties updated (copy-on-modify).
 #'
-#' `edit_node()` takes values the way the grob constructors do: a bare number
+#' `vl_edit_node()` takes values the way the grob constructors do: a bare number
 #' for a position or size is read in `default_units` (millimetres for a point,
 #' hexagon or loop `size`, a loop `foot`, and a line's caps and offset, as in
 #' the constructors), and an extent must not be negative. The edited grob must
@@ -28,10 +28,10 @@
 #'   edits every node with that name, as grid's `editGrob(global = TRUE)` does.
 #' @param default_units The unit a bare number is read in, as in the grob
 #'   constructors.
-#' @return `node_names()`: character. `get_node()`: a node. `edit_node()`: a
+#' @return `vl_node_names()`: character. `vl_get_node()`: a node. `vl_edit_node()`: a
 #'   `vellum_scene`.
 #' @export
-node_names <- function(scene) {
+vl_node_names <- function(scene) {
   root <- .materialize(as_vellum_scene(scene))
   # Recurse returning each subtree's names, concatenated — avoids growing a
   # vector one element at a time via `<<-` (that is O(n^2) over the tree).
@@ -45,9 +45,9 @@ node_names <- function(scene) {
   unlist(lapply(root@children, walk), use.names = FALSE) %||% character(0)
 }
 
-#' @rdname node_names
+#' @rdname vl_node_names
 #' @export
-get_node <- function(scene, name) {
+vl_get_node <- function(scene, name) {
   root <- .materialize(as_vellum_scene(scene))
   p <- .find_path(root, name)
   if (is.null(p)) {
@@ -56,9 +56,9 @@ get_node <- function(scene, name) {
   .get_at(root, p)
 }
 
-#' @rdname node_names
+#' @rdname vl_node_names
 #' @export
-edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
+vl_edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   scene <- as_vellum_scene(scene)
   du <- .check_default_units(default_units)
   if (!rlang::is_bool(all)) {
@@ -116,7 +116,7 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   for (nm in names(props)) {
     def <- cls@properties[[nm]]
     v <- props[[nm]]
-    if (is.null(def) || is.null(v) || is_unit(v)) {
+    if (is.null(def) || is.null(v) || vl_is_unit(v)) {
       next
     }
     is_unit_prop <- inherits(def$class, "S7_S3_class") &&
@@ -135,7 +135,7 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
     props[[nm]] <- .as_unit_arg(v, nm, units, call = call)
   }
   for (nm in intersect(names(props), .edit_extent_props)) {
-    if (is_unit(props[[nm]])) .check_extent(props[[nm]], nm, call = call)
+    if (vl_is_unit(props[[nm]])) .check_extent(props[[nm]], nm, call = call)
   }
   # A rounded rect's turn is checked as its constructor checks it, and an
   # upright one records none, as the constructor leaves it.
@@ -198,7 +198,7 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
     fontfamily = given$fontfamily,
     fields = fields,
     # a segment's explicit style strokes each segment on its own, as in
-    # `segments_grob()`
+    # `vl_segments_grob()`
     own = if (stroke_only) fields else character(),
     call = call
   )

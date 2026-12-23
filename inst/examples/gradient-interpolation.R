@@ -1,7 +1,7 @@
 # Showcase: gradient colour-interpolation spaces.
 #
 # vellum blends gradient stops in one of three colour spaces, selected with the
-# `interpolation` argument to linear_gradient() / radial_gradient():
+# `interpolation` argument to vl_linear_gradient() / vl_radial_gradient():
 #
 #   "srgb"  - the backends' native behaviour: a straight line in gamma-encoded
 #             sRGB. Fast, but a ramp between two vivid colours passes through
@@ -55,7 +55,7 @@ s <- vl_scene(width = 8, height = 6, dpi = 150, bg = "white")
 
 # Title + column headers.
 s <- s |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "Gradient interpolation spaces",
     x = 0.5,
     y = 0.965,
@@ -63,9 +63,9 @@ s <- s |>
   ))
 for (j in seq_len(ncol)) {
   cx <- x0 + (j - 0.5) * colw
-  s <- draw(
+  s <- vl_draw(
     s,
-    text_grob(
+    vl_text_grob(
       modes[[j]],
       x = cx,
       y = 0.915,
@@ -81,9 +81,9 @@ for (i in seq_len(nrow)) {
   yc <- top - (i - 0.5) * rowh
 
   # Row label (the colour pair), left-aligned in the label column.
-  s <- draw(
+  s <- vl_draw(
     s,
-    text_grob(
+    vl_text_grob(
       p$name,
       x = 0.01,
       y = yc,
@@ -100,7 +100,7 @@ for (i in seq_len(nrow)) {
       width = colw - 2 * pad,
       height = rowh - 2 * pad
     )
-    grad <- linear_gradient(
+    grad <- vl_linear_gradient(
       p$cols,
       x1 = 0,
       y1 = 0.5,
@@ -109,9 +109,11 @@ for (i in seq_len(nrow)) {
       interpolation = modes[[j]]
     )
     s <- s |>
-      push(vp) |>
-      draw(rect_grob(gp = vl_gpar(col = "grey60", lwd = 0.5, fill = grad))) |>
-      pop()
+      vl_push(vp) |>
+      vl_draw(vl_rect_grob(
+        gp = vl_gpar(col = "grey60", lwd = 0.5, fill = grad)
+      )) |>
+      vl_pop()
   }
 }
 
@@ -121,5 +123,5 @@ out <- if (length(args) >= 1) {
 } else {
   file.path(tempdir(), "gradient-interpolation.png")
 }
-render(s, out)
+vl_render(s, out)
 message("wrote ", out)

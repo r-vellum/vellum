@@ -1,7 +1,7 @@
 #' Size a unit by a grob's extent
 #'
-#' `grobwidth(grob)` and `grobheight(grob)` return a [vl_unit()] equal to the drawn
-#' width/height of `grob` — handy for sizing a [vl_viewport()] or [grid_layout()]
+#' `vl_grob_width(grob)` and `vl_grob_height(grob)` return a [vl_unit()] equal to the drawn
+#' width/height of `grob` — handy for sizing a [vl_viewport()] or [vl_grid_layout()]
 #' track to its contents (e.g. a margin to an axis label). The extent is measured
 #' **eagerly** to absolute millimetres at construction, so it is exact for text
 #' and absolute-unit (`mm`/`in`/`pt`) grobs. A grob sized in `npc`/`native` has no
@@ -12,14 +12,18 @@
 #' @param mult A multiplier on the measured extent (default 1).
 #' @return A `unit` (in millimetres).
 #' @examples
-#' grobwidth(text_grob("A wide axis label", gp = vl_gpar(fontsize = 14)))
-#' grobheight(rect_grob(height = vl_unit(8, "mm")))
+#' vl_grob_width(vl_text_grob("A wide axis label", gp = vl_gpar(fontsize = 14)))
+#' vl_grob_height(vl_rect_grob(height = vl_unit(8, "mm")))
 #' @export
-grobwidth <- function(grob, mult = 1) vl_unit(mult, "grobwidth", data = grob)
+vl_grob_width <- function(grob, mult = 1) {
+  vl_unit(mult, "grobwidth", data = grob)
+}
 
-#' @rdname grobwidth
+#' @rdname vl_grob_width
 #' @export
-grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
+vl_grob_height <- function(grob, mult = 1) {
+  vl_unit(mult, "grobheight", data = grob)
+}
 
 # A grob's drawn extent as c(width_mm, height_mm). Text uses exact (advance)
 # metrics; any other grob (incl. a gtree) is rendered into a throwaway scene and
@@ -41,7 +45,7 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
     if (.is_rich_label(g@label)) {
       # Rich label: measure the composed multi-run extent (points -> mm) so axis
       # gutters/tracks reserve the right space (shares `.label_compose()` with
-      # drawing, for md() and tex() labels alike). A list (one label per
+      # drawing, for vl_md() and vl_tex() labels alike). A list (one label per
       # datum) reserves the largest.
       labs <- if (is.list(g@label)) g@label else list(g@label)
       ext <- vapply(
@@ -142,7 +146,7 @@ grobheight <- function(grob, mult = 1) vl_unit(mult, "grobheight", data = grob)
     return(c(w, h))
   }
   # The measuring scene is a throwaway: suspend any viewport capture
-  # (`scene_model()`, a debug render) while compiling into it, so its viewports
+  # (`vl_scene_model()`, a debug render) while compiling into it, so its viewports
   # are not recorded as the page's, as for a pattern tile.
   old_reg <- .debug_state$reg
   .set_debug_reg(NULL)

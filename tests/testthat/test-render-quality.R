@@ -6,24 +6,24 @@
 
 swatches <- function() {
   white_scene(3, 1) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.17,
       width = 0.3,
       gp = vl_gpar(fill = "#D62728", col = NA)
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.50,
       width = 0.3,
       gp = vl_gpar(fill = "#2CA02C", col = NA)
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.83,
       width = 0.3,
       gp = vl_gpar(fill = "#1F77B4", col = NA)
     ))
 }
 mid_cols <- function(cvd = "none") {
-  r <- scene_raster(swatches(), cvd = cvd)
+  r <- vl_scene_raster(swatches(), cvd = cvd)
   list(red = r[1:3, 50, 50], green = r[1:3, 150, 50], blue = r[1:3, 250, 50])
 }
 
@@ -67,7 +67,7 @@ test_that("cvd on a vector target warns and leaves the file unsimulated", {
 })
 
 test_that("an unknown cvd kind is rejected", {
-  expect_error(scene_raster(swatches(), cvd = "nope"))
+  expect_error(vl_scene_raster(swatches(), cvd = "nope"))
 })
 
 # --- anti-aliasing and crisp edges -------------------------------------------
@@ -75,7 +75,7 @@ test_that("an unknown cvd kind is rejected", {
 test_that("crisp snaps a fractional axis-parallel rule onto one pixel row", {
   rule <- function(...) {
     white_scene(2, 0.6) |>
-      draw(segments_grob(
+      vl_draw(vl_segments_grob(
         0.05,
         0.5013,
         0.95,
@@ -83,7 +83,7 @@ test_that("crisp snaps a fractional axis-parallel rule onto one pixel row", {
         gp = vl_gpar(col = "black", lwd = 1, ...)
       ))
   }
-  col <- function(s) scene_raster(s)[1, 100, ]
+  col <- function(s) vl_scene_raster(s)[1, 100, ]
   muddy <- col(rule())
   sharp <- col(rule(crisp = TRUE))
   # Default: the stroke straddles two rows, so neither reaches full black.
@@ -97,7 +97,13 @@ test_that("crisp snaps a fractional axis-parallel rule onto one pixel row", {
 test_that("crisp leaves diagonals alone", {
   diag <- function(...) {
     white_scene() |>
-      draw(segments_grob(0.1, 0.1, 0.9, 0.9, gp = vl_gpar(col = "black", ...)))
+      vl_draw(vl_segments_grob(
+        0.1,
+        0.1,
+        0.9,
+        0.9,
+        gp = vl_gpar(col = "black", ...)
+      ))
   }
   expect_identical(render_md5(diag()), render_md5(diag(crisp = TRUE)))
 })
@@ -105,49 +111,49 @@ test_that("crisp leaves diagonals alone", {
 test_that("antialias = FALSE gives hard edges", {
   tri <- function(aa) {
     white_scene() |>
-      draw(polygon_grob(
+      vl_draw(vl_polygon_grob(
         c(0.1, 0.9, 0.5),
         c(0.1, 0.1, 0.9),
         gp = vl_gpar(fill = "black", col = NA, antialias = aa)
       ))
   }
-  greys <- function(s) length(unique(as.vector(scene_raster(s)[1, , ])))
+  greys <- function(s) length(unique(as.vector(vl_scene_raster(s)[1, , ])))
   expect_gt(greys(tri(TRUE)), 2)
   expect_equal(greys(tri(FALSE)), 2) # black and white only
 })
 
 test_that("antialias inherits from a viewport", {
   s <- white_scene() |>
-    push(vl_viewport(gp = vl_gpar(antialias = FALSE))) |>
-    draw(polygon_grob(
+    vl_push(vl_viewport(gp = vl_gpar(antialias = FALSE))) |>
+    vl_draw(vl_polygon_grob(
       c(0.1, 0.9, 0.5),
       c(0.1, 0.1, 0.9),
       gp = vl_gpar(fill = "black", col = NA)
     )) |>
-    pop()
-  expect_equal(length(unique(as.vector(scene_raster(s)[1, , ]))), 2)
+    vl_pop()
+  expect_equal(length(unique(as.vector(vl_scene_raster(s)[1, , ]))), 2)
 })
 
 test_that("a non-logical antialias/crisp is rejected", {
   s <- function(v) {
-    vl_scene(1, 1) |> draw(rect_grob(gp = vl_gpar(antialias = v)))
+    vl_scene(1, 1) |> vl_draw(vl_rect_grob(gp = vl_gpar(antialias = v)))
   }
-  expect_error(scene_raster(s("yes")), "antialias")
-  expect_error(scene_raster(s(NA)), "antialias")
+  expect_error(vl_scene_raster(s("yes")), "antialias")
+  expect_error(vl_scene_raster(s(NA)), "antialias")
 })
 
 # --- group effects -----------------------------------------------------------
 
 boxed <- function(...) {
   white_scene(2, 2) |>
-    push(vl_viewport(width = 0.4, height = 0.4, ...)) |>
-    draw(rect_grob(gp = vl_gpar(fill = "steelblue", col = NA))) |>
-    pop()
+    vl_push(vl_viewport(width = 0.4, height = 0.4, ...)) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "steelblue", col = NA))) |>
+    vl_pop()
 }
 
 test_that("blur softens the edge and preserves the centre", {
-  plain <- scene_raster(boxed())
-  blurred <- scene_raster(boxed(blur = 4))
+  plain <- vl_scene_raster(boxed())
+  blurred <- vl_scene_raster(boxed(blur = 4))
   # Centre stays the fill colour; the edge picks up intermediate values.
   expect_equal(blurred[1:3, 100, 100], plain[1:3, 100, 100], tolerance = 4)
   edge_plain <- length(unique(plain[3, , 100]))
@@ -156,8 +162,10 @@ test_that("blur softens the edge and preserves the centre", {
 })
 
 test_that("a shadow darkens pixels outside the shape, offset from it", {
-  plain <- scene_raster(boxed())
-  shadowed <- scene_raster(boxed(shadow = vl_shadow(dx = 6, dy = 6, blur = 2)))
+  plain <- vl_scene_raster(boxed())
+  shadowed <- vl_scene_raster(boxed(
+    shadow = vl_shadow(dx = 6, dy = 6, blur = 2)
+  ))
   # The 0.4-npc box on a 200x200 px page spans 60..140; a dx/dy of 6 puts the
   # shadow at 66..146. Probe at 143: outside the box, inside the shadow.
   bg_before <- plain[1, 143, 143]
@@ -174,9 +182,9 @@ test_that("effects are opt-in: no blur and no shadow renders unchanged", {
 })
 
 test_that("SVG emits native filter primitives rather than rasterising", {
-  svg <- scene_svg(boxed(blur = 3))
+  svg <- vl_scene_svg(boxed(blur = 3))
   expect_match(svg, "feGaussianBlur")
-  svg2 <- scene_svg(boxed(shadow = vl_shadow()))
+  svg2 <- vl_scene_svg(boxed(shadow = vl_shadow()))
   expect_match(svg2, "feDropShadow")
 })
 
@@ -189,8 +197,8 @@ test_that("vl_shadow validates its arguments", {
   expect_error(vl_shadow(blur = -1), "non-negative")
   expect_error(vl_shadow(dx = c(1, 2)), "single number")
   expect_error(
-    scene_raster(
-      vl_scene(1, 1) |> push(vl_viewport(shadow = "black")) |> pop()
+    vl_scene_raster(
+      vl_scene(1, 1) |> vl_push(vl_viewport(shadow = "black")) |> vl_pop()
     ),
     "vl_shadow"
   )

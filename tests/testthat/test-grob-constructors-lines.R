@@ -15,9 +15,9 @@ first_ink_x <- function(s, y, w) {
 test_that("end_cap shortens a segment inward from its geometric end", {
   # 2x1in @ 100dpi = 200x100; native x 0.1..0.9 -> device 20..180, y=0.5 -> 50.
   base <- white_scene(2, 1) |>
-    draw(hseg(gp = vl_gpar(col = "black", lwd = 4)))
+    vl_draw(hseg(gp = vl_gpar(col = "black", lwd = 4)))
   capped <- white_scene(2, 1) |>
-    draw(hseg(
+    vl_draw(hseg(
       end_cap = vl_unit(20, "mm"),
       gp = vl_gpar(col = "black", lwd = 4)
     ))
@@ -31,7 +31,7 @@ test_that("end_cap shortens a segment inward from its geometric end", {
 
 test_that("start_cap shortens a segment inward from its start", {
   capped <- white_scene(2, 1) |>
-    draw(hseg(
+    vl_draw(hseg(
       start_cap = vl_unit(20, "mm"),
       gp = vl_gpar(col = "black", lwd = 4)
     ))
@@ -47,7 +47,7 @@ test_that("the cap gap is an absolute physical length (resolution independent)",
   cap_at <- function(dpi) {
     w <- as.integer(2 * dpi)
     s <- vl_scene(2, 1, dpi = dpi, bg = "white") |>
-      draw(hseg(
+      vl_draw(hseg(
         end_cap = vl_unit(20, "mm"),
         gp = vl_gpar(col = "black", lwd = 4)
       ))
@@ -63,7 +63,7 @@ test_that("the cap gap is an absolute physical length (resolution independent)",
 
 test_that("an arrowhead lands on the capped end, not the geometric end", {
   s <- white_scene(2, 1) |>
-    draw(hseg(
+    vl_draw(hseg(
       arrow = vl_arrow(type = "closed", length = vl_unit(6, "mm")),
       end_cap = vl_unit(20, "mm"),
       gp = vl_gpar(col = "black", lwd = 3)
@@ -78,7 +78,7 @@ test_that("an arrowhead lands on the capped end, not the geometric end", {
 
 test_that("per-element caps shorten each segment independently", {
   s <- white_scene(2, 1) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x0 = c(0.1, 0.1),
       y0 = c(0.3, 0.7),
       x1 = c(0.9, 0.9),
@@ -95,14 +95,14 @@ test_that("per-element caps shorten each segment independently", {
 test_that("degenerate caps do not error and draw nothing beyond bounds", {
   # A cap longer than the segment consumes it entirely (no ink), no error.
   s <- white_scene(2, 1) |>
-    draw(hseg(
+    vl_draw(hseg(
       end_cap = vl_unit(500, "mm"),
       gp = vl_gpar(col = "black", lwd = 4)
     ))
   expect_true(is.na(last_ink_x(s, 50, 200)))
   # A zero-length segment with a cap: skipped, no divide-by-zero.
   s2 <- white_scene(2, 1) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       0.5,
       0.5,
       0.5,
@@ -114,16 +114,16 @@ test_that("degenerate caps do not error and draw nothing beyond bounds", {
 })
 
 test_that("NULL caps render byte-for-byte like no caps at all", {
-  a <- scene_raster(
+  a <- vl_scene_raster(
     white_scene(2, 1) |>
-      draw(hseg(
+      vl_draw(hseg(
         arrow = vl_arrow(type = "closed"),
         gp = vl_gpar(col = "black", lwd = 3)
       ))
   )
-  b <- scene_raster(
+  b <- vl_scene_raster(
     white_scene(2, 1) |>
-      draw(hseg(
+      vl_draw(hseg(
         arrow = vl_arrow(type = "closed"),
         start_cap = NULL,
         end_cap = NULL,
@@ -135,7 +135,7 @@ test_that("NULL caps render byte-for-byte like no caps at all", {
 
 test_that("lines_grob caps trim the whole-path ends", {
   capped <- white_scene(2, 1) |>
-    draw(lines_grob(
+    vl_draw(vl_lines_grob(
       c(0.1, 0.5, 0.9),
       c(0.5, 0.5, 0.5),
       end_cap = vl_unit(20, "mm"),
@@ -148,24 +148,24 @@ test_that("lines_grob caps trim the whole-path ends", {
 test_that("caps validate: absolute units only, non-negative, numeric = mm", {
   # native/npc caps are rejected (not resolvable to a device length up front).
   expect_error(
-    segments_grob(0, 0, 1, 1, end_cap = vl_unit(0.1, "native")),
+    vl_segments_grob(0, 0, 1, 1, end_cap = vl_unit(0.1, "native")),
     "absolute"
   )
   expect_error(
-    segments_grob(0, 0, 1, 1, start_cap = vl_unit(0.1, "npc")),
+    vl_segments_grob(0, 0, 1, 1, start_cap = vl_unit(0.1, "npc")),
     "absolute"
   )
   # negative is an error.
   expect_error(
-    segments_grob(0, 0, 1, 1, end_cap = vl_unit(-2, "mm")),
+    vl_segments_grob(0, 0, 1, 1, end_cap = vl_unit(-2, "mm")),
     "non-negative"
   )
   # a bare numeric cap is taken as mm (no error, builds a grob).
-  g <- segments_grob(0, 0, 1, 1, end_cap = 5)
+  g <- vl_segments_grob(0, 0, 1, 1, end_cap = 5)
   expect_s3_class(g@end_cap, "vellum_unit")
   # a length-n cap on a single line (whole-path) is rejected.
   expect_error(
-    lines_grob(c(0, 1), c(0, 1), end_cap = vl_unit(c(1, 2), "mm")),
+    vl_lines_grob(c(0, 1), c(0, 1), end_cap = vl_unit(c(1, 2), "mm")),
     "single value"
   )
 })
@@ -182,9 +182,12 @@ test_that("offset shifts a segment perpendicular; sign picks the side", {
   # 2x1in @ 100dpi = 200x100; horizontal segment native y=0.5 -> device y=50.
   # +10mm (~39px): left normal of a +x segment is (0,1) in y-down -> shifts down.
   pos <- white_scene(2, 1) |>
-    draw(hseg(offset = vl_unit(10, "mm"), gp = vl_gpar(col = "black", lwd = 4)))
+    vl_draw(hseg(
+      offset = vl_unit(10, "mm"),
+      gp = vl_gpar(col = "black", lwd = 4)
+    ))
   neg <- white_scene(2, 1) |>
-    draw(hseg(
+    vl_draw(hseg(
       offset = vl_unit(-10, "mm"),
       gp = vl_gpar(col = "black", lwd = 4)
     ))
@@ -198,7 +201,7 @@ test_that("the offset is an absolute physical distance (resolution independent)"
   band_mid <- function(dpi) {
     h <- as.integer(dpi)
     s <- vl_scene(2, 1, dpi = dpi, bg = "white") |>
-      draw(hseg(
+      vl_draw(hseg(
         offset = vl_unit(10, "mm"),
         gp = vl_gpar(col = "black", lwd = 3)
       ))
@@ -213,7 +216,7 @@ test_that("the offset is an absolute physical distance (resolution independent)"
 
 test_that("per-element offset shifts each segment by its own amount", {
   s <- white_scene(2, 1) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x0 = c(0.1, 0.1),
       y0 = c(0.5, 0.5),
       x1 = c(0.9, 0.9),
@@ -229,7 +232,7 @@ test_that("per-element offset shifts each segment by its own amount", {
 
 test_that("offset composes with caps and arrow (offset, then cap, then head)", {
   s <- white_scene(2, 1) |>
-    draw(hseg(
+    vl_draw(hseg(
       offset = vl_unit(10, "mm"),
       end_cap = vl_unit(20, "mm"),
       arrow = vl_arrow(type = "closed", length = vl_unit(6, "mm")),
@@ -243,20 +246,20 @@ test_that("offset composes with caps and arrow (offset, then cap, then head)", {
 })
 
 test_that("a NULL offset renders byte-for-byte like no offset", {
-  a <- scene_raster(
+  a <- vl_scene_raster(
     white_scene(2, 1) |>
-      draw(hseg(gp = vl_gpar(col = "black", lwd = 3)))
+      vl_draw(hseg(gp = vl_gpar(col = "black", lwd = 3)))
   )
-  b <- scene_raster(
+  b <- vl_scene_raster(
     white_scene(2, 1) |>
-      draw(hseg(offset = NULL, gp = vl_gpar(col = "black", lwd = 3)))
+      vl_draw(hseg(offset = NULL, gp = vl_gpar(col = "black", lwd = 3)))
   )
   expect_identical(a, b)
 })
 
 test_that("lines_grob offset rigidly translates the whole polyline", {
   s <- white_scene(2, 1) |>
-    draw(lines_grob(
+    vl_draw(vl_lines_grob(
       c(0.1, 0.5, 0.9),
       c(0.5, 0.5, 0.5),
       offset = vl_unit(10, "mm"),
@@ -268,41 +271,44 @@ test_that("lines_grob offset rigidly translates the whole polyline", {
 
 test_that("offset validates: absolute units only, negatives allowed, numeric = mm", {
   expect_error(
-    segments_grob(0, 0, 1, 1, offset = vl_unit(0.1, "native")),
+    vl_segments_grob(0, 0, 1, 1, offset = vl_unit(0.1, "native")),
     "absolute"
   )
   expect_error(
-    segments_grob(0, 0, 1, 1, offset = vl_unit(0.1, "npc")),
+    vl_segments_grob(0, 0, 1, 1, offset = vl_unit(0.1, "npc")),
     "absolute"
   )
   expect_s3_class(
-    segments_grob(0, 0, 1, 1, offset = vl_unit(-3, "mm"))@offset,
+    vl_segments_grob(0, 0, 1, 1, offset = vl_unit(-3, "mm"))@offset,
     "vellum_unit"
   ) # signed OK
-  expect_s3_class(segments_grob(0, 0, 1, 1, offset = 3)@offset, "vellum_unit") # bare numeric -> mm
+  expect_s3_class(
+    vl_segments_grob(0, 0, 1, 1, offset = 3)@offset,
+    "vellum_unit"
+  ) # bare numeric -> mm
   expect_error(
-    lines_grob(c(0, 1), c(0, 1), offset = vl_unit(c(1, 2), "mm")),
+    vl_lines_grob(c(0, 1), c(0, 1), offset = vl_unit(c(1, 2), "mm")),
     "single value"
   )
 })
 
-# Render-time per-vertex stroke width: `lines_grob(lwd_profile =)`.
+# Render-time per-vertex stroke width: `vl_lines_grob(lwd_profile =)`.
 #
 # The geometry generator is `src/rust/src/ribbon.rs` (shipped with
-# `stroke_to_path(lwd_profile =)`, and unit-tested there); these tests exercise
+# `vl_stroke_to_path(lwd_profile =)`, and unit-tested there); these tests exercise
 # the R surface and the render-time wiring -- the half a grammar needs, where the
 # profile resolves inside its viewport at render rather than being baked against
 # a page size the caller had to know.
 
 zig <- function(...) {
-  lines_grob(
+  vl_lines_grob(
     c(0.1, 0.4, 0.7, 0.9),
     c(0.3, 0.8, 0.3, 0.7),
     gp = vl_gpar(col = "black", lwd = 8),
     ...
   )
 }
-sc <- function(g) draw(white_scene(4, 3, dpi = 96), g)
+sc <- function(g) vl_draw(white_scene(4, 3, dpi = 96), g)
 
 test_that("lwd_profile validates its input", {
   expect_error(zig(lwd_profile = c(1, 2)), "one value per vertex")
@@ -312,7 +318,7 @@ test_that("lwd_profile validates its input", {
   expect_error(zig(lwd_profile = c(1, 2, -1, 1)))
   # sketch and a profile are two different pictures; refuse rather than guess
   expect_error(
-    zig(lwd_profile = c(1, 1, 1, 1), sketch = sketch(seed = 1)),
+    zig(lwd_profile = c(1, 1, 1, 1), sketch = vl_sketch(seed = 1)),
     "cannot be combined"
   )
 })
@@ -326,8 +332,8 @@ test_that("a single value is recycled to every vertex", {
 test_that("no profile is byte-identical to a plain polyline", {
   # The gate this feature had to pass: an unprofiled scene must not move.
   expect_identical(
-    scene_raster(sc(zig())),
-    scene_raster(sc(zig(lwd_profile = NULL)))
+    vl_scene_raster(sc(zig())),
+    vl_scene_raster(sc(zig(lwd_profile = NULL)))
   )
 })
 
@@ -351,8 +357,8 @@ test_that("the profile scales the resolved lwd, including an inherited one", {
   # `lwd` may come from the enclosing gpar stack, so the multiplier has to be
   # applied to the RESOLVED width at render -- not folded in at construction.
   inherited <- white_scene(4, 3, dpi = 96) |>
-    push(vl_viewport(gp = vl_gpar(lwd = 8))) |>
-    draw(lines_grob(
+    vl_push(vl_viewport(gp = vl_gpar(lwd = 8))) |>
+    vl_draw(vl_lines_grob(
       c(0.1, 0.4, 0.7, 0.9),
       c(0.3, 0.8, 0.3, 0.7),
       gp = vl_gpar(col = "black"),
@@ -368,8 +374,8 @@ test_that("the taper keeps its physical width at any figure size", {
   # Ink is length x width, so the ratio is ~2, not ~4 -- and a ~4 here would mean
   # the width had been baked into the coordinates instead of resolved.
   g <- zig(lwd_profile = c(1, 2, 1, 0))
-  small <- nonwhite(draw(white_scene(4, 3, dpi = 96), g))
-  big <- nonwhite(draw(white_scene(8, 6, dpi = 96), g))
+  small <- nonwhite(vl_draw(white_scene(4, 3, dpi = 96), g))
+  big <- nonwhite(vl_draw(white_scene(8, 6, dpi = 96), g))
   expect_equal(big / small, 2, tolerance = 0.05)
 })
 
@@ -377,8 +383,8 @@ test_that("the taper scales with dpi, as a physical width must", {
   # The complement of the test above: same page, twice the dpi => twice the
   # linear size in px in BOTH directions, so ~4x the ink.
   g <- zig(lwd_profile = c(1, 2, 1, 0))
-  lo <- nonwhite(draw(white_scene(4, 3, dpi = 96), g))
-  hi <- nonwhite(draw(white_scene(4, 3, dpi = 192), g))
+  lo <- nonwhite(vl_draw(white_scene(4, 3, dpi = 96), g))
+  hi <- nonwhite(vl_draw(white_scene(4, 3, dpi = 192), g))
   expect_equal(hi / lo, 4, tolerance = 0.1)
 })
 
@@ -390,12 +396,12 @@ test_that("a profile renders on all three backends", {
 test_that("SVG emits a filled path, not a stroked one", {
   # No backend can stroke one path at several widths, so the ribbon is a fill.
   # Asserted because it is the thing a reader would most reasonably doubt.
-  svg <- scene_svg(sc(zig(lwd_profile = c(0, 1, 2, 0.5))))
+  svg <- vl_scene_svg(sc(zig(lwd_profile = c(0, 1, 2, 0.5))))
   expect_no_match(svg, "stroke-width", fixed = TRUE)
   expect_match(svg, "fill=", fixed = TRUE)
 })
 
-test_that("an all-zero profile is rejected, as it is for stroke_to_path()", {
+test_that("an all-zero profile is rejected, as it is for vl_stroke_to_path()", {
   # The shared validator's rule: a zero is legal (tapering to a point is the
   # usual reason to want this) but a stroke with no width anywhere is not a
   # picture. Asserted here so the two entry points cannot drift apart.
@@ -404,13 +410,13 @@ test_that("an all-zero profile is rejected, as it is for stroke_to_path()", {
 })
 
 test_that("a profiled line is keyed and pickable like any other", {
-  s <- sc(lines_grob(
+  s <- sc(vl_lines_grob(
     c(0.1, 0.9),
     c(0.1, 0.9),
     gp = vl_gpar(col = "black", lwd = 8),
     lwd_profile = c(1, 3),
     key = "ribbon"
   ))
-  expect_equal(element_geometry(s)$key, rep("ribbon", 2))
+  expect_equal(vl_element_geometry(s)$key, rep("ribbon", 2))
   expect_equal(vl_nearest(s, 0.5, 0.5)$key, "ribbon")
 })

@@ -42,40 +42,40 @@ build <- function(n, cache) {
   bx <- runif(n)
   by <- runif(n)
   vellum::vl_scene(width, height, dpi = dpi, bg = "white") |>
-    vellum::push(vellum::vl_viewport(
+    vellum::vl_push(vellum::vl_viewport(
       cache = cache,
       name = "bg",
       xscale = c(0, 1),
       yscale = c(0, 1)
     )) |>
-    vellum::draw(vellum::points_grob(
+    vellum::vl_draw(vellum::vl_points_grob(
       vellum::vl_unit(bx, "native"),
       vellum::vl_unit(by, "native"),
       size = vellum::vl_unit(1.5, "mm"),
       gp = vellum::vl_gpar(fill = "#3a86ff30", col = NA)
     )) |>
-    vellum::pop() |>
-    vellum::push(vellum::vl_viewport(cache = TRUE, name = "fg")) |>
-    vellum::draw(vellum::circle_grob(
+    vellum::vl_pop() |>
+    vellum::vl_push(vellum::vl_viewport(cache = TRUE, name = "fg")) |>
+    vellum::vl_draw(vellum::vl_circle_grob(
       x = 0.5,
       y = 0.5,
       r = 0.03,
       gp = vellum::vl_gpar(fill = "black", col = NA),
       name = "dot"
     )) |>
-    vellum::pop()
+    vellum::vl_pop()
 }
 
 # M highlight edits: recolour the foreground dot and re-render each time.
 highlight_loop <- function(s, m, out) {
   cols <- grDevices::hcl.colors(m, "Reds")
   for (k in seq_len(m)) {
-    s <- vellum::edit_node(
+    s <- vellum::vl_edit_node(
       s,
       "dot",
       gp = vellum::vl_gpar(fill = cols[k], col = NA)
     )
-    vellum::render(s, out)
+    vellum::vl_render(s, out)
   }
 }
 
@@ -92,12 +92,12 @@ out <- file.path(tempdir(), "repaint.png")
 
 vellum::vl_clear_render_cache()
 s_off <- build(n, FALSE)
-vellum::render(s_off, out) # warm fonts etc.
+vellum::vl_render(s_off, out) # warm fonts etc.
 t_off <- bench("background NOT cached", highlight_loop(s_off, m, out))
 
 vellum::vl_clear_render_cache()
 s_on <- build(n, TRUE)
-vellum::render(s_on, out) # warm: populate the background sub-raster
+vellum::vl_render(s_on, out) # warm: populate the background sub-raster
 t_on <- bench("background cached (FW4c)", highlight_loop(s_on, m, out))
 
 cat(sprintf("\n  speedup over %d edits: %.1fx\n", m, t_off / max(t_on, 1e-6)))

@@ -1,8 +1,8 @@
 #' Math labels (a TeX subset)
 #'
-#' `tex()` builds a label from TeX math notation, for use anywhere an [md()]
-#' label goes: the `label` of [text_grob()], [vl_strwidth()] and
-#' [grobwidth()], and the titles, guides and text marks of \pkg{vellumplot}.
+#' `vl_tex()` builds a label from TeX math notation, for use anywhere an [vl_md()]
+#' label goes: the `label` of [vl_text_grob()], [vl_strwidth()] and
+#' [vl_grob_width()], and the titles, guides and text marks of \pkg{vellumplot}.
 #' vellum typesets it itself (no LaTeX installation, no web engine), with the
 #' sizes, shifts and glyph variants the font's OpenType `MATH` table
 #' specifies, so a formula renders the same in PNG, SVG and PDF and measures
@@ -45,7 +45,7 @@
 #'
 #' Scripts are placed with the font's italic correction and math kerning
 #' (cut-ins), as LuaTeX does. A label's box is baseline-stable: it is the line
-#' box a plain or [md()] label of the same `fontfamily` and `fontsize` gets,
+#' box a plain or [vl_md()] label of the same `fontfamily` and `fontsize` gets,
 #' grown only where the formula reaches past it, so formulas set side by side
 #' share a baseline.
 #'
@@ -57,23 +57,23 @@
 #'   for one label per element). Or R's plotmath notation, unevaluated: a call
 #'   or symbol (`quote(x[i]^2)`, `bquote()`) or an expression vector
 #'   (`expression(alpha, beta)`, one label per element), translated to TeX as
-#'   [plotmath()] describes.
+#'   [vl_plotmath()] describes.
 #' @param display `TRUE` sets the formula in TeX's display style (big
 #'   operators larger, limits above and below, fractions full size); the
 #'   default is inline text style.
 #' @return A `vellum_tex_label` (length-1 `x`) or a list of them.
-#' @seealso [md()] for styled prose, which takes inline `$...$` math;
-#'   [plotmath()] for strings in R's plotmath notation.
+#' @seealso [vl_md()] for styled prose, which takes inline `$...$` math;
+#'   [vl_plotmath()] for strings in R's plotmath notation.
 #' @examples
-#' lab <- tex("E = mc^2")
+#' lab <- vl_tex("E = mc^2")
 #' s <- vl_scene(3, 1.2) |>
-#'   draw(text_grob(
-#'     tex("\\sum_{i=1}^n x_i^2", display = TRUE),
+#'   vl_draw(vl_text_grob(
+#'     vl_tex("\\sum_{i=1}^n x_i^2", display = TRUE),
 #'     gp = vl_gpar(fontsize = 16)
 #'   ))
-#' vl_strwidth(tex("\\frac{a}{b}"), fontsize = 12, unit = "pt")
+#' vl_strwidth(vl_tex("\\frac{a}{b}"), fontsize = 12, unit = "pt")
 #' @export
-tex <- function(x, display = FALSE) {
+vl_tex <- function(x, display = FALSE) {
   if (!is.logical(display) || length(display) != 1L || is.na(display)) {
     cli::cli_abort("{.arg display} must be {.code TRUE} or {.code FALSE}.")
   }
@@ -112,7 +112,7 @@ tex <- function(x, display = FALSE) {
 .tex_parse_error <- function(x, bad, call) {
   cli::cli_abort(
     c(
-      "Can't parse the {.fn tex} formula.",
+      "Can't parse the {.fn vl_tex} formula.",
       x = if (bad$position > nchar(x)) {
         "{bad$message} at the end of the formula."
       } else {
@@ -199,8 +199,8 @@ tex <- function(x, display = FALSE) {
 # The box is baseline-stable, like a plain or md label: it is a strut taken
 # from the label's own family/face/size (the shaped line height, with the
 # baseline at the shaped descent above the bottom), extended up or down only
-# where the formula's ink reaches past it. So `tex("a")`, `tex("y")` and
-# `md("a")` share a baseline under any vjust, and the box still holds all the
+# where the formula's ink reaches past it. So `vl_tex("a")`, `vl_tex("y")` and
+# `vl_md("a")` share a baseline under any vjust, and the box still holds all the
 # ink (measure == draw). Rules (fraction bars, radical overbars) come back as
 # rx/ry/rw/rh with a colour each.
 S7::method(.label_compose, vellum_tex_label) <- function(
@@ -213,7 +213,7 @@ S7::method(.label_compose, vellum_tex_label) <- function(
   lineheight = .LINEHEIGHT,
   align = "left"
 ) {
-  # A tex() label is one line, so `lineheight` and `align` have nothing to
+  # A vl_tex() label is one line, so `lineheight` and `align` have nothing to
   # place.
   .check_font_size(fontsize)
   f <- .math_font()
@@ -252,7 +252,7 @@ S7::method(.label_compose, vellum_tex_label) <- function(
 }
 
 # The strut a plain/md label of this family, face and size gets: the shaped
-# line's height above and below the baseline (points). Shaped like md() shapes
+# line's height above and below the baseline (points). Shaped like vl_md() shapes
 # a run, so the baselines agree exactly.
 .tex_strut <- function(family, fontface, fontsize) {
   face <- .rs_face(fontface)

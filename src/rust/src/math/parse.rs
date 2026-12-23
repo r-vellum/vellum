@@ -694,7 +694,7 @@ impl Parser {
                 err(format!("`\\{name}` is allowed only after an operator"), pos)
             }
             "right" => err("`\\right` without a matching `\\left`", pos),
-            "\\" => err("Line breaks (`\\\\`) are not supported in `tex()`", pos),
+            "\\" => err("Line breaks (`\\\\`) are not supported in `vl_tex()`", pos),
             _ => err(format!("Unknown command `\\{name}`"), pos),
         }
     }

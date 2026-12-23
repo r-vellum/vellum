@@ -1,6 +1,6 @@
 # True-geometry hit-testing.
 #
-# `scene_model()` reports bounding boxes. That is exactly right for a rectangular
+# `vl_scene_model()` reports bounding boxes. That is exactly right for a rectangular
 # brush and wrong for anything diagonal or thin: a segment's bbox is the whole
 # rectangle its endpoints span, so a bbox-distance "nearest" matches it from
 # anywhere in that rectangle. A host with only boxes has to work around it --
@@ -55,25 +55,25 @@
 #'
 #' @section For a client-side host:
 #' A browser cannot call back into R on every mouse move. Use
-#' [element_geometry()] instead: it returns the same true geometry once, and the
+#' [vl_element_geometry()] instead: it returns the same true geometry once, and the
 #' client computes distances locally. `vl_nearest()` is for hosts that *can* ask
 #' — a Shiny app, a test, a script.
 #'
 #' @param scene A [vl_scene()] (or anything with an [as_vellum_scene()] method).
 #' @param x,y The probe point.
 #' @param units `"npc"` (default, y up) or `"px"` (device pixels, y down) — the
-#'   same convention as [hit_test()].
+#'   same convention as [vl_hit_test()].
 #' @param n How many nearest elements to return.
 #' @param max_dist Ignore anything further than this many device pixels.
 #' @return A data frame of `key`, `kind` and `dist` (device px), nearest first.
 #'   Zero rows if nothing is in range. Only *keyed* elements are considered —
 #'   an unkeyed mark is not addressable, so reporting it would be no use.
-#' @seealso [element_geometry()] for the geometry itself, [scene_model()] for
-#'   bounding boxes, [hit_test()] for "which grob is under this pixel".
+#' @seealso [vl_element_geometry()] for the geometry itself, [vl_scene_model()] for
+#'   bounding boxes, [vl_hit_test()] for "which grob is under this pixel".
 #' @examples
 #' s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-#'   draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
-#'   draw(points_grob(0.8, 0.2, key = "corner"))
+#'   vl_draw(vl_segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
+#'   vl_draw(vl_points_grob(0.8, 0.2, key = "corner"))
 #'
 #' # Near the corner the diagonal's *bounding box* also contains this point,
 #' # but its geometry is far away.
@@ -173,11 +173,11 @@ vl_nearest <- function(
 #'   contributes several rows; use `unique(res$key)` for the selected keys. Only
 #'   keyed elements are considered.
 #' @seealso [vl_nearest()] for the nearest marks to a point,
-#'   [element_geometry()] for the geometry itself.
+#'   [vl_element_geometry()] for the geometry itself.
 #' @examples
 #' s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-#'   draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
-#'   draw(points_grob(c(0.2, 0.8), c(0.8, 0.2), key = c("tl", "br")))
+#'   vl_draw(vl_segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
+#'   vl_draw(vl_points_grob(c(0.2, 0.8), c(0.8, 0.2), key = c("tl", "br")))
 #'
 #' # The diagonal's bounding box covers this corner, but the line does not.
 #' vl_brush(s, 0.7, 0.9, 0.1, 0.3)
@@ -245,7 +245,7 @@ vl_lasso <- function(
 #' where it is drawn.
 #'
 #' This is what a host needs to hit-test *exactly* without asking the engine per
-#' event. [scene_model()] gives bounding boxes, which are right for a brush and
+#' event. [vl_scene_model()] gives bounding boxes, which are right for a brush and
 #' misleading for diagonal or thin marks; this gives the shape the box was
 #' standing in for, once, so a browser can compute point-to-geometry distances
 #' locally at whatever rate it likes.
@@ -266,7 +266,7 @@ vl_lasso <- function(
 #' | `text` | 4 | the label's box, as a closed ring (turned with a rotated label) |
 #'
 #' Coordinates are device pixels with y growing **down**, matching
-#' [scene_model()]'s boxes and the rendered SVG's coordinate system.
+#' [vl_scene_model()]'s boxes and the rendered SVG's coordinate system.
 #'
 #' `ring` groups the vertices of a multi-ring `path` -- a polygon with a hole, or
 #' a multipart feature -- so a host can hit-test it the way the engine does.
@@ -288,13 +288,13 @@ vl_lasso <- function(
 #' @return A data frame of `key`, `kind`, `vertex` (1-based within the element),
 #'   `ring` (1-based within the element), `x`, `y` and `rule`. Zero rows if the
 #'   scene has no keyed elements.
-#' @seealso [vl_nearest()], [scene_model()]
+#' @seealso [vl_nearest()], [vl_scene_model()]
 #' @examples
 #' s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-#'   draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal"))
-#' element_geometry(s)
+#'   vl_draw(vl_segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal"))
+#' vl_element_geometry(s)
 #' @export
-element_geometry <- function(scene) {
+vl_element_geometry <- function(scene) {
   # The probe point is irrelevant to the geometry; the walk computes both in one
   # pass, and (0, 0) keeps the distances it also returns cheap and meaningless
   # rather than subtly wrong-looking.
@@ -352,7 +352,7 @@ element_geometry <- function(scene) {
 #' @return The hit node's `name` (character); `NA_character_` if the topmost grob
 #'   there is unnamed; or `NULL` if nothing is drawn at the point.
 #' @export
-hit_test <- function(scene, x, y, units = c("npc", "px")) {
+vl_hit_test <- function(scene, x, y, units = c("npc", "px")) {
   units <- .check_choice(units, c("npc", "px"), "units")
   .check_probe(x, y)
   # The render backend, from the render cache: the geometry its walk records

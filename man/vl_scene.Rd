@@ -2,10 +2,10 @@
 % Please edit documentation in R/scene-build.R, R/render.R
 \name{vl_scene}
 \alias{vl_scene}
-\alias{push}
-\alias{draw}
-\alias{pop}
-\alias{render}
+\alias{vl_push}
+\alias{vl_draw}
+\alias{vl_pop}
+\alias{vl_render}
 \title{Build and render a scene}
 \usage{
 vl_scene(
@@ -22,13 +22,13 @@ vl_scene(
   id_prefix = NULL
 )
 
-push(scene, vp)
+vl_push(scene, vp)
 
-draw(scene, grob)
+vl_draw(scene, grob)
 
-pop(scene, n = 1)
+vl_pop(scene, n = 1)
 
-render(
+vl_render(
   scene,
   path,
   text = c("native", "outline"),
@@ -48,7 +48,7 @@ render(
 viewport; inherited by everything drawn (e.g. a default \code{col}/\code{fontsize}).}
 
 \item{xscale, yscale}{Native coordinate range of the root viewport, so
-\code{"native"} units work at the page level without an explicit \code{\link[=push]{push()}}.}
+\code{"native"} units work at the page level without an explicit \code{\link[=vl_push]{vl_push()}}.}
 
 \item{clip}{Clip drawing to the page rectangle?}
 
@@ -57,9 +57,9 @@ longer \strong{description} (alt text) for the scene. When either is set, the SV
 backend emits \code{role="img"} + \verb{<title>}/\verb{<desc>} (referenced by
 \code{aria-labelledby}) and the PDF backend tags the page as a Figure with the
 description as Alt text. \code{NULL} (default) emits no accessibility markup, so
-output is unchanged. See \code{\link[=describe]{describe()}} to set them on an existing scene.}
+output is unchanged. See \code{\link[=vl_describe]{vl_describe()}} to set them on an existing scene.}
 
-\item{id_prefix}{A prefix for the ids of the scene's SVG (see \code{\link[=describe]{describe()}}),
+\item{id_prefix}{A prefix for the ids of the scene's SVG (see \code{\link[=vl_describe]{vl_describe()}}),
 or \code{NULL} (default) to derive one from the content.}
 
 \item{scene}{A \code{\link[=vl_scene]{vl_scene()}}.}
@@ -72,8 +72,8 @@ or \code{NULL} (default) to derive one from the content.}
 
 \item{path}{Output file path; the format is taken from the extension (\code{.png},
 \code{.svg}, \code{.pdf}, or \code{.pptx}). A \code{.pptx} is a one-slide PowerPoint file of
-editable shapes at the scene's size (see \code{\link[=as_dml]{as_dml()}} for what that means,
-and \code{\link[=pptx_pages]{pptx_pages()}} for several slides); it needs no other package.}
+editable shapes at the scene's size (see \code{\link[=vl_as_dml]{vl_as_dml()}} for what that means,
+and \code{\link[=vl_pptx_pages]{vl_pptx_pages()}} for several slides); it needs no other package.}
 
 \item{text}{For SVG and PowerPoint output, how text is written: \code{"native"}
 (default) emits selectable, editable text referencing system fonts,
@@ -82,7 +82,7 @@ raster/PDF backends, but not selectable). Ignored for PNG/PDF.}
 
 \item{debug}{If \code{TRUE}, overlay a layout-debug skeleton on the output: each
 viewport region (outlined and labelled by name), its layout track boundaries,
-and its clip region. Built from the resolved scene with \code{\link[=why_size]{why_size()}}; useful
+and its clip region. Built from the resolved scene with \code{\link[=vl_why_size]{vl_why_size()}}; useful
 for understanding why elements land where they do. Default \code{FALSE}.}
 
 \item{scale}{Resolution multiplier (default \code{1}). \code{scale = 2} renders at twice
@@ -100,24 +100,24 @@ that breaks red/green encodings), \code{"tritanopia"} (blue-blind), or
 simulation is a post-pass over the finished raster using the Machado et al.
 (2009) matrices applied in linear light, so it turns an accessibility check
 into a one-line change instead of an export-and-upload round trip. \strong{Raster
-output only} — a vector format has no pixels to transform, and \code{render()}
+output only} — a vector format has no pixels to transform, and \code{vl_render()}
 warns if you ask for one.}
 }
 \value{
-\code{vl_scene()}, \code{push()}, \code{draw()}, \code{pop()}: a \code{vellum_scene}.
+\code{vl_scene()}, \code{vl_push()}, \code{vl_draw()}, \code{vl_pop()}: a \code{vellum_scene}.
 
-\code{render()}: \code{path}, invisibly.
+\code{vl_render()}: \code{path}, invisibly.
 }
 \description{
-\code{vl_scene()} creates an empty scene. \code{\link[=push]{push()}} adds a viewport (and descends
-into it), \code{\link[=draw]{draw()}} adds a grob, \code{\link[=pop]{pop()}} ascends. The builder is a linear pipe;
-a \emph{rendered or edited} scene is an immutable value (\code{\link[=edit_node]{edit_node()}} copies on
-modify). \code{\link[=render]{render()}} compiles the scene and writes the output.
+\code{vl_scene()} creates an empty scene. \code{\link[=vl_push]{vl_push()}} adds a viewport (and descends
+into it), \code{\link[=vl_draw]{vl_draw()}} adds a grob, \code{\link[=vl_pop]{vl_pop()}} ascends. The builder is a linear pipe;
+a \emph{rendered or edited} scene is an immutable value (\code{\link[=vl_edit_node]{vl_edit_node()}} copies on
+modify). \code{\link[=vl_render]{vl_render()}} compiles the scene and writes the output.
 }
 \examples{
 s <- vl_scene(width = 4, height = 3) |>
-  push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
-  draw(rect_grob(gp = vl_gpar(fill = "grey95", col = "grey50"))) |>
-  draw(lines_grob(x = vl_unit(0:10, "native"), y = vl_unit(0:10, "native"),
+  vl_push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey95", col = "grey50"))) |>
+  vl_draw(vl_lines_grob(x = vl_unit(0:10, "native"), y = vl_unit(0:10, "native"),
                   gp = vl_gpar(col = "steelblue", lwd = 2)))
 }

@@ -1,6 +1,6 @@
 #' Freeze a stroke into a fillable outline
 #'
-#' Converts the *stroke* of a line-like grob into a `path_grob` describing the
+#' Converts the *stroke* of a line-like grob into a `vl_path_grob()` describing the
 #' region the stroke covers — the shape you would get by tracing round the drawn
 #' line. What was a one-pixel-wide path with a colour becomes an area with an
 #' interior, which is what you need in order to fill it with a gradient or a
@@ -20,7 +20,7 @@
 #' will *not* rescale with the page the way the original stroke would. That is
 #' inherent: an outline is a shape, not a stroke.
 #'
-#' @param grob A [lines_grob()], [polygon_grob()], or [path_grob()]. Its
+#' @param grob A [vl_lines_grob()], [vl_polygon_grob()], or [vl_path_grob()]. Its
 #'   coordinates must be resolvable without a viewport: `npc`, an absolute unit,
 #'   or `native` (read against the root's default `0..1` scale, which is what a
 #'   bare numeric means).
@@ -42,7 +42,7 @@
 #'   vertex, in point order, which is what you want when the widths come from
 #'   data attached to the vertices — a per-observation weight, a pressure trace.
 #'   The two coincide only when the vertices are evenly spaced.
-#' @return A [path_grob()] in `mm` units, with `rule = "winding"`, whose fill is
+#' @return A [vl_path_grob()] in `mm` units, with `rule = "winding"`, whose fill is
 #'   the stroked region. Its `gp` starts from the source grob's stroke colour as
 #'   a fill, so drawing it looks like the original line.
 #' @section Variable width:
@@ -56,11 +56,11 @@
 #' Three consequences worth knowing:
 #'
 #' * Width varies linearly **between vertices**, so a profile is only as smooth
-#'   as the polyline under it. `bezier_grob()` and `spline_grob()` flatten to a
+#'   as the polyline under it. `vl_bezier_grob()` and `vl_spline_grob()` flatten to a
 #'   polyline before this function sees them, so a profile rides the flattened
 #'   points — prefer `along = "arclength"` there, and raise their `n` if a taper
 #'   looks faceted.
-#' * On a closed `polygon_grob()` or `path_grob()` the profile is **cyclic**: a
+#' * On a closed `vl_polygon_grob()` or `vl_path_grob()` the profile is **cyclic**: a
 #'   ring has no first vertex a reader can see, so the values wrap. `c(1, 0)` on
 #'   a ring is therefore two tapers, not one.
 #' * `lwd_profile = NULL` is byte-identical to previous versions. A *constant*
@@ -68,20 +68,20 @@
 #'   it agrees with tiny-skia's stroker as a picture but not to the last bit.
 #'   `lineend` and `linejoin` are honoured, but only on the outer silhouette; the
 #'   inner side of a join is the natural overlap either way.
-#' @seealso [path_grob()], [grob], [segments_grob()] for per-*element* widths
+#' @seealso [vl_path_grob()], [grob], [vl_segments_grob()] for per-*element* widths
 #' @examples
-#' zig <- lines_grob(c(0.1, 0.35, 0.6, 0.9), c(0.2, 0.8, 0.2, 0.8),
+#' zig <- vl_lines_grob(c(0.1, 0.35, 0.6, 0.9), c(0.2, 0.8, 0.2, 0.8),
 #'                   gp = vl_gpar(col = "steelblue", lwd = 12))
-#' outline <- stroke_to_path(zig, width = 3, height = 2)
+#' outline <- vl_stroke_to_path(zig, width = 3, height = 2)
 #' # A width that varies along the line: thick in the middle, tapered at both ends.
-#' leaf <- stroke_to_path(zig, width = 3, height = 2, lwd_profile = c(0.15, 1, 0.15))
+#' leaf <- vl_stroke_to_path(zig, width = 3, height = 2, lwd_profile = c(0.15, 1, 0.15))
 #' # Now fillable: a gradient across the ribbon the line traced.
 #' vl_scene(3, 2) |>
-#'   draw(S7::set_props(outline, gp = vl_gpar(
-#'     fill = linear_gradient(c("tomato", "gold")), col = "grey20", lwd = 0.5
+#'   vl_draw(S7::set_props(outline, gp = vl_gpar(
+#'     fill = vl_linear_gradient(c("tomato", "gold")), col = "grey20", lwd = 0.5
 #'   )))
 #' @export
-stroke_to_path <- function(
+vl_stroke_to_path <- function(
   grob,
   width = 6,
   height = 4,
@@ -97,7 +97,7 @@ stroke_to_path <- function(
     S7::S7_inherits(grob, grob_path)
   if (!ok) {
     cli::cli_abort(c(
-      "{.arg grob} must be a {.fn lines_grob}, {.fn polygon_grob} or {.fn path_grob}.",
+      "{.arg grob} must be a {.fn vl_lines_grob}, {.fn vl_polygon_grob} or {.fn vl_path_grob}.",
       i = "Only line-like grobs have a stroke to expand."
     ))
   }
@@ -153,7 +153,7 @@ stroke_to_path <- function(
   ox <- v[off + seq_len(tot)]
   oy <- v[off + tot + seq_len(tot)]
   # Back to absolute mm, y-up again.
-  path_grob(
+  vl_path_grob(
     x = vl_unit(ox / dpi * 25.4, "mm"),
     y = vl_unit((px_h - oy) / dpi * 25.4, "mm"),
     path_id = rep(seq_len(nsub), lens),
@@ -163,7 +163,7 @@ stroke_to_path <- function(
   )
 }
 
-# Resolve a unit vector to device px along one axis for `stroke_to_path()`.
+# Resolve a unit vector to device px along one axis for `vl_stroke_to_path()`.
 # Only the coordinate spaces meaningful outside a scene are accepted: `native`
 # needs an xscale/yscale that does not exist without a viewport.
 .stp_px <- function(u, extent_px, dpi) {
@@ -171,14 +171,14 @@ stroke_to_path <- function(
   val <- vctrs::field(u, "value")
   off <- vctrs::field(u, "offset") # always mm
   # `native` is resolved against the root viewport's default 0..1 scale, where it
-  # coincides with `npc` -- which is what a bare numeric in `lines_grob()` is.
+  # coincides with `npc` -- which is what a bare numeric in `vl_lines_grob()` is.
   # A grob destined for a viewport with a different scale must be resolved there
   # first; there is no viewport here to ask.
   rel <- unname(.unit_codes[c("npc", "native")])
   abs_codes <- unname(.unit_codes[c("mm", "in", "pt")])
   if (!all((code %in% c(rel, abs_codes)))) {
     cli::cli_abort(c(
-      "{.fn stroke_to_path} needs coordinates it can resolve without a viewport.",
+      "{.fn vl_stroke_to_path} needs coordinates it can resolve without a viewport.",
       x = "Found {.val null} units, which only a layout can size.",
       i = "Use {.val npc}, {.val native}, or an absolute unit."
     ))

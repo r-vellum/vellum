@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Benchmark: raster images. `raster_grob()` accepts anything `as.raster()` takes,
+# Benchmark: raster images. `vl_raster_grob()` accepts anything `as.raster()` takes,
 # and `.image_to_rgba()` converts it via `grDevices::col2rgb()` on a character
 # vector -- one hex string parsed per pixel, in R. This script isolates that
 # conversion from the actual draw so the cost of each is visible, and compares
@@ -53,8 +53,8 @@ t_ras <- bench("character raster", to_rgba(ras))
 cat("\n")
 
 # --- 2. grob construction ---------------------------------------------------
-cat("2. raster_grob() construction (conversion happens here):\n")
-t_grob <- bench("raster_grob(array)", vellum::raster_grob(arr))
+cat("2. vl_raster_grob() construction (conversion happens here):\n")
+t_grob <- bench("vl_raster_grob(array)", vellum::vl_raster_grob(arr))
 cat("\n")
 
 # --- 3. end to end vs grid --------------------------------------------------
@@ -65,8 +65,8 @@ f_g <- file.path(out_dir, "image-grid.png")
 draw_it <- function(img) {
   vellum::vl_clear_render_cache()
   s <- vellum::vl_scene(width, height, dpi = dpi, bg = "white") |>
-    vellum::draw(vellum::raster_grob(img))
-  vellum::render(s, f_v)
+    vellum::vl_draw(vellum::vl_raster_grob(img))
+  vellum::vl_render(s, f_v)
 }
 # Both input forms: a numeric array (what png::readPNG returns -- the common case)
 # and an already-character raster. They differ by ~5x, all of it in the R-side

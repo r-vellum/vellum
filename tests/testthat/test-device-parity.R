@@ -220,7 +220,7 @@ test_that("closed arrowheads take each line's own fill, as grid's do", {
     gp = grid::gpar(lwd = 2, fill = "orange")
   )
   expect_grid_parity(g, width = 3, label = "head beside a missing point")
-  r <- scene_raster(as_vellum(g, 3, 2, dpi = 72))
+  r <- vl_scene_raster(as_vellum(g, 3, 2, dpi = 72))
   expect_equal(sum(r[1, 160:216, 90:110] < 250), 0)
   # nor does a line whose first or last point is missing, at that end
   for (fill in list(NULL, "orange")) {
@@ -251,7 +251,7 @@ test_that("closed arrowheads take each line's own fill, as grid's do", {
     arrow = grid::arrow(type = "closed", length = grid::unit(0.6, "in")),
     gp = grid::gpar(col = c("black", "blue"), fill = c("red", "green"), lwd = 3)
   )
-  r <- scene_raster(as_vellum(g, 2, 2, dpi = 72))
+  r <- vl_scene_raster(as_vellum(g, 2, 2, dpi = 72))
   expect_equal(r[1:3, 102, 76], c(0L, 0L, 255L))
 })
 
@@ -268,12 +268,12 @@ test_that("a later segment's line crosses an earlier head of the same fill, as i
   }
   # one fill for both heads, the lines in two colours
   g <- seg(c("black", "blue"), "red")
-  r <- scene_raster(as_vellum(g, 2, 2, dpi = 72))
+  r <- vl_scene_raster(as_vellum(g, 2, 2, dpi = 72))
   expect_equal(r[1:3, 102, 76], c(0L, 0L, 255L))
   expect_grid_parity(g, label = "line over a head of the same fill")
   # one colour, the heads filled in another
   g <- seg("blue", "red")
-  r <- scene_raster(as_vellum(g, 2, 2, dpi = 72))
+  r <- vl_scene_raster(as_vellum(g, 2, 2, dpi = 72))
   expect_equal(r[1:3, 102, 76], c(0L, 0L, 255L))
   # default heads in one colour paint the same in either order, so their
   # segments stay one batch
@@ -309,8 +309,8 @@ test_that("arrows in one colour given once per segment stay one batch", {
   s <- as_vellum(seg(rep("black", 30)), 2, 2, dpi = 72)
   expect_length(.node_children(.materialize(s)), 1L)
   expect_identical(
-    scene_svg(s),
-    scene_svg(as_vellum(seg("black"), 2, 2, dpi = 72))
+    vl_scene_svg(s),
+    vl_scene_svg(as_vellum(seg("black"), 2, 2, dpi = 72))
   )
   skip_if_not_installed("ggplot2")
   d <- data.frame(x = cos(th), y = sin(th))
@@ -344,7 +344,7 @@ test_that("segments with arrows and missing or infinite ends do not stop as_vell
     arrow = grid::arrow(type = "closed"),
     gp = grid::gpar(col = c("black", "blue"), fill = "red")
   )
-  expect_type(scene_svg(as_vellum(g, 2, 2)), "character")
+  expect_type(vl_scene_svg(as_vellum(g, 2, 2)), "character")
 })
 
 # Viewports and clipping.
@@ -687,7 +687,7 @@ test_that("nested alpha and lex multiply as grid's do", {
   # 0.5 * 0.5 alpha black over white
   expect_lte(abs(px(s, 43, 72)[1] - 191L), 3L)
   # lwd 3 * lex 2 * lex 2 = 12, at 1/96 inch each 9 px at 72 dpi
-  col <- scene_raster(s)[1, 115, ]
+  col <- vl_scene_raster(s)[1, 115, ]
   expect_equal(sum(col < 128), 9, tolerance = 0.15)
 })
 

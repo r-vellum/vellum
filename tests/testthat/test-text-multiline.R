@@ -1,4 +1,4 @@
-# Multi-line (\n) text and vectorised / multi-line md() labels. Single-line output
+# Multi-line (\n) text and vectorised / multi-line vl_md() labels. Single-line output
 # is byte-identical (covered by the existing text snapshot tests); here we check
 # the new stacking + vectorisation and that renders don't error.
 
@@ -20,9 +20,9 @@ test_that(".compose_plain: single-line delegates unchanged, multi-line stacks", 
   expect_equal(two$n, one$n + hi$n) # glyphs are the sum of both lines
 })
 
-test_that("md() is vectorised and handles embedded newlines", {
-  expect_true(S7::S7_inherits(md("*a*"), vellum_md_label))
-  v <- md(c("*a*", "**b**"))
+test_that("vl_md() is vectorised and handles embedded newlines", {
+  expect_true(S7::S7_inherits(vl_md("*a*"), vellum_md_label))
+  v <- vl_md(c("*a*", "**b**"))
   expect_type(v, "list")
   expect_length(v, 2L)
   expect_true(all(vapply(
@@ -31,15 +31,15 @@ test_that("md() is vectorised and handles embedded newlines", {
     logical(1)
   )))
 
-  h1 <- .label_extent_pt(md("ab"), "", "plain", 12)[2]
-  h2 <- .label_extent_pt(md("ab\ncd"), "", "plain", 12)[2]
+  h1 <- .label_extent_pt(vl_md("ab"), "", "plain", 12)[2]
+  h2 <- .label_extent_pt(vl_md("ab\ncd"), "", "plain", 12)[2]
   expect_gt(h2, h1) # a newline adds a line -> taller
 })
 
 test_that("multi-line plain and per-datum rich labels render without error", {
   s <- vl_scene(3, 2, bg = "white") |>
-    draw(text_grob("a\nb\nc", 0.5, 0.6)) |>
-    draw(text_grob(md(c("*x*", "**y**")), c(0.3, 0.7), 0.3))
+    vl_draw(vl_text_grob("a\nb\nc", 0.5, 0.6)) |>
+    vl_draw(vl_text_grob(vl_md(c("*x*", "**y**")), c(0.3, 0.7), 0.3))
   f <- expect_no_error(render_file(s, "png"))
 })
 
@@ -104,21 +104,24 @@ test_that("a label that is also a line of another label resolves consistently", 
 
 # --- lineheight -------------------------------------------------------
 
-mm <- function(g) vl_convert(grobheight(g), "mm")
+mm <- function(g) vl_convert(vl_grob_height(g), "mm")
 
-test_that("grobheight() of multi-line text honours lineheight", {
+test_that("vl_grob_height() of multi-line text honours lineheight", {
   h <- function(lh, lab = "a\nb") {
-    mm(text_grob(lab, gp = vl_gpar(fontsize = 9, lineheight = lh)))
+    mm(vl_text_grob(lab, gp = vl_gpar(fontsize = 9, lineheight = lh)))
   }
   # Two lines, stacked `lh` font sizes apart: one more line pitch per step.
   expect_equal(h(2) - h(1), 9 / 72 * 25.4)
   expect_equal(h(3, "a\nb\nc") - h(1, "a\nb\nc"), 2 * 2 * 9 / 72 * 25.4)
   # unset is vellum's (and grid's) 1.2
-  expect_equal(mm(text_grob("a\nb", gp = vl_gpar(fontsize = 9))), h(1.2))
+  expect_equal(mm(vl_text_grob("a\nb", gp = vl_gpar(fontsize = 9))), h(1.2))
   # a single line has no line pitch to scale
   expect_equal(h(2, "ab"), h(1, "ab"))
   # the widest label of a vector, multi-line or not, sets the extent
-  g <- text_grob(c("a", "a\nb\nc"), gp = vl_gpar(fontsize = 9, lineheight = 2))
+  g <- vl_text_grob(
+    c("a", "a\nb\nc"),
+    gp = vl_gpar(fontsize = 9, lineheight = 2)
+  )
   expect_equal(mm(g), h(2, "a\nb\nc"))
 })
 
@@ -129,28 +132,28 @@ test_that("multi-line text is measured at the height it is drawn", {
     } else {
       vl_gpar(fontsize = 9, lineheight = lh)
     }
-    g <- text_grob("Ag\nb\ncy", key = "t", gp = gp)
-    s <- vl_scene(4, 4, dpi = 72) |> draw(g)
-    el <- scene_model(s)$elements
+    g <- vl_text_grob("Ag\nb\ncy", key = "t", gp = gp)
+    s <- vl_scene(4, 4, dpi = 72) |> vl_draw(g)
+    el <- vl_scene_model(s)$elements
     drawn_mm <- (el$y1 - el$y0) / 72 * 25.4
     expect_equal(mm(g), drawn_mm, tolerance = 1e-6)
   }
 })
 
-test_that("drawing honours lineheight for plain, wrapped and md() labels", {
+test_that("drawing honours lineheight for plain, wrapped and vl_md() labels", {
   hpx <- function(g) {
-    el <- scene_model(vl_scene(4, 4, dpi = 72) |> draw(g))$elements
+    el <- vl_scene_model(vl_scene(4, 4, dpi = 72) |> vl_draw(g))$elements
     el$y1 - el$y0
   }
   gp1 <- vl_gpar(fontsize = 10, lineheight = 1)
   gp2 <- vl_gpar(fontsize = 10, lineheight = 2)
   expect_equal(
-    hpx(text_grob("a\nb", key = "k", gp = gp2)) -
-      hpx(text_grob("a\nb", key = "k", gp = gp1)),
+    hpx(vl_text_grob("a\nb", key = "k", gp = gp2)) -
+      hpx(vl_text_grob("a\nb", key = "k", gp = gp1)),
     10
   )
   wrapped <- function(gp) {
-    text_grob(
+    vl_text_grob(
       "one two three four",
       width = vl_unit(8, "mm"),
       key = "k",
@@ -175,13 +178,13 @@ test_that("drawing honours lineheight for plain, wrapped and md() labels", {
     10 * (n_lines - 1) / 72 * 25.4
   )
   expect_equal(
-    hpx(text_grob(md("*a*\nb"), key = "k", gp = gp2)) -
-      hpx(text_grob(md("*a*\nb"), key = "k", gp = gp1)),
+    hpx(vl_text_grob(vl_md("*a*\nb"), key = "k", gp = gp2)) -
+      hpx(vl_text_grob(vl_md("*a*\nb"), key = "k", gp = gp1)),
     10
   )
   expect_equal(
-    mm(text_grob(md("*a*\nb"), gp = gp2)) -
-      mm(text_grob(md("*a*\nb"), gp = gp1)),
+    mm(vl_text_grob(vl_md("*a*\nb"), gp = gp2)) -
+      mm(vl_text_grob(vl_md("*a*\nb"), gp = gp1)),
     10 / 72 * 25.4
   )
 })
@@ -196,18 +199,18 @@ test_that("vl_gpar() validates lineheight", {
 })
 
 test_that("lineheight = 0 draws the lines on top of each other, as grid does", {
-  one <- mm(text_grob("a", gp = vl_gpar(fontsize = 9)))
+  one <- mm(vl_text_grob("a", gp = vl_gpar(fontsize = 9)))
   expect_equal(
-    mm(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0))),
+    mm(vl_text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0))),
     one
   )
   s <- vl_scene(3, 3) |>
-    draw(text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0)))
-  expect_no_error(scene_svg(s))
+    vl_draw(vl_text_grob("a\nb", gp = vl_gpar(fontsize = 9, lineheight = 0)))
+  expect_no_error(vl_scene_svg(s))
   # a grid grob with lineheight = 0 converts, as it did before lineheight
   # was validated
   g <- grid::textGrob(c("a\nb", "c\nd"), gp = grid::gpar(lineheight = 0))
-  expect_no_error(scene_svg(as_vellum(g, 3, 3, 72)))
+  expect_no_error(vl_scene_svg(as_vellum(g, 3, 3, 72)))
 })
 
 # --- vl_strheight() and the line unit -------------------------
@@ -216,12 +219,12 @@ test_that("vl_strheight() measures multi-line labels as drawn", {
   sh <- function(lab, ...) {
     vl_strheight(lab, fontsize = 9, unit = "mm", ...)
   }
-  # the same block grobheight() reports, at the default and a set lineheight
+  # the same block vl_grob_height() reports, at the default and a set lineheight
   for (lab in c("a\nb", "Ag\nb\ncy", "a\n\nb")) {
-    expect_equal(sh(lab), mm(text_grob(lab, gp = vl_gpar(fontsize = 9))))
+    expect_equal(sh(lab), mm(vl_text_grob(lab, gp = vl_gpar(fontsize = 9))))
     expect_equal(
       sh(lab, lineheight = 2),
-      mm(text_grob(lab, gp = vl_gpar(fontsize = 9, lineheight = 2)))
+      mm(vl_text_grob(lab, gp = vl_gpar(fontsize = 9, lineheight = 2)))
     )
   }
   # one more line pitch per step of lineheight per extra line
@@ -242,9 +245,9 @@ test_that("vl_strheight() measures multi-line labels as drawn", {
     sh(c("ab", "a\nb", "c"), lineheight = 2),
     c(sh("ab"), sh("a\nb", lineheight = 2), sh("c"))
   )
-  # md() labels take the lineheight too
+  # vl_md() labels take the lineheight too
   expect_equal(
-    sh(md("*a*\nb"), lineheight = 2) - sh(md("*a*\nb"), lineheight = 1),
+    sh(vl_md("*a*\nb"), lineheight = 2) - sh(vl_md("*a*\nb"), lineheight = 1),
     9 / 72 * 25.4
   )
   # widths are untouched
@@ -289,10 +292,10 @@ test_that("vl_strheight() and vl_strwidth() recycle a vector fontsize or cex", {
 
 test_that("the line and strheight units honour lineheight", {
   pt_mm <- 25.4 / 72
-  g <- text_grob("x", gp = vl_gpar(lineheight = 2))
+  g <- vl_text_grob("x", gp = vl_gpar(lineheight = 2))
   expect_equal(vl_convert(vl_unit(1, "line", data = g), "mm"), 12 * 2 * pt_mm)
   # unset is 1.2, as before
-  g0 <- text_grob("x")
+  g0 <- vl_text_grob("x")
   expect_equal(
     vl_convert(vl_unit(1, "line", data = g0), "mm"),
     12 * 1.2 * pt_mm
@@ -314,11 +317,11 @@ test_that("char and line units take a grob's fontsize and cex", {
   pt_mm <- 25.4 / 72
   # grid: inside a gp of fontsize 20, cex 1.5, lineheight 2, 1 char is
   # 30 pt and 1 line 60 pt
-  g <- text_grob("x", gp = vl_gpar(fontsize = 20, cex = 1.5, lineheight = 2))
+  g <- vl_text_grob("x", gp = vl_gpar(fontsize = 20, cex = 1.5, lineheight = 2))
   expect_equal(vl_convert(vl_unit(1, "char", data = g), "mm"), 30 * pt_mm)
   expect_equal(vl_convert(vl_unit(1, "line", data = g), "mm"), 60 * pt_mm)
   # an unset gp keeps 12 pt and 1.2
-  g0 <- text_grob("x")
+  g0 <- vl_text_grob("x")
   expect_equal(vl_convert(vl_unit(2, "char", data = g0), "mm"), 24 * pt_mm)
   # the list form agrees with the grob form
   expect_equal(
@@ -335,7 +338,7 @@ test_that("char and line units take a grob's fontsize and cex", {
     )
   }
   # a vector gp uses its first element, as grid does
-  gv <- text_grob(c("a", "b"), gp = vl_gpar(fontsize = c(10, 20)))
+  gv <- vl_text_grob(c("a", "b"), gp = vl_gpar(fontsize = c(10, 20)))
   expect_equal(vl_convert(vl_unit(1, "char", data = gv), "mm"), 10 * pt_mm)
   expect_equal(
     vl_convert(vl_unit(1, "line", data = gv), "mm"),
@@ -347,10 +350,10 @@ test_that("char and line units on a text grob with a size per label use its base
   pt_mm <- 25.4 / 72
   # a size per label from the fontsize argument: the default 12 pt, scaled
   # by gp's cex, whatever the first label's size
-  gc <- text_grob(c("a", "b"), fontsize = c(10, 20), gp = vl_gpar(cex = 2))
+  gc <- vl_text_grob(c("a", "b"), fontsize = c(10, 20), gp = vl_gpar(cex = 2))
   expect_equal(vl_convert(vl_unit(1, "char", data = gc), "mm"), 24 * pt_mm)
   # with a single gp$fontsize beside it, that size
-  gs <- text_grob(
+  gs <- vl_text_grob(
     c("a", "b"),
     fontsize = c(10, 20),
     gp = vl_gpar(fontsize = 30)
@@ -358,22 +361,22 @@ test_that("char and line units on a text grob with a size per label use its base
   expect_equal(vl_convert(vl_unit(1, "char", data = gs), "mm"), 30 * pt_mm)
   expect_equal(gs@efontsize, c(10, 20))
   # a missing first size does not make the unit missing
-  gna <- text_grob(c("a", "b"), fontsize = c(NA, 20))
+  gna <- vl_text_grob(c("a", "b"), fontsize = c(NA, 20))
   expect_equal(vl_convert(vl_unit(1, "char", data = gna), "mm"), 12 * pt_mm)
   # the base size does not draw: each label keeps its own size
   expect_identical(
-    scene_svg(draw(white_scene(2, 1), gs)),
-    scene_svg(draw(
+    vl_scene_svg(vl_draw(white_scene(2, 1), gs)),
+    vl_scene_svg(vl_draw(
       white_scene(2, 1),
-      text_grob(c("a", "b"), fontsize = c(10, 20))
+      vl_text_grob(c("a", "b"), fontsize = c(10, 20))
     ))
   )
   # and an edit of another per-label style keeps the sizes
-  s <- draw(
+  s <- vl_draw(
     white_scene(),
-    text_grob(c("a", "b"), fontsize = c(10, 20), name = "t")
+    vl_text_grob(c("a", "b"), fontsize = c(10, 20), name = "t")
   )
-  e <- get_node(edit_node(s, "t", col = c("red", "blue")), "t")
+  e <- vl_get_node(vl_edit_node(s, "t", col = c("red", "blue")), "t")
   expect_equal(e@efontsize, c(10, 20))
 })
 
@@ -383,10 +386,15 @@ test_that("a label over 10,000 bytes compiles", {
   long <- strrep("word ", 2100) # 10,500 bytes
   cjk <- strrep("漢", 3600) # 10,800 bytes in UTF-8
   for (lab in c(long, cjk)) {
-    s <- vl_scene(4, 2) |> draw(text_grob(lab, gp = vl_gpar(fontsize = 1)))
-    expect_no_error(scene_svg(s))
+    s <- vl_scene(4, 2) |>
+      vl_draw(vl_text_grob(lab, gp = vl_gpar(fontsize = 1)))
+    expect_no_error(vl_scene_svg(s))
     # the wrapped path shapes through the same cache
-    g <- text_grob(lab, width = vl_unit(80, "mm"), gp = vl_gpar(fontsize = 4))
+    g <- vl_text_grob(
+      lab,
+      width = vl_unit(80, "mm"),
+      gp = vl_gpar(fontsize = 4)
+    )
     expect_gt(mm(g), 0)
   }
   # a hashed key is still a cache hit, and serves the same entry

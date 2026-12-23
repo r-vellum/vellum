@@ -69,13 +69,13 @@ test_that("disjoint shapes union to two rings and intersect to nothing", {
   expect_length(empty@x, 0L)
   # And an empty result is drawable -- it just draws nothing.
   s <- white_scene(2, 1, dpi = 96) |>
-    draw(empty)
-  expect_gt(length(scene_png(s)), 50)
+    vl_draw(empty)
+  expect_gt(length(vl_scene_png(s)), 50)
 })
 
 test_that("booleans accept grobs as well as lists, and compose", {
-  a <- polygon_grob(sq(0, 0)$x, sq(0, 0)$y)
-  b <- polygon_grob(sq(0.5, 0)$x, sq(0.5, 0)$y)
+  a <- vl_polygon_grob(sq(0, 0)$x, sq(0, 0)$y)
+  b <- vl_polygon_grob(sq(0.5, 0)$x, sq(0.5, 0)$y)
   u <- vl_path_op(a, b, "union")
   expect_equal(grob_area(u), 1.5, tolerance = 1e-9)
   # The result is an ordinary path, so it can be an operand again -- the point
@@ -211,7 +211,7 @@ test_that("ids stay distinct across levels", {
   )
   per_level <- tapply(cl$id, cl$level, function(i) unique(i))
   expect_equal(length(unique(unlist(per_level))), 3L)
-  # No id is shared between two levels, or `lines_grob(id=)` would join them.
+  # No id is shared between two levels, or `vl_lines_grob(id=)` would join them.
   expect_false(anyDuplicated(unlist(lapply(per_level, unique))) > 0)
 })
 
@@ -254,7 +254,7 @@ test_that("contour_grob makes one grob per contour, and does not join them", {
     xlim = c(-3, 3),
     ylim = c(-3, 3)
   )
-  g <- contour_grob(cl)
+  g <- vl_contour_grob(cl)
   expect_length(g, length(unique(cl$id)))
   # Closed contours get their first point repeated so the stroke closes.
   n_closed <- sum(tapply(cl$closed, cl$id, `[`, 1L))
@@ -263,20 +263,20 @@ test_that("contour_grob makes one grob per contour, and does not join them", {
     nrow(cl) + n_closed
   )
   expect_equal(
-    length(contour_grob(cl, close = FALSE)[[1]]@x),
+    length(vl_contour_grob(cl, close = FALSE)[[1]]@x),
     sum(cl$id == cl$id[1])
   )
 })
 
 test_that("lines_grob rejects a grouping vector passed as `id`", {
-  # `path_grob(id=)` groups; `lines_grob(id=)` is the accessibility identifier.
+  # `vl_path_grob(id=)` groups; `vl_lines_grob(id=)` is the accessibility identifier.
   # Passing one for the other would silently draw a single polyline joining
   # every group with a straight line, so it is an error.
   expect_error(
-    lines_grob(c(0, 1, 0, 1), c(0, 1, 1, 0), id = c(1, 1, 2, 2)),
+    vl_lines_grob(c(0, 1, 0, 1), c(0, 1, 1, 0), id = c(1, 1, 2, 2)),
     "single value"
   )
-  expect_no_error(lines_grob(c(0, 1), c(0, 1), id = "one-line"))
+  expect_no_error(vl_lines_grob(c(0, 1), c(0, 1), id = "one-line"))
 })
 
 test_that("contours draw", {
@@ -287,10 +287,10 @@ test_that("contours draw", {
     ylim = c(-3, 3)
   )
   s <- white_scene(3, 3, dpi = 96) |>
-    push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
-    draw(contour_grob(cl, gp = vl_gpar(col = "steelblue", lwd = 2))) |>
-    pop()
-  r <- scene_raster(s)
+    vl_push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
+    vl_draw(vl_contour_grob(cl, gp = vl_gpar(col = "steelblue", lwd = 2))) |>
+    vl_pop()
+  r <- vl_scene_raster(s)
   expect_gt(sum(r[3, , ] > r[1, , ] + 20), 200) # blue ink on the page
 })
 
@@ -339,7 +339,7 @@ test_that("malformed path data yields what parsed, not an error", {
 })
 
 test_that("svg_grob flips y, fits the size, and centres", {
-  g <- svg_grob(STAR, x = 0.5, y = 0.5, size = vl_unit(20, "mm"))
+  g <- vl_svg_grob(STAR, x = 0.5, y = 0.5, size = vl_unit(20, "mm"))
   xs <- as.numeric(vctrs::field(g@x, "value"))
   ys <- as.numeric(vctrs::field(g@y, "value"))
   ox <- as.numeric(vctrs::field(g@x, "offset"))
@@ -358,7 +358,7 @@ test_that("svg_grob flips y, fits the size, and centres", {
   tip <- which.min(raw$y)
   expect_equal(oy[tip], max(oy), tolerance = 1e-9)
   # ...and turning it off puts it back at the bottom.
-  g2 <- svg_grob(STAR, flip_y = FALSE)
+  g2 <- vl_svg_grob(STAR, flip_y = FALSE)
   oy2 <- as.numeric(vctrs::field(g2@y, "offset"))
   expect_equal(oy2[tip], min(oy2), tolerance = 1e-9)
 })
@@ -366,12 +366,12 @@ test_that("svg_grob flips y, fits the size, and centres", {
 test_that("svg_grob draws, and scales without losing shape", {
   ink <- function(mm) {
     s <- white_scene(2, 2, dpi = 96) |>
-      draw(svg_grob(
+      vl_draw(vl_svg_grob(
         STAR,
         size = vl_unit(mm, "mm"),
         gp = vl_gpar(fill = "black", col = NA)
       ))
-    sum(scene_raster(s)[1, , ] < 128)
+    sum(vl_scene_raster(s)[1, , ] < 128)
   }
   small <- ink(8)
   big <- ink(24)
@@ -381,22 +381,22 @@ test_that("svg_grob draws, and scales without losing shape", {
 })
 
 test_that("an empty path gives a grob that draws nothing", {
-  g <- svg_grob("")
+  g <- vl_svg_grob("")
   expect_length(g@x, 0L)
-  s <- white_scene(2, 1, dpi = 96) |> draw(g)
-  expect_equal(sum(scene_raster(s)[1, , ] < 250), 0L)
+  s <- white_scene(2, 1, dpi = 96) |> vl_draw(g)
+  expect_equal(sum(vl_scene_raster(s)[1, , ] < 250), 0L)
 })
 
 test_that("SVG geometry composes with the rest of the engine", {
   # The payoff of importing as geometry rather than as a bitmap: it is an
   # ordinary path, so it takes a gradient fill and a boolean operand.
-  g <- svg_grob(
+  g <- vl_svg_grob(
     STAR,
     size = vl_unit(30, "mm"),
-    gp = vl_gpar(fill = linear_gradient(c("gold", "tomato")))
+    gp = vl_gpar(fill = vl_linear_gradient(c("gold", "tomato")))
   )
-  s <- white_scene(2, 2, dpi = 96) |> draw(g)
-  px <- scene_raster(s)
+  s <- white_scene(2, 2, dpi = 96) |> vl_draw(g)
+  px <- vl_scene_raster(s)
   expect_gt(length(unique(as.vector(px[1, , ]))), 5L) # a ramp, not one flat fill
 
   p <- vl_svg_path(STAR)
@@ -423,11 +423,11 @@ PAD <- "M8 8 L16 8 L16 16 L8 16 Z"
 
 test_that("svg_grob sizes to the viewBox, not the ink, when one is given", {
   # Without a viewBox the ink fills `size` (unchanged behaviour)...
-  expect_equal(svg_span(svg_grob(PAD, size = vl_unit(12, "mm"))), 12)
+  expect_equal(svg_span(vl_svg_grob(PAD, size = vl_unit(12, "mm"))), 12)
   # ...with one, `size` maps the box, so a glyph filling 8/24 of it is 8/24 of
   # `size`: 12 * 8/24 = 4.
   expect_equal(
-    svg_span(svg_grob(
+    svg_span(vl_svg_grob(
       PAD,
       size = vl_unit(12, "mm"),
       viewbox = c(0, 0, 24, 24)
@@ -436,7 +436,7 @@ test_that("svg_grob sizes to the viewBox, not the ink, when one is given", {
   )
   # the raw attribute string is accepted too
   expect_equal(
-    svg_span(svg_grob(PAD, size = vl_unit(12, "mm"), viewbox = "0 0 24 24")),
+    svg_span(vl_svg_grob(PAD, size = vl_unit(12, "mm"), viewbox = "0 0 24 24")),
     4
   )
 })
@@ -444,8 +444,8 @@ test_that("svg_grob sizes to the viewBox, not the ink, when one is given", {
 test_that("a shared viewBox keeps two glyphs' relative sizes", {
   dense <- "M2 2 L22 2 L22 22 L2 22 Z" # ink 20/24 of the box
   vb <- c(0, 0, 24, 24)
-  gd <- svg_grob(dense, size = vl_unit(12, "mm"), viewbox = vb)
-  gs <- svg_grob(PAD, size = vl_unit(12, "mm"), viewbox = vb)
+  gd <- vl_svg_grob(dense, size = vl_unit(12, "mm"), viewbox = vb)
+  gs <- vl_svg_grob(PAD, size = vl_unit(12, "mm"), viewbox = vb)
   # 20 vs 8 units of ink -> spans in 20:8 ratio, not both forced to `size`.
   expect_equal(svg_span(gd) / svg_span(gs), 20 / 8, tolerance = 1e-9)
 })
@@ -457,10 +457,10 @@ test_that("svg_grob reads a whole <svg>: geometry + viewBox, paths only", {
     PAD
   )
   # the document's own viewBox is picked up automatically
-  expect_equal(svg_span(svg_grob(svg, size = vl_unit(12, "mm"))), 4)
+  expect_equal(svg_span(vl_svg_grob(svg, size = vl_unit(12, "mm"))), 4)
   # an explicit viewbox still overrides the document's
   expect_equal(
-    svg_span(svg_grob(
+    svg_span(vl_svg_grob(
       svg,
       size = vl_unit(12, "mm"),
       viewbox = c(0, 0, 12, 12)
@@ -469,20 +469,20 @@ test_that("svg_grob reads a whole <svg>: geometry + viewBox, paths only", {
   )
   # non-path shapes are reported, not silently dropped
   mixed <- '<svg viewBox="0 0 24 24"><path d="M2 2 L22 2 L22 22 Z"/><circle cx="12" cy="12" r="4"/></svg>'
-  expect_warning(g <- svg_grob(mixed), "path.*only|ignored")
+  expect_warning(g <- vl_svg_grob(mixed), "path.*only|ignored")
   expect_gt(length(g@x), 0L) # the path still drew
 })
 
 test_that("flip_y is honoured with a viewBox", {
   raw <- vl_svg_path(STAR)
   tip <- which.min(raw$y) # smallest SVG y = the star's point
-  g <- svg_grob(STAR, viewbox = c(0, 0, 24, 24))
+  g <- vl_svg_grob(STAR, viewbox = c(0, 0, 24, 24))
   oy <- as.numeric(vctrs::field(g@y, "offset"))
   expect_equal(oy[tip], max(oy), tolerance = 1e-9) # flipped to the top
 })
 
 test_that("a malformed viewbox is rejected", {
-  expect_error(svg_grob(STAR, viewbox = c(1, 2, 3)), "four numbers")
-  expect_error(svg_grob(STAR, viewbox = c(0, 0, -1, 5)), "positive")
-  expect_error(svg_grob(STAR, viewbox = "1 2 3"), "four numbers")
+  expect_error(vl_svg_grob(STAR, viewbox = c(1, 2, 3)), "four numbers")
+  expect_error(vl_svg_grob(STAR, viewbox = c(0, 0, -1, 5)), "positive")
+  expect_error(vl_svg_grob(STAR, viewbox = "1 2 3"), "four numbers")
 })

@@ -12,16 +12,16 @@ library(vellum)
 # Polka dots: white dots on a coloured ground.
 dots <- function(ground) {
   list(
-    rect_grob(gp = vl_gpar(fill = ground, col = NA)),
-    circle_grob(r = 0.28, gp = vl_gpar(fill = "white", col = NA))
+    vl_rect_grob(gp = vl_gpar(fill = ground, col = NA)),
+    vl_circle_grob(r = 0.28, gp = vl_gpar(fill = "white", col = NA))
   )
 }
 
 # Diagonal stripes via a rotated thick line through the tile.
 stripes <- function(a, b) {
   list(
-    rect_grob(gp = vl_gpar(fill = a, col = NA)),
-    lines_grob(
+    vl_rect_grob(gp = vl_gpar(fill = a, col = NA)),
+    vl_lines_grob(
       x = vl_unit(c(-0.2, 1.2), "npc"),
       y = vl_unit(c(-0.2, 1.2), "npc"),
       gp = vl_gpar(col = b, lwd = 10)
@@ -32,15 +32,15 @@ stripes <- function(a, b) {
 # A checkerboard: two cells filled, two empty.
 checker <- function(a, b) {
   list(
-    rect_grob(gp = vl_gpar(fill = a, col = NA)),
-    rect_grob(
+    vl_rect_grob(gp = vl_gpar(fill = a, col = NA)),
+    vl_rect_grob(
       x = 0.25,
       y = 0.75,
       width = 0.5,
       height = 0.5,
       gp = vl_gpar(fill = b, col = NA)
     ),
-    rect_grob(
+    vl_rect_grob(
       x = 0.75,
       y = 0.25,
       width = 0.5,
@@ -51,15 +51,15 @@ checker <- function(a, b) {
 }
 
 s <- vl_scene(width = 7, height = 3, dpi = 150, bg = "grey97") |>
-  push(vl_viewport(
-    layout = grid_layout(
+  vl_push(vl_viewport(
+    layout = vl_grid_layout(
       widths = vl_unit(c(1, 1, 1), "null"),
       heights = vl_unit(1, "null")
     )
   )) |>
   # Panel 1: polka dots
-  push(vl_viewport(row = 1, col = 1)) |>
-  draw(circle_grob(
+  vl_push(vl_viewport(row = 1, col = 1)) |>
+  vl_draw(vl_circle_grob(
     x = 0.5,
     y = 0.55,
     r = 0.4,
@@ -69,11 +69,16 @@ s <- vl_scene(width = 7, height = 3, dpi = 150, bg = "grey97") |>
       fill = vl_pattern(dots("firebrick"), width = 0.16, height = 0.16)
     )
   )) |>
-  draw(text_grob("dots", x = 0.5, y = 0.08, gp = vl_gpar(fontface = "bold"))) |>
-  pop() |>
+  vl_draw(vl_text_grob(
+    "dots",
+    x = 0.5,
+    y = 0.08,
+    gp = vl_gpar(fontface = "bold")
+  )) |>
+  vl_pop() |>
   # Panel 2: diagonal stripes
-  push(vl_viewport(row = 1, col = 2)) |>
-  draw(rect_grob(
+  vl_push(vl_viewport(row = 1, col = 2)) |>
+  vl_draw(vl_rect_grob(
     x = 0.5,
     y = 0.55,
     width = 0.8,
@@ -88,16 +93,16 @@ s <- vl_scene(width = 7, height = 3, dpi = 150, bg = "grey97") |>
       )
     )
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "stripes",
     x = 0.5,
     y = 0.08,
     gp = vl_gpar(fontface = "bold")
   )) |>
-  pop() |>
+  vl_pop() |>
   # Panel 3: checkerboard
-  push(vl_viewport(row = 1, col = 3)) |>
-  draw(rect_grob(
+  vl_push(vl_viewport(row = 1, col = 3)) |>
+  vl_draw(vl_rect_grob(
     x = 0.5,
     y = 0.55,
     width = 0.8,
@@ -112,14 +117,14 @@ s <- vl_scene(width = 7, height = 3, dpi = 150, bg = "grey97") |>
       )
     )
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "checker",
     x = 0.5,
     y = 0.08,
     gp = vl_gpar(fontface = "bold")
   )) |>
-  pop() |>
-  pop()
+  vl_pop() |>
+  vl_pop()
 
 args <- commandArgs(trailingOnly = TRUE)
 out <- if (length(args) >= 1) {
@@ -127,5 +132,5 @@ out <- if (length(args) >= 1) {
 } else {
   file.path(tempdir(), "vellum-patterns.png")
 }
-render(s, out)
+vl_render(s, out)
 message("wrote ", out)

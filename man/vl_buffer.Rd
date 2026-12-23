@@ -37,6 +37,6 @@ narrowest feature, is always well-behaved. Passing the result through
 tri <- data.frame(x = c(0.3, 0.7, 0.5), y = c(0.3, 0.35, 0.7))
 buf <- vl_buffer(tri$x, tri$y, 0.08)
 vl_scene(3, 3, dpi = 96, bg = "white") |>
-  draw(polygon_grob(buf$x, buf$y, gp = vl_gpar(fill = "#F3E0DA", col = NA))) |>
-  draw(polygon_grob(tri$x, tri$y, gp = vl_gpar(fill = "tomato", col = NA)))
+  vl_draw(vl_polygon_grob(buf$x, buf$y, gp = vl_gpar(fill = "#F3E0DA", col = NA))) |>
+  vl_draw(vl_polygon_grob(tri$x, tri$y, gp = vl_gpar(fill = "tomato", col = NA)))
 }

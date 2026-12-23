@@ -88,9 +88,9 @@
 #' set.seed(1)
 #' n <- 12
 #' s <- vl_scene(5, 3, dpi = 96, bg = "white") |>
-#'   draw(points_grob(runif(n), runif(n), gp = vl_gpar(fill = "steelblue", col = NA),
+#'   vl_draw(vl_points_grob(runif(n), runif(n), gp = vl_gpar(fill = "steelblue", col = NA),
 #'                    name = "pts")) |>
-#'   draw(text_grob(paste0("item ", seq_len(n)), x = runif(n), y = runif(n),
+#'   vl_draw(vl_text_grob(paste0("item ", seq_len(n)), x = runif(n), y = runif(n),
 #'                  gp = vl_gpar(fontsize = 9), name = "lab"))
 #' head(vl_place(s))
 #' @export
@@ -455,7 +455,7 @@ vl_repel <- function(
     if (!nzchar(nm)) {
       next # an unnamed node cannot be addressed, so it cannot be moved
     }
-    node <- get_node(scene, nm)
+    node <- vl_get_node(scene, nm)
     if (is.null(node)) {
       next
     }
@@ -467,7 +467,7 @@ vl_repel <- function(
     # data anchor and moves by exactly the distance the solver asked for.
     nx <- vctrs::vec_recycle(node@x, nrow(s))
     ny <- vctrs::vec_recycle(node@y, nrow(s))
-    scene <- edit_node(
+    scene <- vl_edit_node(
       scene,
       nm,
       x = nx + vl_unit(s$dx, "mm"),
@@ -498,7 +498,7 @@ vl_repel <- function(
 #' @examples
 #' set.seed(1)
 #' s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-#'   draw(points_grob(runif(40) * 0.5, runif(40),
+#'   vl_draw(vl_points_grob(runif(40) * 0.5, runif(40),
 #'                    gp = vl_gpar(fill = "steelblue", col = NA)))
 #' vl_empty_region(s)
 #' @export
@@ -568,15 +568,15 @@ vl_empty_region <- function(
 #' @param concavity Threshold as above; larger is more convex, and `Inf` (the
 #'   default) is the convex hull.
 #' @return A data frame of the hull ring's `x`/`y`, in order, ready for
-#'   [polygon_grob()]. The ring is not closed (the last point does not repeat
+#'   [vl_polygon_grob()]. The ring is not closed (the last point does not repeat
 #'   the first).
 #' @examples
 #' set.seed(1)
 #' pts <- data.frame(x = runif(40), y = runif(40))
 #' h <- vl_hull(pts$x, pts$y)
 #' vl_scene(3, 3, dpi = 96, bg = "white") |>
-#'   draw(polygon_grob(h$x, h$y, gp = vl_gpar(fill = "#DCE7F5", col = "steelblue"))) |>
-#'   draw(points_grob(pts$x, pts$y, gp = vl_gpar(fill = "grey25", col = NA)))
+#'   vl_draw(vl_polygon_grob(h$x, h$y, gp = vl_gpar(fill = "#DCE7F5", col = "steelblue"))) |>
+#'   vl_draw(vl_points_grob(pts$x, pts$y, gp = vl_gpar(fill = "grey25", col = NA)))
 #' @export
 vl_hull <- function(x, y, concavity = Inf) {
   x <- as.numeric(x)
@@ -614,8 +614,8 @@ vl_hull <- function(x, y, concavity = Inf) {
 #' tri <- data.frame(x = c(0.3, 0.7, 0.5), y = c(0.3, 0.35, 0.7))
 #' buf <- vl_buffer(tri$x, tri$y, 0.08)
 #' vl_scene(3, 3, dpi = 96, bg = "white") |>
-#'   draw(polygon_grob(buf$x, buf$y, gp = vl_gpar(fill = "#F3E0DA", col = NA))) |>
-#'   draw(polygon_grob(tri$x, tri$y, gp = vl_gpar(fill = "tomato", col = NA)))
+#'   vl_draw(vl_polygon_grob(buf$x, buf$y, gp = vl_gpar(fill = "#F3E0DA", col = NA))) |>
+#'   vl_draw(vl_polygon_grob(tri$x, tri$y, gp = vl_gpar(fill = "tomato", col = NA)))
 #' @export
 vl_buffer <- function(x, y, width, arc = 6) {
   x <- as.numeric(x)

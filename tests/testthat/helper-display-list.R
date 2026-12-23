@@ -1,4 +1,4 @@
-# Reference decoder for `scene_display_list()`, used only by the tests.
+# Reference decoder for `vl_scene_display_list()`, used only by the tests.
 # vellumwidget's JS decoder does the same in the browser.
 
 # One encoded column -> an R vector.

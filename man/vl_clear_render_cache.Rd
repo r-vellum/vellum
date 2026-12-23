@@ -11,13 +11,13 @@ vl_clear_render_cache()
 }
 \description{
 vellum memoises compiled scenes keyed on an object-identity token so repeat
-renders of an unchanged scene (multi-format export, a \code{display()} resize back
+renders of an unchanged scene (multi-format export, a \code{vl_display()} resize back
 to a prior size, or animation replaying a fixed set of frames) are cheap. The
 cache is transparent — a cached render is byte-identical to an uncached one —
 and bounded (\code{options(vellum.cache_size=)}, default 8), so you rarely need
 this; it is provided to reclaim memory or to force a cold render in
 benchmarks. It also empties the memo of parsed colours. A scene and the
-scenes \code{\link[=edit_node]{edit_node()}} derived from it still share their unchanged subtrees
+scenes \code{\link[=vl_edit_node]{vl_edit_node()}} derived from it still share their unchanged subtrees
 after a clear, so their repaint boundaries (\code{vl_viewport(cache = TRUE)}) are
 drawn once and reused again. Disable caching entirely with
 \code{options(vellum.cache = FALSE)}.

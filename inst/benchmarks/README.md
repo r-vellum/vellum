@@ -30,7 +30,7 @@ Rscript inst/benchmarks/scatter.R 1e6 /tmp   # choose N and output dir
   path makes it O(n). On the author's machine ~**2.8× faster** than grid (1e5).
 
 - **`datashade.R`** — an overplotted scatter (default 1e7 points) drawn by
-  aggregate-then-shade ([`datashade()`]) vs grid drawing tiny dots. Aggregation
+  aggregate-then-shade ([`vl_datashade()`]) vs grid drawing tiny dots. Aggregation
   decouples cost from point count and overplotting; on the author's machine
   ~**35× faster** than grid at 1e7, and overplotting-honest.
 
@@ -49,9 +49,9 @@ Rscript inst/benchmarks/scatter.R 1e6 /tmp   # choose N and output dir
   That bias is where an earlier, wrong "8.7×" glyph-bitmap figure came from.
 
 - **`queries.R`** — the *query* entry points rather than drawing:
-  `scene_model()`, `scene_svg()` and `render()` over one scene, which is what
+  `vl_scene_model()`, `vl_scene_svg()` and `vl_render()` over one scene, which is what
   `vellumwidget::as_widget()` does. It also splits the R-side cost from the Rust
-  one, because that split is counter-intuitive: at 1600 viewports `scene_model()`
+  one, because that split is counter-intuitive: at 1600 viewports `vl_scene_model()`
   costs ~1.5 s of which the Rust `element_table()` is ~1 ms. A round of predicted
   Rust optimisations against these paths measured as pure noise for exactly that
   reason; keep any work here on the R side.

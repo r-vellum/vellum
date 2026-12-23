@@ -28,11 +28,11 @@ when the scene is clean.
 \description{
 \code{vl_lint()} for a test suite or a CI job: run the rules and stop if anything
 turns up. A figure that lints clean today stays that way, in the same spirit
-as \code{\link[=font_pin]{font_pin()}} and \code{\link[=scene_hash]{scene_hash()}} — with the difference that this one
+as \code{\link[=vl_font_pin]{vl_font_pin()}} and \code{\link[=vl_scene_hash]{vl_scene_hash()}} — with the difference that this one
 catches defects rather than changes.
 }
 \examples{
-clean <- vl_scene(3, 2) |> draw(text_grob("fine", gp = vl_gpar(fontsize = 12)))
+clean <- vl_scene(3, 2) |> vl_draw(vl_text_grob("fine", gp = vl_gpar(fontsize = 12)))
 vl_lint_assert(clean)
 
 # In a test:

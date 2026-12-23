@@ -2,18 +2,18 @@
 
 dml_scene <- function() {
   white_scene(2, 1, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.25,
       width = 0.3,
       height = 0.6,
       gp = vl_gpar(fill = "tomato", col = "black", lwd = 2)
     )) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       x = 0.7,
       r = 0.2,
       gp = vl_gpar(fill = adjustcolor("steelblue", 0.5), col = NA)
     )) |>
-    draw(lines_grob(
+    vl_draw(vl_lines_grob(
       x = c(0.1, 0.5, 0.9),
       y = c(0.1, 0.3, 0.1),
       gp = vl_gpar(col = "darkgreen", lwd = 3, lty = 2, lineend = "round")
@@ -54,7 +54,7 @@ test_that("the fragment is well-formed DrawingML, offset to its location", {
 test_that("text is a native, editable run sized to vellum's measurement", {
   skip_if_not_installed("xml2")
   sc <- vl_scene(3, 1, dpi = 96) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "Hello & <world>",
       x = 0.1,
       just = "left",
@@ -101,25 +101,25 @@ test_that("text is a native, editable run sized to vellum's measurement", {
 test_that("math, tex and outline text become glyph outlines", {
   skip_if_not_installed("xml2")
   sc <- vl_scene(3, 1, dpi = 96) |>
-    draw(text_grob(md("mass $m_e$ in **kg**"), x = 0.3)) |>
-    draw(text_grob(tex("\\frac{1}{2}"), x = 0.7))
+    vl_draw(vl_text_grob(vl_md("mass $m_e$ in **kg**"), x = 0.3)) |>
+    vl_draw(vl_text_grob(vl_tex("\\frac{1}{2}"), x = 0.7))
   doc <- xml2::read_xml(.dml_fragment(sc)$xml)
   ns <- xml2::xml_ns(doc)
   expect_length(xml2::xml_find_all(doc, ".//a:t", ns), 0)
   expect_gt(length(xml2::xml_find_all(doc, ".//a:custGeom", ns)), 1)
-  plain <- vl_scene(3, 1, dpi = 96) |> draw(text_grob("abc"))
+  plain <- vl_scene(3, 1, dpi = 96) |> vl_draw(vl_text_grob("abc"))
   out <- xml2::read_xml(.dml_fragment(plain, text = "outline")$xml)
   expect_length(xml2::xml_find_all(out, ".//a:t", ns), 0)
-  rich <- vl_scene(3, 1, dpi = 96) |> draw(text_grob(md("a **b**")))
+  rich <- vl_scene(3, 1, dpi = 96) |> vl_draw(vl_text_grob(vl_md("a **b**")))
   out <- xml2::read_xml(.dml_fragment(rich, text = "outline")$xml)
   expect_length(xml2::xml_find_all(out, ".//a:t", ns), 0)
 })
 
-test_that("md() labels become one editable run per span", {
+test_that("vl_md() labels become one editable run per span", {
   skip_if_not_installed("xml2")
   sc <- vl_scene(4, 2, dpi = 96) |>
-    draw(text_grob(
-      md("R^2^ = **0.91** *it* [red]{#c00} x~i~\nnext **line**"),
+    vl_draw(vl_text_grob(
+      vl_md("R^2^ = **0.91** *it* [red]{#c00} x~i~\nnext **line**"),
       gp = vl_gpar(fontsize = 20, col = "grey20", alpha = 0.5)
     ))
   doc <- xml2::read_xml(.dml_fragment(sc)$xml)
@@ -147,7 +147,7 @@ test_that("md() labels become one editable run per span", {
   # at its real height: the 0.7x run's box bottom sits higher than the base
   # run's, so a superscript rises about 80% of its 0.35 em offset
   base <- as.numeric(attr_of("baseline")[c(2, 10)])
-  sp <- .md_compose(md("R^2^ x~i~"), "sans", "plain", 20, "black")$spans
+  sp <- .md_compose(vl_md("R^2^ x~i~"), "sans", "plain", 20, "black")$spans
   rise <- sp$dy[sp$dy != 0]
   expect_equal(base, round(rise / 20 * 1e5))
   expect_true(base[1] > 0 && base[1] < 35000)
@@ -177,7 +177,7 @@ test_that("rasters become pictures, written to the media directory", {
   skip_if_not_installed("xml2")
   img <- matrix(c("red", "blue", "green", "white"), 2)
   sc <- vl_scene(2, 2, dpi = 96) |>
-    draw(raster_grob(img, interpolate = FALSE))
+    vl_draw(vl_raster_grob(img, interpolate = FALSE))
   dir <- withr::local_tempdir()
   fr <- .dml_fragment(sc, media_dir = dir)
   expect_length(fr$files, 1)
@@ -194,25 +194,25 @@ test_that("rasters become pictures, written to the media directory", {
 test_that("gradients become gradFill, patterns a tiled picture fill", {
   skip_if_not_installed("xml2")
   sc <- vl_scene(3, 1, dpi = 96, bg = NA) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.2,
       width = 0.3,
-      gp = vl_gpar(col = NA, fill = linear_gradient(c("red", "blue")))
+      gp = vl_gpar(col = NA, fill = vl_linear_gradient(c("red", "blue")))
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.5,
       width = 0.2,
       gp = vl_gpar(
         col = NA,
-        fill = radial_gradient(c("white", "navy"), fx = 0.4)
+        fill = vl_radial_gradient(c("white", "navy"), fx = 0.4)
       )
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.8,
       width = 0.3,
       gp = vl_gpar(
         col = NA,
-        fill = vl_pattern(circle_grob(gp = vl_gpar(fill = "red")), 0.1, 0.1)
+        fill = vl_pattern(vl_circle_grob(gp = vl_gpar(fill = "red")), 0.1, 0.1)
       )
     ))
   fr <- .dml_fragment(sc)
@@ -233,21 +233,21 @@ test_that("masks and blend modes become pictures of their region", {
   skip_if_not_installed("xml2")
   dots <- function(sc) {
     sc |>
-      draw(circle_grob(
+      vl_draw(vl_circle_grob(
         x = 0.4,
         r = 0.3,
         gp = vl_gpar(fill = "cyan", col = NA)
       )) |>
-      draw(circle_grob(
+      vl_draw(vl_circle_grob(
         x = 0.6,
         r = 0.3,
         gp = vl_gpar(fill = "magenta", col = NA)
       ))
   }
   sc <- vl_scene(2, 1, dpi = 96) |>
-    push(vl_viewport(blend = "multiply")) |>
+    vl_push(vl_viewport(blend = "multiply")) |>
     dots() |>
-    pop()
+    vl_pop()
   fr <- .dml_fragment(sc)
   expect_match(fr$warnings, "blend modes are drawn as a picture", all = FALSE)
   doc <- xml2::read_xml(fr$xml)
@@ -259,19 +259,23 @@ test_that("masks and blend modes become pictures of their region", {
   )
   # opacity over overlapping shapes: a picture; over disjoint ones: folded in
   over <- vl_scene(2, 1, dpi = 96) |>
-    push(vl_viewport(alpha = 0.5)) |>
+    vl_push(vl_viewport(alpha = 0.5)) |>
     dots() |>
-    pop()
+    vl_pop()
   expect_match(.dml_fragment(over)$warnings, "group opacity", all = FALSE)
   apart <- vl_scene(2, 1, dpi = 96, bg = NA) |>
-    push(vl_viewport(alpha = 0.5)) |>
-    draw(circle_grob(x = 0.2, r = 0.2, gp = vl_gpar(fill = "red", col = NA))) |>
-    draw(circle_grob(
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_draw(vl_circle_grob(
+      x = 0.2,
+      r = 0.2,
+      gp = vl_gpar(fill = "red", col = NA)
+    )) |>
+    vl_draw(vl_circle_grob(
       x = 0.8,
       r = 0.2,
       gp = vl_gpar(fill = "blue", col = NA)
     )) |>
-    pop()
+    vl_pop()
   fa <- .dml_fragment(apart)
   expect_length(fa$warnings, 0)
   expect_identical(
@@ -280,40 +284,44 @@ test_that("masks and blend modes become pictures of their region", {
   )
   # overlaps inside a nested group or inside one shape still count
   nested <- vl_scene(2, 1, dpi = 96) |>
-    push(vl_viewport(alpha = 0.5)) |>
-    push(vl_viewport(name = "inner")) |>
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_push(vl_viewport(name = "inner")) |>
     dots() |>
-    pop() |>
-    pop()
+    vl_pop() |>
+    vl_pop()
   expect_match(.dml_fragment(nested)$warnings, "group opacity", all = FALSE)
   outlined <- vl_scene(2, 1, dpi = 96) |>
-    push(vl_viewport(alpha = 0.5)) |>
-    draw(circle_grob(
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_draw(vl_circle_grob(
       r = 0.3,
       gp = vl_gpar(fill = "red", col = "black", lwd = 4)
     )) |>
-    pop()
+    vl_pop()
   expect_match(.dml_fragment(outlined)$warnings, "group opacity", all = FALSE)
   halo <- vl_scene(4, 2, dpi = 96) |>
-    push(vl_viewport(alpha = 0.5)) |>
-    draw(text_grob(
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_draw(vl_text_grob(
       "HALO",
       gp = vl_gpar(fontsize = 60, halo_col = "red", halo_width = 6)
     )) |>
-    pop()
+    vl_pop()
   expect_match(.dml_fragment(halo)$warnings, "group opacity", all = FALSE)
   # a nested opacity over disjoint shapes folds both opacities in
   twice <- vl_scene(2, 1, dpi = 96, bg = NA) |>
-    push(vl_viewport(alpha = 0.5)) |>
-    push(vl_viewport(alpha = 0.5)) |>
-    draw(circle_grob(x = 0.2, r = 0.2, gp = vl_gpar(fill = "red", col = NA))) |>
-    draw(circle_grob(
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_draw(vl_circle_grob(
+      x = 0.2,
+      r = 0.2,
+      gp = vl_gpar(fill = "red", col = NA)
+    )) |>
+    vl_draw(vl_circle_grob(
       x = 0.8,
       r = 0.2,
       gp = vl_gpar(fill = "blue", col = NA)
     )) |>
-    pop() |>
-    pop()
+    vl_pop() |>
+    vl_pop()
   ft <- .dml_fragment(twice)
   expect_length(ft$warnings, 0)
   expect_identical(
@@ -322,11 +330,15 @@ test_that("masks and blend modes become pictures of their region", {
   )
   # a nested blend names the real reason
   blended <- vl_scene(2, 1, dpi = 96) |>
-    push(vl_viewport(alpha = 0.5)) |>
-    push(vl_viewport(blend = "multiply")) |>
-    draw(circle_grob(x = 0.2, r = 0.2, gp = vl_gpar(fill = "red", col = NA))) |>
-    pop() |>
-    pop()
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_push(vl_viewport(blend = "multiply")) |>
+    vl_draw(vl_circle_grob(
+      x = 0.2,
+      r = 0.2,
+      gp = vl_gpar(fill = "red", col = NA)
+    )) |>
+    vl_pop() |>
+    vl_pop()
   fb <- .dml_fragment(blended)$warnings
   expect_match(fb, "blend modes", all = FALSE)
   expect_no_match(fb, "overlapping")
@@ -335,7 +347,7 @@ test_that("masks and blend modes become pictures of their region", {
 test_that("control characters cannot break the XML", {
   skip_if_not_installed("xml2")
   sc <- S7::set_props(vl_scene(2, 1, dpi = 96), title = "t\001itle") |>
-    draw(text_grob("x\001yz"))
+    vl_draw(vl_text_grob("x\001yz"))
   fr <- .dml_fragment(sc)
   doc <- xml2::read_xml(fr$xml)
   ns <- xml2::xml_ns(doc)
@@ -347,15 +359,18 @@ test_that("control characters cannot break the XML", {
   expect_identical(xml2::xml_attr(cnv, "name"), "title")
   # a halo label's group name too
   halo <- vl_scene(2, 1, dpi = 96) |>
-    draw(text_grob("a\002b", gp = vl_gpar(halo_col = "white", halo_width = 2)))
+    vl_draw(vl_text_grob(
+      "a\002b",
+      gp = vl_gpar(halo_col = "white", halo_width = 2)
+    ))
   expect_no_error(xml2::read_xml(.dml_fragment(halo)$xml))
 })
 
 test_that("coordinates stay inside DrawingML's range", {
   skip_if_not_installed("xml2")
   sc <- vl_scene(3, 1, dpi = 96, bg = NA) |>
-    draw(lines_grob(x = c(0.1, 1e12, 0.9), y = c(0.1, 0.5, 0.9))) |>
-    draw(rect_grob(x = 1e9, width = 1e9, gp = vl_gpar(fill = "red")))
+    vl_draw(vl_lines_grob(x = c(0.1, 1e12, 0.9), y = c(0.1, 0.5, 0.9))) |>
+    vl_draw(vl_rect_grob(x = 1e9, width = 1e9, gp = vl_gpar(fill = "red")))
   fr <- .dml_fragment(sc)
   doc <- xml2::read_xml(fr$xml)
   ns <- xml2::xml_ns(doc)
@@ -384,7 +399,13 @@ test_that("a layer of points becomes a few multi-path shapes", {
   y <- runif(n)
   pts <- function(shape, gp = vl_gpar(fill = "steelblue", col = NA)) {
     vl_scene(4, 3, dpi = 96, bg = NA) |>
-      draw(points_grob(x, y, size = vl_unit(1.5, "mm"), shape = shape, gp = gp))
+      vl_draw(vl_points_grob(
+        x,
+        y,
+        size = vl_unit(1.5, "mm"),
+        shape = shape,
+        gp = gp
+      ))
   }
   count <- function(sc) {
     doc <- xml2::read_xml(.dml_fragment(sc)$xml)
@@ -423,8 +444,12 @@ test_that("merged points keep the stacking order of overlapping points", {
   # Two disjoint red points, then a blue one over the first: the reds merge
   # into one shape drawn first, and blue stays above the red it covers.
   sc <- vl_scene(3, 1, dpi = 96, bg = NA) |>
-    draw(points_grob(c(0.2, 0.8), 0.5, gp = vl_gpar(fill = "red", col = NA))) |>
-    draw(points_grob(0.21, 0.5, gp = vl_gpar(fill = "blue", col = NA)))
+    vl_draw(vl_points_grob(
+      c(0.2, 0.8),
+      0.5,
+      gp = vl_gpar(fill = "red", col = NA)
+    )) |>
+    vl_draw(vl_points_grob(0.21, 0.5, gp = vl_gpar(fill = "blue", col = NA)))
   doc <- xml2::read_xml(.dml_fragment(sc)$xml)
   ns <- xml2::xml_ns(doc)
   cols <- xml2::xml_attr(
@@ -435,27 +460,27 @@ test_that("merged points keep the stacking order of overlapping points", {
   expect_length(xml2::xml_find_all(doc, ".//p:sp[1]//a:path", ns), 2)
 })
 
-test_that("a leading superscript or subscript keeps the md() line pitch", {
+test_that("a leading superscript or subscript keeps the vl_md() line pitch", {
   skip_if_not_installed("xml2")
   pitch <- function(lab) {
-    sc <- vl_scene(4, 2, dpi = 96) |> draw(text_grob(lab))
+    sc <- vl_scene(4, 2, dpi = 96) |> vl_draw(vl_text_grob(lab))
     doc <- xml2::read_xml(.dml_fragment(sc)$xml)
     ns <- xml2::xml_ns(doc)
     unique(xml2::xml_attr(xml2::xml_find_all(doc, ".//a:spcPts", ns), "val"))
   }
   # 1.2 x the default 12 pt, as a plain label gets
   expect_identical(pitch("up line1\nline2"), "1440")
-  expect_identical(pitch(md("^up^ line1\nline2")), "1440")
-  expect_identical(pitch(md("line1\n~dn~ line2")), "1440")
-  expect_identical(pitch(md("line1\n^up^ line2")), "1440")
-  expect_identical(pitch(md("~a~\n^b^")), "1440")
-  expect_identical(pitch(md("**A**\n\n*b*")), "1440")
+  expect_identical(pitch(vl_md("^up^ line1\nline2")), "1440")
+  expect_identical(pitch(vl_md("line1\n~dn~ line2")), "1440")
+  expect_identical(pitch(vl_md("line1\n^up^ line2")), "1440")
+  expect_identical(pitch(vl_md("~a~\n^b^")), "1440")
+  expect_identical(pitch(vl_md("**A**\n\n*b*")), "1440")
 })
 
 test_that("the fallback line pitch takes the label's lineheight", {
   skip_if_not_installed("xml2")
   spc <- function(lab, gp = vl_gpar()) {
-    sc <- vl_scene(4, 2, dpi = 96) |> draw(text_grob(lab, gp = gp))
+    sc <- vl_scene(4, 2, dpi = 96) |> vl_draw(vl_text_grob(lab, gp = gp))
     doc <- xml2::read_xml(.dml_fragment(sc)$xml)
     ns <- xml2::xml_ns(doc)
     unique(xml2::xml_attr(xml2::xml_find_all(doc, ".//a:spcPts", ns), "val"))
@@ -474,7 +499,7 @@ test_that("a label with one text line among blank ones keeps the line pitch", {
   skip_if_not_installed("xml2")
   box <- function(lab, family = "") {
     sc <- vl_scene(4, 2, dpi = 96) |>
-      draw(text_grob(lab, gp = vl_gpar(fontfamily = family)))
+      vl_draw(vl_text_grob(lab, gp = vl_gpar(fontfamily = family)))
     doc <- xml2::read_xml(.dml_fragment(sc)$xml)
     ns <- xml2::xml_ns(doc)
     sp <- xml2::xml_find_first(doc, ".//p:sp[.//p:txBody]", ns)
@@ -503,19 +528,19 @@ test_that("a label with one text line among blank ones keeps the line pitch", {
   expect_identical(box("abc")$spc, NA_character_)
   # vellum sets "abc\n" as one line (as strsplit() splits it), so is it here
   expect_identical(box("abc\n"), box("abc"))
-  # an md() label's box leaves out blank lines before and after its text, so
+  # an vl_md() label's box leaves out blank lines before and after its text, so
   # they are not written either, and the box is the text line's: as tall as
   # its font's line box, which is not its nominal size in every font (1.0 em
   # in Helvetica, 1.16 em in DejaVu Sans), to within EMU rounding
   for (family in c("", "serif", "mono")) {
-    one <- box(md("**abc**"), family)
+    one <- box(vl_md("**abc**"), family)
     labs <- list(
-      md("\n**abc**"),
-      md("\n\n**abc**"),
-      md("**abc**\n\n"),
+      vl_md("\n**abc**"),
+      vl_md("\n\n**abc**"),
+      vl_md("**abc**\n\n"),
       # unequal blank lines on both ends
-      md("\n**abc**\n\n\n"),
-      md("\n\n**abc**\n\n\n\n")
+      vl_md("\n**abc**\n\n\n"),
+      vl_md("\n\n**abc**\n\n\n\n")
     )
     for (lab in labs) {
       b <- box(lab, family)
@@ -524,14 +549,14 @@ test_that("a label with one text line among blank ones keeps the line pitch", {
     }
   }
   # a blank line between text lines stays
-  expect_identical(box(md("**a**\n\n*b*"))$spc, rep("1440", 3))
+  expect_identical(box(vl_md("**a**\n\n*b*"))$spc, rep("1440", 3))
 })
 
 test_that("text boxes sit on their bottom edge, whatever the vjust", {
   skip_if_not_installed("xml2")
   sp_of <- function(lab, just = "centre", size = 20) {
     sc <- vl_scene(4, 2, dpi = 96) |>
-      draw(text_grob(lab, just = just, gp = vl_gpar(fontsize = size)))
+      vl_draw(vl_text_grob(lab, just = just, gp = vl_gpar(fontsize = size)))
     doc <- xml2::read_xml(.dml_fragment(sc)$xml)
     ns <- xml2::xml_ns(doc)
     sp <- xml2::xml_find_first(doc, ".//p:sp[.//p:txBody]", ns)
@@ -552,7 +577,7 @@ test_that("text boxes sit on their bottom edge, whatever the vjust", {
   # LibreOffice sets a line 1.0 em above the baseline and 0.2 em below in
   # any font, Keynote takes Helvetica's ascent from elsewhere, and both
   # agree with vellum on the descent
-  for (lab in list("abc", "a\nbc", md("**a** *b*"))) {
+  for (lab in list("abc", "a\nbc", vl_md("**a** *b*"))) {
     for (vj in c(0, 0.5, 1)) {
       b <- sp_of(lab, just = c(0.5, vj))
       expect_identical(b$anchor, "b")
@@ -563,18 +588,18 @@ test_that("text boxes sit on their bottom edge, whatever the vjust", {
   }
   # lines flush at both edges align as one line does (identical lines, so
   # this holds in any font; "a" and "b" are as wide in Helvetica only)
-  expect_identical(sp_of(md("a\n\na"))$algn, rep("ctr", 3))
+  expect_identical(sp_of(vl_md("a\n\na"))$algn, rep("ctr", 3))
   expect_identical(sp_of("ab\nab")$algn, rep("ctr", 2))
   expect_identical(sp_of("ab\nab", just = "left")$algn, rep("l", 2))
   expect_identical(sp_of("ab\nab", just = "right")$algn, rep("r", 2))
   # lines of different widths keep the alignment they were set with
   expect_identical(sp_of("abc\nd")$algn, rep("l", 2))
-  # an md() box cut to its text line counts a raised or lowered run where it
+  # an vl_md() box cut to its text line counts a raised or lowered run where it
   # sits: as tall as the same line on its own, its outer end kept
   for (lab in c("^up^ abc", "~dn~ abc", "abc^up^")) {
-    one <- sp_of(md(lab))
-    after <- sp_of(md(paste0(lab, "\n\n")))
-    before <- sp_of(md(paste0("\n\n", lab)))
+    one <- sp_of(vl_md(lab))
+    after <- sp_of(vl_md(paste0(lab, "\n\n")))
+    before <- sp_of(vl_md(paste0("\n\n", lab)))
     expect_lt(abs(after$cy - one$cy), 127, label = lab)
     expect_lt(abs(before$cy - one$cy), 127, label = lab)
   }
@@ -583,20 +608,20 @@ test_that("text boxes sit on their bottom edge, whatever the vjust", {
 test_that("a CRLF line break is one break in PowerPoint", {
   skip_if_not_installed("xml2")
   paras <- function(lab) {
-    sc <- vl_scene(4, 2, dpi = 96) |> draw(text_grob(lab))
+    sc <- vl_scene(4, 2, dpi = 96) |> vl_draw(vl_text_grob(lab))
     doc <- xml2::read_xml(.dml_fragment(sc)$xml)
     ns <- xml2::xml_ns(doc)
     xml2::xml_text(xml2::xml_find_all(doc, ".//p:txBody/a:p", ns))
   }
   expect_identical(paras("a\r\nb"), c("a", "b"))
   expect_identical(paras("a\r\n\r\nb"), c("a", "", "b"))
-  expect_identical(paras(md("**a**\r\n*b*")), c("a", "b"))
-  expect_identical(paras(md("\r\n**a**")), "a")
+  expect_identical(paras(vl_md("**a**\r\n*b*")), c("a", "b"))
+  expect_identical(paras(vl_md("\r\n**a**")), "a")
 })
 
 test_that("a blank line keeps a label native", {
   skip_if_not_installed("xml2")
-  sc <- vl_scene(2, 2, dpi = 96) |> draw(text_grob("a\n\nb"))
+  sc <- vl_scene(2, 2, dpi = 96) |> vl_draw(vl_text_grob("a\n\nb"))
   doc <- xml2::read_xml(.dml_fragment(sc)$xml)
   ns <- xml2::xml_ns(doc)
   expect_length(xml2::xml_find_all(doc, ".//p:txBody/a:p", ns), 3)
@@ -606,11 +631,11 @@ test_that("a blank line keeps a label native", {
   )
 })
 
-test_that("as_dml() validates and prints", {
-  d <- as_dml(dml_scene(), text = "outline")
+test_that("vl_as_dml() validates and prints", {
+  d <- vl_as_dml(dml_scene(), text = "outline")
   expect_s3_class(d, "vellum_dml")
   expect_output(print(d), "2 x 1 in scene, text = \"outline\"")
-  expect_error(as_dml(dml_scene(), resize = NA), "resize")
+  expect_error(vl_as_dml(dml_scene(), resize = NA), "resize")
 })
 
 test_that("the scene's title and description become the group's alt text", {
@@ -631,8 +656,8 @@ test_that("ph_with() puts a scene on a slide as editable shapes", {
   skip_if_not_installed("officer")
   skip_if_not_installed("xml2")
   sc <- dml_scene() |>
-    draw(text_grob("label", x = 0.5, y = 0.9)) |>
-    draw(raster_grob(
+    vl_draw(vl_text_grob("label", x = 0.5, y = 0.9)) |>
+    vl_draw(vl_raster_grob(
       matrix(c("red", "blue"), 1),
       x = 0.9,
       width = 0.1,
@@ -643,7 +668,7 @@ test_that("ph_with() puts a scene on a slide as editable shapes", {
   loc <- officer::ph_location(left = 1, top = 2, width = 4, height = 2)
   doc <- officer::ph_with(doc, sc, location = loc)
   doc <- officer::add_slide(doc, layout = "Blank", master = "Office Theme")
-  doc <- officer::ph_with(doc, as_dml(sc, resize = FALSE), location = loc)
+  doc <- officer::ph_with(doc, vl_as_dml(sc, resize = FALSE), location = loc)
   f <- withr::local_tempfile(fileext = ".pptx")
   print(doc, target = f)
 
@@ -685,14 +710,14 @@ test_that("clipped geometry is cut to the clip region in advance", {
   skip_if_not_installed("xml2")
   # a 1 x 1 in clip viewport centred on a 2 x 2 in page: x, y in [0.5, 1.5] in
   sc <- vl_scene(2, 2, dpi = 96, bg = NA) |>
-    push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
-    draw(lines_grob(x = c(-1, 2), y = c(0.5, 0.5))) |>
-    draw(rect_grob(
+    vl_push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
+    vl_draw(vl_lines_grob(x = c(-1, 2), y = c(0.5, 0.5))) |>
+    vl_draw(vl_rect_grob(
       x = 0.9,
       width = 0.6,
       gp = vl_gpar(fill = "red", col = NA)
     )) |>
-    draw(circle_grob(x = 5, r = 0.1, gp = vl_gpar(fill = "blue")))
+    vl_draw(vl_circle_grob(x = 5, r = 0.1, gp = vl_gpar(fill = "blue")))
   fr <- .dml_fragment(sc)
   expect_length(fr$warnings, 0)
   doc <- xml2::read_xml(fr$xml)
@@ -712,8 +737,8 @@ test_that("clipped geometry is cut to the clip region in advance", {
 
 test_that("native text crossing a clip edge is drawn whole, with a warning", {
   sc <- vl_scene(2, 2, dpi = 96) |>
-    push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
-    draw(text_grob("a long label that overflows", x = 0.9, just = "left"))
+    vl_push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
+    vl_draw(vl_text_grob("a long label that overflows", x = 0.9, just = "left"))
   fr <- .dml_fragment(sc)
   expect_match(fr$warnings, "clip edge", all = FALSE)
   expect_match(fr$xml, "a long label that overflows", fixed = TRUE)
@@ -721,11 +746,11 @@ test_that("native text crossing a clip edge is drawn whole, with a warning", {
   expect_length(.dml_fragment(sc, text = "outline")$warnings, 0)
 })
 
-test_that("render() writes a standalone, deterministic .pptx", {
+test_that("vl_render() writes a standalone, deterministic .pptx", {
   skip_if_not_installed("xml2")
   sc <- S7::set_props(dml_scene(), title = "Deck") |>
-    draw(text_grob("hello", y = 0.9)) |>
-    draw(raster_grob(
+    vl_draw(vl_text_grob("hello", y = 0.9)) |>
+    vl_draw(vl_raster_grob(
       matrix(c("red", "blue"), 1),
       x = 0.9,
       width = 0.1,
@@ -772,36 +797,36 @@ test_that("render() writes a standalone, deterministic .pptx", {
   expect_identical(xml2::xml_attr(rel, "Target"), "../media/image1.png")
 })
 
-test_that("pptx_pages() writes a deck officer can read", {
+test_that("vl_pptx_pages() writes a deck officer can read", {
   skip_if_not_installed("officer")
   slides <- list(
-    vl_scene(4, 3, dpi = 96) |> draw(text_grob("one")),
-    vl_scene(6, 2, dpi = 96) |> draw(text_grob("two"))
+    vl_scene(4, 3, dpi = 96) |> vl_draw(vl_text_grob("one")),
+    vl_scene(6, 2, dpi = 96) |> vl_draw(vl_text_grob("two"))
   )
   f <- withr::local_tempfile(fileext = ".pptx")
-  expect_identical(pptx_pages(slides, f), f)
+  expect_identical(vl_pptx_pages(slides, f), f)
   deck <- officer::read_pptx(f)
   expect_identical(length(deck), 2L)
   s <- officer::pptx_summary(deck)
   expect_true(all(c("one", "two") %in% s$text))
   # the deck takes the largest page; the bytes come back when path = NULL
   expect_identical(officer::slide_size(deck), list(width = 6, height = 3))
-  expect_type(pptx_pages(slides), "raw")
-  expect_error(pptx_pages(list()), "non-empty")
+  expect_type(vl_pptx_pages(slides), "raw")
+  expect_error(vl_pptx_pages(list()), "non-empty")
 })
 
-test_that("pptx_pages() checks the title whether or not it writes a file", {
+test_that("vl_pptx_pages() checks the title whether or not it writes a file", {
   slides <- list(vl_scene(2, 1, dpi = 96))
   f <- withr::local_tempfile(fileext = ".pptx")
-  expect_error(pptx_pages(slides, title = 1), "title")
-  expect_error(pptx_pages(slides, f, title = c("a", "b")), "title")
+  expect_error(vl_pptx_pages(slides, title = 1), "title")
+  expect_error(vl_pptx_pages(slides, f, title = c("a", "b")), "title")
   expect_false(file.exists(f))
 })
 
 test_that("a control character in the title leaves the package readable", {
   skip_if_not_installed("xml2")
   f <- withr::local_tempfile(fileext = ".pptx")
-  pptx_pages(list(vl_scene(2, 1, dpi = 96)), f, title = "a\001b")
+  vl_pptx_pages(list(vl_scene(2, 1, dpi = 96)), f, title = "a\001b")
   d <- withr::local_tempdir()
   utils::unzip(f, files = "docProps/core.xml", exdir = d)
   core <- xml2::read_xml(file.path(d, "docProps", "core.xml"))
@@ -818,28 +843,42 @@ test_that("the package's parts validate against the PresentationML schema", {
   xsd <- Sys.getenv("VELLUM_PML_XSD")
   skip_if(!nzchar(xsd) || !file.exists(xsd), "VELLUM_PML_XSD not set")
   skip_if(!nzchar(Sys.which("xmllint")), "xmllint not available")
-  stripes <- linear_gradient(c("red", "blue"), x1 = 0, y1 = 0, x2 = 1, y2 = 1)
+  stripes <- vl_linear_gradient(
+    c("red", "blue"),
+    x1 = 0,
+    y1 = 0,
+    x2 = 1,
+    y2 = 1
+  )
   sc <- white_scene(4, 3, dpi = 96) |>
-    push(vl_viewport(name = "panel", clip = TRUE, width = 0.8, height = 0.8)) |>
-    draw(rect_grob(
+    vl_push(vl_viewport(
+      name = "panel",
+      clip = TRUE,
+      width = 0.8,
+      height = 0.8
+    )) |>
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(fill = stripes, col = "black", lty = "dashed")
     )) |>
-    draw(circle_grob(r = 0.7, gp = vl_gpar(fill = "orange", alpha = 0.5))) |>
-    draw(text_grob("a\001b\nc", rot = 30, gp = vl_gpar(fontsize = 20))) |>
-    draw(points_grob(
+    vl_draw(vl_circle_grob(
+      r = 0.7,
+      gp = vl_gpar(fill = "orange", alpha = 0.5)
+    )) |>
+    vl_draw(vl_text_grob("a\001b\nc", rot = 30, gp = vl_gpar(fontsize = 20))) |>
+    vl_draw(vl_points_grob(
       c(0.1, 0.3, 0.32, 0.6),
       0.2,
       shape = "triangle",
       gp = vl_gpar(fill = "gold", col = "black")
     )) |>
-    draw(points_grob(c(0.1, 0.5, 0.52), 0.8, gp = vl_gpar(col = NA))) |>
-    draw(text_grob(md("R^2^ **b** *c* [d]{red}\nx~i~"), y = 0.2)) |>
-    pop() |>
-    push(vl_viewport(blend = "multiply")) |>
-    draw(rect_grob(width = 0.3, gp = vl_gpar(fill = "steelblue"))) |>
-    pop()
+    vl_draw(vl_points_grob(c(0.1, 0.5, 0.52), 0.8, gp = vl_gpar(col = NA))) |>
+    vl_draw(vl_text_grob(vl_md("R^2^ **b** *c* [d]{red}\nx~i~"), y = 0.2)) |>
+    vl_pop() |>
+    vl_push(vl_viewport(blend = "multiply")) |>
+    vl_draw(vl_rect_grob(width = 0.3, gp = vl_gpar(fill = "steelblue"))) |>
+    vl_pop()
   f <- withr::local_tempfile(fileext = ".pptx")
-  suppressWarnings(pptx_pages(list(sc, sc), f))
+  suppressWarnings(vl_pptx_pages(list(sc, sc), f))
   d <- withr::local_tempdir()
   utils::unzip(f, exdir = d)
   parts <- list.files(
@@ -863,15 +902,15 @@ test_that("a mark with antialias = FALSE inside a mask is rasterised without ant
   # the mark inside it keeps its own anti-aliasing setting.
   edge_pixels <- function(aa) {
     s <- vl_scene(2, 2, dpi = 72, bg = "white") |>
-      push(vl_viewport(mask = rect_grob(gp = vl_gpar(fill = "black")))) |>
-      draw(polygon_grob(
+      vl_push(vl_viewport(mask = vl_rect_grob(gp = vl_gpar(fill = "black")))) |>
+      vl_draw(vl_polygon_grob(
         c(0.1, 0.9, 0.5),
         c(0.1, 0.2, 0.9),
         gp = vl_gpar(fill = "blue", col = NA, antialias = aa)
       )) |>
-      pop()
+      vl_pop()
     f <- withr::local_tempfile(fileext = ".pptx")
-    render(s, f)
+    vl_render(s, f)
     dir <- withr::local_tempdir()
     utils::unzip(f, exdir = dir)
     media <- list.files(dir, "[.]png$", recursive = TRUE, full.names = TRUE)
@@ -888,15 +927,15 @@ test_that("a masked group over the raster pixel cap errors in PowerPoint output"
   # A mask is drawn through page-sized rasters: at 16800 x 16800 px each one
   # would take over 1 GB, and a failed allocation aborts the session.
   big <- vl_scene(56, 56, dpi = 300)
-  plain <- big |> draw(rect_grob(gp = vl_gpar(fill = "black")))
+  plain <- big |> vl_draw(vl_rect_grob(gp = vl_gpar(fill = "black")))
   masked <- big |>
-    push(vl_viewport(mask = rect_grob(gp = vl_gpar(fill = "black")))) |>
-    draw(rect_grob(gp = vl_gpar(fill = "blue"))) |>
-    pop()
+    vl_push(vl_viewport(mask = vl_rect_grob(gp = vl_gpar(fill = "black")))) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "blue"))) |>
+    vl_pop()
   expect_no_error(.dml_fragment(plain))
   expect_error(.dml_fragment(masked), "raster too large")
   expect_error(
-    render(masked, withr::local_tempfile(fileext = ".pptx")),
+    vl_render(masked, withr::local_tempfile(fileext = ".pptx")),
     "raster too large"
   )
 })
@@ -907,11 +946,11 @@ test_that("a path-clipped raster over the raster pixel cap errors in PowerPoint 
   img <- matrix(c("red", "blue", "green", "white"), 2)
   clipped <- function(sc) {
     sc |>
-      push(vl_viewport(
-        clip = polygon_grob(c(0.1, 0.9, 0.5), c(0.1, 0.1, 0.9))
+      vl_push(vl_viewport(
+        clip = vl_polygon_grob(c(0.1, 0.9, 0.5), c(0.1, 0.1, 0.9))
       )) |>
-      draw(raster_grob(img, interpolate = FALSE)) |>
-      pop()
+      vl_draw(vl_raster_grob(img, interpolate = FALSE)) |>
+      vl_pop()
   }
   expect_error(
     .dml_fragment(clipped(vl_scene(56, 56, dpi = 300))),

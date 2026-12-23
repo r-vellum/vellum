@@ -41,30 +41,30 @@ something you can look up and modify later.
 ```{r}
 #| label: build
 dots <- vl_scene(5, 3, bg = "white") |>
-  draw(circle_grob(x = 0.25, y = 0.5, r = 0.16, name = "a",
+  vl_draw(vl_circle_grob(x = 0.25, y = 0.5, r = 0.16, name = "a",
                    gp = vl_gpar(fill = "#bdc3c7", col = NA))) |>
-  draw(circle_grob(x = 0.55, y = 0.5, r = 0.16, name = "b",
+  vl_draw(vl_circle_grob(x = 0.55, y = 0.5, r = 0.16, name = "b",
                    gp = vl_gpar(fill = "#bdc3c7", col = NA))) |>
-  draw(circle_grob(x = 0.85, y = 0.5, r = 0.16, name = "c",
+  vl_draw(vl_circle_grob(x = 0.85, y = 0.5, r = 0.16, name = "c",
                    gp = vl_gpar(fill = "#bdc3c7", col = NA)))
 
-node_names(dots)
+vl_node_names(dots)
 ```
 
-`node_names()` lists the names in paint order, and `get_node()` returns the node
+`vl_node_names()` lists the names in paint order, and `vl_get_node()` returns the node
 itself, so you can inspect a value you built earlier.
 
 ```{r}
 #| label: get
-get_node(dots, "b")
+vl_get_node(dots, "b")
 ```
 
 ## Editing a node
 
-`edit_node()` returns a *new* scene with one node's properties changed. It is
+`vl_edit_node()` returns a *new* scene with one node's properties changed. It is
 copy-on-modify: the original scene value is untouched, so you can derive
 variants without disturbing the source. `editGrob()` gives you the same guarantee
-in grid; what `edit_node()` adds is that untouched subtrees keep their internal
+in grid; what `vl_edit_node()` adds is that untouched subtrees keep their internal
 node ids, which is what the repaint-boundary cache keys on. Both walk the tree to
 find the node, but neither copies a subtree it did not touch: on a scene of
 20,000 named sibling grobs an edit costs about 14 ms here against about 430 ms for
@@ -73,7 +73,7 @@ Here we highlight the middle dot.
 
 ```{r}
 #| label: edit
-highlighted <- edit_node(dots, "b", gp = vl_gpar(fill = "#e74c3c", col = NA))
+highlighted <- vl_edit_node(dots, "b", gp = vl_gpar(fill = "#e74c3c", col = NA))
 highlighted
 ```
 
@@ -91,7 +91,7 @@ re-render cheap, since only the changed subtree is re-rasterised.
 
 ## Hit-testing
 
-`hit_test()` answers the inverse question: given a point, which node is drawn on
+`vl_hit_test()` answers the inverse question: given a point, which node is drawn on
 top there? grid ships `grid.locator()`, which waits for one interactive click and
 returns coordinates rather than a node; you can build a picker on top of
 `grobPoints()` and a point-in-polygon test, or tag exported SVG elements the way
@@ -105,9 +105,9 @@ as often as you like. Coordinates default to `"npc"` (`0..1`, y up); pass
 
 ```{r}
 #| label: hit
-hit_test(dots, x = 0.25, y = 0.5) # over dot "a"
-hit_test(dots, x = 0.55, y = 0.5) # over dot "b"
-hit_test(dots, x = 0.05, y = 0.1) # empty space
+vl_hit_test(dots, x = 0.25, y = 0.5) # over dot "a"
+vl_hit_test(dots, x = 0.55, y = 0.5) # over dot "b"
+vl_hit_test(dots, x = 0.05, y = 0.1) # empty space
 ```
 
 A point over a named grob returns its name; over an unnamed grob it returns
@@ -116,13 +116,13 @@ to the datum that drew the mark.
 
 ## A per-element model of the scene
 
-`hit_test()` picks one node; `scene_model()` returns the whole picture. It walks
+`vl_hit_test()` picks one node; `vl_scene_model()` returns the whole picture. It walks
 a rendered scene and returns one row per drawn element, pairing each element's
 identity with its resolved device-pixel bounding box.
 
 ```{r}
 #| label: model
-sm <- scene_model(dots)
+sm <- vl_scene_model(dots)
 str(sm, max.level = 1)
 sm$elements[, c("mark", "name", "x", "y", "w", "h")]
 ```
@@ -130,20 +130,20 @@ sm$elements[, c("mark", "name", "x", "y", "w", "h")]
 The real power shows up when marks carry a data `key` (and optional free-form
 `meta`), which the batched grobs accept per element. The `key` is emitted by the
 SVG backend as `data-key` on each element and surfaced here, so a host can render
-the SVG once (`scene_svg()`), then use this table to map a DOM event back to the
+the SVG once (`vl_scene_svg()`), then use this table to map a DOM event back to the
 originating row of data.
 
 ```{r}
 #| label: keyed
 keyed <- vl_scene(5, 3, bg = "white") |>
-  draw(points_grob(
+  vl_draw(vl_points_grob(
     x = vl_unit(c(0.25, 0.55, 0.85), "npc"), y = 0.5,
     size = vl_unit(6, "mm"),
     key = c("row-1", "row-2", "row-3"),
     gp = vl_gpar(fill = "#3a7bd5", col = NA)
   ))
 
-scene_model(keyed)$elements[, c("mark", "key", "x", "y")]
+vl_scene_model(keyed)$elements[, c("mark", "key", "x", "y")]
 ```
 
 ### Every mark family can be keyed
@@ -160,16 +160,16 @@ something in thousands of phantom elements.
 ```{r}
 #| label: keyed-families
 series <- vl_scene(5, 2.4, bg = "white") |>
-  push(vl_viewport(name = "panel", xscale = c(1, 6), yscale = c(0, 10))) |>
-  draw(lines_grob(vl_unit(1:6, "native"), vl_unit(c(2, 5, 4, 8, 6, 9), "native"),
+  vl_push(vl_viewport(name = "panel", xscale = c(1, 6), yscale = c(0, 10))) |>
+  vl_draw(vl_lines_grob(vl_unit(1:6, "native"), vl_unit(c(2, 5, 4, 8, 6, 9), "native"),
                   gp = vl_gpar(col = "#2C6FA6", lwd = 2),
                   key = "series-A", meta = list(list(series = "A")))) |>
-  draw(text_grob(c("low", "high"), x = vl_unit(c(1, 6), "native"),
+  vl_draw(vl_text_grob(c("low", "high"), x = vl_unit(c(1, 6), "native"),
                  y = vl_unit(c(2, 9), "native"), gp = vl_gpar(fontsize = 8),
                  key = c("lbl-low", "lbl-high"))) |>
-  pop()
+  vl_pop()
 
-scene_model(series)$elements[, c("mark", "key", "x0", "x1")]
+vl_scene_model(series)$elements[, c("mark", "key", "x0", "x1")]
 ```
 
 A whole series as one addressable thing — hover the line, highlight the series —
@@ -184,7 +184,7 @@ to the top-right, so **its bounding box is almost the whole panel**:
 
 ```{r}
 #| label: bbox-problem
-el <- scene_model(series)$elements
+el <- vl_scene_model(series)$elements
 el[el$key == "series-A", c("x0", "y0", "x1", "y1")]
 ```
 
@@ -194,9 +194,9 @@ plot. `vl_nearest()` measures to the geometry instead:
 ```{r}
 #| label: nearest
 demo <- vl_scene(4, 3, bg = "white") |>
-  draw(segments_grob(0.12, 0.12, 0.88, 0.88,
+  vl_draw(vl_segments_grob(0.12, 0.12, 0.88, 0.88,
                      gp = vl_gpar(col = "#C0392B", lwd = 2), key = "diagonal")) |>
-  draw(points_grob(0.82, 0.18, size = vl_unit(3, "mm"),
+  vl_draw(vl_points_grob(0.82, 0.18, size = vl_unit(3, "mm"),
                    gp = vl_gpar(fill = "#2C6FA6", col = NA), key = "corner"))
 
 # This probe is INSIDE the diagonal's bounding box, and far from the diagonal.
@@ -211,7 +211,7 @@ region rather than its nearest border.
 ```{r}
 #| label: inside
 region <- vl_scene(3, 3, bg = "white") |>
-  draw(polygon_grob(c(0.2, 0.8, 0.5), c(0.2, 0.2, 0.8),
+  vl_draw(vl_polygon_grob(c(0.2, 0.8, 0.5), c(0.2, 0.2, 0.8),
                     gp = vl_gpar(fill = "#F1C40F", col = "grey30"), key = "tri"))
 vl_nearest(region, 0.5, 0.4)
 ```
@@ -242,14 +242,14 @@ once.
 
 ### For a host that cannot ask
 
-A browser cannot call back into R on every mouse move. `element_geometry()` hands
+A browser cannot call back into R on every mouse move. `vl_element_geometry()` hands
 over the same true geometry **once**, so the client computes distances locally at
 whatever rate it likes — typically an R-tree over the boxes to shortlist
 candidates, then an exact test against these vertices to rank them.
 
 ```{r}
 #| label: geometry
-element_geometry(demo)
+vl_element_geometry(demo)
 ```
 
 Two endpoints for the segment and one centre for the point — not four box
@@ -265,13 +265,13 @@ being inside **any** ring is a hit, so a point in a hole is at distance zero.
 ```{r}
 #| label: rings
 holed <- vl_scene(3, 2, dpi = 96, bg = "white") |>
-  draw(path_grob(
+  vl_draw(vl_path_grob(
     x = c(0.1, 0.9, 0.9, 0.1, 0.4, 0.6, 0.6, 0.4),
     y = c(0.1, 0.1, 0.9, 0.9, 0.4, 0.4, 0.6, 0.6),
     path_id = rep(1:2, each = 4), rule = "evenodd",
     gp = vl_gpar(fill = "steelblue"), key = "holed"
   ))
-element_geometry(holed)$ring
+vl_element_geometry(holed)$ring
 ```
 
 ## Why this matters
@@ -279,20 +279,20 @@ element_geometry(holed)$ring
 Ranked by how much of it you cannot get elsewhere:
 
 - the scene can be read back as a **table of elements with keys and geometry**
-  (`scene_model()`), which is the host-agnostic bridge an interactive layer,
+  (`vl_scene_model()`), which is the host-agnostic bridge an interactive layer,
   a screen-reader description, or a positional test binds to;
 - **any mark can be made addressable** — including lines, polygons and labels,
   which is what lets a whole series or an annotation be a thing the user can
   point at;
 - marks can be picked and brushed by their **true geometry** (`vl_nearest()`,
   `vl_brush()`, `vl_lasso()`), or that
-  geometry handed to a client to do it itself (`element_geometry()`), so a
+  geometry handed to a client to do it itself (`vl_element_geometry()`), so a
   diagonal is not matched from the far corner of its bounding box;
-- **any point can be picked** back to the node that drew it (`hit_test()`),
+- **any point can be picked** back to the node that drew it (`vl_hit_test()`),
   through the same compile path that rendered the scene, so the answer agrees
   with the picture by construction;
-- nodes can be **named, inspected, and edited** (`node_names()`, `get_node()`,
-  `edit_node()`) — as they can in grid, the difference being that you are editing
+- nodes can be **named, inspected, and edited** (`vl_node_names()`, `vl_get_node()`,
+  `vl_edit_node()`) — as they can in grid, the difference being that you are editing
   a value rather than device state.
 
 The first two are what `vellumwidget` is built on. It adds no drawing code of its

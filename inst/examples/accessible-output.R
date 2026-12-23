@@ -19,14 +19,14 @@ sales <- c(42, 31, 55, 28)
 plot <- vl_scene(5, 3.2, dpi = 150, bg = "white") |>
   # Decorative: `role = "presentation"` marks it an artifact, so a screen reader
   # skips it. A gridline announced aloud is noise.
-  draw(rect_grob(
+  vl_draw(vl_rect_grob(
     y = 0.55,
     height = 0.72,
     gp = vl_gpar(fill = "grey97", col = NA),
     role = "presentation",
     name = "panel background"
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "Sales by region",
     y = 0.94,
     gp = vl_gpar(fontsize = 13),
@@ -36,7 +36,7 @@ plot <- vl_scene(5, 3.2, dpi = 150, bg = "white") |>
 
 for (i in seq_along(region)) {
   plot <- plot |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = (i - 0.5) / 4,
       y = 0.2 + sales[i] / 200,
       width = 0.14,
@@ -47,7 +47,7 @@ for (i in seq_along(region)) {
       # screen reader can read out, not an internal identifier.
       name = sprintf("%s: %d units", region[i], sales[i])
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       region[i],
       x = (i - 0.5) / 4,
       y = 0.1,
@@ -57,8 +57,8 @@ for (i in seq_along(region)) {
     ))
 }
 
-# `describe()` supplies the alt text for the figure as a whole.
-plot <- describe(
+# `vl_describe()` supplies the alt text for the figure as a whole.
+plot <- vl_describe(
   plot,
   title = "Sales by region",
   desc = paste(
@@ -67,15 +67,15 @@ plot <- describe(
   )
 )
 
-render(plot, "accessible-sales.pdf")
-render(plot, "accessible-sales.svg") # the same metadata, as data-* and role
-render(plot, "accessible-sales.png")
+vl_render(plot, "accessible-sales.pdf")
+vl_render(plot, "accessible-sales.svg") # the same metadata, as data-* and role
+vl_render(plot, "accessible-sales.png")
 
 # What lands in the PDF: a StructTreeRoot, a Figure for the whole plot carrying
-# the `describe()` text, and one structure element per marked-up mark, in draw
+# the `vl_describe()` text, and one structure element per marked-up mark, in draw
 # order -- which for a graphic IS reading order, since it is the order the
 # author put the marks in.
-pdf <- scene_pdf(plot)
+pdf <- vl_scene_pdf(plot)
 cat("tagged:", length(grepRaw("StructTreeRoot", pdf, fixed = TRUE)) > 0, "\n")
 
 # Roles map onto PDF structure types. Anything unrecognised becomes a Figure,
@@ -99,16 +99,16 @@ cat("tagged:", length(grepRaw("StructTreeRoot", pdf, fixed = TRUE)) > 0, "\n")
 # "sans" is Helvetica here and DejaVu Sans on a CI runner, and the pixels differ
 # for a reason the promise does not cover.
 
-print(scene_fonts(plot))
+print(vl_scene_fonts(plot))
 
 # A pin records what was used. Store it next to a reference image, and a failing
 # comparison can be attributed rather than guessed at.
-pin <- font_pin(plot)
+pin <- vl_font_pin(plot)
 print(pin)
 saveRDS(pin, "accessible-fonts.rds")
 
 # Later, on another machine or in CI:
-diffs <- font_check(plot, pin, on_mismatch = "ignore")
+diffs <- vl_font_check(plot, pin, on_mismatch = "ignore")
 if (nrow(diffs)) {
   cat("fonts moved:\n")
   print(diffs)
@@ -119,8 +119,8 @@ if (nrow(diffs)) {
 # In a test, this is the assertion that makes a pixel comparison meaningful:
 #
 #   test_that("the figure is unchanged", {
-#     expect_equal(nrow(font_check(my_plot(), readRDS("fonts.rds"))), 0)
-#     expect_snapshot_file(render(my_plot(), "plot.png"))
+#     expect_equal(nrow(vl_font_check(my_plot(), readRDS("fonts.rds"))), 0)
+#     expect_snapshot_file(vl_render(my_plot(), "plot.png"))
 #   })
 #
 # Without the first line, the second fails on any machine with different fonts

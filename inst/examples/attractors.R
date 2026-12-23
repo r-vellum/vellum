@@ -1,14 +1,14 @@
 # Random strange-attractor gallery, in the spirit of https://datashader.org — a
 # grid of chaotic maps with RANDOM parameters, each iterated for millions of
-# points, then drawn with `datashade()` (aggregate-then-shade) under a random
+# points, then drawn with `vl_datashade()` (aggregate-then-shade) under a random
 # colormap. Every run is different.
 #
 # The recipe mirrors what makes datashader fast: a tight compiled kernel produces
 # the orbit (here a Rust kernel, `vellum:::rs_attractor`, ~0.25 s for 10M points),
-# then `datashade()` bins the cloud to a canvas-sized grid in one O(N) pass and
+# then `vl_datashade()` bins the cloud to a canvas-sized grid in one O(N) pass and
 # colour-maps it with histogram equalisation (`eq_hist`) so structure across many
 # orders of density magnitude stays visible. Panels are composited into a
-# `grid_layout` — so this also exercises vellum's viewport/layout engine.
+# `vl_grid_layout()` — so this also exercises vellum's viewport/layout engine.
 #
 # Random parameters mostly produce a *point* or a divergence, not a pretty
 # attractor, so each panel is found by rejection sampling: draw random params,
@@ -149,8 +149,8 @@ H <- W * nrow / ncol
 cell_px <- round(W * dpi / ncol) # datashade canvas = cell pixel size (crisp)
 
 s <- vl_scene(width = W, height = H, dpi = dpi, bg = "white") |>
-  push(vl_viewport(
-    layout = grid_layout(
+  vl_push(vl_viewport(
+    layout = vl_grid_layout(
       widths = vl_unit(rep(1, ncol), "null"),
       heights = vl_unit(rep(1, nrow), "null")
     )
@@ -171,7 +171,7 @@ for (i in seq_len(panels)) {
   pts <- attractor(a$kind, a$p) # full N points
   w <- window(pts$x, pts$y)
 
-  img <- datashade(
+  img <- vl_datashade(
     pts$x,
     pts$y,
     width = cell_px,
@@ -185,10 +185,10 @@ for (i in seq_len(panels)) {
   row <- (i - 1) %/% ncol + 1
   col <- (i - 1) %% ncol + 1
   s <- s |>
-    push(vl_viewport(row = row, col = col)) |>
-    draw(img) |>
-    pop()
+    vl_push(vl_viewport(row = row, col = col)) |>
+    vl_draw(img) |>
+    vl_pop()
 }
 
-render(s, out)
+vl_render(s, out)
 message("wrote ", out)

@@ -2,12 +2,12 @@
 % Please edit documentation in R/geometry2.R
 \name{vl_contour}
 \alias{vl_contour}
-\alias{contour_grob}
+\alias{vl_contour_grob}
 \title{Contour lines from a grid}
 \usage{
 vl_contour(z, levels = NULL, xlim = c(0, 1), ylim = c(0, 1))
 
-contour_grob(
+vl_contour_grob(
   contours,
   close = TRUE,
   gp = vl_gpar(),
@@ -39,7 +39,7 @@ placed at the ends of these ranges, matching \code{image()}.}
 the last point back to the first for contours \code{vl_contour()} marked
 \code{closed}; open contours are never closed.}
 
-\item{gp, name, vp, id, role}{Passed to each \code{\link[=lines_grob]{lines_grob()}} the contours become.}
+\item{gp, name, vp, id, role}{Passed to each \code{\link[=vl_lines_grob]{vl_lines_grob()}} the contours become.}
 
 \item{key, meta}{Optional data key and metadata of each contour (see
 \link{grob}): one, shared by every contour, or one per contour in the order of
@@ -53,11 +53,11 @@ not \code{"npc"}.}
 \value{
 A data frame with one row per point: \code{level}, \code{id} (a distinct
 contour line), \code{x}, \code{y}, and \code{closed}. Draw it with
-\code{lines_grob(x, y, id = id)}.
+\code{vl_lines_grob(x, y, id = id)}.
 }
 \description{
 Marching squares over a matrix, chained into polylines. Use it for density
-isolines over a \code{\link[=datashade]{datashade()}} surface, level curves of a fitted model, or any
+isolines over a \code{\link[=vl_datashade]{vl_datashade()}} surface, level curves of a fitted model, or any
 other gridded field.
 }
 \details{
@@ -80,9 +80,9 @@ head(vl_contour(g, levels = c(0.2, 0.5, 0.8)))
 g <- outer(seq(-3, 3, length.out = 60), seq(-3, 3, length.out = 60),
            function(x, y) exp(-(x^2 + y^2) / 2))
 vl_scene(3, 3, dpi = 96, bg = "white") |>
-  push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
-  draw(contour_grob(vl_contour(g, levels = c(0.2, 0.5, 0.8)),
+  vl_push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
+  vl_draw(vl_contour_grob(vl_contour(g, levels = c(0.2, 0.5, 0.8)),
                     gp = vl_gpar(col = "steelblue"))) |>
-  pop() |>
+  vl_pop() |>
   (\(s) s)()
 }

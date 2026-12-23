@@ -29,7 +29,7 @@ vp_h <- 1 - m$bottom - m$top
 
 # --- panel viewport ---------------------------------------------------------
 s <- vl_scene(width = 6.5, height = 4.5, dpi = 150, bg = "white") |>
-  push(vl_viewport(
+  vl_push(vl_viewport(
     x = m$left + vp_w / 2,
     y = m$bottom + vp_h / 2,
     width = vp_w,
@@ -40,12 +40,12 @@ s <- vl_scene(width = 6.5, height = 4.5, dpi = 150, bg = "white") |>
 
 # --- clipped interior -------------------------------------------------------
 s <- s |>
-  push(vl_viewport(xscale = xr, yscale = yr, clip = TRUE)) |>
-  draw(rect_grob(gp = vl_gpar(fill = "grey97", col = NA)))
+  vl_push(vl_viewport(xscale = xr, yscale = yr, clip = TRUE)) |>
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey97", col = NA)))
 for (t in xticks) {
-  s <- draw(
+  s <- vl_draw(
     s,
-    lines_grob(
+    vl_lines_grob(
       vl_unit(c(nx(t), nx(t)), "npc"),
       vl_unit(c(0, 1), "npc"),
       gp = vl_gpar(col = "grey88")
@@ -53,9 +53,9 @@ for (t in xticks) {
   )
 }
 for (t in yticks) {
-  s <- draw(
+  s <- vl_draw(
     s,
-    lines_grob(
+    vl_lines_grob(
       vl_unit(c(0, 1), "npc"),
       vl_unit(c(ny(t), ny(t)), "npc"),
       gp = vl_gpar(col = "grey88")
@@ -63,40 +63,40 @@ for (t in yticks) {
   )
 }
 s <- s |>
-  draw(lines_grob(
+  vl_draw(vl_lines_grob(
     vl_unit(xr, "native"),
     vl_unit(b[1] + b[2] * xr, "native"),
     gp = vl_gpar(col = "firebrick", lwd = 2.5)
   )) |>
-  draw(circle_grob(
+  vl_draw(vl_circle_grob(
     vl_unit(x, "native"),
     vl_unit(y, "native"),
     r = vl_unit(2, "mm"),
     gp = vl_gpar(fill = "steelblue", col = "white", lwd = 1)
   )) |>
-  pop()
+  vl_pop()
 
 # --- axes (npc, into the margins) -------------------------------------------
 tick <- 0.018
 s <- s |>
-  draw(rect_grob(gp = vl_gpar(fill = NA, col = "grey55"))) |>
-  draw(lines_grob(
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = NA, col = "grey55"))) |>
+  vl_draw(vl_lines_grob(
     vl_unit(c(0, 1), "npc"),
     vl_unit(c(0, 0), "npc"),
     gp = vl_gpar(col = "grey30", lwd = 1.2)
   ))
 for (t in xticks) {
-  s <- draw(
+  s <- vl_draw(
     s,
-    lines_grob(
+    vl_lines_grob(
       vl_unit(c(nx(t), nx(t)), "npc"),
       vl_unit(c(0, -tick), "npc"),
       gp = vl_gpar(col = "grey30", lwd = 1.2)
     )
   )
-  s <- draw(
+  s <- vl_draw(
     s,
-    text_grob(
+    vl_text_grob(
       t,
       x = vl_unit(nx(t), "npc"),
       y = vl_unit(-tick - 0.02, "npc"),
@@ -105,26 +105,26 @@ for (t in xticks) {
     )
   )
 }
-s <- draw(
+s <- vl_draw(
   s,
-  lines_grob(
+  vl_lines_grob(
     vl_unit(c(0, 0), "npc"),
     vl_unit(c(0, 1), "npc"),
     gp = vl_gpar(col = "grey30", lwd = 1.2)
   )
 )
 for (t in yticks) {
-  s <- draw(
+  s <- vl_draw(
     s,
-    lines_grob(
+    vl_lines_grob(
       vl_unit(c(0, -tick), "npc"),
       vl_unit(c(ny(t), ny(t)), "npc"),
       gp = vl_gpar(col = "grey30", lwd = 1.2)
     )
   )
-  s <- draw(
+  s <- vl_draw(
     s,
-    text_grob(
+    vl_text_grob(
       t,
       x = vl_unit(-tick - 0.012, "npc"),
       y = vl_unit(ny(t), "npc"),
@@ -133,25 +133,25 @@ for (t in yticks) {
     )
   )
 }
-s <- pop(s) # back to root
+s <- vl_pop(s) # back to root
 
 # --- titles -----------------------------------------------------------------
 s <- s |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "Stopping distance vs. speed",
     x = 0.5,
     y = 1.0,
     just = c("centre", "top"),
     gp = vl_gpar(fontface = "bold", fontsize = 16)
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "Speed (mph)",
     x = 0.5,
     y = 0.02,
     just = c("centre", "bottom"),
     gp = vl_gpar(fontsize = 13)
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "Stopping distance (ft)",
     x = 0.02,
     y = 0.5,
@@ -167,5 +167,5 @@ out <- if (length(args) >= 1) {
 } else {
   file.path(tempdir(), "vellum-cars.png")
 }
-render(s, out)
+vl_render(s, out)
 message("wrote ", out)

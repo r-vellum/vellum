@@ -30,7 +30,7 @@ vl_strheight(
 }
 \arguments{
 \item{label}{Character vector of strings to measure, or a rich label from
-\code{\link[=md]{md()}} (or a list of them). Rich labels are measured with the same run
+\code{\link[=vl_md]{vl_md()}} (or a list of them). Rich labels are measured with the same run
 composition the renderer draws, so super/subscripts and bold runs are
 accounted for; \code{family}/\code{fontface}/\code{fontsize} then supply the \emph{base} style
 the label's runs are relative to.}
@@ -58,7 +58,7 @@ use the same features as drawing, or reserved space will not match.}
 a multiple of the font size, as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{lineheight}. \code{NULL}
 (default) uses 1.2, the spacing text is drawn at when its gp sets none.
 A multi-line label measures as the stacked block it draws as, the same
-height \code{\link[=grobheight]{grobheight()}} reports for it.}
+height \code{\link[=vl_grob_height]{vl_grob_height()}} reports for it.}
 }
 \value{
 A numeric vector (one per \code{label}) of widths/heights in \code{unit}.

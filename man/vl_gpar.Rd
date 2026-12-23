@@ -28,15 +28,15 @@ vl_gpar(
 )
 }
 \arguments{
-\item{col}{Stroke/text colour, or a gradient from \code{\link[=linear_gradient]{linear_gradient()}} /
-\code{\link[=radial_gradient]{radial_gradient()}} or a \code{\link[=vl_pattern]{vl_pattern()}} to \strong{stroke with a gradient or
+\item{col}{Stroke/text colour, or a gradient from \code{\link[=vl_linear_gradient]{vl_linear_gradient()}} /
+\code{\link[=vl_radial_gradient]{vl_radial_gradient()}} or a \code{\link[=vl_pattern]{vl_pattern()}} to \strong{stroke with a gradient or
 pattern} — the same paint model as \code{fill}, applied to the stroked region
 instead of the enclosed one. A gradient here affects stroked paths; text
 and markers fall back to its first stop, since a glyph run has no path to
 run a ramp along. A \code{\link[=vl_hatch]{vl_hatch()}} is fill-only and is an error here.}
 
-\item{fill}{Fill colour, or a gradient from \code{\link[=linear_gradient]{linear_gradient()}} /
-\code{\link[=radial_gradient]{radial_gradient()}}. A colour (for \code{col} or \code{fill}) may be a vector, which
+\item{fill}{Fill colour, or a gradient from \code{\link[=vl_linear_gradient]{vl_linear_gradient()}} /
+\code{\link[=vl_radial_gradient]{vl_radial_gradient()}}. A colour (for \code{col} or \code{fill}) may be a vector, which
 the batched grobs take per element (see \strong{Per-element style} in
 \link{grob}), but not an empty one: use \code{NA} for no paint or \code{NULL} to
 inherit.}
@@ -70,13 +70,13 @@ first four. Anything else is an error.}
 \item{cex}{Multiplier applied to \code{fontsize} (grid semantics), so a theme can
 ask for a relative size without knowing the base one. \code{cex = 2} is exactly
 equivalent to doubling \code{fontsize}: it scales drawn text, \code{char}/\code{line}
-units, and \code{\link[=grobwidth]{grobwidth()}}/\code{\link[=grobheight]{grobheight()}} measurement alike. \code{NULL} (the
+units, and \code{\link[=vl_grob_width]{vl_grob_width()}}/\code{\link[=vl_grob_height]{vl_grob_height()}} measurement alike. \code{NULL} (the
 default) means 1.}
 
 \item{lineheight}{Line-height multiple: the distance between the baselines
 of a multi-line label's lines, as a multiple of the font size, as in grid.
 \code{NULL} (default) means 1.2; 0 draws the lines on top of each other, as
-grid does. A text grob's \code{\link[=grobheight]{grobheight()}} measures its lines
+grid does. A text grob's \code{\link[=vl_grob_height]{vl_grob_height()}} measures its lines
 at the same spacing they are drawn at.}
 
 \item{halo_col}{Halo colour for text (a "shadowtext" outline drawn \emph{under}
