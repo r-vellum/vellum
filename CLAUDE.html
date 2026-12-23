@@ -119,6 +119,7 @@
 <li>Edit that NEWS section for users: drop <code>test</code>, <code>ci</code>, <code>chore</code> and <code>refactor</code> bullets nobody needs, merge related bullets. Then <code>fledge::finalize_version(push = TRUE)</code> amends the commit, tags <code>vX.Y.Z</code> and pushes both.</li>
 <li>Once CI passes, <code>gh release create vX.Y.Z --title "vellum X.Y.Z"</code> with the NEWS section as notes.</li>
 <li>Set <code>Version: X.Y.Z.9000</code>, add <code># vellum (development version)</code> below the NEWS preamble and commit as <code>fledge: Bump to development version X.Y.Z.9000</code>.</li>
+<li>Before merging a PR in any vellum package that raises its floor on another one to a new version (this release, or a development version), wait until r-universe has built that version: <code>curl -s https://schochastics.r-universe.dev/api/packages/&lt;pkg&gt; | jq -r .Version</code> must print it (or a later one). r-universe rebuilds <code>main</code> an hour or two after a push, and until then a universe install of the downstream package cannot satisfy the raised floor.</li>
 </ol></div>
 </div>
 </div>
