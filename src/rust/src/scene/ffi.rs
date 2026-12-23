@@ -2280,7 +2280,7 @@ mod tests {
             kind: crate::units::UnitKind::Npc,
             off_mm: 0.0,
         };
-        s.emit_node(Node::Rect {
+        s.emit_node(Node::Rect(RectNode {
             x: 0.5,
             y: 0.5,
             w: 1.0,
@@ -2290,7 +2290,7 @@ mod tests {
             wu: npc,
             hu: npc,
             gp,
-        });
+        }));
         assert_eq!(s.pixel(10, 10).0.unwrap(), vec![0, 0, 0, 255]);
     }
 
