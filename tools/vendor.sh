@@ -32,4 +32,5 @@ echo "== listing the vendored crates' authors and licences in inst/AUTHORS =="
 
 echo
 echo "done. Sanity-check the source config still matches vendor-config.toml, then"
-echo "commit src/rust/Cargo.lock, src/rust/vendor.tar.xz and inst/AUTHORS together."
+echo "commit src/rust/Cargo.lock, src/rust/vendor.tar.xz, inst/AUTHORS and"
+echo "inst/LICENSE.note together."

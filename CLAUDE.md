@@ -54,8 +54,10 @@ the GitHub API).
 Before step 1, check what the release will ship:
 
 - `Rscript tools/authors.R` regenerates `inst/AUTHORS` (the authors and
-  licences of the vendored Rust crates). `tools/vendor.sh` runs it too; if
-  `git diff inst/AUTHORS` shows a change, commit it through a PR first.
+  licences of the vendored Rust crates) and `inst/LICENSE.note` (the licence
+  texts of the crates that ship none; it stops on a new such crate until its
+  copyright line is added to the script). `tools/vendor.sh` runs it too; if
+  `git diff inst` shows a change, commit it through a PR first.
 - `R CMD build --no-build-vignettes --no-manual .` and check the tarball size:
   `ls -l vellum_*.tar.gz`. CRAN's limit is 5 MB: a larger tarball can go to
   GitHub and r-universe but not to CRAN. The vendored crates in

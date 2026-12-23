@@ -1,7 +1,8 @@
 vellum is licensed under the MIT licence (see LICENSE). It bundles the
 following third-party component, under its own licence. The Rust crates
 bundled in src/rust/vendor.tar.xz, with their authors and licences, are
-listed in inst/AUTHORS.
+listed in inst/AUTHORS; inst/LICENSE.note holds the licence texts of
+those that ship none.
 
 inst/fonts/STIXTwoMath-Regular.otf
   STIX Two Math, version 2.13 b171, unmodified.
