@@ -798,6 +798,39 @@ test_that("a family named like a private macOS UI font counts as not installed",
   expect_true(any(grepl("default: TRUE", res$output, fixed = TRUE)))
 })
 
+test_that("a font registered under a system family's name is checked after the system family was used", {
+  # The family is found on the system first; the font registered under its
+  # name (in lower case, which systemfonts accepts) is the one the shaper
+  # then draws in, so whether that font opens is what counts.
+  base <- systemfonts::match_fonts("")
+  fam <- systemfonts::font_info(path = base$path, index = base$index)$family
+  skip_if(is.na(fam) || !nzchar(fam), "no family name for the default font")
+  res <- run_vellum_child(c(
+    sprintf("fam <- tolower(%s)", deparse(fam)),
+    "bad <- tempfile(fileext = '.ttf')",
+    "writeBin(as.raw(1:200), bad)",
+    "w0 <- vl_strwidth('abc', family = fam)",
+    "ok <- !inherits(try(systemfonts::register_font(fam, plain = bad), silent = TRUE), 'try-error')",
+    "cat('registered:', ok, '\\n')",
+    "if (ok) {",
+    "  w <- tryCatch(",
+    "    vl_strwidth('abc', family = fam),",
+    "    vellum_font_missing = function(w) conditionMessage(w)",
+    "  )",
+    "  cat('warn:', grepl('cannot be loaded', w), '\\n')",
+    "  w <- suppressWarnings(vl_strwidth('abc', family = fam))",
+    "  cat('default:', w == vl_strwidth('abc', family = ''), '\\n')",
+    "}"
+  ))
+  expect_identical(res$status, 0L)
+  skip_if(
+    !any(grepl("registered: TRUE", res$output, fixed = TRUE)),
+    "systemfonts refuses the name"
+  )
+  expect_true(any(grepl("warn: TRUE", res$output, fixed = TRUE)))
+  expect_true(any(grepl("default: TRUE", res$output, fixed = TRUE)))
+})
+
 test_that("SVG and PPTX name the font text in a missing family was drawn in", {
   # Text in a family that is not installed is measured in the default font;
   # naming the missing family let the viewer pick its own stand-in, at other
