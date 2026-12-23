@@ -1689,25 +1689,12 @@ impl Scene {
     /// the raster backend today; uniform with the SVG/PDF signatures).
     fn render_png(&self, path: &str) -> crate::Fallible<Vec<String>> {
         crate::fallible(|| {
-            // Reuse the memoised pixmap when present (a repeat render of a cached
-            // Scene); otherwise rasterise — capturing degradation warnings — and fill
-            // the memo. On a hit the warnings were already surfaced by the cold call.
-            if self.raster_cache.borrow().is_some() {
-                let out = self.output_pixmap()?;
-                crate::render::save_png(&out, self.dpi, path)
-                    .map_err(|e| crate::r_error(format!("failed to write PNG: {e}")))?;
-                return Ok(Vec::new());
-            }
-            check_raster_area(self.w_px, self.h_px)?;
-            let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
-            b.set_bitmap_text(self.want_bitmap_text());
-            let warnings = self.render_to(&mut b);
-            let pm = b.into_pixmap();
-            // Cache the clean raster, write the (possibly simulated) one.
+            // The memo holds the clean raster; the written one may be simulated.
+            let (pm, warnings) = self.raster_with_warnings()?;
             let out = self.simulate(pm.clone());
+            drop(pm);
             crate::render::save_png(&out, self.dpi, path)
                 .map_err(|e| crate::r_error(format!("failed to write PNG: {e}")))?;
-            *self.raster_cache.borrow_mut() = Some(pm);
             Ok(warnings)
         })
     }
@@ -1730,19 +1717,9 @@ impl Scene {
                 b.set_bitmap_text(self.want_bitmap_text());
                 let warnings = self.render_layer_to(&mut b, &layer);
                 (b.into_pixmap(), warnings)
-            } else if self.raster_cache.borrow().is_some() {
-                (
-                    self.raster_cache.borrow().as_ref().unwrap().clone(),
-                    Vec::new(),
-                )
             } else {
-                check_raster_area(self.w_px, self.h_px)?;
-                let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
-                b.set_bitmap_text(self.want_bitmap_text());
-                let warnings = self.render_to(&mut b);
-                let pm = b.into_pixmap();
-                *self.raster_cache.borrow_mut() = Some(pm.clone());
-                (pm, warnings)
+                let (pm, warnings) = self.raster_with_warnings()?;
+                (pm.clone(), warnings)
             };
             let pm = self.simulate(pm);
             let bytes = crate::render::encode_png(&pm, self.dpi)
@@ -2285,12 +2262,36 @@ mod tests {
             assert!(s.render_svg(&format!("{bad}.svg"), false).0.is_err());
             assert!(s.render_pdf(&format!("{bad}.pdf")).0.is_err());
         }
-        // A failed cold write leaves the memo empty and unborrowed; a failed
-        // warm one (the memo filled by `rgba()`) leaves it unborrowed too.
-        assert!(s.raster_cache.try_borrow_mut().unwrap().is_none());
+        // A failed cold write still fills the memo and leaves it unborrowed;
+        // a failed warm one (the memo filled by `rgba()`) leaves it unborrowed too.
+        assert!(s.raster_cache.try_borrow_mut().unwrap().is_some());
         s.rgba().0.unwrap();
         assert!(s.render_png(&format!("{bad}.png")).0.is_err());
         assert!(s.raster_cache.try_borrow_mut().unwrap().is_some());
+    }
+
+    #[test]
+    fn drawing_into_a_rendered_scene_rasterises_it_again() {
+        let mut s = scene(1.0, 1.0, 20.0);
+        assert_eq!(s.pixel(10, 10).0.unwrap(), vec![255, 255, 255, 255]);
+        let mut gp = PartialGpar::inherit_all();
+        gp.fill = crate::color::Inh::Set(Some(crate::color::Paint::Solid(Rgba::BLACK)));
+        let npc = Unit {
+            kind: crate::units::UnitKind::Npc,
+            off_mm: 0.0,
+        };
+        s.emit_node(Node::Rect {
+            x: 0.5,
+            y: 0.5,
+            w: 1.0,
+            h: 1.0,
+            xu: npc,
+            yu: npc,
+            wu: npc,
+            hu: npc,
+            gp,
+        });
+        assert_eq!(s.pixel(10, 10).0.unwrap(), vec![0, 0, 0, 255]);
     }
 
     #[test]

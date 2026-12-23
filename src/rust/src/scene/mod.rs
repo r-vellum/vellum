@@ -91,13 +91,14 @@ pub struct Scene {
     /// options do: `set_render_opts` drops this memo (with `geom_cache` and
     /// `spatial_cache`) when the simplification tolerance or glyph-bitmap mode
     /// changes. The CVD simulation is applied to a copy on output, so it never
-    /// touches the memo. INVARIANT: any other method that changes what is drawn
-    /// (`nodes`/`viewports`/`masks`, or an input to the walk) after compilation
-    /// must clear this cache first.
+    /// touches the memo. `emit_node` drops it too, so a scene drawn into after
+    /// a render is rasterised again. INVARIANT: any other method that changes
+    /// what is drawn (`nodes`/`viewports`/`masks`, or an input to the walk)
+    /// after compilation must clear this cache first.
     raster_cache: RefCell<Option<Pixmap>>,
     /// Lazy memo of the recorded element geometry every query reads (see
     /// `recording` and `geom.rs`). Same invariant as `raster_cache`, and
-    /// additionally dropped by `emit_node`, so a scene drawn into after a query
+    /// dropped with it by `emit_node`, so a scene drawn into after a query
     /// is re-recorded rather than answering from stale geometry.
     geom_cache: RefCell<Option<Arc<Recording>>>,
     /// Lazy memo of the uniform-grid spatial index over the keyed elements
@@ -105,7 +106,7 @@ pub struct Scene {
     /// `vl_brush()` and `vl_lasso()`. Dropped with it, by `emit_node`.
     spatial_cache: RefCell<Option<Arc<crate::spatial::SpatialIndex>>>,
     /// Total glyphs across all text nodes, accumulated at compile. Drives the
-    /// glyph-bitmap fast path's per-render threshold (see `cached_pixmap`/`render_png`).
+    /// glyph-bitmap fast path's per-render threshold (see `raster_with_warnings`).
     text_glyphs: usize,
     /// Scene-level accessibility: an accessible name (`a11y_title`) and long
     /// description (`a11y_desc`), plus an id prefix to uniquify the emitted
@@ -487,6 +488,7 @@ impl Scene {
     /// Append a primitive to the current draw target: the mask being filled (if
     /// any), else the drawn scene. Tagged with the current viewport.
     fn emit_node(&mut self, node: Node) {
+        *self.raster_cache.get_mut() = None;
         *self.geom_cache.get_mut() = None;
         *self.spatial_cache.get_mut() = None;
         let vp = self.current;

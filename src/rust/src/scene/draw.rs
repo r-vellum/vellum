@@ -50,10 +50,6 @@ impl Drop for NodeTimer {
 }
 
 impl Scene {
-    /// Rasterise the whole page once and memoise it; subsequent calls return the
-    /// stored pixmap (see the `raster_cache` field invariant). The raster backend
-    /// produces no degradation warnings, so none are surfaced here (unlike
-    /// `render_svg`/`render_pdf`, which build their own backend to keep warnings).
     /// The finished raster as it should be *output*: the cached pixmap, or a CVD
     /// simulation of it. The simulation is deliberately never stored -- the render
     /// cache is keyed without it, so caching a simulated pixmap would serve it back
@@ -78,17 +74,28 @@ impl Scene {
         ((self.opts.simplify_tol.to_bits() as u64) << 1) | self.want_bitmap_text() as u64
     }
 
-    pub(super) fn cached_pixmap(&self) -> extendr_api::Result<Ref<'_, Pixmap>> {
+    /// Rasterise the whole page once and memoise it; later calls return the
+    /// stored pixmap (see the `raster_cache` field invariant). The degradation
+    /// warnings come back only from the call that fills the memo: a hit returns
+    /// none, because the call that rasterised already surfaced them.
+    pub(super) fn raster_with_warnings(
+        &self,
+    ) -> extendr_api::Result<(Ref<'_, Pixmap>, Vec<String>)> {
+        let mut warnings = Vec::new();
         if self.raster_cache.borrow().is_none() {
             super::ffi::check_raster_area(self.w_px, self.h_px)?;
             let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
             b.set_bitmap_text(self.want_bitmap_text());
-            self.render_to(&mut b);
+            warnings = self.render_to(&mut b);
             *self.raster_cache.borrow_mut() = Some(b.into_pixmap());
         }
-        Ok(Ref::map(self.raster_cache.borrow(), |o| {
-            o.as_ref().unwrap()
-        }))
+        let pm = Ref::map(self.raster_cache.borrow(), |o| o.as_ref().unwrap());
+        Ok((pm, warnings))
+    }
+
+    /// The memoised page raster, for callers that do not report warnings.
+    pub(super) fn cached_pixmap(&self) -> extendr_api::Result<Ref<'_, Pixmap>> {
+        Ok(self.raster_with_warnings()?.0)
     }
 
     /// The geometry of every drawn element, recorded once from the render walk
