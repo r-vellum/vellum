@@ -2229,13 +2229,14 @@ md <- function(text) {
 #
 # A missing family matches what the default family matches at regular weight,
 # so only such a family is looked up in the font lists; any other answer means
-# the family is there. How a family was found is remembered: one the system
-# has (or one a font added with `add_fonts()` gave a match of its own) stays
-# found, while one only the font registry knows (`systemfonts::register_font()`
-# with the default font's file, `register_variant()`) is checked against the
-# registry each time, as `clear_registry()` can drop it. A missing family is
-# asked about again each time, so a font registered or added later is used;
-# the system font list is read once per missing family.
+# the family is there. The font registry (`systemfonts::register_font()`,
+# `register_variant()`) is asked first on every call, as `register_font()`
+# and `clear_registry()` can change it at any time; a registered family wins
+# over a system family of the same name, as it does in the shaper. A family
+# the system has (or one a font added with `add_fonts()` gave a match of its
+# own) is then remembered as found. A missing family is asked about again
+# each time, so a font registered or added later is used; the system font
+# list is read once per missing family.
 #
 # A family the system has can still match a file the shaper cannot open:
 # macOS lists PingFang SC, but its faces live in PingFangUI.ttc, whose glyph
@@ -2251,10 +2252,9 @@ md <- function(text) {
   if (!nzchar(family) || tolower(family) %in% .GENERIC_FAMILIES) {
     return(family)
   }
-  how <- .family_known[[family]]
-  if (identical(how, "system")) {
-    return(.loadable_family(family, italic, weight))
-  }
+  # The registry comes first, as it does for the shaper: a font registered
+  # under the name of a family the system has (in other letter case, say)
+  # is the one drawn, even after the system's family was found.
   face <- .registered_face(family, italic, weight)
   if (!is.null(face)) {
     .family_known[[family]] <- "registry"
@@ -2262,6 +2262,9 @@ md <- function(text) {
       return(family)
     }
     return(.loadable_family(family, italic, weight, face = face))
+  }
+  if (identical(.family_known[[family]], "system")) {
+    return(.loadable_family(family, italic, weight))
   }
   if (startsWith(family, ".")) {
     return(.missing_family(family))
