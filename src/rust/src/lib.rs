@@ -1,6 +1,7 @@
 use extendr_api::prelude::*;
 
 mod aggregate;
+mod bidi;
 mod booleans;
 mod cache;
 mod color;
