@@ -62,3 +62,10 @@ the GitHub API).
    section as notes.
 4. Set `Version: X.Y.Z.9000`, add `# vellum (development version)` below the
    NEWS preamble and commit as `fledge: Bump to development version X.Y.Z.9000`.
+5. Before merging a PR in any vellum package that raises its floor on
+   another one to a new version (this release, or a development version),
+   wait until r-universe has built that version:
+   `curl -s https://schochastics.r-universe.dev/api/packages/<pkg> | jq -r .Version`
+   must print it (or a later one). r-universe rebuilds `main` an hour or two
+   after a push, and until then a universe install of the downstream package
+   cannot satisfy the raised floor.
