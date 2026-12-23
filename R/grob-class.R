@@ -41,8 +41,8 @@ NULL
 # role, emitted by the SVG backend as `data-vellum-id` / `role` for interactivity,
 # accessibility, and testing. They are ignored by the raster and PDF backends.
 #
-# `keys`/`meta` are optional PER-ELEMENT metadata for batched grobs (interactivity
-# foundation, see `_docs/DESIGN-INTERACTIVITY.md`). `keys` is a character vector,
+# `keys`/`meta` are optional PER-ELEMENT metadata for batched grobs, the
+# foundation for interactivity (see `vignette("scene-contract")`). `keys` is a character vector,
 # one data key per drawn element (recycled to the element count like `fill`),
 # emitted by the SVG backend as `data-key` on each primitive — the join key a host
 # uses to map a hover/click back to a datum. `meta` is a free-form per-element list

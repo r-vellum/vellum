@@ -94,10 +94,10 @@ cat("tagged:", length(grepRaw("StructTreeRoot", pdf, fixed = TRUE)) > 0, "\n")
 
 # --- 2. reproducible fonts ---------------------------------------------------
 #
-# `DESIGN.md` claims identical pixels on every OS and in CI. Layout, shaping and
+# vellum promises identical pixels on every OS and in CI. Layout, shaping and
 # rasterisation deliver that. Turning a family name into a *file* does not:
 # "sans" is Helvetica here and DejaVu Sans on a CI runner, and the pixels differ
-# for a reason the claim does not cover.
+# for a reason the promise does not cover.
 
 print(scene_fonts(plot))
 

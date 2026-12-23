@@ -1,10 +1,10 @@
 # Reproducible font resolution.
 #
-# `DESIGN.md` §1 claims identical pixels on every OS and in CI. Everything vellum
+# vellum promises identical pixels on every OS and in CI. Everything vellum
 # controls delivers that: layout, shaping and rasterisation are deterministic.
 # What is *not* deterministic is the step before them -- turning a family name
 # into a file. "sans" is Helvetica here, DejaVu Sans there, Arial somewhere else,
-# and the pixels differ for a reason the claim does not cover.
+# and the pixels differ for a reason the promise does not cover.
 #
 # This is a correctness gap dressed as a feature, so the tools here are about
 # making the gap visible and checkable rather than about pretending it away.

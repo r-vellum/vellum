@@ -190,7 +190,8 @@ cat("as raw:", length(bytes), "bytes, starts with", rawToChar(bytes[1:4]), "\n")
 # A report's worth of figures, rendered across cores. Embarrassingly parallel:
 # one whole scene per worker, nothing shared. That is precisely why it exists
 # while tiling a *single* raster across threads does not -- that needs
-# synchronised access to one pixmap, and PERFORMANCE.md declines it.
+# synchronised access to one pixmap, a complexity the narrow speed-up does not
+# justify.
 
 figures <- stats::setNames(
   lapply(seq_along(regions), function(i) report[[i]]),

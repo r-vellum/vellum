@@ -1,7 +1,7 @@
 # Scene model: a serializable, per-element description of a rendered scene — the
 # host-agnostic contract an interactivity host (e.g. an htmlwidget) consumes to
 # map a hover/click on an SVG element back to its datum. See
-# `_docs/DESIGN-INTERACTIVITY.md`. Pure interactivity metadata: a static
+# `vignette("scene-contract")`. Pure interactivity metadata: a static
 # render never calls this, and grobs without `key`/`meta` still appear (geometry
 # only), so nothing here changes what is drawn.
 

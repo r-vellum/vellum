@@ -444,8 +444,10 @@ vl_arrow <- function(
 #' fills. Supported by [rect_grob()], [polygon_grob()], [lines_grob()], and
 #' [circle_grob()]. Output is deterministic given `seed`.
 #'
-#' Sketch is a deliberate exception to vellum's crisp, fidelity-first defaults —
-#' see `vignette` / `_docs/DESIGN-ROUGHR.md`. Text is never sketched.
+#' Sketch is a deliberate exception to vellum's crisp, fidelity-first defaults:
+#' it trades exact geometry for an informal look, so it suits sketches and
+#' teaching figures rather than plots read for precise values. Text is never
+#' sketched.
 #'
 #' @param roughness Wobble amount (`>= 0`; `0` is nearly crisp, `1` the default
 #'   hand-drawn look, higher is wilder).
