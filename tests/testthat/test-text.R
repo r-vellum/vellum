@@ -771,7 +771,7 @@ test_that("SVG names the default font for the one face of a family that does not
   ))
   expect_identical(res$status, 0L)
   expect_true(any(grepl(
-    "plain: font-family=\"VellumHalfFamily\"",
+    "plain: font-family=\"'VellumHalfFamily'",
     res$output,
     fixed = TRUE
   )))

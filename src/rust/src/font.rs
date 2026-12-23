@@ -242,6 +242,50 @@ impl FontCache {
             .find(|s| !s.trim().is_empty())
     }
 
+    /// The CSS generic family a face belongs to (`"serif"`, `"sans-serif"`
+    /// or `"monospace"`), from what the file says of itself: a fixed pitch
+    /// (`post`, or an `i` as wide as a `W`), then its PANOSE classification,
+    /// then its IBM font class (both in `OS/2`). `None` when the file says nothing either way, as
+    /// many recent fonts leave both classifications empty.
+    pub fn generic_family(&mut self, font_path: &str, face_index: u32) -> Option<&'static str> {
+        use skrifa::raw::TableProvider;
+        let bytes = self.bytes(font_path)?;
+        let font = FontRef::from_index(bytes.as_slice(), face_index).ok()?;
+        if font.post().is_ok_and(|p| p.is_fixed_pitch() != 0) {
+            return Some("monospace");
+        }
+        // Not every monospaced font sets the flag (Monaco does not): an `i`
+        // as wide as a `W` says so too.
+        let cmap = font.charmap();
+        let metrics = font.glyph_metrics(Size::unscaled(), LocationRef::default());
+        let advance = |c| cmap.map(c).and_then(|g| metrics.advance_width(g));
+        if let (Some(i), Some(w)) = (advance('i'), advance('W')) {
+            if i > 0.0 && i == w {
+                return Some("monospace");
+            }
+        }
+        let os2 = font.os2().ok()?;
+        let panose = os2.panose_10();
+        // Family kind 2 is Latin text; its proportion 9 is monospaced, and its
+        // serif styles 2-10 have serifs, 11-15 (sans, flared, rounded) none.
+        if panose.len() == 10 && panose[0] == 2 {
+            if panose[3] == 9 {
+                return Some("monospace");
+            }
+            match panose[1] {
+                2..=10 => return Some("serif"),
+                11..=15 => return Some("sans-serif"),
+                _ => {}
+            }
+        }
+        // IBM classes 1-5 and 7 are serif designs, 8 sans serif.
+        match os2.s_family_class() >> 8 {
+            1..=5 | 7 => Some("serif"),
+            8 => Some("sans-serif"),
+            _ => None,
+        }
+    }
+
     /// The face's line box at `size` (points, shaped at 72 dpi), as its
     /// height above and below the baseline: the hhea ascender and descent
     /// scaled to the size, each rounded to 1/64 as FreeType's 26.6 metrics
@@ -349,6 +393,11 @@ pub fn glyph_outline_cached(
 /// Family name via the persistent cache. See [`FontCache::family_name`].
 pub fn font_family_name(font_path: &str, face_index: u32) -> Option<String> {
     GLYPH_CACHE.with(|c| c.borrow_mut().family_name(font_path, face_index))
+}
+
+/// Generic family via the persistent cache. See [`FontCache::generic_family`].
+pub fn font_generic_family(font_path: &str, face_index: u32) -> Option<&'static str> {
+    GLYPH_CACHE.with(|c| c.borrow_mut().generic_family(font_path, face_index))
 }
 
 /// Glyph advance via the persistent cache. See [`FontCache::glyph_advance`].
