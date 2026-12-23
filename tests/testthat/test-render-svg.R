@@ -358,8 +358,31 @@ test_that("R's generic font families become CSS generic families after the measu
   expect_match(fam("mono"), "^'[^']+', monospace$")
   # the default family is the sans one
   expect_identical(fam(""), fam("sans"))
-  # a named family is written as given
-  expect_identical(fam("Courier"), "Courier")
+})
+
+test_that("a named family in SVG text is followed by the generic family of its font", {
+  # A viewer without the family gets a font of the same kind, not the
+  # browser's default (a serif).
+  fam <- function(family) {
+    s <- vl_scene(2, 1, dpi = 100) |>
+      draw(text_grob("hello", gp = vl_gpar(fontfamily = family)))
+    svg <- svg_text(s, "")
+    m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
+    sub('^font-family="(.*)"$', "\\1", m)
+  }
+  name_of <- function(generic) {
+    m <- systemfonts::match_fonts(generic)
+    systemfonts::font_info(path = m$path, index = m$index)$family
+  }
+  mono <- name_of("mono")
+  sans <- name_of("sans")
+  skip_if(identical(mono, sans), "the mono and sans fonts are one family")
+  expect_identical(fam(mono), paste0("'", mono, "', monospace"))
+  expect_match(fam(sans), paste0("^'", sans, "', (sans-serif|serif)$"))
+  skip_on_os(c("windows", "linux", "solaris"))
+  # macOS: Times, Georgia and Helvetica say what kind of font they are
+  expect_identical(fam("Georgia"), "'Georgia', serif")
+  expect_identical(fam("Helvetica"), "'Helvetica', sans-serif")
 })
 
 test_that("SVG text in a generic family names the font the family matched, not a fallback glyph's", {
