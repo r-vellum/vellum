@@ -461,11 +461,9 @@ vl_font_metrics <- function(
 # present only when n > 0). Cache-missing strings are shaped together in one call.
 .shape_cached <- function(uniq, family, italic, weight, size, features = NULL) {
   .check_font_size(size)
-  # One read of the font registry serves both lookups.
-  reg <- systemfonts::registry_fonts()
-  family <- .font_family(family, italic, weight, reg)
+  family <- .font_family(family, italic, weight)
   weight <- .snap_weight(family, italic, weight)
-  font <- .font_file(family, italic, weight, reg)
+  font <- .font_file(family, italic, weight)
   # A registered variant's own features come first, as the shaper puts them
   # when it matches the family itself.
   features <- c(font$features, .as_font_feature(features))
@@ -549,34 +547,14 @@ vl_font_metrics <- function(
 
 # The font file, face index and registered features (`list(path, index,
 # features)`) that the shaper draws `family` in a face from: what
-# `systemfonts::match_fonts()` answers, which the shaper would otherwise ask
-# for on every call. The answers are kept per family and face until the font
-# registry changes, as `register_font()`, `register_variant()` and
-# `clear_registry()` change what a family matches; reading the registry costs
-# less than matching the family again.
-.font_files <- new.env(parent = emptyenv())
-.font_file <- function(
-  family,
-  italic,
-  weight,
-  reg = systemfonts::registry_fonts()
-) {
-  if (!identical(reg, .font_files$reg)) {
-    .font_files$reg <- reg
-    .font_files$hit <- new.env(parent = emptyenv())
-  }
-  key <- paste(family, italic, weight, sep = "\r")
-  hit <- .font_files$hit[[key]]
-  if (is.null(hit)) {
-    m <- systemfonts::match_fonts(family, italic = italic, weight = weight)
-    hit <- list(
-      path = m$path[1],
-      index = m$index[1],
-      features = m$features[[1]]
-    )
-    .font_files$hit[[key]] <- hit
-  }
-  hit
+# `systemfonts::match_fonts()` answers. It is asked on every call rather than
+# remembered, because fonts added for the session with
+# `systemfonts::add_fonts()` or `require_font()` change the answer and
+# systemfonts offers no cheap way to notice that: a bold face added after the
+# family was drawn in regular must be drawn from then on.
+.font_file <- function(family, italic, weight) {
+  m <- systemfonts::match_fonts(family, italic = italic, weight = weight)
+  list(path = m$path[1], index = m$index[1], features = m$features[[1]])
 }
 
 # A stable string for a feature set, for the shape-cache key. NULL and an empty
@@ -2358,26 +2336,15 @@ md <- function(text) {
 # `family`, or the default family ("") with a warning when the file its face
 # (`italic`, `weight`) matches cannot be opened. `face` is that file
 # (`list(path, index)`) when the caller knows it, as for a registered family,
-# whose registry rows name their files; otherwise the face is matched, and
-# the answer kept per family and face, so a family the system has costs one
-# lookup after the first.
-.face_ok <- new.env(parent = emptyenv())
+# whose registry rows name their files; otherwise the face is matched on every
+# call, as a font added with `systemfonts::add_fonts()` can change the file
+# it matches. Whether a file opens is kept per file (`.face_loads()`).
 .loadable_family <- function(family, italic, weight, face = NULL) {
-  if (is.null(face)) {
-    key <- paste(family, italic, weight, sep = "\r")
-    ok <- .face_ok[[key]]
-    if (is.null(ok)) {
-      face <- .matched_face(family, italic, weight)
-      ok <- .face_loads(face$path, face$index)
-      .face_ok[[key]] <- ok
-    }
-  } else {
-    ok <- .face_loads(face$path, face$index)
-  }
+  face <- face %||% .matched_face(family, italic, weight)
+  ok <- .face_loads(face$path, face$index)
   if (ok) {
     return(family)
   }
-  face <- face %||% .matched_face(family, italic, weight)
   cli::cli_warn(
     c(
       "Font family {.val {family}} cannot be loaded.",
