@@ -4,6 +4,7 @@
 ^src/\.cargo$
 ^src/rust/vendor$
 ^tools/vendor\.sh$
+^tools/authors\.R$
 ^tools/UPGRADING-crates\.md$
 ^src/rust/target$
 ^src/Makevars$

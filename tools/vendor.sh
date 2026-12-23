@@ -27,6 +27,9 @@ tar cJf "$RUST_DIR/vendor.tar.xz" -C "$RUST_DIR" vendor
 echo "== removing the working vendor dir (git-ignored; rebuilt on demand) =="
 rm -rf "$RUST_DIR/vendor"
 
+echo "== listing the vendored crates' authors and licences in inst/AUTHORS =="
+(cd "$PKG_ROOT" && Rscript tools/authors.R)
+
 echo
 echo "done. Sanity-check the source config still matches vendor-config.toml, then"
-echo "commit src/rust/Cargo.lock and src/rust/vendor.tar.xz together."
+echo "commit src/rust/Cargo.lock, src/rust/vendor.tar.xz and inst/AUTHORS together."
