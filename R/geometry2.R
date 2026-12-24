@@ -37,7 +37,7 @@
     ))
   }
   cli::cli_abort(c(
-    "{.arg {arg}} must be a {.fn path_grob}, a {.fn polygon_grob}, or a list with {.field x} and {.field y}.",
+    "{.arg {arg}} must be a {.fn vl_path_grob}, a {.fn vl_polygon_grob}, or a list with {.field x} and {.field y}.",
     i = "Boolean operations are defined on closed rings."
   ))
 }
@@ -46,7 +46,7 @@
 # the operands must already be in one space, and mixing units would silently
 # produce a shape that is correct in neither.
 .ring_px <- function(u) {
-  if (!is_unit(u)) {
+  if (!vl_is_unit(u)) {
     return(as.numeric(u))
   }
   code <- vctrs::field(u, "unit")
@@ -64,7 +64,7 @@
 # `.ring_px()`), or NA for bare numbers -- so a boolean result can be handed
 # back in the space its operands were in.
 .ring_unit <- function(u) {
-  if (!is_unit(u) || !vctrs::vec_size(u)) {
+  if (!vl_is_unit(u) || !vctrs::vec_size(u)) {
     return(NA_character_)
   }
   names(.unit_codes)[match(vctrs::field(u, "unit")[1], .unit_codes)]
@@ -90,7 +90,7 @@
 #' shape you did not mean.
 #'
 #' The **result** always uses the non-zero rule: holes come back wound opposite
-#' to their outer ring, which is how the returned `path_grob()` is set up.
+#' to their outer ring, which is how the returned `vl_path_grob()` is set up.
 #'
 #' Operands must be in a single coordinate space — one unit, no offsets — since
 #' a boolean has to be computed somewhere, and mixed units have no common space.
@@ -98,14 +98,14 @@
 #' is bare numbers), and bare numbers in give `"npc"` out, as in every
 #' constructor.
 #'
-#' @param a,b The operands: a [path_grob()], a [polygon_grob()], or a list with
+#' @param a,b The operands: a [vl_path_grob()], a [vl_polygon_grob()], or a list with
 #'   `x`, `y` and optionally `nper` (points per ring).
 #' @param op One of `"union"`, `"intersect"`, `"difference"` (`a` minus `b`), or
 #'   `"xor"`.
 #' @param rule Fill rule for interpreting the inputs: `"nonzero"` (default) or
 #'   `"evenodd"`.
-#' @param gp,name,vp,role Passed to the returned [path_grob()].
-#' @return A [path_grob()] with `rule = "winding"`. An empty result (a
+#' @param gp,name,vp,role Passed to the returned [vl_path_grob()].
+#' @return A [vl_path_grob()] with `rule = "winding"`. An empty result (a
 #'   disjoint intersection, say) gives a grob with no points, which draws
 #'   nothing.
 #' @examples
@@ -115,7 +115,7 @@
 #' a <- sq(0.2, 0.3)
 #' b <- sq(0.45, 0.4)
 #' vl_scene(3, 2, dpi = 96, bg = "white") |>
-#'   draw(vl_path_op(a, b, "union", gp = vl_gpar(fill = "#DCE7F5", col = "steelblue")))
+#'   vl_draw(vl_path_op(a, b, "union", gp = vl_gpar(fill = "#DCE7F5", col = "steelblue")))
 #' @export
 vl_path_op <- function(
   a,
@@ -144,7 +144,7 @@ vl_path_op <- function(
   unit <- c(ra$unit, rb$unit, "npc")
   unit <- unit[!is.na(unit)][1L]
   if (!length(res$nper)) {
-    return(path_grob(
+    return(vl_path_grob(
       numeric(0),
       numeric(0),
       gp = gp,
@@ -154,7 +154,7 @@ vl_path_op <- function(
       default_units = unit
     ))
   }
-  path_grob(
+  vl_path_grob(
     res$x,
     res$y,
     path_id = rep(seq_along(res$nper), res$nper),
@@ -170,7 +170,7 @@ vl_path_op <- function(
 #' Contour lines from a grid
 #'
 #' Marching squares over a matrix, chained into polylines. Use it for density
-#' isolines over a [datashade()] surface, level curves of a fitted model, or any
+#' isolines over a [vl_datashade()] surface, level curves of a fitted model, or any
 #' other gridded field.
 #'
 #' Segments are chained into continuous lines rather than returned loose. That
@@ -192,7 +192,7 @@ vl_path_op <- function(
 #'   placed at the ends of these ranges, matching `image()`.
 #' @return A data frame with one row per point: `level`, `id` (a distinct
 #'   contour line), `x`, `y`, and `closed`. Draw it with
-#'   `lines_grob(x, y, id = id)`.
+#'   `vl_lines_grob(x, y, id = id)`.
 #' @examples
 #' # A ring contour around a Gaussian bump.
 #' # rows index x, columns index y -- exactly what `outer(xs, ys, f)` gives.
@@ -264,7 +264,7 @@ vl_contour <- function(z, levels = NULL, xlim = c(0, 1), ylim = c(0, 1)) {
 
 #' @rdname vl_contour
 #' @param contours The data frame returned by `vl_contour()`.
-#' @param gp,name,vp,id,role Passed to each [lines_grob()] the contours become.
+#' @param gp,name,vp,id,role Passed to each [vl_lines_grob()] the contours become.
 #' @param key,meta Optional data key and metadata of each contour (see
 #'   [grob]): one, shared by every contour, or one per contour in the order of
 #'   `contours$id`.
@@ -282,12 +282,12 @@ vl_contour <- function(z, levels = NULL, xlim = c(0, 1), ylim = c(0, 1)) {
 #' g <- outer(seq(-3, 3, length.out = 60), seq(-3, 3, length.out = 60),
 #'            function(x, y) exp(-(x^2 + y^2) / 2))
 #' vl_scene(3, 3, dpi = 96, bg = "white") |>
-#'   push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
-#'   draw(contour_grob(vl_contour(g, levels = c(0.2, 0.5, 0.8)),
+#'   vl_push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
+#'   vl_draw(vl_contour_grob(vl_contour(g, levels = c(0.2, 0.5, 0.8)),
 #'                     gp = vl_gpar(col = "steelblue"))) |>
-#'   pop() |>
+#'   vl_pop() |>
 #'   (\(s) s)()
-contour_grob <- function(
+vl_contour_grob <- function(
   contours,
   close = TRUE,
   gp = vl_gpar(),
@@ -299,7 +299,7 @@ contour_grob <- function(
   meta = NULL,
   default_units = "native"
 ) {
-  .check_gp_single(gp, "contour_grob")
+  .check_gp_single(gp, "vl_contour_grob")
   du <- .check_default_units(default_units)
   .check_semantic_id(id)
   if (!nrow(contours)) {
@@ -318,8 +318,8 @@ contour_grob <- function(
       metas[i]
     }
   }
-  # One grob per contour, not one grob with a `path_id`. `lines_grob()` draws
-  # a single polyline and has no grouping argument like `path_grob()`'s, so a
+  # One grob per contour, not one grob with a `path_id`. `vl_lines_grob()` draws
+  # a single polyline and has no grouping argument like `vl_path_grob()`'s, so a
   # shared grob would run a straight line from the end of each contour to the
   # start of the next.
   lapply(seq_len(m), function(i) {
@@ -327,13 +327,13 @@ contour_grob <- function(
     xs <- vl_unit(p$x, du)
     ys <- vl_unit(p$y, du)
     if (isTRUE(close) && isTRUE(p$closed[1])) {
-      # A ring: repeat the first point so the stroke closes. (A `path_grob()`
+      # A ring: repeat the first point so the stroke closes. (A `vl_path_grob()`
       # would close it implicitly but would also close *open* contours, which
       # would invent a boundary that is not there.)
       xs <- c(xs, xs[1])
       ys <- c(ys, ys[1])
     }
-    lines_grob(
+    vl_lines_grob(
       xs,
       ys,
       gp = gp,
@@ -350,7 +350,7 @@ contour_grob <- function(
 #' SVG path data as scene geometry
 #'
 #' `vl_svg_path()` parses the `d` attribute of an SVG `<path>` into rings;
-#' `svg_grob()` wraps that up as a drawable [path_grob()].
+#' `vl_svg_grob()` wraps that up as a drawable [vl_path_grob()].
 #'
 #' This is what makes vector icons usable as marks. Icon sets — Font Awesome,
 #' Bootstrap Icons, Lucide, Material — ship one `<path d="...">` per glyph, so
@@ -359,7 +359,7 @@ contour_grob <- function(
 #' rather than an embedded bitmap.
 #'
 #' @section Coordinate system:
-#' SVG's y axis points **down** and vellum's points up, so `svg_grob()` flips it
+#' SVG's y axis points **down** and vellum's points up, so `vl_svg_grob()` flips it
 #' by default (`flip_y = TRUE`) — otherwise every icon arrives upside-down. The
 #' geometry is then scaled so the longer side of its reference box maps to
 #' `size`, preserving aspect, and centred on `x`/`y`. `vl_svg_path()` returns the
@@ -374,7 +374,7 @@ contour_grob <- function(
 #' the same set, and a lone icon larger than its nominal box. Pass the set's
 #' `viewbox` (the four numbers `c(xmin, ymin, width, height)`, or the raw
 #' attribute string `"0 0 24 24"`) and `size` maps the *box* instead, so every
-#' glyph keeps its intended relative and absolute size. If you hand `svg_grob()`
+#' glyph keeps its intended relative and absolute size. If you hand `vl_svg_grob()`
 #' a whole `<svg>…</svg>` element (see below) its `viewBox` is used automatically.
 #' With no viewBox at all, sizing falls back to the path's own ink bounds.
 #'
@@ -383,7 +383,7 @@ contour_grob <- function(
 #' relative forms, implicit repeated commands, the smooth-curve reflection rules,
 #' and elliptical arcs. Curves are flattened to polylines.
 #'
-#' `svg_grob()` also accepts a whole `<svg>` element as `d`: it reads the
+#' `vl_svg_grob()` also accepts a whole `<svg>` element as `d`: it reads the
 #' `<path>` geometry and the document `viewBox` (needs the \pkg{xml2} package).
 #' Only `<path>` elements are read — other drawable shapes (`<circle>`, `<rect>`,
 #' `<line>`, …) are not path data and are reported with a warning, not silently
@@ -394,7 +394,7 @@ contour_grob <- function(
 #' Malformed data yields whatever parsed before the problem rather than an
 #' error: a truncated icon is easier to diagnose than a stack trace.
 #'
-#' @param d A character string of SVG path data, or (for `svg_grob()`) a whole
+#' @param d A character string of SVG path data, or (for `vl_svg_grob()`) a whole
 #'   `<svg>` element to read `<path>` geometry and the `viewBox` from.
 #' @param x,y Centre of the drawn icon ([vl_unit()] or numeric).
 #' @param size Size of the reference box's longer side, as a [vl_unit()] — the
@@ -408,21 +408,21 @@ contour_grob <- function(
 #'   the attribute string `"xmin ymin width height"`, so `size` scales the box
 #'   rather than the glyph's ink. `NULL` (default) uses a whole-`<svg>`
 #'   document's own viewBox if present, else the path's ink bounds.
-#' @param gp,name,vp,id,role,key,meta Passed to the returned [path_grob()].
+#' @param gp,name,vp,id,role,key,meta Passed to the returned [vl_path_grob()].
 #' @return `vl_svg_path()`: a data frame of `x`, `y`, `id`, `closed`.
-#'   `svg_grob()`: a [path_grob()].
+#'   `vl_svg_grob()`: a [vl_path_grob()].
 #' @examples
 #' # A five-pointed star, as an icon set would ship it.
 #' star <- "M12 2 L15 9 L22 9.3 L16.5 13.8 L18.5 21 L12 17 L5.5 21 L7.5 13.8 L2 9.3 L9 9 Z"
 #' vl_scene(3, 2, dpi = 96, bg = "white") |>
-#'   draw(svg_grob(star, x = 0.5, y = 0.5, size = vl_unit(15, "mm"),
+#'   vl_draw(vl_svg_grob(star, x = 0.5, y = 0.5, size = vl_unit(15, "mm"),
 #'                 gp = vl_gpar(fill = "#F1C40F", col = "grey30")))
 #'
 #' # As per-point markers, which is what raster icons cannot do crisply.
 #' set.seed(1)
 #' s <- vl_scene(4, 2, dpi = 96, bg = "white")
 #' for (i in 1:6) {
-#'   s <- draw(s, svg_grob(star, x = i / 7, y = runif(1) * 0.6 + 0.2,
+#'   s <- vl_draw(s, vl_svg_grob(star, x = i / 7, y = runif(1) * 0.6 + 0.2,
 #'                         size = vl_unit(6, "mm"),
 #'                         gp = vl_gpar(fill = "#2C6FA6", col = NA)))
 #' }
@@ -452,7 +452,7 @@ vl_svg_path <- function(d) {
 
 #' @rdname vl_svg_path
 #' @export
-svg_grob <- function(
+vl_svg_grob <- function(
   d,
   x = 0.5,
   y = 0.5,
@@ -468,10 +468,10 @@ svg_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  .check_gp_single(gp, "svg_grob")
+  .check_gp_single(gp, "vl_svg_grob")
   du <- .check_default_units(default_units)
   empty <- function() {
-    path_grob(
+    vl_path_grob(
       numeric(0),
       numeric(0),
       gp = gp,
@@ -514,7 +514,7 @@ svg_grob <- function(
   su <- v$size
   cx <- v$x
   cy <- v$y
-  path_grob(
+  vl_path_grob(
     x = cx + su * ((p$x - frame$cx) / frame$span),
     y = cy + su * ((p$y - frame$cy) / frame$span),
     path_id = p$id,
@@ -529,7 +529,7 @@ svg_grob <- function(
   )
 }
 
-# Resolve `svg_grob()`'s `d`/`viewbox` inputs: normalise a user-supplied
+# Resolve `vl_svg_grob()`'s `d`/`viewbox` inputs: normalise a user-supplied
 # `viewbox`, and when `d` is a whole `<svg>` element (not bare path data) pull
 # the `<path>` geometry and the document's own `viewBox` out of it. An explicit
 # `viewbox` argument always wins over the document's.
@@ -602,7 +602,7 @@ svg_grob <- function(
 .svg_extract <- function(svg) {
   if (!requireNamespace("xml2", quietly = TRUE)) {
     cli::cli_abort(c(
-      "Reading a whole {.code <svg>} element in {.fn svg_grob} needs the {.pkg xml2} package.",
+      "Reading a whole {.code <svg>} element in {.fn vl_svg_grob} needs the {.pkg xml2} package.",
       i = "Install it, or pass just the {.code d} path string (with a {.arg viewbox})."
     ))
   }
@@ -624,7 +624,7 @@ svg_grob <- function(
   )
   if (length(others)) {
     cli::cli_warn(
-      "{.fn svg_grob} reads {.code <path>} elements only; ignored {length(others)} other shape{?s} in the SVG."
+      "{.fn vl_svg_grob} reads {.code <path>} elements only; ignored {length(others)} other shape{?s} in the SVG."
     )
   }
   list(d = paste(ds, collapse = " "), viewbox = vb)

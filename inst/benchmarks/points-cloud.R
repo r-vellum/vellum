@@ -62,13 +62,13 @@ t_grid <- bench("grid", {
 vellum_png <- file.path(out_dir, "points-cloud-vellum.png")
 t_vellum <- bench("vellum", {
   s <- vellum::vl_scene(width, height, dpi = dpi, bg = "white") |>
-    vellum::draw(vellum::points_grob(
+    vellum::vl_draw(vellum::vl_points_grob(
       vellum::vl_unit(x, "npc"),
       vellum::vl_unit(y, "npc"),
       size = vellum::vl_unit(0.5, "mm"),
       gp = vellum::vl_gpar(fill = col, col = NA)
     ))
-  vellum::render(s, vellum_png)
+  vellum::vl_render(s, vellum_png)
 })
 
 cat(sprintf("\n  speedup (grid / vellum): %.1fx\n", t_grid / t_vellum))

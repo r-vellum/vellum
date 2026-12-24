@@ -3,19 +3,19 @@
 # average-colour fallback renders.
 
 test_that("vl_pattern() builds and validates", {
-  p <- vl_pattern(circle_grob(r = 0.3), width = 0.2, height = 0.2)
+  p <- vl_pattern(vl_circle_grob(r = 0.3), width = 0.2, height = 0.2)
   expect_s3_class(p, "vellum_pattern")
-  expect_error(vl_pattern(circle_grob(), width = Inf), "finite")
-  expect_error(vl_pattern(circle_grob(), extend = "bounce"))
+  expect_error(vl_pattern(vl_circle_grob(), width = Inf), "finite")
+  expect_error(vl_pattern(vl_circle_grob(), extend = "bounce"))
 })
 
 test_that("a pattern tiles its grob across the fill (raster)", {
   tile <- list(
-    rect_grob(gp = vl_gpar(fill = "red", col = NA)),
-    circle_grob(r = 0.3, gp = vl_gpar(fill = "white", col = NA))
+    vl_rect_grob(gp = vl_gpar(fill = "red", col = NA)),
+    vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "white", col = NA))
   )
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(col = NA, fill = vl_pattern(tile, width = 0.2, height = 0.2))
     ))
   # Cell is 0.2 npc = 20 px, centred on the page -> a tile centre sits at the
@@ -28,12 +28,12 @@ test_that("a pattern tiles its grob across the fill (raster)", {
 
 test_that("pattern alpha fades the tile (raster)", {
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
         alpha = 0.5,
         fill = vl_pattern(
-          rect_grob(gp = vl_gpar(fill = "red", col = NA)),
+          vl_rect_grob(gp = vl_gpar(fill = "red", col = NA)),
           width = 0.5,
           height = 0.5
         )
@@ -47,11 +47,11 @@ test_that("pattern alpha fades the tile (raster)", {
 
 test_that("SVG emits a <pattern> with an embedded image", {
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
         fill = vl_pattern(
-          circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA)),
+          vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA)),
           width = 0.25,
           height = 0.25
         )
@@ -67,11 +67,11 @@ test_that("SVG emits a <pattern> with an embedded image", {
 
 test_that("PDF renders a pattern fill (average-colour fallback)", {
   s <- vl_scene(2, 1, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
         fill = vl_pattern(
-          circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA)),
+          vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA)),
           width = 0.25,
           height = 0.25
         )
@@ -81,7 +81,7 @@ test_that("PDF renders a pattern fill (average-colour fallback)", {
 })
 
 test_that("a pattern used outside a render context errors clearly", {
-  expect_error(.encode_paint(vl_pattern(circle_grob())), "scene")
+  expect_error(.encode_paint(vl_pattern(vl_circle_grob())), "scene")
 })
 
 # Pattern paint resolves the same on every backend -- as a stroke, and
@@ -100,13 +100,13 @@ pdf_pixel <- function(s, x, y, dpi = 100) {
 }
 halves <- function() {
   list(
-    rect_grob(x = 0.25, width = 0.5, gp = vl_gpar(fill = "red", col = NA)),
-    rect_grob(x = 0.75, width = 0.5, gp = vl_gpar(fill = "blue", col = NA))
+    vl_rect_grob(x = 0.25, width = 0.5, gp = vl_gpar(fill = "red", col = NA)),
+    vl_rect_grob(x = 0.75, width = 0.5, gp = vl_gpar(fill = "blue", col = NA))
   )
 }
 halves_scene <- function(extend) {
   white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(
         col = NA,
         fill = vl_pattern(halves(), width = 0.2, height = 0.2, extend = extend)
@@ -125,23 +125,29 @@ test_that("a reflected pattern mirrors every other cell on every backend", {
   expect_equal(px(rep_s, 35, 50)[1:3], c(0L, 0L, 255L))
   expect_equal(px(ref_s, 35, 50)[1:3], c(255L, 0L, 0L))
   # SVG tiles a mirrored tile spanning two cells from the same corner
-  svg <- scene_svg(ref_s)
+  svg <- vl_scene_svg(ref_s)
   expect_match(svg, 'x="40" y="40" width="40" height="40"', fixed = TRUE)
   expect_equal(pdf_pixel(ref_s, 65, 50), c(0, 0, 255))
   expect_equal(pdf_pixel(ref_s, 35, 50), c(255, 0, 0))
 })
 
 test_that('extend = "pad" is rejected for patterns', {
-  expect_error(vl_pattern(circle_grob(), extend = "pad"), "pad")
+  expect_error(vl_pattern(vl_circle_grob(), extend = "pad"), "pad")
 })
 
 stroke_scene <- function(col) {
   white_scene(2, 1) |>
-    draw(segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = col, lwd = 20)))
+    vl_draw(vl_segments_grob(
+      0.1,
+      0.5,
+      0.9,
+      0.5,
+      gp = vl_gpar(col = col, lwd = 20)
+    ))
 }
 red_tile <- function() {
   vl_pattern(
-    rect_grob(gp = vl_gpar(fill = "red", col = NA)),
+    vl_rect_grob(gp = vl_gpar(fill = "red", col = NA)),
     width = 0.2,
     height = 0.2
   )
@@ -151,14 +157,14 @@ test_that("a pattern in col strokes with the pattern on every backend", {
   s <- stroke_scene(red_tile())
   expect_equal(px(s, 100, 50)[1:3], c(255L, 0L, 0L)) # not the black fallback
   expect_equal(px(s, 100, 20)[1:3], c(255L, 255L, 255L)) # still only the stroke
-  expect_match(scene_svg(s), 'stroke="url(#', fixed = TRUE)
+  expect_match(vl_scene_svg(s), 'stroke="url(#', fixed = TRUE)
   expect_equal(pdf_pixel(s, 100, 50), c(255, 0, 0))
 })
 
 test_that("a faded pattern stroke carries its opacity into SVG", {
   s <- white_scene(2, 1) |>
-    draw(hseg(gp = vl_gpar(col = red_tile(), lwd = 20, alpha = 0.5)))
-  expect_match(scene_svg(s), 'stroke-opacity="0.5"', fixed = TRUE)
+    vl_draw(hseg(gp = vl_gpar(col = red_tile(), lwd = 20, alpha = 0.5)))
+  expect_match(vl_scene_svg(s), 'stroke-opacity="0.5"', fixed = TRUE)
   p <- px(s, 100, 50)
   expect_true(p[1] > 240L && abs(p[2] - 127L) < 12L)
 })
@@ -171,7 +177,7 @@ test_that("a hatch in col is rejected", {
 })
 
 test_that("vl_pattern() takes vl_unit() cell sizes", {
-  g <- circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA))
+  g <- vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA))
   # an absolute size keeps its unit; the centre stays in `units`
   p <- vl_pattern(g, width = vl_unit(5, "mm"), height = vl_unit(5, "mm"))
   expect_identical(c(p$width, p$height), c(5, 5))
@@ -198,12 +204,12 @@ test_that("vl_pattern() takes vl_unit() cell sizes", {
 
 test_that("a vl_unit() pattern cell renders at its physical size", {
   tile <- list(
-    rect_grob(gp = vl_gpar(fill = "red", col = NA)),
-    circle_grob(r = 0.3, gp = vl_gpar(fill = "white", col = NA))
+    vl_rect_grob(gp = vl_gpar(fill = "red", col = NA)),
+    vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "white", col = NA))
   )
   scene <- function(fill) {
     white_scene() |>
-      draw(rect_grob(gp = vl_gpar(col = NA, fill = fill)))
+      vl_draw(vl_rect_grob(gp = vl_gpar(col = NA, fill = fill)))
   }
   # on a 1 in page, 0.2 in cells are 0.2 npc cells
   a <- scene(vl_pattern(tile, vl_unit(0.2, "in"), vl_unit(0.2, "in")))
@@ -212,7 +218,7 @@ test_that("a vl_unit() pattern cell renders at its physical size", {
 })
 
 test_that("vl_pattern() explains a vl_unit() it can't use", {
-  g <- circle_grob()
+  g <- vl_circle_grob()
   expect_error(
     vl_pattern(g, vl_unit(0.1, "npc"), vl_unit(5, "mm")),
     "must share a unit"

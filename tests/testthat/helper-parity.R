@@ -11,7 +11,7 @@
 
 # An RGB array (height x width x 3, 0-255) from the PNG backend.
 parity_png <- function(scene) {
-  r <- scene_raster(scene) # channels x width x height, 0-255
+  r <- vl_scene_raster(scene) # channels x width x height, 0-255
   aperm(r[1:3, , , drop = FALSE], c(3L, 2L, 1L))
 }
 
@@ -27,7 +27,7 @@ parity_over_white <- function(a) {
 
 parity_svg <- function(scene, w, h) {
   svg <- withr::local_tempfile(fileext = ".svg")
-  writeLines(scene_svg(scene, text = "outline"), svg)
+  writeLines(vl_scene_svg(scene, text = "outline"), svg)
   if (requireNamespace("rsvg", quietly = TRUE)) {
     return(parity_over_white(rsvg::rsvg(svg, width = w, height = h)))
   }
@@ -45,7 +45,7 @@ parity_svg <- function(scene, w, h) {
 
 parity_pdf <- function(scene, dpi) {
   pdf <- withr::local_tempfile(fileext = ".pdf")
-  render(scene, pdf)
+  vl_render(scene, pdf)
   if (requireNamespace("pdftools", quietly = TRUE)) {
     b <- pdftools::pdf_render_page(pdf, dpi = dpi, numeric = TRUE)
     return(parity_over_white(b))

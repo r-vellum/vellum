@@ -1,5 +1,5 @@
 //! Encoding the marks-only display list (`render::DisplayList`) as the R list
-//! `scene_display_list()` returns: numeric columns as base64 little-endian typed
+//! `vl_scene_display_list()` returns: numeric columns as base64 little-endian typed
 //! arrays, with constant and arithmetic-sequence columns collapsed. See the R
 //! documentation for the field list; the format is private to vellumwidget.
 

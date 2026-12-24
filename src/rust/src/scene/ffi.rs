@@ -1416,14 +1416,14 @@ impl Scene {
     /// colour is absent (it never is here, but keeps the gpar resolve consistent).
     ///
     /// `nrules`/`rules`/`rcol` optionally add filled rectangles per label (a
-    /// `tex()` label's fraction bars and radical overbars): a rule count per
+    /// `vl_tex()` label's fraction bars and radical overbars): a rule count per
     /// label, then `x, y, w, h` in the glyph frame (px, y up from the box
     /// bottom) and an RGBA colour per rule. Empty vectors mean no rules.
     /// `gtext` optionally gives each label's per-glyph text for PDF
     /// extraction (empty: the label itself).
     ///
     /// `nspans`/`span_text`/`span_face`/`span_num` optionally give each label's
-    /// styled runs (an `md()` label's spans), for backends that write native
+    /// styled runs (a `vl_md()` label's spans), for backends that write native
     /// rich text (PowerPoint): a run count per label, then per run its text, its
     /// face string and three numbers -- size and baseline shift (points) and glyph
     /// count (`-1` marks a line break, whose size is the line pitch). Empty
@@ -1499,7 +1499,7 @@ impl Scene {
         .min()
         .unwrap_or(0);
         let mut off = 0usize;
-        // Rules (a tex() label's bars) are optional: `nrules` empty means none
+        // Rules (a vl_tex() label's bars) are optional: `nrules` empty means none
         // for any label. 4 numbers (x, y, w, h) and 4 colour ints per rule.
         let rmax = (rules.len() / 4).min(rcol.len() / 4);
         let mut roff = 0usize;
@@ -1701,7 +1701,7 @@ impl Scene {
 
     /// Render the scene and return the PNG bytes rather than writing a file.
     /// `list(bytes = <raw>, warnings = <character>)` -- warnings are returned
-    /// rather than dropped so the caller can surface them exactly as `render()`
+    /// rather than dropped so the caller can surface them exactly as `vl_render()`
     /// does. Shares the memoised pixmap with `render_png`. `layer` (0 all,
     /// 1 unkeyed, 2 keyed) and `panels` (`NULL` or names) restrict the walk for
     /// the split render; a layer render bypasses the memo, and the keyed layer
@@ -1805,7 +1805,7 @@ impl Scene {
 
     /// The marks-only display list: every keyed primitive, resolved to
     /// device px, as columnar base64 tables. Internal to vellumwidget; see
-    /// `scene_display_list()`.
+    /// `vl_scene_display_list()`.
     /// `panels` (`NULL` or names) restricts it to marks in those panels.
     /// `keys` (`NULL` or a character vector): the caller's key table;
     /// `record$key` then indexes it, and only the keys it lacks are listed.
@@ -1895,7 +1895,7 @@ impl Scene {
         crate::fallible(|| self.build_content_bbox())
     }
 
-    /// Resolved per-viewport geometry for the debug overlay / `why_size()`. Runs
+    /// Resolved per-viewport geometry for the debug overlay / `vl_why_size()`. Runs
     /// the layout pass and returns, per viewport (row = viewport id), its parent
     /// id, local pixel size, affine transform (`c(sx, ky, kx, sy, tx, ty)` mapping
     /// local px -> device px), solved layout track edges (local px, plus the
@@ -1925,7 +1925,7 @@ impl Scene {
     /// Exact distance from a device-px point to every keyed element, and the
     /// element's true geometry.
     ///
-    /// `scene_model()` reports bounding boxes, which is the right thing for a
+    /// `vl_scene_model()` reports bounding boxes, which is the right thing for a
     /// rectangular brush and misleading for anything diagonal or thin: a
     /// segment's bbox is the whole rectangle its endpoints span. This walks the
     /// same elements and reports the distance to their actual geometry, plus the
@@ -1980,7 +1980,7 @@ impl Scene {
     /// that can carry data keys): rects, circles, points/markers, hexagons,
     /// sectors, segments. Rows are emitted in paint order (the compiler's DFS),
     /// one per drawn element — the same order and count the R grammar enumerates,
-    /// so `scene_model()` zips this with R-side semantics positionally (and
+    /// so `vl_scene_model()` zips this with R-side semantics positionally (and
     /// cross-checks the `key` column). Columns: `key` ("" = none), enclosing
     /// `panel` ("" = none), and device-px bbox `x0,y0,x1,y1` (y-down). Each box is
     /// the extent of the element's recorded outline, so a sector's box is its

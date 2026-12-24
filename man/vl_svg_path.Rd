@@ -2,12 +2,12 @@
 % Please edit documentation in R/geometry2.R
 \name{vl_svg_path}
 \alias{vl_svg_path}
-\alias{svg_grob}
+\alias{vl_svg_grob}
 \title{SVG path data as scene geometry}
 \usage{
 vl_svg_path(d)
 
-svg_grob(
+vl_svg_grob(
   d,
   x = 0.5,
   y = 0.5,
@@ -25,7 +25,7 @@ svg_grob(
 )
 }
 \arguments{
-\item{d}{A character string of SVG path data, or (for \code{svg_grob()}) a whole
+\item{d}{A character string of SVG path data, or (for \code{vl_svg_grob()}) a whole
 \verb{<svg>} element to read \verb{<path>} geometry and the \code{viewBox} from.}
 
 \item{x, y}{Centre of the drawn icon (\code{\link[=vl_unit]{vl_unit()}} or numeric).}
@@ -42,18 +42,18 @@ the attribute string \code{"xmin ymin width height"}, so \code{size} scales the 
 rather than the glyph's ink. \code{NULL} (default) uses a whole-\verb{<svg>}
 document's own viewBox if present, else the path's ink bounds.}
 
-\item{gp, name, vp, id, role, key, meta}{Passed to the returned \code{\link[=path_grob]{path_grob()}}.}
+\item{gp, name, vp, id, role, key, meta}{Passed to the returned \code{\link[=vl_path_grob]{vl_path_grob()}}.}
 
 \item{default_units}{Unit a bare numeric \code{x}, \code{y} or \code{size} is read in.
 Defaults to \code{"npc"}, as in every constructor (see \link{grob}).}
 }
 \value{
 \code{vl_svg_path()}: a data frame of \code{x}, \code{y}, \code{id}, \code{closed}.
-\code{svg_grob()}: a \code{\link[=path_grob]{path_grob()}}.
+\code{vl_svg_grob()}: a \code{\link[=vl_path_grob]{vl_path_grob()}}.
 }
 \description{
 \code{vl_svg_path()} parses the \code{d} attribute of an SVG \verb{<path>} into rings;
-\code{svg_grob()} wraps that up as a drawable \code{\link[=path_grob]{path_grob()}}.
+\code{vl_svg_grob()} wraps that up as a drawable \code{\link[=vl_path_grob]{vl_path_grob()}}.
 }
 \details{
 This is what makes vector icons usable as marks. Icon sets — Font Awesome,
@@ -64,7 +64,7 @@ rather than an embedded bitmap.
 }
 \section{Coordinate system}{
 
-SVG's y axis points \strong{down} and vellum's points up, so \code{svg_grob()} flips it
+SVG's y axis points \strong{down} and vellum's points up, so \code{vl_svg_grob()} flips it
 by default (\code{flip_y = TRUE}) — otherwise every icon arrives upside-down. The
 geometry is then scaled so the longer side of its reference box maps to
 \code{size}, preserving aspect, and centred on \code{x}/\code{y}. \code{vl_svg_path()} returns the
@@ -81,7 +81,7 @@ individually — a sparse glyph would render far larger than a dense one from
 the same set, and a lone icon larger than its nominal box. Pass the set's
 \code{viewbox} (the four numbers \code{c(xmin, ymin, width, height)}, or the raw
 attribute string \code{"0 0 24 24"}) and \code{size} maps the \emph{box} instead, so every
-glyph keeps its intended relative and absolute size. If you hand \code{svg_grob()}
+glyph keeps its intended relative and absolute size. If you hand \code{vl_svg_grob()}
 a whole \verb{<svg>…</svg>} element (see below) its \code{viewBox} is used automatically.
 With no viewBox at all, sizing falls back to the path's own ink bounds.
 }
@@ -92,7 +92,7 @@ The whole \code{d} grammar: \code{M}/\code{L}/\code{H}/\code{V}/\code{C}/\code{S
 relative forms, implicit repeated commands, the smooth-curve reflection rules,
 and elliptical arcs. Curves are flattened to polylines.
 
-\code{svg_grob()} also accepts a whole \verb{<svg>} element as \code{d}: it reads the
+\code{vl_svg_grob()} also accepts a whole \verb{<svg>} element as \code{d}: it reads the
 \verb{<path>} geometry and the document \code{viewBox} (needs the \pkg{xml2} package).
 Only \verb{<path>} elements are read — other drawable shapes (\verb{<circle>}, \verb{<rect>},
 \verb{<line>}, …) are not path data and are reported with a warning, not silently
@@ -108,14 +108,14 @@ error: a truncated icon is easier to diagnose than a stack trace.
 # A five-pointed star, as an icon set would ship it.
 star <- "M12 2 L15 9 L22 9.3 L16.5 13.8 L18.5 21 L12 17 L5.5 21 L7.5 13.8 L2 9.3 L9 9 Z"
 vl_scene(3, 2, dpi = 96, bg = "white") |>
-  draw(svg_grob(star, x = 0.5, y = 0.5, size = vl_unit(15, "mm"),
+  vl_draw(vl_svg_grob(star, x = 0.5, y = 0.5, size = vl_unit(15, "mm"),
                 gp = vl_gpar(fill = "#F1C40F", col = "grey30")))
 
 # As per-point markers, which is what raster icons cannot do crisply.
 set.seed(1)
 s <- vl_scene(4, 2, dpi = 96, bg = "white")
 for (i in 1:6) {
-  s <- draw(s, svg_grob(star, x = i / 7, y = runif(1) * 0.6 + 0.2,
+  s <- vl_draw(s, vl_svg_grob(star, x = i / 7, y = runif(1) * 0.6 + 0.2,
                         size = vl_unit(6, "mm"),
                         gp = vl_gpar(fill = "#2C6FA6", col = NA)))
 }

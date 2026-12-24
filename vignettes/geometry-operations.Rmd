@@ -42,14 +42,14 @@ s <- vl_scene(6, 2, dpi = 96, bg = "white")
 o <- c("union", "intersect", "difference", "xor")
 for (i in seq_along(o)) {
   s <- s |>
-    push(vl_viewport(x = (i - 0.5) / 4, width = 0.25)) |>
-    draw(vl_path_op(a, b, o[i], gp = vl_gpar(fill = "#7FB2E5", col = "#1B4F72"))) |>
-    draw(polygon_grob(a$x, a$y, gp = vl_gpar(fill = NA, col = "grey75", lty = "dashed"))) |>
-    draw(polygon_grob(b$x, b$y, gp = vl_gpar(fill = NA, col = "grey75", lty = "dashed"))) |>
-    draw(text_grob(o[i], y = 0.08, gp = vl_gpar(fontsize = 8, col = "grey40"))) |>
-    pop()
+    vl_push(vl_viewport(x = (i - 0.5) / 4, width = 0.25)) |>
+    vl_draw(vl_path_op(a, b, o[i], gp = vl_gpar(fill = "#7FB2E5", col = "#1B4F72"))) |>
+    vl_draw(vl_polygon_grob(a$x, a$y, gp = vl_gpar(fill = NA, col = "grey75", lty = "dashed"))) |>
+    vl_draw(vl_polygon_grob(b$x, b$y, gp = vl_gpar(fill = NA, col = "grey75", lty = "dashed"))) |>
+    vl_draw(vl_text_grob(o[i], y = 0.08, gp = vl_gpar(fontsize = 8, col = "grey40"))) |>
+    vl_pop()
 }
-display(s)
+vl_display(s)
 ```
 
 ### Why not just clip?
@@ -78,11 +78,11 @@ centre <- vl_path_op(vl_path_op(c1, c2, "intersect"), c3, "intersect")
 
 venn <- vl_scene(3.6, 3, dpi = 96, bg = "white")
 for (cc in list(c1, c2, c3)) {
-  venn <- draw(venn, polygon_grob(cc$x, cc$y,
+  venn <- vl_draw(venn, vl_polygon_grob(cc$x, cc$y,
                                   gp = vl_gpar(fill = "#2C6FA655", col = "#1B4F72")))
 }
-display(draw(venn, S7::set_props(centre, gp = vl_gpar(
-  fill = linear_gradient(c("#F1C40F", "#E67E22")), col = "grey20", lwd = 1
+vl_display(vl_draw(venn, S7::set_props(centre, gp = vl_gpar(
+  fill = vl_linear_gradient(c("#F1C40F", "#E67E22")), col = "grey20", lwd = 1
 ))))
 ```
 
@@ -95,8 +95,8 @@ so a hole is a hole rather than a second solid island:
 #| fig.height: 2
 plate <- list(x = c(0.1, 0.9, 0.9, 0.1), y = c(0.2, 0.2, 0.8, 0.8))
 for (cx in c(0.3, 0.5, 0.7)) plate <- vl_path_op(plate, circ(cx, 0.5, 0.08), "difference")
-display(vl_scene(6, 2, dpi = 96, bg = "white") |>
-  draw(S7::set_props(plate, gp = vl_gpar(fill = "#34495E", col = NA))))
+vl_display(vl_scene(6, 2, dpi = 96, bg = "white") |>
+  vl_draw(S7::set_props(plate, gp = vl_gpar(fill = "#34495E", col = NA))))
 ```
 
 Two things to know. `rule` describes how to read the **inputs** — whether a ring
@@ -130,12 +130,12 @@ head(cl, 3)
 #| fig.height: 3.6
 shade <- grDevices::colorRampPalette(c("#DCE7F5", "#1B4F72"))(length(levels))
 s <- vl_scene(3.6, 3.6, dpi = 96, bg = "white") |>
-  push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3)))
+  vl_push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3)))
 for (i in seq_along(levels)) {
   part <- cl[cl$level == levels[i], ]
-  s <- draw(s, contour_grob(part, gp = vl_gpar(col = shade[i], lwd = 1.4)))
+  s <- vl_draw(s, vl_contour_grob(part, gp = vl_gpar(col = shade[i], lwd = 1.4)))
 }
-display(pop(s))
+vl_display(vl_pop(s))
 ```
 
 Segments are **chained** into continuous polylines rather than returned loose.
@@ -149,19 +149,19 @@ Closed contours come back marked `closed`, which is what lets them be filled:
 #| fig.width: 3.6
 #| fig.height: 3.6
 ring <- cl[cl$level == 0.5 & cl$closed, ]
-display(
+vl_display(
   vl_scene(3.6, 3.6, dpi = 96, bg = "white") |>
-    push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
-    draw(path_grob(vl_unit(ring$x, "native"), vl_unit(ring$y, "native"), path_id = ring$id,
+    vl_push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
+    vl_draw(vl_path_grob(vl_unit(ring$x, "native"), vl_unit(ring$y, "native"), path_id = ring$id,
                    gp = vl_gpar(fill = "#7FB2E599", col = "#1B4F72"))) |>
-    pop()
+    vl_pop()
 )
 ```
 
-Note `contour_grob()` returns **one grob per contour**, and `draw()` accepts a
-list of grobs. That is not incidental tidiness: `lines_grob()` draws a single
+Note `vl_contour_grob()` returns **one grob per contour**, and `vl_draw()` accepts a
+list of grobs. That is not incidental tidiness: `vl_lines_grob()` draws a single
 polyline, and its `id` is the accessibility identifier rather than a grouping
-variable as in `path_grob()`. Passing all the contours to one `lines_grob()`
+variable as in `vl_path_grob()`. Passing all the contours to one `vl_lines_grob()`
 draws a straight line from the end of each to the start of the next — vellum now
 refuses a multi-value `id` for exactly that reason.
 
@@ -181,7 +181,7 @@ set.seed(11)
 N <- 100000
 px <- c(rnorm(N / 2, -1, 0.7), rnorm(N / 2, 1.2, 0.5))
 py <- c(rnorm(N / 2, 0.5, 0.6), rnorm(N / 2, -0.8, 0.9))
-base <- datashade(px, py, width = 420, height = 420, xlim = c(-4, 4), ylim = c(-4, 4))
+base <- vl_datashade(px, py, width = 420, height = 420, xlim = c(-4, 4), ylim = c(-4, 4))
 
 dens <- outer(seq(-4, 4, length.out = 120), seq(-4, 4, length.out = 120),
               function(x, y) {
@@ -190,18 +190,18 @@ dens <- outer(seq(-4, 4, length.out = 120), seq(-4, 4, length.out = 120),
               })
 iso <- vl_contour(dens, levels = c(0.1, 0.25, 0.45), xlim = c(-4, 4), ylim = c(-4, 4))
 
-display(
+vl_display(
   vl_scene(3.6, 3.6, dpi = 96, bg = "white") |>
-    push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
-    draw(base) |>
-    draw(contour_grob(iso, gp = vl_gpar(col = "#F1C40F", lwd = 1.6))) |>
-    pop()
+    vl_push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
+    vl_draw(base) |>
+    vl_draw(vl_contour_grob(iso, gp = vl_gpar(col = "#F1C40F", lwd = 1.6))) |>
+    vl_pop()
 )
 ```
 
 ## SVG path data
 
-`svg_grob()` parses the `d` attribute of an SVG `<path>` into scene geometry.
+`vl_svg_grob()` parses the `d` attribute of an SVG `<path>` into scene geometry.
 
 `d` is the unit of exchange that matters: icon sets — Font Awesome, Bootstrap
 Icons, Lucide, Material — ship one `<path d="...">` per glyph. That is what makes
@@ -217,13 +217,13 @@ icons <- list(
 s <- vl_scene(6, 2, dpi = 96, bg = "white")
 for (i in seq_along(icons)) {
   s <- s |>
-    draw(svg_grob(icons[[i]], x = (i - 0.5) / length(icons), y = 0.58,
+    vl_draw(vl_svg_grob(icons[[i]], x = (i - 0.5) / length(icons), y = 0.58,
                   size = vl_unit(16, "mm"),
                   gp = vl_gpar(fill = "#2C6FA6", col = "grey20", lwd = 0.8))) |>
-    draw(text_grob(names(icons)[i], x = (i - 0.5) / length(icons), y = 0.12,
+    vl_draw(vl_text_grob(names(icons)[i], x = (i - 0.5) / length(icons), y = 0.12,
                    gp = vl_gpar(fontsize = 9, col = "grey40")))
 }
-display(s)
+vl_display(s)
 ```
 
 The whole `d` grammar is supported — `M`/`L`/`H`/`V`/`C`/`S`/`Q`/`T`/`A`/`Z`
@@ -240,10 +240,10 @@ strings out of a file, use an XML parser and pass each one in:
 #| eval: false
 doc <- xml2::read_xml("icon.svg")
 ds <- xml2::xml_attr(xml2::xml_find_all(doc, "//d1:path"), "d")
-lapply(ds, svg_grob, size = vl_unit(10, "mm"))
+lapply(ds, vl_svg_grob, size = vl_unit(10, "mm"))
 ```
 
-SVG's y axis points down and vellum's points up, so `svg_grob()` flips it by
+SVG's y axis points down and vellum's points up, so `vl_svg_grob()` flips it by
 default; the geometry is then scaled so its longer side is `size` and centred on
 `x`/`y`, which makes icons from sources with different viewBoxes come out the
 same size.
@@ -261,12 +261,12 @@ mx <- seq(0.06, 0.94, length.out = k)
 my <- 0.5 + 0.28 * sin(seq(0, 3 * pi, length.out = k))
 s <- vl_scene(6, 2, dpi = 96, bg = "white")
 for (i in seq_len(k)) {
-  s <- draw(s, svg_grob(icons$star, x = mx[i], y = my[i],
+  s <- vl_draw(s, vl_svg_grob(icons$star, x = mx[i], y = my[i],
                         size = vl_unit(4 + 5 * (i / k), "mm"),
-                        gp = vl_gpar(fill = linear_gradient(c("#F1C40F", "#C0392B")),
+                        gp = vl_gpar(fill = vl_linear_gradient(c("#F1C40F", "#C0392B")),
                                      col = NA)))
 }
-display(s)
+vl_display(s)
 ```
 
 ```{r}
@@ -280,13 +280,13 @@ half <- vl_path_op(
 )
 sx <- as.numeric(vctrs::field(half@x, "value"))
 sy <- as.numeric(vctrs::field(half@y, "value"))
-display(
+vl_display(
   vl_scene(2.6, 2.6, dpi = 96, bg = "white") |>
-    push(vl_viewport(xscale = c(0, 24), yscale = c(24, 0))) |>
-    draw(path_grob(vl_unit(sx, "native"), vl_unit(sy, "native"),
+    vl_push(vl_viewport(xscale = c(0, 24), yscale = c(24, 0))) |>
+    vl_draw(vl_path_grob(vl_unit(sx, "native"), vl_unit(sy, "native"),
                    path_id = rep(seq_along(half@nper), half@nper),
                    gp = vl_gpar(fill = "#E67E22", col = "grey20"))) |>
-    pop()
+    vl_pop()
 )
 ```
 

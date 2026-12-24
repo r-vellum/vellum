@@ -1,4 +1,4 @@
-# plotmath() and tex(<language>): R's plotmath notation translated to TeX
+# vl_plotmath() and vl_tex(<language>): R's plotmath notation translated to TeX
 #. Each construct must lay out exactly as the equivalent TeX does.
 
 lay <- function(lab) {
@@ -114,44 +114,47 @@ pm_cases <- list(
 test_that("each plotmath construct lays out as its TeX equivalent", {
   for (case in pm_cases) {
     expect_equal(
-      lay(plotmath(case[[1]])),
-      lay(tex(case[[2]])),
+      lay(vl_plotmath(case[[1]])),
+      lay(vl_tex(case[[2]])),
       label = case[[1]]
     )
   }
 })
 
-test_that("tex() accepts calls, symbols, bquote() and expressions", {
-  expect_equal(tex(quote(x[i]^2))@tex, plotmath("x[i]^2")@tex)
-  expect_equal(tex(quote(alpha))@tex, "\\alpha")
+test_that("vl_tex() accepts calls, symbols, bquote() and expressions", {
+  expect_equal(vl_tex(quote(x[i]^2))@tex, vl_plotmath("x[i]^2")@tex)
+  expect_equal(vl_tex(quote(alpha))@tex, "\\alpha")
   k <- 3
-  expect_equal(tex(bquote(x^.(k)))@tex, "x^{3}")
-  labs <- tex(expression(alpha, beta + 1))
+  expect_equal(vl_tex(bquote(x^.(k)))@tex, "x^{3}")
+  labs <- vl_tex(expression(alpha, beta + 1))
   expect_length(labs, 2L)
   expect_equal(labs[[2]]@tex, "\\beta + 1")
-  expect_s3_class(tex(expression(x)), "vellum::vellum_tex_label")
-  expect_true(tex(quote(x), display = TRUE)@display)
+  expect_s3_class(vl_tex(expression(x)), "vellum::vellum_tex_label")
+  expect_true(vl_tex(quote(x), display = TRUE)@display)
 })
 
-test_that("plotmath() is vectorised like tex(); the source is the TeX", {
-  labs <- plotmath(c("a", "b[1]"))
+test_that("vl_plotmath() is vectorised like vl_tex(); the source is the TeX", {
+  labs <- vl_plotmath(c("a", "b[1]"))
   expect_length(labs, 2L)
   expect_equal(labs[[2]]@text, "b_{1}")
-  expect_equal(plotmath(character(0)), list())
-  expect_equal(plotmath("")@tex, "")
-  expect_equal(plotmath(NA)@tex, "")
+  expect_equal(vl_plotmath(character(0)), list())
+  expect_equal(vl_plotmath("")@tex, "")
+  expect_equal(vl_plotmath(NA)@tex, "")
   # The first expression of a string is used, as in ggplot2.
-  expect_equal(plotmath("a; b")@tex, "a")
+  expect_equal(vl_plotmath("a; b")@tex, "a")
 })
 
 test_that("unsupported plotmath is an error", {
-  expect_error(plotmath("symbol('a')"), class = "vellum_plotmath_error")
-  expect_error(plotmath("x <- 1"), class = "vellum_plotmath_error")
-  expect_error(plotmath("if (a) b"), class = "vellum_plotmath_error")
-  expect_error(plotmath("group('<<', x, ')')"), class = "vellum_plotmath_error")
-  expect_error(plotmath("x +"), class = "vellum_plotmath_error")
-  expect_error(tex(quote(a$b)), class = "vellum_plotmath_error")
-  expect_error(plotmath("x", display = NA), "display")
+  expect_error(vl_plotmath("symbol('a')"), class = "vellum_plotmath_error")
+  expect_error(vl_plotmath("x <- 1"), class = "vellum_plotmath_error")
+  expect_error(vl_plotmath("if (a) b"), class = "vellum_plotmath_error")
+  expect_error(
+    vl_plotmath("group('<<', x, ')')"),
+    class = "vellum_plotmath_error"
+  )
+  expect_error(vl_plotmath("x +"), class = "vellum_plotmath_error")
+  expect_error(vl_tex(quote(a$b)), class = "vellum_plotmath_error")
+  expect_error(vl_plotmath("x", display = NA), "display")
 })
 
 test_that("plotmath functions with the wrong argument count are errors", {
@@ -167,42 +170,42 @@ test_that("plotmath functions with the wrong argument count are errors", {
     "lim(a, b, c)",
     "displaystyle(a, b)"
   )) {
-    e <- tryCatch(plotmath(bad), error = identity)
+    e <- tryCatch(vl_plotmath(bad), error = identity)
     expect_s3_class(e, "vellum_plotmath_error")
     expect_match(conditionMessage(e), sub("\\(.*", "", bad), fixed = TRUE)
   }
   expect_match(
-    conditionMessage(tryCatch(plotmath("frac(a)"), error = identity)),
+    conditionMessage(tryCatch(vl_plotmath("frac(a)"), error = identity)),
     "takes 2 arguments"
   )
 })
 
 test_that("multi-letter symbols are upright, single letters italic", {
-  expect_equal(plotmath("mpg")@tex, "\\mathrm{mpg}")
-  expect_equal(plotmath("x")@tex, "x")
-  expect_equal(plotmath("Temperature(t)")@tex, "\\mathrm{Temperature}(t)")
+  expect_equal(vl_plotmath("mpg")@tex, "\\mathrm{mpg}")
+  expect_equal(vl_plotmath("x")@tex, "x")
+  expect_equal(vl_plotmath("Temperature(t)")@tex, "\\mathrm{Temperature}(t)")
   # Inside a font call the font decides.
-  expect_equal(plotmath("bold(mpg)")@tex, "\\mathbf{mpg}")
+  expect_equal(vl_plotmath("bold(mpg)")@tex, "\\mathbf{mpg}")
   expect_equal(
-    lay(plotmath("mpg ~ (mi~gal^-1)")),
-    lay(tex("\\mathrm{mpg}\\ (\\mathrm{mi}\\ \\mathrm{gal}^{-1})"))
+    lay(vl_plotmath("mpg ~ (mi~gal^-1)")),
+    lay(vl_tex("\\mathrm{mpg}\\ (\\mathrm{mi}\\ \\mathrm{gal}^{-1})"))
   )
 })
 
 test_that("NA, NaN, Inf and odd symbol names are set as text", {
-  expect_equal(tex(bquote(x == .(NA_real_)))@tex, "x = \\mathrm{NA}")
-  expect_equal(tex(bquote(x == .(NaN)))@tex, "x = \\mathrm{NaN}")
-  expect_equal(tex(bquote(x == .(-Inf)))@tex, "x = -\\mathrm{Inf}")
-  expect_equal(tex(bquote(x == .(NA)))@tex, "x = \\mathrm{NA}")
+  expect_equal(vl_tex(bquote(x == .(NA_real_)))@tex, "x = \\mathrm{NA}")
+  expect_equal(vl_tex(bquote(x == .(NaN)))@tex, "x = \\mathrm{NaN}")
+  expect_equal(vl_tex(bquote(x == .(-Inf)))@tex, "x = -\\mathrm{Inf}")
+  expect_equal(vl_tex(bquote(x == .(NA)))@tex, "x = \\mathrm{NA}")
   # A backtick symbol never reaches the TeX parser as markup.
-  lab <- plotmath("`\\\\frac{1}{2}`")
+  lab <- vl_plotmath("`\\\\frac{1}{2}`")
   expect_length(.label_compose(lab, "", "plain", 12, "black")$rx, 0L)
   expect_match(lab@tex, "^\\\\text\\{")
-  # A `$` in a string is escaped, so the TeX also survives inside md() math.
-  lab <- plotmath("'a$'")
+  # A `$` in a string is escaped, so the TeX also survives inside vl_md() math.
+  lab <- vl_plotmath("'a$'")
   expect_equal(lab@tex, "\\text{a\\$}")
-  m <- md(paste0("$", lab@tex, "$"))
+  m <- vl_md(paste0("$", lab@tex, "$"))
   expect_equal(m@runs[[1]]$math, lab@tex)
   # plotmath's Upsilon1 is the hooked upsilon.
-  expect_equal(plotmath("Upsilon1")@tex, "\u03d2")
+  expect_equal(vl_plotmath("Upsilon1")@tex, "\u03d2")
 })

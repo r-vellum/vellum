@@ -1,15 +1,15 @@
 #' Math labels from R's plotmath notation
 #'
-#' `plotmath()` parses strings written in R's plotmath notation (see
-#' [grDevices::plotmath]) and returns [tex()] labels, the way ggplot2's
-#' `parse = TRUE` and `label_parsed()` parse theirs. [tex()] itself accepts
+#' `vl_plotmath()` parses strings written in R's plotmath notation (see
+#' [grDevices::plotmath]) and returns [vl_tex()] labels, the way ggplot2's
+#' `parse = TRUE` and `label_parsed()` parse theirs. [vl_tex()] itself accepts
 #' the unparsed form: a call, a symbol or an expression, as made by `quote()`,
 #' `bquote()` or `expression()`:
 #'
 #' ```r
-#' tex(quote(x[i]^2))
-#' tex(expression(alpha + beta, sqrt(x, 3))) # a list of two labels
-#' plotmath("hat(beta)[1] == 0.42")
+#' vl_tex(quote(x[i]^2))
+#' vl_tex(expression(alpha + beta, sqrt(x, 3))) # a list of two labels
+#' vl_plotmath("hat(beta)[1] == 0.42")
 #' ```
 #'
 #' The expression is translated to TeX (which becomes the label's source
@@ -44,17 +44,17 @@
 #' @param text A character vector of plotmath strings. Each string is parsed
 #'   with [parse()] and its first expression is used; an empty string gives an
 #'   empty label.
-#' @param display As in [tex()].
+#' @param display As in [vl_tex()].
 #' @return A `vellum_tex_label` (length-1 `text`) or a list of them.
-#' @seealso [tex()] for TeX notation, which covers more.
+#' @seealso [vl_tex()] for TeX notation, which covers more.
 #' @examples
-#' plotmath("alpha[i]^2 + beta")
-#' plotmath(c("sqrt(x, 3)", "frac(1, n) * sum(x[i], i == 1, n)"))
-#' tex(quote(hat(mu) == bar(x)))
+#' vl_plotmath("alpha[i]^2 + beta")
+#' vl_plotmath(c("sqrt(x, 3)", "frac(1, n) * sum(x[i], i == 1, n)"))
+#' vl_tex(quote(hat(mu) == bar(x)))
 #' k <- 3
-#' tex(bquote(x^.(k)))
+#' vl_tex(bquote(x^.(k)))
 #' @export
-plotmath <- function(text, display = FALSE) {
+vl_plotmath <- function(text, display = FALSE) {
   if (!is.logical(display) || length(display) != 1L || is.na(display)) {
     cli::cli_abort("{.arg display} must be {.code TRUE} or {.code FALSE}.")
   }
@@ -553,7 +553,7 @@ plotmath <- function(text, display = FALSE) {
 }
 
 # Escape text for `\text{}`: backslashes and braces, and `$`, so the TeX
-# source can also sit inside an md() `$...$` span (a stacked facet strip).
+# source can also sit inside an vl_md() `$...$` span (a stacked facet strip).
 .pm_escape <- function(x) {
   gsub("([\\\\{}$])", "\\\\\\1", x, perl = TRUE)
 }
@@ -586,7 +586,7 @@ plotmath <- function(text, display = FALSE) {
   cli::cli_abort(
     c(
       "Can't translate {.code {paste(deparse(e), collapse = ' ')}} from plotmath.",
-      i = "See {.help vellum::plotmath} for the supported notation."
+      i = "See {.help vellum::vl_plotmath} for the supported notation."
     ),
     call = call,
     class = "vellum_plotmath_error"

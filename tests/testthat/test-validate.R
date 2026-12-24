@@ -17,7 +17,7 @@ test_that(".as_unit_arg reads bare numbers in default_units", {
   expect_error(.as_unit_arg(NULL, "x"), "NULL")
   expect_error(.as_unit_arg("a", "x"), "numeric")
   # An all-NA logical is a missing coordinate, not a type error.
-  expect_true(is_unit(.as_unit_arg(NA, "x")))
+  expect_true(vl_is_unit(.as_unit_arg(NA, "x")))
 })
 
 test_that("validators name the user-facing caller in the error", {
@@ -84,22 +84,22 @@ test_that(".recycle_elems recycles units and plain vectors, skipping NULL", {
 
 test_that("primitive input is validated with helpful errors", {
   # Length mismatches are caught at grob construction.
-  expect_error(lines_grob(x = 1:3, y = 1:2), "same length")
-  expect_error(polygon_grob(x = 1:3, y = 1:2), "same length")
+  expect_error(vl_lines_grob(x = 1:3, y = 1:2), "same length")
+  expect_error(vl_polygon_grob(x = 1:3, y = 1:2), "same length")
   # vl_gpar scalars are enforced at compile time (when encoded for the backend).
   expect_error(
     .scene_to_backend(
       vl_scene(1, 1, dpi = 50) |>
-        draw(lines_grob(1:2, 1:2, gp = vl_gpar(col = c("red", "blue"))))
+        vl_draw(vl_lines_grob(1:2, 1:2, gp = vl_gpar(col = c("red", "blue"))))
     ),
     "single value"
   )
   # a batched mark takes its style per element, but not more of it
   expect_error(
-    rect_grob(gp = vl_gpar(col = c("red", "blue"))),
+    vl_rect_grob(gp = vl_gpar(col = c("red", "blue"))),
     "one per element"
   )
-  expect_error(rect_grob(gp = vl_gpar(lwd = c(1, 2))), "one per element")
+  expect_error(vl_rect_grob(gp = vl_gpar(lwd = c(1, 2))), "one per element")
 })
 
 test_that("scene dimensions must be finite and positive", {
@@ -127,27 +127,30 @@ test_that("vl_gpar() range-checks alpha and linemitre", {
 })
 
 test_that("negative extents are rejected", {
-  expect_error(rect_grob(width = -1), "non-negative")
-  expect_error(rect_grob(height = -0.5), "non-negative")
-  expect_error(circle_grob(r = -0.2), "non-negative")
-  expect_error(points_grob(0.5, 0.5, size = vl_unit(-2, "mm")), "non-negative")
+  expect_error(vl_rect_grob(width = -1), "non-negative")
+  expect_error(vl_rect_grob(height = -0.5), "non-negative")
+  expect_error(vl_circle_grob(r = -0.2), "non-negative")
+  expect_error(
+    vl_points_grob(0.5, 0.5, size = vl_unit(-2, "mm")),
+    "non-negative"
+  )
 })
 
 test_that("gradient stops must be in [0, 1] and non-decreasing", {
   expect_error(
-    linear_gradient(c("a", "b"), stops = c(0, 1.4)),
+    vl_linear_gradient(c("a", "b"), stops = c(0, 1.4)),
     "0, 1|\\[0, 1\\]"
   )
   expect_error(
-    linear_gradient(c("a", "b", "c"), stops = c(0, 1, 0.5)),
+    vl_linear_gradient(c("a", "b", "c"), stops = c(0, 1, 0.5)),
     "non-decreasing"
   )
-  expect_no_error(linear_gradient(c("a", "b", "c"), stops = c(0, 0.3, 1)))
+  expect_no_error(vl_linear_gradient(c("a", "b", "c"), stops = c(0, 0.3, 1)))
 })
 
 test_that("an unrecognized text justification errors instead of silently becoming NA", {
   just_scene <- function(just) {
-    vl_scene(1, 1, dpi = 50) |> draw(text_grob("x", just = just))
+    vl_scene(1, 1, dpi = 50) |> vl_draw(vl_text_grob("x", just = just))
   }
   expect_error(.scene_to_backend(just_scene("frobnicate")), "just")
   # named and numeric justifications still work
@@ -157,28 +160,28 @@ test_that("an unrecognized text justification errors instead of silently becomin
 
 test_that("key and meta longer than the element count are errors", {
   expect_entry_errors(
-    "points_grob",
-    key ~ points_grob(1:2 / 3, 0.5, key = c("a", "b", "c")),
+    "vl_points_grob",
+    key ~ vl_points_grob(1:2 / 3, 0.5, key = c("a", "b", "c")),
     .match = "length 1 or 2"
   )
   expect_entry_errors(
-    "rect_grob",
-    meta ~ rect_grob(1:2 / 3, 0.5, meta = list(1, 2, 3)),
+    "vl_rect_grob",
+    meta ~ vl_rect_grob(1:2 / 3, 0.5, meta = list(1, 2, 3)),
     .match = "length 1 or 2"
   )
-  expect_length(points_grob(1:2 / 3, 0.5, key = "a")@keys, 2L)
+  expect_length(vl_points_grob(1:2 / 3, 0.5, key = "a")@keys, 2L)
 })
 
-test_that("hit_test() and vl_nearest() validate the probe", {
-  s <- vl_scene(2, 2) |> draw(rect_grob(key = "a", name = "r"))
+test_that("vl_hit_test() and vl_nearest() validate the probe", {
+  s <- vl_scene(2, 2) |> vl_draw(vl_rect_grob(key = "a", name = "r"))
   expect_entry_errors(
-    "hit_test",
-    x ~ hit_test(s, NA, 0.5),
-    y ~ hit_test(s, 0.5, c(1, 2)),
-    x ~ hit_test(s, "a", 0.5),
-    units ~ hit_test(s, 0.5, 0.5, units = "in")
+    "vl_hit_test",
+    x ~ vl_hit_test(s, NA, 0.5),
+    y ~ vl_hit_test(s, 0.5, c(1, 2)),
+    x ~ vl_hit_test(s, "a", 0.5),
+    units ~ vl_hit_test(s, 0.5, 0.5, units = "in")
   )
-  expect_identical(hit_test(s, 0.5, 0.5), "r")
+  expect_identical(vl_hit_test(s, 0.5, 0.5), "r")
   expect_entry_errors(
     "vl_nearest",
     x ~ vl_nearest(s, NA, 0.5),
@@ -240,7 +243,7 @@ test_that("vl_scene() validates its arguments", {
     clip ~ vl_scene(clip = NA),
     xscale ~ vl_scene(xscale = c(1, NA))
   )
-  expect_entry_error(describe(vl_scene(), title = 1), "describe", "title")
+  expect_entry_error(vl_describe(vl_scene(), title = 1), "vl_describe", "title")
   # Legitimate inputs still work.
   expect_no_error(vl_scene(bg = NA))
   expect_no_error(vl_scene(width = vl_unit(50, "mm"), title = "t"))
@@ -249,7 +252,7 @@ test_that("vl_scene() validates its arguments", {
 test_that("vl_gpar() accepts grid's numeric fontface and checks names", {
   expect_identical(vl_gpar(fontface = 2)@fontface, "bold")
   expect_identical(vl_gpar(fontface = 1:4)@fontface, .fontfaces[1:4])
-  s <- vl_scene(2, 2) |> draw(text_grob("a", gp = vl_gpar(fontface = 2)))
+  s <- vl_scene(2, 2) |> vl_draw(vl_text_grob("a", gp = vl_gpar(fontface = 2)))
   expect_true(any(grepl("bold", svg_lines(s))))
   expect_entry_errors(
     "vl_gpar",
@@ -276,60 +279,60 @@ test_that("vl_gpar() range-checks lwd, fontsize and colours", {
   expect_no_error(vl_gpar(lwd = 0))
   expect_no_error(vl_gpar(lwd = NA))
   expect_no_error(vl_gpar(col = NA, fill = c("red", NA)))
-  expect_no_error(vl_gpar(fill = linear_gradient(c("red", "blue"))))
+  expect_no_error(vl_gpar(fill = vl_linear_gradient(c("red", "blue"))))
 })
 
-test_that("draw() refuses anything that is not a grob or a list of grobs", {
+test_that("vl_draw() refuses anything that is not a grob or a list of grobs", {
   s <- vl_scene(2, 2)
   expect_entry_errors(
-    "draw",
-    grob ~ draw(s, 1),
-    grob ~ draw(s, "rect"),
-    grob ~ draw(s, list(rect_grob(), 1)),
+    "vl_draw",
+    grob ~ vl_draw(s, 1),
+    grob ~ vl_draw(s, "rect"),
+    grob ~ vl_draw(s, list(vl_rect_grob(), 1)),
     .match = c(NA, NA, "Element 2")
   )
-  expect_no_error(draw(s, list(rect_grob(), circle_grob())))
-  expect_no_error(draw(s, gtree(children = list(rect_grob()))))
+  expect_no_error(vl_draw(s, list(vl_rect_grob(), vl_circle_grob())))
+  expect_no_error(vl_draw(s, gtree(children = list(vl_rect_grob()))))
 })
 
-test_that("sector_grob() checks fill lengths and radii", {
+test_that("vl_sector_grob() checks fill lengths and radii", {
   expect_entry_errors(
-    "sector_grob",
-    `gp$fill` ~ sector_grob(
+    "vl_sector_grob",
+    `gp$fill` ~ vl_sector_grob(
       theta1 = 1:2,
       gp = vl_gpar(fill = c("red", "blue", "green"))
     ),
-    fill ~ sector_grob(theta1 = 1:2, fill = c("red", "blue", "green")),
-    r0 ~ sector_grob(r0 = 0.5, r1 = 0.2),
-    r0 ~ sector_grob(r0 = c(0, 0.4), r1 = c(0.5, 0.3)),
-    r0 ~ sector_grob(r0 = c(0.6, 0.7), r1 = c(0.5, 0.3)),
-    r0 ~ sector_grob(r0 = 0.6, r1 = c(0.5, 0.3)),
-    r1 ~ sector_grob(r1 = -1),
+    fill ~ vl_sector_grob(theta1 = 1:2, fill = c("red", "blue", "green")),
+    r0 ~ vl_sector_grob(r0 = 0.5, r1 = 0.2),
+    r0 ~ vl_sector_grob(r0 = c(0, 0.4), r1 = c(0.5, 0.3)),
+    r0 ~ vl_sector_grob(r0 = c(0.6, 0.7), r1 = c(0.5, 0.3)),
+    r0 ~ vl_sector_grob(r0 = 0.6, r1 = c(0.5, 0.3)),
+    r1 ~ vl_sector_grob(r1 = -1),
     .match = c(NA, NA, NA, "Element 2 has", "Element 1 has", "1 more", NA)
   )
   # Mixed units are not comparable before render, so they pass.
-  expect_no_error(sector_grob(r0 = vl_unit(5, "mm"), r1 = 0.1))
-  expect_no_error(sector_grob(r0 = 0.3, r1 = 0.3)) # an open arc
+  expect_no_error(vl_sector_grob(r0 = vl_unit(5, "mm"), r1 = 0.1))
+  expect_no_error(vl_sector_grob(r0 = 0.3, r1 = 0.3)) # an open arc
 })
 
-test_that("text_grob() width/height must be one absolute length", {
+test_that("vl_text_grob() width/height must be one absolute length", {
   expect_entry_errors(
-    "text_grob",
-    width ~ text_grob("x", width = vl_unit(c(10, 50), "mm")),
-    height ~ text_grob("x", height = vl_unit(c(10, 50), "mm")),
-    width ~ text_grob("x", width = vl_unit(0.5, "npc")),
+    "vl_text_grob",
+    width ~ vl_text_grob("x", width = vl_unit(c(10, 50), "mm")),
+    height ~ vl_text_grob("x", height = vl_unit(c(10, 50), "mm")),
+    width ~ vl_text_grob("x", width = vl_unit(0.5, "npc")),
     .match = c("single", "single", "absolute")
   )
-  expect_equal(text_grob("x", width = vl_unit(1, "in"))@width, 25.4)
+  expect_equal(vl_text_grob("x", width = vl_unit(1, "in"))@width, 25.4)
 })
 
-test_that("loop_grob() refuses a negative width", {
+test_that("vl_loop_grob() refuses a negative width", {
   expect_entry_errors(
-    "loop_grob",
-    width ~ loop_grob(width = -1),
-    width ~ loop_grob(width = NA)
+    "vl_loop_grob",
+    width ~ vl_loop_grob(width = -1),
+    width ~ vl_loop_grob(width = NA)
   )
-  expect_no_error(loop_grob(width = 0))
+  expect_no_error(vl_loop_grob(width = 0))
 })
 
 test_that(".to_inches() validates instead of reading the first element", {

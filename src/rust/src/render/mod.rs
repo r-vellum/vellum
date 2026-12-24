@@ -247,13 +247,13 @@ pub struct TextRun<'a> {
     /// Non-empty ⇒ one entry per glyph (a rich multi-run label).
     pub gcolor: &'a [Rgba],
     /// Filled rectangles drawn with the label (fraction bars and radical
-    /// overbars of a `tex()` label), in the glyphs' frame. Empty for every
+    /// overbars of a `vl_tex()` label), in the glyphs' frame. Empty for every
     /// other label, which then renders exactly as before.
     pub rules: &'a [TextRule],
     /// One character per glyph for PDF text extraction when `label` is not
-    /// that (a `tex()` label's `label` is its TeX source). Empty: `label`.
+    /// that (a `vl_tex()` label's `label` is its TeX source). Empty: `label`.
     pub gtext: &'a str,
-    /// The label's styled runs (an `md()` label's spans), for a backend that
+    /// The label's styled runs (a `vl_md()` label's spans), for a backend that
     /// writes native rich text. Empty for every other label.
     pub spans: &'a [TextSpan],
     /// Optional halo: `(colour, width in local px)`. Backends stroke the glyph
@@ -731,7 +731,7 @@ pub trait RenderBackend {
 
     /// Announce that the primitives that follow, up to the next
     /// `set_element_key` or `begin_marker`, paint one point marker: glyph
-    /// `shape` (the `points_grob()` code) of radius `r` centred at `(cx, cy)`,
+    /// `shape` (the `vl_points_grob()` code) of radius `r` centred at `(cx, cy)`,
     /// local px mapped by `transform`. Painting backends ignore it and draw the
     /// paths as usual; the display list records the marker itself.
     #[allow(clippy::too_many_arguments)]
@@ -825,7 +825,7 @@ pub trait RenderBackend {
     }
 
     /// Where the walk records each element's resolved geometry for the queries
-    /// (`element_geometry()`, picking, hit-testing, boxes). `None` for every
+    /// (`vl_element_geometry()`, picking, hit-testing, boxes). `None` for every
     /// painting backend, so a render pays nothing; `geom::RecordBackend`
     /// returns its sink. See `geom.rs`.
     fn geom_sink(&mut self) -> Option<&mut crate::geom::GeomSink> {
@@ -1082,7 +1082,7 @@ pub(crate) fn straight_rgba(pm: &Pixmap) -> Vec<u8> {
 }
 
 /// Encode a finished page raster as PNG, declaring `dpi` in a `pHYs` chunk (see
-/// [`png_pixel_dims`]). Every PNG a render writes -- `render()`, `scene_png()`
+/// [`png_pixel_dims`]). Every PNG a render writes -- `vl_render()`, `vl_scene_png()`
 /// and the frames of an animation -- goes through here.
 pub(crate) fn encode_png(pm: &Pixmap, dpi: f64) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();

@@ -5,7 +5,7 @@
 \alias{new_vl_gpar}
 \alias{new_vl_unit}
 \alias{new_vl_viewport}
-\alias{new_text_grob}
+\alias{new_vl_text_grob}
 \title{Constructors without argument checks (internal API)}
 \usage{
 new_vl_gpar(
@@ -60,7 +60,7 @@ new_vl_viewport(
   default_units = "npc"
 )
 
-new_text_grob(
+new_vl_text_grob(
   label,
   x = 0.5,
   y = 0.5,
@@ -86,15 +86,15 @@ new_text_grob(
 )
 }
 \arguments{
-\item{col}{Stroke/text colour, or a gradient from \code{\link[=linear_gradient]{linear_gradient()}} /
-\code{\link[=radial_gradient]{radial_gradient()}} or a \code{\link[=vl_pattern]{vl_pattern()}} to \strong{stroke with a gradient or
+\item{col}{Stroke/text colour, or a gradient from \code{\link[=vl_linear_gradient]{vl_linear_gradient()}} /
+\code{\link[=vl_radial_gradient]{vl_radial_gradient()}} or a \code{\link[=vl_pattern]{vl_pattern()}} to \strong{stroke with a gradient or
 pattern} — the same paint model as \code{fill}, applied to the stroked region
 instead of the enclosed one. A gradient here affects stroked paths; text
 and markers fall back to its first stop, since a glyph run has no path to
 run a ramp along. A \code{\link[=vl_hatch]{vl_hatch()}} is fill-only and is an error here.}
 
-\item{fill}{Fill colour, or a gradient from \code{\link[=linear_gradient]{linear_gradient()}} /
-\code{\link[=radial_gradient]{radial_gradient()}}. A colour (for \code{col} or \code{fill}) may be a vector, which
+\item{fill}{Fill colour, or a gradient from \code{\link[=vl_linear_gradient]{vl_linear_gradient()}} /
+\code{\link[=vl_radial_gradient]{vl_radial_gradient()}}. A colour (for \code{col} or \code{fill}) may be a vector, which
 the batched grobs take per element (see \strong{Per-element style} in
 \link{grob}), but not an empty one: use \code{NA} for no paint or \code{NULL} to
 inherit.}
@@ -128,13 +128,13 @@ first four. Anything else is an error.}
 \item{cex}{Multiplier applied to \code{fontsize} (grid semantics), so a theme can
 ask for a relative size without knowing the base one. \code{cex = 2} is exactly
 equivalent to doubling \code{fontsize}: it scales drawn text, \code{char}/\code{line}
-units, and \code{\link[=grobwidth]{grobwidth()}}/\code{\link[=grobheight]{grobheight()}} measurement alike. \code{NULL} (the
+units, and \code{\link[=vl_grob_width]{vl_grob_width()}}/\code{\link[=vl_grob_height]{vl_grob_height()}} measurement alike. \code{NULL} (the
 default) means 1.}
 
 \item{lineheight}{Line-height multiple: the distance between the baselines
 of a multi-line label's lines, as a multiple of the font size, as in grid.
 \code{NULL} (default) means 1.2; 0 draws the lines on top of each other, as
-grid does. A text grob's \code{\link[=grobheight]{grobheight()}} measures its lines
+grid does. A text grob's \code{\link[=vl_grob_height]{vl_grob_height()}} measures its lines
 at the same spacing they are drawn at.}
 
 \item{halo_col}{Halo colour for text (a "shadowtext" outline drawn \emph{under}
@@ -197,16 +197,16 @@ light italic. A \verb{**bold**} run in a rich label is drawn at least 700.
 \item{angle}{Rotation in degrees, counter-clockwise about the centre.}
 
 \item{clip}{Clip drawing to this viewport: \code{TRUE}/\code{FALSE} for the viewport
-rectangle, or a \code{\link[=polygon_grob]{polygon_grob()}}/\code{\link[=path_grob]{path_grob()}} (in this viewport's
+rectangle, or a \code{\link[=vl_polygon_grob]{vl_polygon_grob()}}/\code{\link[=vl_path_grob]{vl_path_grob()}} (in this viewport's
 coordinates) to clip to an arbitrary path.}
 
 \item{gp}{Inheritable graphical parameters, from \code{\link[=vl_gpar]{vl_gpar()}}.}
 
-\item{layout}{An optional \code{\link[=grid_layout]{grid_layout()}}.}
+\item{layout}{An optional \code{\link[=vl_grid_layout]{vl_grid_layout()}}.}
 
 \item{rowspan, colspan}{Number of cells to span.}
 
-\item{mask}{An optional mask: a grob (or list of grobs), or an \code{\link[=as_mask]{as_mask()}}
+\item{mask}{An optional mask: a grob (or list of grobs), or a \code{\link[=vl_as_mask]{vl_as_mask()}}
 result. The viewport's contents are rendered as an isolated layer and the
 mask modulates their visibility.}
 
@@ -229,12 +229,12 @@ no filter model and warns.}
 contents as one silhouette. A shadow with no offset is a glow. Same
 per-backend behaviour as \code{blur}.}
 
-\item{name}{Optional name (for \code{\link[=edit_node]{edit_node()}}).}
+\item{name}{Optional name (for \code{\link[=vl_edit_node]{vl_edit_node()}}).}
 
 \item{meta}{Optional free-form metadata for this viewport (any R object,
 default \code{NULL}). Like a grob's \code{meta}, it never crosses to the rendering
 backend --- it rides on the R scene and surfaces, for a \emph{named} viewport, as
-the \code{meta} column of \code{scene_model()}'s \code{panels} table. A host (e.g.
+the \code{meta} column of \code{vl_scene_model()}'s \code{panels} table. A host (e.g.
 \code{vellumwidget}) reads it; \code{vellum} neither inspects nor validates it. This is
 the panel-level counterpart of the per-element grob \code{meta} channel, intended
 for panel-scoped conventions such as axis/scale descriptors.}
@@ -252,9 +252,9 @@ transforms it.}
 viewport's subtree as a cached sub-raster: on render it is rasterised once to
 its own layer and, on later renders where the subtree is \strong{unchanged}, the
 cached pixels are composited instead of re-drawing the subtree. This makes
-partial redraw cheap — highlight/hover (\code{\link[=edit_node]{edit_node()}} one element and
+partial redraw cheap — highlight/hover (\code{\link[=vl_edit_node]{vl_edit_node()}} one element and
 re-render) or animation (one subtree changes, others static) re-rasterise
-only what changed. Raster/\code{\link[=display]{display()}} only; SVG/PDF ignore it and render the
+only what changed. Raster/\code{\link[=vl_display]{vl_display()}} only; SVG/PDF ignore it and render the
 subtree as vector (no fidelity loss). The subtree is drawn into its own
 8-bit layer, so its pixels can differ from drawing it inline: by a channel
 step or two at anti-aliased edges on an opaque page, and on a translucent
@@ -268,7 +268,7 @@ read in, as grid's \code{default.units}. Defaults to \code{"npc"} (fractions of 
 parent), as in every grob constructor. \code{width} resolves against the
 parent's width and \code{height} against its height.}
 
-\item{label}{Character string(s) to draw, a rich label (\code{\link[=md]{md()}}, \code{\link[=tex]{tex()}}),
+\item{label}{Character string(s) to draw, a rich label (\code{\link[=vl_md]{vl_md()}}, \code{\link[=vl_tex]{vl_tex()}}),
 or a list of labels, one per position. A list may mix rich labels with
 plain strings, which are drawn literally (no markup is read).}
 
@@ -276,7 +276,7 @@ plain strings, which are drawn literally (no markup is read).}
 \code{"right"}, \code{"bottom"}, \code{"top"}) or numbers in \verb{[0, 1]}.}
 
 \item{rot}{Rotation in degrees, counter-clockwise. A text label turns about
-its anchor; a \code{\link[=roundrect_grob]{roundrect_grob()}} box turns about its centre, one angle or
+its anchor; a \code{\link[=vl_roundrect_grob]{vl_roundrect_grob()}} box turns about its centre, one angle or
 one per box, so a batch of turned label boxes is one grob.}
 
 \item{vp}{Optional \code{\link[=vl_viewport]{vl_viewport()}} to draw this grob inside.}
@@ -304,7 +304,7 @@ instead. Requires \code{width}, and one font for every label.}
 loops, text labels), recycled to the element count like \code{fill}, and one
 for a grob that draws one shape (lines, polygons, paths, Béziers, splines,
 rasters, text along a path). Every grob takes one. Emitted by the SVG
-backend as \code{data-key} on each element and surfaced by \code{\link[=scene_model]{scene_model()}},
+backend as \code{data-key} on each element and surfaced by \code{\link[=vl_scene_model]{vl_scene_model()}},
 \code{\link[=vl_nearest]{vl_nearest()}} and \code{\link[=vl_brush]{vl_brush()}} — the join key a host uses to map an
 interaction back to a datum — and the identity an animation pairs marks
 by. \code{NULL} (default) emits nothing (a static render is unchanged).
@@ -317,13 +317,13 @@ As the checked constructor.
 Internal API for vellumplot: these functions may change or go away without
 notice, and other code should not use them.
 
-\code{new_vl_gpar()}, \code{new_vl_unit()}, \code{new_vl_viewport()} and \code{new_text_grob()}
+\code{new_vl_gpar()}, \code{new_vl_unit()}, \code{new_vl_viewport()} and \code{new_vl_text_grob()}
 take the arguments of \code{\link[=vl_gpar]{vl_gpar()}}, \code{\link[=vl_unit]{vl_unit()}}, \code{\link[=vl_viewport]{vl_viewport()}} and
-\code{\link[=text_grob]{text_grob()}} and build the same object, but skip the argument checks and
+\code{\link[=vl_text_grob]{vl_text_grob()}} and build the same object, but skip the argument checks and
 the S7 validation. A caller that builds many of them from inputs it has
 already checked (a plot's axes, gridlines and panels) saves most of their
 cost. A wrong input is not caught here; it fails later, at render time, or
-draws something other than intended. \code{new_vl_unit()} and \code{new_text_grob()}
+draws something other than intended. \code{new_vl_unit()} and \code{new_vl_text_grob()}
 hand anything beyond their plain case (a derived unit, a text grob set in a
 box or styled per label) to the checked constructor. Once per session they
 are compared with the checked constructors on default inputs; if they build

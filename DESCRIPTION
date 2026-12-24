@@ -48,6 +48,7 @@ Imports:
     cli,
     grDevices,
     grid,
+    lifecycle,
     rlang,
     S7,
     systemfonts (>= 1.1.0),
@@ -64,6 +65,7 @@ Collate:
     'curves.R'
     'datashade.R'
     'debug.R'
+    'deprecated.R'
     'device.R'
     'display-list.R'
     'dml.R'

@@ -4,13 +4,13 @@
 #' Internal API for vellumplot: these functions may change or go away without
 #' notice, and other code should not use them.
 #'
-#' `new_vl_gpar()`, `new_vl_unit()`, `new_vl_viewport()` and `new_text_grob()`
+#' `new_vl_gpar()`, `new_vl_unit()`, `new_vl_viewport()` and `new_vl_text_grob()`
 #' take the arguments of [vl_gpar()], [vl_unit()], [vl_viewport()] and
-#' [text_grob()] and build the same object, but skip the argument checks and
+#' [vl_text_grob()] and build the same object, but skip the argument checks and
 #' the S7 validation. A caller that builds many of them from inputs it has
 #' already checked (a plot's axes, gridlines and panels) saves most of their
 #' cost. A wrong input is not caught here; it fails later, at render time, or
-#' draws something other than intended. `new_vl_unit()` and `new_text_grob()`
+#' draws something other than intended. `new_vl_unit()` and `new_vl_text_grob()`
 #' hand anything beyond their plain case (a derived unit, a text grob set in a
 #' box or styled per label) to the checked constructor. Once per session they
 #' are compared with the checked constructors on default inputs; if they build
@@ -19,7 +19,7 @@
 #'
 #' @inheritParams vl_gpar
 #' @inheritParams vl_viewport
-#' @inheritParams text_grob
+#' @inheritParams vl_text_grob
 #' @param values,units As in [vl_unit()].
 #' @return As the checked constructor.
 #' @keywords internal
@@ -62,7 +62,7 @@ NULL
       identical(new_vl_gpar(), vl_gpar()) &&
         identical(new_vl_unit(c(1, 2), "mm"), vl_unit(c(1, 2), "mm")) &&
         identical(new_vl_viewport(), vl_viewport()) &&
-        identical(new_text_grob("a"), text_grob("a")),
+        identical(new_vl_text_grob("a"), vl_text_grob("a")),
       error = function(e) FALSE
     )
     .unchecked$ok <- ok
@@ -173,7 +173,7 @@ new_vl_unit <- function(values, units = "npc") {
 
 # `x` as a unit, numbers read in `default_units`, as `.as_unit_arg()` takes it.
 .as_unit_fast <- function(x, default_units) {
-  if (is_unit(x)) x else new_vl_unit(as.double(x), default_units)
+  if (vl_is_unit(x)) x else new_vl_unit(as.double(x), default_units)
 }
 
 #' @rdname vellum-unchecked
@@ -267,7 +267,7 @@ new_vl_viewport <- function(
 
 #' @rdname vellum-unchecked
 #' @export
-new_text_grob <- function(
+new_vl_text_grob <- function(
   label,
   x = 0.5,
   y = 0.5,
@@ -315,7 +315,7 @@ new_text_grob <- function(
     }
   }
   if (!plain) {
-    return(text_grob(
+    return(vl_text_grob(
       label,
       x = x,
       y = y,

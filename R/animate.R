@@ -33,7 +33,7 @@
 #' @param format `"gif"` (looping animated GIF), `"apng"` (animated PNG),
 #'   `"svg"` (a single animated SVG), or `"frames"` (one `frameNNNNN.png` per
 #'   frame into `path`). By default it follows the extension of `path`, as in
-#'   [render()]: `.gif`, `.png` or `.apng`, `.svg`, and an existing directory
+#'   [vl_render()]: `.gif`, `.png` or `.apng`, `.svg`, and an existing directory
 #'   for `"frames"`. A `format` that contradicts the extension is an error.
 #' @param fps Frames per second (sets each frame's on-screen duration). Need
 #'   not be whole: `12.5` or `0.5` (a two-second slideshow frame) are kept
@@ -54,7 +54,7 @@
 #'   changes on every frame rather than only at keyframes (a title showing the
 #'   current time, say). `text_variants` is a list of scenes (anything with an
 #'   [as_vellum_scene()] method), each holding one or more **keyed** text grobs
-#'   (`text_grob(key = )`); `text_frame` gives, per output frame, the 1-based
+#'   (`vl_text_grob(key = )`); `text_frame` gives, per output frame, the 1-based
 #'   index of the variant that frame uses, or `0` (or `NA`) for none. In a frame
 #'   that uses a variant, every keyed text node of the tweened frame whose key
 #'   matches one of the variant's text grobs takes that grob's string and glyph
@@ -78,7 +78,7 @@
 #'
 #' The frames are rasterised on `options(vellum.threads)` threads when that is
 #' set (a positive whole number, capped at the machine's cores). Otherwise the count follows the same rule as
-#' [render_all()]: 2 under `R CMD check` (`_R_CHECK_LIMIT_CORES_`), else
+#' [vl_render_all()]: 2 under `R CMD check` (`_R_CHECK_LIMIT_CORES_`), else
 #' `options(mc.cores)`, else the physical cores. Each thread holds about two
 #' page-sized frames at a time, so fewer threads also means less memory on a
 #' large page. A `vl_viewport(cache = TRUE)` subtree also keeps its cached
@@ -180,11 +180,11 @@
 #'
 #' Passing all four identical (the default) reproduces single-curve easing
 #' exactly — the output is byte-identical to omitting them.
-#' @seealso [render()], [as_vellum_scene()]
+#' @seealso [vl_render()], [as_vellum_scene()]
 #' @examples
 #' \dontrun{
 #' grow <- lapply(c(0.1, 0.3, 0.2), function(r) {
-#'   vl_scene(3, 2) |> draw(circle_grob(r = r, gp = vl_gpar(fill = "tomato")))
+#'   vl_scene(3, 2) |> vl_draw(vl_circle_grob(r = r, gp = vl_gpar(fill = "tomato")))
 #' })
 #' # 15 frames per move (fraction 0 up to, not including, 1 -- the next move
 #' # starts on that keyframe), then 10 frames held on the last keyframe.
@@ -332,8 +332,8 @@ vl_render_animation <- function(
 #'   three are `NA` for a pair that does not pair.
 #' @seealso [vl_render_animation()]
 #' @examples
-#' a <- vl_scene(2, 2) |> draw(circle_grob(r = 0.2))
-#' b <- a |> draw(rect_grob(width = 0.2, height = 0.2))
+#' a <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(r = 0.2))
+#' b <- a |> vl_draw(vl_rect_grob(width = 0.2, height = 0.2))
 #' vl_tween_pairing(list(a, a, b))
 #' @export
 vl_tween_pairing <- function(keyframes) {
@@ -563,16 +563,16 @@ vl_tween_pairing <- function(keyframes) {
 #' @param frac_col,frac_size,frac_alpha The fractions of the other property
 #'   classes; default `frac`.
 #' @param path Output file path; the format is taken from the extension
-#'   (`.png`, `.svg` or `.pdf`), as for [render()].
+#'   (`.png`, `.svg` or `.pdf`), as for [vl_render()].
 #' @param text_variant A scene whose keyed text replaces the frame's text with
 #'   the same keys (one entry of `text_variants` in [vl_render_animation()]),
 #'   or `NULL`.
 #' @inheritParams vl_scene
 #' @return `path`, invisibly.
-#' @seealso [vl_render_animation()], [render()]
+#' @seealso [vl_render_animation()], [vl_render()]
 #' @examples
-#' a <- vl_scene(2, 2) |> draw(circle_grob(r = 0.1, gp = vl_gpar(fill = "tomato")))
-#' b <- vl_scene(2, 2) |> draw(circle_grob(r = 0.4, gp = vl_gpar(fill = "tomato")))
+#' a <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(r = 0.1, gp = vl_gpar(fill = "tomato")))
+#' b <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = "tomato")))
 #' vl_render_frame(list(a, b), 1, 0.5, tempfile(fileext = ".png"))
 #' @export
 vl_render_frame <- function(

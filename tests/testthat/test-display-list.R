@@ -4,9 +4,9 @@
 .dl_scene <- function() {
   white_scene(5, 4, dpi = 96) |>
     # Unkeyed furniture: never listed.
-    draw(rect_grob(gp = vl_gpar(fill = "grey90"))) |>
-    draw(text_grob("title", x = 0.5, y = 0.97)) |>
-    push(vl_viewport(
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey90"))) |>
+    vl_draw(vl_text_grob("title", x = 0.5, y = 0.97)) |>
+    vl_push(vl_viewport(
       x = 0.5,
       y = 0.5,
       width = 0.8,
@@ -14,14 +14,14 @@
       clip = TRUE,
       name = "panel-a"
     )) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = c(0.1, 0.2, 0.3),
       y = c(0.1, 0.2, 0.3),
       size = c(1, 2, 3),
       gp = vl_gpar(fill = "steelblue", col = "navy", lwd = 2),
       key = c("c1", "c2", "c3")
     )) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = c(0.5, 0.6, 0.7),
       y = 0.8,
       size = 2,
@@ -29,7 +29,7 @@
       gp = vl_gpar(fill = "orange", col = "black"),
       key = c("m1", "m2", "m3")
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = c(0.2, 0.4),
       y = 0.5,
       width = 0.1,
@@ -37,7 +37,7 @@
       gp = vl_gpar(fill = "tomato", col = NA),
       key = c("r1", "r2")
     )) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x0 = 0.6,
       y0 = 0.2,
       x1 = 0.9,
@@ -45,24 +45,24 @@
       gp = vl_gpar(col = "darkgreen", lwd = 3, lty = "dashed"),
       key = "s1"
     )) |>
-    draw(polygon_grob(
+    vl_draw(vl_polygon_grob(
       c(0.6, 0.8, 0.7),
       c(0.5, 0.5, 0.7),
       gp = vl_gpar(fill = "purple", col = "black"),
       key = "poly"
     )) |>
-    draw(lines_grob(c(0.05, 0.3, 0.5), c(0.9, 0.95, 0.9), key = "ln")) |>
-    draw(text_grob("lab", x = 0.9, y = 0.9, key = "tx")) |>
-    pop() |>
+    vl_draw(vl_lines_grob(c(0.05, 0.3, 0.5), c(0.9, 0.95, 0.9), key = "ln")) |>
+    vl_draw(vl_text_grob("lab", x = 0.9, y = 0.9, key = "tx")) |>
+    vl_pop() |>
     # A keyed mark inside a translucent group, and one with a gradient fill.
-    push(vl_viewport(alpha = 0.5)) |>
-    draw(points_grob(0.95, 0.05, size = 2, key = "grp")) |>
-    pop() |>
-    draw(circle_grob(
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_draw(vl_points_grob(0.95, 0.05, size = 2, key = "grp")) |>
+    vl_pop() |>
+    vl_draw(vl_circle_grob(
       x = 0.05,
       y = 0.05,
       r = 0.03,
-      gp = vl_gpar(fill = linear_gradient(c("red", "blue"))),
+      gp = vl_gpar(fill = vl_linear_gradient(c("red", "blue"))),
       key = "grad"
     ))
 }
@@ -70,10 +70,10 @@
 test_that("the display list lists every keyed mark, in paint order, and nothing else", {
   skip_if_not_installed("jsonlite")
   s <- .dl_scene()
-  dl <- scene_display_list(s)
+  dl <- vl_scene_display_list(s)
   expect_identical(dl$format, "vellum-display-list")
   d <- .dl_decode(dl)
-  el <- scene_model(s)$elements
+  el <- vl_scene_model(s)$elements
   el <- el[!is.na(el$key), ]
   expect_setequal(unique(d$key), el$key)
   expect_identical(unique(d$key), unique(el$key)) # paint order
@@ -86,8 +86,8 @@ test_that("the display list lists every keyed mark, in paint order, and nothing 
 test_that("points, rects and paths round-trip against the element geometry", {
   skip_if_not_installed("jsonlite")
   s <- .dl_scene()
-  d <- .dl_decode(scene_display_list(s))
-  el <- scene_model(s)$elements
+  d <- .dl_decode(vl_scene_display_list(s))
+  el <- vl_scene_model(s)$elements
   bb <- el[match(d$key, el$key), ]
   tol <- 1e-3 # f32 device px
 
@@ -120,8 +120,8 @@ test_that("points, rects and paths round-trip against the element geometry", {
   expect_equal(d$y[rc] + d$h[rc], bb$y1[rc], tolerance = tol)
   expect_true(all(is.na(d$stroke[rc])))
 
-  # Paths against element_geometry() vertex for vertex.
-  g <- element_geometry(s)
+  # Paths against vl_element_geometry() vertex for vertex.
+  g <- vl_element_geometry(s)
   for (k in c("s1", "poly", "ln")) {
     row <- d[d$key == k, ]
     expect_identical(row$kind, "path")
@@ -139,7 +139,7 @@ test_that("points, rects and paths round-trip against the element geometry", {
 test_that("clips are listed as device rects", {
   skip_if_not_installed("jsonlite")
   s <- .dl_scene()
-  dl <- scene_display_list(s)
+  dl <- vl_scene_display_list(s)
   d <- .dl_decode(dl)
   w <- dl$width
   h <- dl$height
@@ -156,19 +156,19 @@ test_that("clips are listed as device rects", {
 test_that("panels restricts the list to marks in those panels", {
   skip_if_not_installed("jsonlite")
   s <- .dl_scene()
-  dl <- scene_display_list(s, panels = "panel-a")
+  dl <- vl_scene_display_list(s, panels = "panel-a")
   d <- .dl_decode(dl)
   expect_true(all(d$panel == "panel-a"))
   expect_identical(dl$panels, "panel-a")
-  el <- scene_model(s)$elements
+  el <- vl_scene_model(s)$elements
   expect_setequal(d$key, el$key[el$panel %in% "panel-a" & !is.na(el$key)])
-  expect_identical(scene_display_list(s, panels = "none")$n, 0L)
-  expect_error(scene_display_list(s, panels = 1), "panels")
+  expect_identical(vl_scene_display_list(s, panels = "none")$n, 0L)
+  expect_error(vl_scene_display_list(s, panels = 1), "panels")
 })
 
 test_that("what stage 1 cannot reproduce is flagged, the rest is not", {
   skip_if_not_installed("jsonlite")
-  d <- .dl_decode(scene_display_list(.dl_scene()))
+  d <- .dl_decode(vl_scene_display_list(.dl_scene()))
   flag <- function(k) d$flags[d$key == k]
   expect_true(all(d$flags[!d$key %in% c("tx", "grp", "grad")] == 0))
   expect_equal(bitwAnd(flag("tx"), 8L), 8L) # text: its box (here a rect)
@@ -178,26 +178,26 @@ test_that("what stage 1 cannot reproduce is flagged, the rest is not", {
   expect_true(all(is.na(d$fill[d$key == "grad"])))
   # A path clip is flagged too.
   s <- vl_scene(2, 2, dpi = 72) |>
-    push(vl_viewport(
-      clip = polygon_grob(c(0.1, 0.9, 0.5), c(0.1, 0.1, 0.9))
+    vl_push(vl_viewport(
+      clip = vl_polygon_grob(c(0.1, 0.9, 0.5), c(0.1, 0.1, 0.9))
     )) |>
-    draw(points_grob(0.5, 0.5, key = "a")) |>
-    pop()
-  expect_equal(bitwAnd(.dl_decode(scene_display_list(s))$flags, 2L), 2L)
+    vl_draw(vl_points_grob(0.5, 0.5, key = "a")) |>
+    vl_pop()
+  expect_equal(bitwAnd(.dl_decode(vl_scene_display_list(s))$flags, 2L), 2L)
 })
 
 test_that("columns collapse: constant, sequence, narrow integer types", {
   skip_if_not_installed("jsonlite")
   n <- 1000
   s <- vl_scene(4, 4, dpi = 72) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = seq(0, 1, length.out = n),
       y = 0.5,
       size = 1,
       gp = vl_gpar(fill = "black"),
       key = as.character(seq_len(n))
     ))
-  dl <- scene_display_list(s)
+  dl <- vl_scene_display_list(s)
   expect_identical(dl$record$kind$const, 0)
   expect_identical(dl$point$r$type, "f32")
   expect_false(is.null(dl$point$r$const))
@@ -211,18 +211,18 @@ test_that("columns collapse: constant, sequence, narrow integer types", {
   expect_equal(d$cx, seq(0, 4 * 72, length.out = n), tolerance = 1e-3)
   # Few runs: run-length encoded.
   s2 <- vl_scene(4, 4, dpi = 72) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = seq(0, 1, length.out = n),
       y = 0.5,
       size = rep(c(1, 2), each = n / 2),
       key = paste0("k", seq_len(n))
     ))
-  dl2 <- scene_display_list(s2)
+  dl2 <- vl_scene_display_list(s2)
   expect_identical(dl2$point$r$rle$lengths, c(n / 2, n / 2))
   expect_type(dl2$keys, "character")
   expect_identical(.dl_decode(dl2)$key, paste0("k", seq_len(n)))
   # A scene with no keyed marks has an empty list.
-  e <- scene_display_list(vl_scene(1, 1) |> draw(circle_grob()))
+  e <- vl_scene_display_list(vl_scene(1, 1) |> vl_draw(vl_circle_grob()))
   expect_identical(e$n, 0L)
   expect_identical(nrow(.dl_decode(e)), 0L)
 })
@@ -232,7 +232,7 @@ test_that("keyed batches render byte-identically with and without keys", {
   # only adds a data-key to each circle.
   pts <- function(key = NULL) {
     white_scene(3, 3, dpi = 72) |>
-      draw(points_grob(
+      vl_draw(vl_points_grob(
         x = c(0.2, 0.5, 0.8),
         y = c(0.3, 0.6, 0.4),
         size = 3,
@@ -242,20 +242,20 @@ test_that("keyed batches render byte-identically with and without keys", {
   }
   keyed <- pts(c("a", "b", "c"))
   plain <- pts()
-  expect_identical(scene_png(keyed), scene_png(plain))
-  expect_identical(scene_raster(keyed), scene_raster(plain))
-  expect_identical(scene_pdf(keyed), scene_pdf(plain))
-  svg_k <- scene_svg(keyed)
+  expect_identical(vl_scene_png(keyed), vl_scene_png(plain))
+  expect_identical(vl_scene_raster(keyed), vl_scene_raster(plain))
+  expect_identical(vl_scene_pdf(keyed), vl_scene_pdf(plain))
+  svg_k <- vl_scene_svg(keyed)
   expect_identical(lengths(regmatches(svg_k, gregexpr("data-key=", svg_k))), 3L)
   # Keys are the only difference: each circle is still written the same way.
-  expect_identical(gsub(' data-key="[abc]"', "", svg_k), scene_svg(plain))
+  expect_identical(gsub(' data-key="[abc]"', "", svg_k), vl_scene_svg(plain))
 })
 
 test_that("keyed marks that paint nothing are listed pick-only", {
   skip_if_not_installed("jsonlite")
   s <- vl_scene(3, 2, dpi = 96) |>
-    push(vl_viewport(name = "p")) |>
-    draw(rect_grob(
+    vl_push(vl_viewport(name = "p")) |>
+    vl_draw(vl_rect_grob(
       x = c(0.25, 0.75),
       y = 0.5,
       width = 0.2,
@@ -263,27 +263,27 @@ test_that("keyed marks that paint nothing are listed pick-only", {
       gp = vl_gpar(fill = NA, col = NA),
       key = c("hr1", "hr2")
     )) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       x = 0.5,
       y = 0.2,
       r = 0.05,
       gp = vl_gpar(fill = NA, col = NA),
       key = "hc"
     )) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       0.1,
       0.9,
       shape = "square",
       gp = vl_gpar(fill = NA, col = NA),
       key = "hm"
     )) |>
-    draw(polygon_grob(
+    vl_draw(vl_polygon_grob(
       c(0.6, 0.9, 0.75),
       c(0.7, 0.7, 0.95),
       gp = vl_gpar(fill = NA, col = NA),
       key = "hp"
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.5,
       y = 0.5,
       width = 0.1,
@@ -291,10 +291,10 @@ test_that("keyed marks that paint nothing are listed pick-only", {
       gp = vl_gpar(fill = "red", col = NA),
       key = "vis"
     )) |>
-    pop()
-  dl <- scene_display_list(s)
+    vl_pop()
+  dl <- vl_scene_display_list(s)
   d <- .dl_decode(dl)
-  el <- scene_model(s)$elements
+  el <- vl_scene_model(s)$elements
   expect_setequal(d$key, el$key[!is.na(el$key)])
   hidden <- c("hr1", "hr2", "hc", "hm", "hp")
   expect_true(all(bitwAnd(d$flags[d$key %in% hidden], 16L) == 16L))
@@ -312,10 +312,10 @@ test_that("keyed marks that paint nothing are listed pick-only", {
   expect_identical(d$kind[d$key %in% c("hc", "hm")], c("point", "point"))
   # Pick-only records change nothing that is drawn.
   expect_identical(
-    scene_png(s),
-    scene_png(
+    vl_scene_png(s),
+    vl_scene_png(
       vl_scene(3, 2, dpi = 96) |>
-        draw(rect_grob(
+        vl_draw(vl_rect_grob(
           x = 0.5,
           y = 0.5,
           width = 0.1,
@@ -329,8 +329,8 @@ test_that("keyed marks that paint nothing are listed pick-only", {
 test_that("version 2 lists gradients, path clips and opacity groups exactly", {
   skip_if_not_installed("jsonlite")
   s <- .dl_scene()
-  v1 <- scene_display_list(s)
-  v2 <- scene_display_list(s, version = 2)
+  v1 <- vl_scene_display_list(s)
+  v2 <- vl_scene_display_list(s, version = 2)
   expect_identical(v1$version, 1L)
   expect_identical(v2$version, 2L)
   # version 1 is unchanged: no version-2 fields
@@ -372,18 +372,18 @@ test_that("version 2 lists gradients, path clips and opacity groups exactly", {
   expect_true(all(rec$group[d2$key != "grp"] == 0))
   # a rect clip has no paths
   expect_identical(v2$clips$path_n, 0L)
-  expect_error(scene_display_list(s, version = 3), "version")
+  expect_error(vl_scene_display_list(s, version = 3), "version")
 })
 
 test_that("version 2 lists a path clip as device-px clip paths", {
   skip_if_not_installed("jsonlite")
   s <- vl_scene(2, 2, dpi = 72) |>
-    push(vl_viewport(
-      clip = polygon_grob(c(0.1, 0.9, 0.5), c(0.1, 0.1, 0.9))
+    vl_push(vl_viewport(
+      clip = vl_polygon_grob(c(0.1, 0.9, 0.5), c(0.1, 0.1, 0.9))
     )) |>
-    draw(points_grob(0.5, 0.5, key = "a")) |>
-    pop()
-  dl <- scene_display_list(s, version = 2)
+    vl_draw(vl_points_grob(0.5, 0.5, key = "a")) |>
+    vl_pop()
+  dl <- vl_scene_display_list(s, version = 2)
   d <- .dl_decode(dl)
   expect_equal(d$flags, 0)
   expect_equal(d$clip, 1)
@@ -398,15 +398,15 @@ test_that("version 2 lists a path clip as device-px clip paths", {
   expect_equal(c(dl$clips$x0, dl$clips$x1), c(0.1, 0.9) * 144, tolerance = 1e-3)
   # nested opacity groups chain their parents; a blend group stays flagged
   s2 <- vl_scene(2, 2, dpi = 72) |>
-    push(vl_viewport(alpha = 0.5)) |>
-    push(vl_viewport(alpha = 0.4)) |>
-    draw(points_grob(0.5, 0.5, key = "in")) |>
-    pop() |>
-    pop() |>
-    push(vl_viewport(blend = "multiply")) |>
-    draw(points_grob(0.2, 0.2, key = "bl")) |>
-    pop()
-  dl2 <- scene_display_list(s2, version = 2)
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_push(vl_viewport(alpha = 0.4)) |>
+    vl_draw(vl_points_grob(0.5, 0.5, key = "in")) |>
+    vl_pop() |>
+    vl_pop() |>
+    vl_push(vl_viewport(blend = "multiply")) |>
+    vl_draw(vl_points_grob(0.2, 0.2, key = "bl")) |>
+    vl_pop()
+  dl2 <- vl_scene_display_list(s2, version = 2)
   d2 <- .dl_decode(dl2)
   rec <- lapply(dl2$record, .dl_col)
   expect_equal(dl2$groups$alpha, c(0.5, 0.4))
@@ -422,12 +422,14 @@ test_that("version 2 lists a path clip as device-px clip paths", {
   )
   # a repeating gradient stays flagged
   s3 <- vl_scene(2, 2, dpi = 72) |>
-    draw(rect_grob(
-      gp = vl_gpar(fill = linear_gradient(c("red", "blue"), extend = "repeat")),
+    vl_draw(vl_rect_grob(
+      gp = vl_gpar(
+        fill = vl_linear_gradient(c("red", "blue"), extend = "repeat")
+      ),
       key = "rep"
     ))
   expect_equal(
-    bitwAnd(.dl_decode(scene_display_list(s3, version = 2))$flags, 1L),
+    bitwAnd(.dl_decode(vl_scene_display_list(s3, version = 2))$flags, 1L),
     1L
   )
 })
@@ -435,18 +437,24 @@ test_that("version 2 lists a path clip as device-px clip paths", {
 test_that("records can index a key table the caller already has", {
   n <- 50
   s <- vl_scene(4, 4, dpi = 72) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = seq(0, 1, length.out = n),
       y = 0.5,
       size = 1,
       key = as.character(seq_len(n))
     )) |>
-    draw(rect_grob(x = 0.5, y = 0.5, width = 0.1, height = 0.1, key = "box"))
-  ref <- .dl_decode(scene_display_list(s, version = 2L))
+    vl_draw(vl_rect_grob(
+      x = 0.5,
+      y = 0.5,
+      width = 0.1,
+      height = 0.1,
+      key = "box"
+    ))
+  ref <- .dl_decode(vl_scene_display_list(s, version = 2L))
   # The caller's table in the same order as the records: one sequence, and
   # the list ships no keys of its own.
   given <- c(as.character(seq_len(n)), "box")
-  dl <- scene_display_list(s, version = 2L, keys = given)
+  dl <- vl_scene_display_list(s, version = 2L, keys = given)
   expect_identical(dl$keys_given, as.integer(n + 1))
   expect_identical(dl$record$key$seq, c(0, 1))
   expect_length(dl$keys, 0L)
@@ -454,7 +462,7 @@ test_that("records can index a key table the caller already has", {
   # A shuffled table with extra keys, an NA and a duplicate: records point
   # at the first match, keys it lacks follow it.
   given2 <- c("zzz", NA, rev(as.character(seq_len(n - 5))), "10")
-  dl2 <- scene_display_list(s, version = 2L, keys = given2)
+  dl2 <- vl_scene_display_list(s, version = 2L, keys = given2)
   expect_identical(dl2$keys_given, length(given2))
   expect_identical(.dl_decode(dl2, given2), ref)
   missing <- c(as.character((n - 4):n), "box")
@@ -464,23 +472,23 @@ test_that("records can index a key table the caller already has", {
   expect_equal(k[1], match("1", given2) - 1)
   # Version 1 takes it too; no table leaves the list as before.
   expect_identical(
-    .dl_decode(scene_display_list(s, keys = given), given),
-    .dl_decode(scene_display_list(s))
+    .dl_decode(vl_scene_display_list(s, keys = given), given),
+    .dl_decode(vl_scene_display_list(s))
   )
-  expect_null(scene_display_list(s)$keys_given)
+  expect_null(vl_scene_display_list(s)$keys_given)
   # Unicode keys survive the round trip.
   u <- vl_scene(2, 2) |>
-    draw(points_grob(x = c(0.2, 0.8), y = 0.5, key = c("café", "日本")))
-  du <- scene_display_list(u, keys = c("日本", "café"))
+    vl_draw(vl_points_grob(x = c(0.2, 0.8), y = 0.5, key = c("café", "日本")))
+  du <- vl_scene_display_list(u, keys = c("日本", "café"))
   expect_equal(.dl_col(du$record$key), c(1, 0))
   expect_length(du$keys, 0L)
-  expect_error(scene_display_list(s, keys = 1:3), "character vector")
+  expect_error(vl_scene_display_list(s, keys = 1:3), "character vector")
 })
 
 test_that("compact coordinates quantise the geometry within each column", {
   skip_if_not_installed("jsonlite")
   s <- .dl_scene()
-  ref <- .dl_decode(scene_display_list(s, version = 2L))
+  ref <- .dl_decode(vl_scene_display_list(s, version = 2L))
   geo <- c("cx", "cy", "r", "x", "y", "w", "h")
   coords <- function(d) {
     c(unlist(d[geo]), unlist(lapply(d$runs, function(r) unlist(r))))
@@ -502,7 +510,7 @@ test_that("compact coordinates quantise the geometry within each column", {
     expect_true(all(err[!is.na(err)] <= worst + 1e-4))
     invisible(d)
   }
-  u16 <- scene_display_list(s, version = 2L, precision = "u16")
+  u16 <- vl_scene_display_list(s, version = 2L, precision = "u16")
   expect_identical(u16$point$cx$type, "u16")
   expect_named(u16$point$cx, c("type", "n", "lo", "step", "data"))
   expect_equal(u16$point$cx$lo, min(ref$cx, na.rm = TRUE), tolerance = 1e-6)
@@ -512,30 +520,36 @@ test_that("compact coordinates quantise the geometry within each column", {
     tolerance = 1e-6
   )
   near(u16, ref)
-  u24 <- scene_display_list(s, version = 2L, precision = "u24")
+  u24 <- vl_scene_display_list(s, version = 2L, precision = "u24")
   expect_identical(u24$path$xy$type, "u24")
   near(u24, ref)
   expect_lt(u24$path$xy$step, u16$path$xy$step / 200)
   # An error bound picks the fewest bits that meet it, per column.
-  d5 <- scene_display_list(s, version = 2L, precision = 0.005)
+  d5 <- vl_scene_display_list(s, version = 2L, precision = 0.005)
   expect_identical(d5$point$cx$type, "u16") # the page is 480 px wide
   expect_lte(d5$point$cx$step / 2, 0.005)
   near(d5, ref)
-  expect_identical(scene_display_list(s, precision = 1e-4)$point$cx$type, "u24")
-  expect_identical(scene_display_list(s, precision = 2)$point$cx$type, "u8")
-  expect_identical(scene_display_list(s, precision = 1e-9)$point$cx$type, "f32")
+  expect_identical(
+    vl_scene_display_list(s, precision = 1e-4)$point$cx$type,
+    "u24"
+  )
+  expect_identical(vl_scene_display_list(s, precision = 2)$point$cx$type, "u8")
+  expect_identical(
+    vl_scene_display_list(s, precision = 1e-9)$point$cx$type,
+    "f32"
+  )
   # The default and "f32" are the plain list.
   expect_identical(
-    scene_display_list(s, precision = "f32"),
-    scene_display_list(s)
+    vl_scene_display_list(s, precision = "f32"),
+    vl_scene_display_list(s)
   )
   # It combines with a caller's key table.
   given <- unique(ref$key)
-  dk <- scene_display_list(s, version = 2L, keys = given, precision = "u16")
+  dk <- vl_scene_display_list(s, version = 2L, keys = given, precision = "u16")
   expect_identical(.dl_decode(dk, given)$key, ref$key)
-  expect_error(scene_display_list(s, precision = "u12"), "precision")
-  expect_error(scene_display_list(s, precision = 0), "precision")
-  expect_error(scene_display_list(s, precision = c(0.1, 0.2)), "precision")
+  expect_error(vl_scene_display_list(s, precision = "u12"), "precision")
+  expect_error(vl_scene_display_list(s, precision = 0), "precision")
+  expect_error(vl_scene_display_list(s, precision = c(0.1, 0.2)), "precision")
 })
 
 test_that("compact coordinates keep a 200-point cloud within half a step", {
@@ -543,15 +557,15 @@ test_that("compact coordinates keep a 200-point cloud within half a step", {
   set.seed(3)
   n <- 200
   s <- vl_scene(7, 5, dpi = 96) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = runif(n),
       y = runif(n),
       size = runif(n, 1, 3),
       key = as.character(seq_len(n))
     ))
-  ref <- .dl_decode(scene_display_list(s))
+  ref <- .dl_decode(vl_scene_display_list(s))
   for (p in list("u16", "u24", 0.005)) {
-    dl <- scene_display_list(s, precision = p)
+    dl <- vl_scene_display_list(s, precision = p)
     d <- .dl_decode(dl)
     for (f in c("cx", "cy", "r")) {
       expect_lte(max(abs(d[[f]] - ref[[f]])), dl$point[[f]]$step / 2 + 1e-4)
@@ -559,24 +573,24 @@ test_that("compact coordinates keep a 200-point cloud within half a step", {
   }
   # 0.005 px takes 16 bits up to a 655.35 px span, 24 above: x spans most
   # of the 672 px page, y less of the 480.
-  d5 <- scene_display_list(s, precision = 0.005)$point
+  d5 <- vl_scene_display_list(s, precision = 0.005)$point
   span <- function(v) diff(range(v))
   expect_identical(d5$cx$type, if (span(ref$cx) > 655.35) "u24" else "u16")
   expect_identical(d5$cy$type, "u16")
   # A column that collapses stays f32: one size, one radius.
   s1 <- vl_scene(7, 5, dpi = 96) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = runif(n),
       y = runif(n),
       size = 2,
       key = as.character(seq_len(n))
     ))
-  r <- scene_display_list(s1, precision = "u16")$point$r
+  r <- vl_scene_display_list(s1, precision = "u16")$point$r
   expect_identical(r$type, "f32")
   expect_false(is.null(r$const))
   # Empty tables (no rects, no paths) stay plain empty f32 columns.
-  dl1 <- scene_display_list(s1, precision = "u16")
-  expect_identical(dl1$path$xy, scene_display_list(s1)$path$xy)
+  dl1 <- vl_scene_display_list(s1, precision = "u16")
+  expect_identical(dl1$path$xy, vl_scene_display_list(s1)$path$xy)
   expect_identical(dl1$rect$x$type, "f32")
 })
 
@@ -585,18 +599,18 @@ test_that("a hatched fill is listed as exact geometry, not flagged", {
   gp <- vl_gpar(fill = h, col = NA)
   base <- function() white_scene(3, 2, dpi = 72)
   shapes <- list(
-    rect = rect_grob(width = 0.5, height = 0.5, key = "k", gp = gp),
-    polygon = polygon_grob(
+    rect = vl_rect_grob(width = 0.5, height = 0.5, key = "k", gp = gp),
+    polygon = vl_polygon_grob(
       c(0.2, 0.8, 0.5),
       c(0.2, 0.2, 0.8),
       key = "k",
       gp = gp
     ),
-    circle = circle_grob(r = 0.3, key = "k", gp = gp)
+    circle = vl_circle_grob(r = 0.3, key = "k", gp = gp)
   )
   for (nm in names(shapes)) {
     for (v in 1:2) {
-      dl <- scene_display_list(base() |> draw(shapes[[nm]]), version = v)
+      dl <- vl_scene_display_list(base() |> vl_draw(shapes[[nm]]), version = v)
       d <- .dl_decode(dl)
       # the shape in the hatch's background, then the rules in its colour
       expect_identical(d$flags, c(0, 0), info = paste(nm, v))
@@ -609,7 +623,7 @@ test_that("a hatched fill is listed as exact geometry, not flagged", {
   # record, which cannot carry the rules: exact, like a circle
   for (shape in c("square", "triangle", "diamond", "star")) {
     sc <- base() |>
-      draw(points_grob(
+      vl_draw(vl_points_grob(
         x = 0.5,
         y = 0.5,
         shape = shape,
@@ -618,7 +632,7 @@ test_that("a hatched fill is listed as exact geometry, not flagged", {
         gp = vl_gpar(fill = h, col = "black")
       ))
     for (v in 1:2) {
-      dl <- scene_display_list(sc, version = v)
+      dl <- vl_scene_display_list(sc, version = v)
       d <- .dl_decode(dl)
       kind <- if (shape == "square") "rect" else "path"
       expect_identical(d$kind, c(kind, "path", kind), info = paste(shape, v))
@@ -635,26 +649,26 @@ test_that("a hatched fill is listed as exact geometry, not flagged", {
   }
   # a solid marker stays exact
   sc <- base() |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       0.5,
       0.5,
       shape = "square",
       key = "k",
       gp = vl_gpar(fill = "red")
     ))
-  expect_identical(.dl_decode(scene_display_list(sc))$flags, 0)
+  expect_identical(.dl_decode(vl_scene_display_list(sc))$flags, 0)
   # rotated and clipped to a rotated viewport: exact in version 2
   sc <- base() |>
-    push(vl_viewport(width = 0.5, height = 0.5, angle = 30, clip = TRUE)) |>
-    draw(rect_grob(width = 1.5, height = 0.5, key = "k", gp = gp)) |>
-    pop()
+    vl_push(vl_viewport(width = 0.5, height = 0.5, angle = 30, clip = TRUE)) |>
+    vl_draw(vl_rect_grob(width = 1.5, height = 0.5, key = "k", gp = gp)) |>
+    vl_pop()
   expect_identical(
-    .dl_decode(scene_display_list(sc, version = 2))$flags,
+    .dl_decode(vl_scene_display_list(sc, version = 2))$flags,
     c(0, 0)
   )
-  expect_identical(scene_display_list(sc, version = 2)$runs, 0L)
+  expect_identical(vl_scene_display_list(sc, version = 2)$runs, 0L)
   # a non-rectangular clip flags it in version 1, as it would any record
-  expect_identical(.dl_decode(scene_display_list(sc))$flags, c(2, 2))
+  expect_identical(.dl_decode(vl_scene_display_list(sc))$flags, c(2, 2))
 })
 
 test_that("a huge in-range arc is refined finely only near the page", {
@@ -665,7 +679,7 @@ test_that("a huge in-range arc is refined finely only near the page", {
   # distance from it, instead of refining the whole ring at 1/8 px.
   th <- seq(0, 2 * pi, length.out = 37)
   s <- vl_scene(8, 8, dpi = 72) |>
-    draw(sector_grob(
+    vl_draw(vl_sector_grob(
       u(288 - r),
       0.5,
       r0 = u(r * 0.6),
@@ -675,7 +689,7 @@ test_that("a huge in-range arc is refined finely only near the page", {
       key = paste0("k", 1:36),
       gp = vl_gpar(fill = "steelblue", col = NA)
     ))
-  d <- .dl_decode(scene_display_list(s, version = 2))
+  d <- .dl_decode(vl_scene_display_list(s, version = 2))
   runs <- unlist(d$runs[d$kind == "path"], recursive = FALSE)
   expect_lt(sum(vapply(runs, nrow, 1L)), 2000) # 1380; was 2664
   cx <- 288 - r

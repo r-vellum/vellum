@@ -3,7 +3,7 @@ NULL
 
 # Active debug-capture registry. While `$reg` is an environment, `.push_vp`
 # records each pushed viewport's (backend id, name, node) into `reg$items`, so a
-# debug render / `why_size()` can map resolved geometry back to named viewports.
+# debug render / `vl_why_size()` can map resolved geometry back to named viewports.
 # NULL outside a debug pass (the normal render path pays nothing).
 .debug_state <- new.env(parent = emptyenv())
 .debug_state$reg <- NULL
@@ -62,7 +62,7 @@ NULL
       function(p) .dev_to_npc(tf, p[1], p[2], W, H),
       double(2)
     )
-    grobs[[length(grobs) + 1L]] <- polygon_grob(
+    grobs[[length(grobs) + 1L]] <- vl_polygon_grob(
       x = corners[1, ],
       y = corners[2, ],
       gp = vl_gpar(col = col, fill = NA, lwd = 1)
@@ -78,7 +78,7 @@ NULL
       for (k in seq_along(xe)[-c(1L, length(xe))]) {
         a <- .dev_to_npc(tf, xo + xe[k], y_lo, W, H)
         b <- .dev_to_npc(tf, xo + xe[k], y_hi, W, H)
-        grobs[[length(grobs) + 1L]] <- segments_grob(
+        grobs[[length(grobs) + 1L]] <- vl_segments_grob(
           a[1],
           a[2],
           b[1],
@@ -91,7 +91,7 @@ NULL
       for (k in seq_along(ye)[-c(1L, length(ye))]) {
         a <- .dev_to_npc(tf, x_lo, yo + ye[k], W, H)
         b <- .dev_to_npc(tf, x_hi, yo + ye[k], W, H)
-        grobs[[length(grobs) + 1L]] <- segments_grob(
+        grobs[[length(grobs) + 1L]] <- vl_segments_grob(
           a[1],
           a[2],
           b[1],
@@ -105,7 +105,7 @@ NULL
       cl <- g$clip[[i]]
       cx <- c(cl[1], cl[3], cl[3], cl[1]) / W
       cy <- 1 - c(cl[2], cl[2], cl[4], cl[4]) / H
-      grobs[[length(grobs) + 1L]] <- polygon_grob(
+      grobs[[length(grobs) + 1L]] <- vl_polygon_grob(
         x = cx,
         y = cy,
         gp = vl_gpar(col = "#FF7F00", fill = NA, lwd = 0.75, lty = "dotted")
@@ -115,7 +115,7 @@ NULL
     nm <- name_by_id[[as.character(vid)]]
     if (!is.null(nm) && !is.na(nm) && nzchar(nm)) {
       tl <- .dev_to_npc(tf, 0, 0, W, H)
-      grobs[[length(grobs) + 1L]] <- text_grob(
+      grobs[[length(grobs) + 1L]] <- vl_text_grob(
         nm,
         x = tl[1],
         y = tl[2],
@@ -131,7 +131,7 @@ NULL
 }
 
 # Compile `scene` purely to capture resolved geometry + the viewport id<->name
-# map, without rendering or drawing an overlay. Used by `why_size()`.
+# map, without rendering or drawing an overlay. Used by `vl_why_size()`.
 .capture_geometry <- function(scene) {
   s <- Scene$new(
     .to_inches(scene@width),
@@ -181,7 +181,7 @@ NULL
 #'
 #' Reports the resolved width and height of a named viewport (or grob) and what
 #' determined them — the layout track it was placed in, or the units of its own
-#' width/height. The layout companion to the visual `render(scene, debug = TRUE)`
+#' width/height. The layout companion to the visual `vl_render(scene, debug = TRUE)`
 #' overlay; together they make coordinate debugging first-class rather than an
 #' exercise in archaeology.
 #'
@@ -191,10 +191,10 @@ NULL
 #'   `height_mm`, and `determined_by`), printed legibly.
 #' @examples
 #' s <- vl_scene(4, 3) |>
-#'   push(vl_viewport(name = "panel", width = vl_unit(2, "in"), height = vl_unit(1, "in")))
-#' why_size(s, "panel")
+#'   vl_push(vl_viewport(name = "panel", width = vl_unit(2, "in"), height = vl_unit(1, "in")))
+#' vl_why_size(s, "panel")
 #' @export
-why_size <- function(scene, name) {
+vl_why_size <- function(scene, name) {
   scene <- as_vellum_scene(scene)
   root <- .materialize(scene)
   p <- .find_path(root, name)
@@ -244,7 +244,7 @@ why_size <- function(scene, name) {
 
 #' @export
 print.vellum_why_size <- function(x, ...) {
-  cli::cli_h3("why_size({.val {x$name}})")
+  cli::cli_h3("vl_why_size({.val {x$name}})")
   if (!is.na(x$width_mm)) {
     cli::cli_text(
       "Resolved size: {.val {round(x$width_mm, 2)}} mm wide x {.val {round(x$height_mm, 2)}} mm tall"

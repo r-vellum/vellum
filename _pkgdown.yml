@@ -114,15 +114,15 @@ reference:
 - title: Building & rendering scenes
   desc: >
     Build a scene functionally with `vl_scene()` and a pipeline of
-    `push()` / `draw()` / `pop()`, then render it. `render()` picks the
+    `vl_push()` / `vl_draw()` / `vl_pop()`, then render it. `vl_render()` picks the
     backend (PNG / SVG / PDF / PowerPoint) from the file extension.
   contents:
   - vl_scene
-  - describe
-  - display
-  - scene_raster
-  - scene_svg
-  - scene_png
+  - vl_describe
+  - vl_display
+  - vl_scene_raster
+  - vl_scene_svg
+  - vl_scene_png
   - as_vellum_scene
 
 - title: Animation
@@ -141,7 +141,7 @@ reference:
   contents:
   - grob
   - vl_arrow
-  - stroke_to_path
+  - vl_stroke_to_path
 
 - title: Units, viewports & layout
   desc: >
@@ -151,8 +151,8 @@ reference:
   - vl_unit
   - vl_convert
   - vl_viewport
-  - grobwidth
-  - why_size
+  - vl_grob_width
+  - vl_why_size
 
 - title: Inspecting a scene
   desc: >
@@ -164,13 +164,13 @@ reference:
   - vl_lint_overlay
   - vl_lint_rule
   - vl_lint_finding
-  - scene_stats
-  - profile_render
-  - as_scene_spec
-  - scene_write
-  - scene_hash
-  - scene_diff
-  - scene_inset
+  - vl_scene_stats
+  - vl_profile_render
+  - vl_as_scene_spec
+  - vl_scene_write
+  - vl_scene_hash
+  - vl_scene_diff
+  - vl_scene_inset
 
 - title: Paint & appearance
   desc: >
@@ -178,27 +178,27 @@ reference:
     patterns, masks, reusable styles, and hand-drawn rendering.
   contents:
   - vl_gpar
-  - style
+  - vl_style
   - gradients
   - vl_pattern
   - vl_hatch
-  - as_mask
+  - vl_as_mask
   - vl_shadow
-  - sketch
+  - vl_sketch
 
 - title: Text
   desc: >
     Device-independent shaping and measurement, font weights, Markdown-style
-    rich labels, math typeset from TeX or plotmath notation (`tex()`, inline
-    `$...$` in `md()`, `plotmath()`), and layout: text wrapped to a box or set
+    rich labels, math typeset from TeX or plotmath notation (`vl_tex()`, inline
+    `$...$` in `vl_md()`, `vl_plotmath()`), and layout: text wrapped to a box or set
     along a curve.
   contents:
   - vl_strwidth
   - vl_font_metrics
-  - md
-  - tex
-  - plotmath
-  - text_path_grob
+  - vl_md
+  - vl_tex
+  - vl_plotmath
+  - vl_text_path_grob
 
 - title: Placement
   desc: >
@@ -225,40 +225,40 @@ reference:
     document, a batch rendered across cores, and editable PowerPoint slides,
     written directly or through officer (see `vignette("powerpoint")`).
   contents:
-  - pdf_pages
-  - render_all
-  - as_dml
-  - pptx_pages
+  - vl_pdf_pages
+  - vl_render_all
+  - vl_as_dml
+  - vl_pptx_pages
 
 - title: Accessibility & fonts
   desc: >
     Tagged PDF output from the per-mark metadata channel, and a check on the one
     part of the determinism claim vellum does not control.
   contents:
-  - scene_fonts
-  - font_pin
+  - vl_scene_fonts
+  - vl_font_pin
 
 - title: Big data
   desc: >
     Aggregate-then-shade rendering for large point clouds, dense timeseries, and
     network edges.
   contents:
-  - datashade
-  - datashade_lines
-  - spread
-  - dynspread
+  - vl_datashade
+  - vl_datashade_lines
+  - vl_spread
+  - vl_dynspread
 
 - title: Querying & editing scenes
   desc: >
     A solved scene reports its geometry: a per-element model with data keys and
     device-pixel boxes, picking by point, and editing by node name.
   contents:
-  - node_names
-  - hit_test
-  - scene_model
+  - vl_node_names
+  - vl_hit_test
+  - vl_scene_model
   - vl_nearest
   - vl_brush
-  - element_geometry
+  - vl_element_geometry
 
 - title: Grid & ggplot2 interop
   desc: >

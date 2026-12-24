@@ -1,6 +1,6 @@
-test_that("render() writes an SVG with the expected shape elements", {
+test_that("vl_render() writes an SVG with the expected shape elements", {
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.5,
       y = 0.5,
       width = 0.5,
@@ -15,16 +15,16 @@ test_that("render() writes an SVG with the expected shape elements", {
   expect_match(svg, 'stroke="#0000ff"') # blue stroke
 })
 
-test_that("scene_svg() returns the SVG as a string, matching render()", {
+test_that("vl_scene_svg() returns the SVG as a string, matching vl_render()", {
   s <- white_scene() |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.5,
       y = 0.5,
       width = 0.5,
       height = 0.5,
       gp = vl_gpar(fill = "red")
     ))
-  svg <- scene_svg(s)
+  svg <- vl_scene_svg(s)
   expect_type(svg, "character")
   expect_length(svg, 1L)
   expect_match(svg, "^<\\?xml")
@@ -38,21 +38,21 @@ test_that("scene_svg() returns the SVG as a string, matching render()", {
 test_that("per-element keys emit a data-key on each batched primitive", {
   # points (circle fast path)
   s <- vl_scene(1, 1, dpi = 100) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       c(0.3, 0.6, 0.9),
       0.5,
       size = vl_unit(4, "mm"),
       gp = vl_gpar(fill = "red"),
       key = c("a", "b", "c")
     ))
-  svg <- scene_svg(s)
+  svg <- vl_scene_svg(s)
   expect_match(svg, 'data-key="a"')
   expect_match(svg, 'data-key="b"')
   expect_match(svg, 'data-key="c"')
 
   # rects
   s2 <- vl_scene(1, 1, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = c(0.3, 0.7),
       y = 0.5,
       width = 0.2,
@@ -60,12 +60,12 @@ test_that("per-element keys emit a data-key on each batched primitive", {
       gp = vl_gpar(fill = "blue"),
       key = c("r1", "r2")
     ))
-  expect_match(scene_svg(s2), 'data-key="r1"')
-  expect_match(scene_svg(s2), 'data-key="r2"')
+  expect_match(vl_scene_svg(s2), 'data-key="r1"')
+  expect_match(vl_scene_svg(s2), 'data-key="r2"')
 
   # segments (combined path is split per-element when keyed)
   s3 <- vl_scene(1, 1, dpi = 100) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       c(0.1, 0.5),
       c(0.1, 0.5),
       c(0.4, 0.9),
@@ -73,12 +73,12 @@ test_that("per-element keys emit a data-key on each batched primitive", {
       gp = vl_gpar(col = "black", lwd = 2),
       key = c("s1", "s2")
     ))
-  expect_match(scene_svg(s3), 'data-key="s1"')
-  expect_match(scene_svg(s3), 'data-key="s2"')
+  expect_match(vl_scene_svg(s3), 'data-key="s1"')
+  expect_match(vl_scene_svg(s3), 'data-key="s2"')
 
   # markers (non-circle shapes)
   s4 <- vl_scene(1, 1, dpi = 100) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       c(0.3, 0.7),
       0.5,
       shape = c("square", "triangle"),
@@ -86,35 +86,35 @@ test_that("per-element keys emit a data-key on each batched primitive", {
       gp = vl_gpar(fill = "green"),
       key = c("m1", "m2")
     ))
-  expect_match(scene_svg(s4), 'data-key="m1"')
-  expect_match(scene_svg(s4), 'data-key="m2"')
+  expect_match(vl_scene_svg(s4), 'data-key="m1"')
+  expect_match(vl_scene_svg(s4), 'data-key="m2"')
 })
 
 test_that("keys are gated: no keys => no data-key attribute (unchanged output)", {
   keyed <- vl_scene(1, 1, dpi = 100) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       c(0.3, 0.6),
       0.5,
       gp = vl_gpar(fill = "red"),
       key = c("a", "b")
     ))
   keyless <- vl_scene(1, 1, dpi = 100) |>
-    draw(points_grob(c(0.3, 0.6), 0.5, gp = vl_gpar(fill = "red")))
-  expect_match(scene_svg(keyed), "data-key")
-  expect_no_match(scene_svg(keyless), "data-key")
+    vl_draw(vl_points_grob(c(0.3, 0.6), 0.5, gp = vl_gpar(fill = "red")))
+  expect_match(vl_scene_svg(keyed), "data-key")
+  expect_no_match(vl_scene_svg(keyless), "data-key")
 })
 
 test_that("a data-key never leaks from a keyed grob onto a later keyless grob", {
   s <- vl_scene(1, 1, dpi = 100) |>
-    draw(points_grob(0.3, 0.5, gp = vl_gpar(fill = "red"), key = "a")) |>
-    draw(rect_grob(
+    vl_draw(vl_points_grob(0.3, 0.5, gp = vl_gpar(fill = "red"), key = "a")) |>
+    vl_draw(vl_rect_grob(
       x = 0.7,
       y = 0.5,
       width = 0.2,
       height = 0.2,
       gp = vl_gpar(fill = "blue")
     ))
-  svg <- scene_svg(s)
+  svg <- vl_scene_svg(s)
   # the point carries the key; the rect (drawn after) must not inherit it —
   # i.e. every data-key in the document is ="a" (none leaked onto the rect).
   all_keys <- regmatches(svg, gregexpr('data-key="[^"]*"', svg))[[1]]
@@ -125,10 +125,10 @@ test_that("a data-key never leaks from a keyed grob onto a later keyless grob", 
 test_that("single-shape grobs (path/lines/polygon) carry a data-key when keyed", {
   mk <- function(g) {
     g@keys <- "feat1"
-    scene_svg(vl_scene(1, 1, dpi = 100) |> draw(g))
+    vl_scene_svg(vl_scene(1, 1, dpi = 100) |> vl_draw(g))
   }
   expect_match(
-    mk(path_grob(
+    mk(vl_path_grob(
       c(0.2, 0.8, 0.8),
       c(0.2, 0.2, 0.8),
       gp = vl_gpar(fill = "red")
@@ -136,7 +136,7 @@ test_that("single-shape grobs (path/lines/polygon) carry a data-key when keyed",
     'data-key="feat1"'
   )
   expect_match(
-    mk(polygon_grob(
+    mk(vl_polygon_grob(
       c(0.2, 0.8, 0.8),
       c(0.2, 0.2, 0.8),
       gp = vl_gpar(fill = "red")
@@ -144,7 +144,7 @@ test_that("single-shape grobs (path/lines/polygon) carry a data-key when keyed",
     'data-key="feat1"'
   )
   expect_match(
-    mk(lines_grob(
+    mk(vl_lines_grob(
       c(0.2, 0.8),
       c(0.2, 0.8),
       gp = vl_gpar(col = "black", lwd = 2)
@@ -153,9 +153,9 @@ test_that("single-shape grobs (path/lines/polygon) carry a data-key when keyed",
   )
   # unkeyed single-shape grobs emit no data-key (unchanged output)
   expect_no_match(
-    scene_svg(
+    vl_scene_svg(
       vl_scene(1, 1, dpi = 100) |>
-        draw(path_grob(
+        vl_draw(vl_path_grob(
           c(0.2, 0.8, 0.8),
           c(0.2, 0.2, 0.8),
           gp = vl_gpar(fill = "red")
@@ -167,28 +167,28 @@ test_that("single-shape grobs (path/lines/polygon) carry a data-key when keyed",
 
 test_that("a named viewport becomes a <g data-vellum-panel> group", {
   s <- vl_scene(1, 1, dpi = 100) |>
-    push(vl_viewport(width = 0.8, height = 0.8, name = "panel-1-1")) |>
-    draw(rect_grob(gp = vl_gpar(fill = "red")))
-  svg <- scene_svg(s)
+    vl_push(vl_viewport(width = 0.8, height = 0.8, name = "panel-1-1")) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "red")))
+  svg <- vl_scene_svg(s)
   expect_match(svg, '<g data-vellum-panel="panel-1-1">')
 })
 
 test_that("unnamed and root viewports emit no panel group (unchanged output)", {
   # unnamed pushed viewport
   s <- vl_scene(1, 1, dpi = 100) |>
-    push(vl_viewport(width = 0.8, height = 0.8)) |>
-    draw(rect_grob(gp = vl_gpar(fill = "red")))
-  expect_no_match(scene_svg(s), "data-vellum-panel")
+    vl_push(vl_viewport(width = 0.8, height = 0.8)) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "red")))
+  expect_no_match(vl_scene_svg(s), "data-vellum-panel")
   # a plain scene (only the implicit "root" viewport) — never a panel group
   s2 <- vl_scene(1, 1, dpi = 100) |>
-    draw(rect_grob(gp = vl_gpar(fill = "red")))
-  expect_no_match(scene_svg(s2), "data-vellum-panel")
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "red")))
+  expect_no_match(vl_scene_svg(s2), "data-vellum-panel")
 })
 
 test_that("clipped viewports emit a clipPath and reference it", {
   s <- vl_scene(1, 1, dpi = 100) |>
-    push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
-    draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
+    vl_push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "red", col = NA)))
   svg <- svg_text(s, "\n")
   expect_match(svg, "<clipPath")
   expect_match(svg, 'clip-path="url\\(#')
@@ -196,8 +196,8 @@ test_that("clipped viewports emit a clipPath and reference it", {
 
 test_that("a nested viewport's transform places solid geometry in device px", {
   s <- vl_scene(1, 1, dpi = 100) |>
-    push(vl_viewport(x = 0.7, y = 0.3, width = 0.4, height = 0.4)) |>
-    draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
+    vl_push(vl_viewport(x = 0.7, y = 0.3, width = 0.4, height = 0.4)) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "red", col = NA)))
   # A solid fill is transform-invariant, so the viewport offset is baked into
   # the coordinates rather than carried as a per-element matrix.
   svg <- svg_text(s, "\n")
@@ -208,10 +208,10 @@ test_that("a nested viewport's transform places solid geometry in device px", {
 test_that("a gradient fill keeps local geometry and the element's matrix", {
   # The gradient is laid out in local px (userSpaceOnUse), so baking the
   # transform into the path would move the shape off its ramp.
-  g <- linear_gradient(c("red", "blue"), x1 = 0, x2 = 1)
+  g <- vl_linear_gradient(c("red", "blue"), x1 = 0, x2 = 1)
   s <- vl_scene(1, 1, dpi = 100) |>
-    push(vl_viewport(x = 0.7, y = 0.3, width = 0.4, height = 0.4)) |>
-    draw(rect_grob(gp = vl_gpar(fill = g, col = NA)))
+    vl_push(vl_viewport(x = 0.7, y = 0.3, width = 0.4, height = 0.4)) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = g, col = NA)))
   svg <- svg_text(s, "\n")
   expect_match(svg, 'fill="url(#', fixed = TRUE)
   expect_match(svg, "transform=\"matrix(", fixed = TRUE)
@@ -222,13 +222,13 @@ test_that("a filled + stroked point is one keyed <circle> carrying both paints",
   # its own data-key. A solid fill with an undashed solid stroke is one element
   # (SVG paints fill, then stroke: what the fill + fill="none" twin drew).
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = c(0.25, 0.5, 0.75),
       y = c(0.25, 0.5, 0.75),
       key = c("a", "b", "c"),
       gp = vl_gpar(fill = "#336699", col = "#112233", lwd = 1)
     ))
-  svg <- scene_svg(s)
+  svg <- vl_scene_svg(s)
   circles <- regmatches(svg, gregexpr("<circle[^>]*>", svg))[[1]]
   expect_length(circles, 3L)
   keys <- sub('.*data-key="([^"]*)".*', "\\1", circles)
@@ -252,13 +252,13 @@ test_that("a filled + stroked point is one keyed <circle> carrying both paints",
 test_that("a dashed or gradient-stroked point keeps the fill + stroke twin", {
   pts <- function(gp) {
     vl_scene(2, 2, dpi = 100) |>
-      draw(points_grob(
+      vl_draw(vl_points_grob(
         x = c(0.25, 0.75),
         y = c(0.25, 0.75),
         key = c("a", "b"),
         gp = gp
       )) |>
-      scene_svg()
+      vl_scene_svg()
   }
   twin <- function(svg) {
     els <- regmatches(svg, gregexpr("<(circle|path)[^>]*data-key[^>]*>", svg))[[
@@ -272,11 +272,11 @@ test_that("a dashed or gradient-stroked point keeps the fill + stroke twin", {
   twin(pts(vl_gpar(fill = "#336699", col = "black", lwd = 2, lty = "dashed")))
   twin(pts(vl_gpar(
     fill = "#336699",
-    col = linear_gradient(c("red", "blue")),
+    col = vl_linear_gradient(c("red", "blue")),
     lwd = 2
   )))
   twin(pts(vl_gpar(
-    fill = linear_gradient(c("red", "blue")),
+    fill = vl_linear_gradient(c("red", "blue")),
     col = "black",
     lwd = 2
   )))
@@ -284,12 +284,12 @@ test_that("a dashed or gradient-stroked point keeps the fill + stroke twin", {
 
 test_that("a filled + stroked rect is one element too", {
   svg <- vl_scene(1, 1, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.5,
       height = 0.5,
       gp = vl_gpar(fill = "red", col = "blue", lwd = 2)
     )) |>
-    scene_svg()
+    vl_scene_svg()
   els <- regmatches(svg, gregexpr("<path[^>]*>", svg))[[1]]
   expect_length(els, 1L)
   expect_match(els, 'fill="#ff0000" stroke="#0000ff"', fixed = TRUE)
@@ -299,22 +299,22 @@ test_that("a filled + stroked rect is one element too", {
 
 test_that("an unkeyed point batch is drawn as circles too", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = c(0.25, 0.75),
       y = c(0.25, 0.75),
       gp = vl_gpar(fill = "black", col = "black", lwd = 1)
     ))
-  svg <- scene_svg(s)
+  svg <- vl_scene_svg(s)
   expect_length(regmatches(svg, gregexpr("<circle", svg))[[1]], 2L)
   expect_no_match(svg, "<path", fixed = TRUE)
 })
 
 test_that("translucent paint still writes its opacity", {
   s <- vl_scene(1, 1, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(fill = "#FF000080", col = "#0000FF80", lwd = 2)
     ))
-  svg <- scene_svg(s)
+  svg <- vl_scene_svg(s)
   expect_match(svg, 'fill-opacity="0.5', fixed = TRUE)
   expect_match(svg, 'stroke-opacity="0.5', fixed = TRUE)
 })
@@ -323,20 +323,23 @@ test_that("clip on an offset viewport wraps a <g> (clip space stays in device co
   # Putting clip-path on the transformed element would double-transform
   # the clip region; an off-origin clipped viewport must clip via a wrapping <g>.
   s <- vl_scene(1, 1, dpi = 100) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       x = 0.7,
       y = 0.3,
       width = 0.4,
       height = 0.4,
       clip = TRUE
     )) |>
-    draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "red", col = NA)))
   expect_match(svg_text(s, "\n"), '<g clip-path="url\\(#[^)]+\\)"><path')
 })
 
 test_that("text becomes a <text> element carrying the label and font", {
   s <- vl_scene(2, 1, dpi = 100) |>
-    draw(text_grob("hello", gp = vl_gpar(fontsize = 20, fontface = "bold")))
+    vl_draw(vl_text_grob(
+      "hello",
+      gp = vl_gpar(fontsize = 20, fontface = "bold")
+    ))
   svg <- svg_text(s, "\n")
   expect_match(svg, "<text")
   expect_match(svg, ">hello</text>")
@@ -347,7 +350,7 @@ test_that("text becomes a <text> element carrying the label and font", {
 test_that("R's generic font families become CSS generic families after the measured face", {
   fam <- function(family) {
     s <- vl_scene(2, 1, dpi = 100) |>
-      draw(text_grob("hello", gp = vl_gpar(fontfamily = family)))
+      vl_draw(vl_text_grob("hello", gp = vl_gpar(fontfamily = family)))
     svg <- svg_text(s, "")
     m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
     sub('^font-family="(.*)"$', "\\1", m)
@@ -365,7 +368,7 @@ test_that("a named family in SVG text is followed by the generic family of its f
   # browser's default (a serif).
   fam <- function(family) {
     s <- vl_scene(2, 1, dpi = 100) |>
-      draw(text_grob("hello", gp = vl_gpar(fontfamily = family)))
+      vl_draw(vl_text_grob("hello", gp = vl_gpar(fontfamily = family)))
     svg <- svg_text(s, "")
     m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
     sub('^font-family="(.*)"$', "\\1", m)
@@ -394,14 +397,14 @@ test_that("a named family whose kind neither its font nor its name tells has no 
     "Palatino is not installed"
   )
   s <- vl_scene(2, 1, dpi = 100) |>
-    draw(text_grob("hello", gp = vl_gpar(fontfamily = "Palatino")))
+    vl_draw(vl_text_grob("hello", gp = vl_gpar(fontfamily = "Palatino")))
   expect_match(svg_text(s, ""), "font-family=\"'Palatino'\"", fixed = TRUE)
 })
 
 test_that("SVG text in a generic family names the font the family matched, not a fallback glyph's", {
   fam <- function(label, family = "sans") {
     s <- vl_scene(2, 1, dpi = 100) |>
-      draw(text_grob(label, gp = vl_gpar(fontfamily = family)))
+      vl_draw(vl_text_grob(label, gp = vl_gpar(fontfamily = family)))
     svg <- svg_text(s, "")
     m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
     sub('^font-family="(.*)"$', "\\1", m)
@@ -417,7 +420,7 @@ test_that("SVG text in a generic family names the font the family matched, not a
 test_that("only R's generic families become CSS generic families", {
   fam <- function(family) {
     s <- vl_scene(2, 1, dpi = 100) |>
-      draw(text_grob("hello", gp = vl_gpar(fontfamily = family)))
+      vl_draw(vl_text_grob("hello", gp = vl_gpar(fontfamily = family)))
     svg <- suppressWarnings(svg_text(s, ""))
     m <- regmatches(svg, regexpr('font-family="[^"]*"', svg))
     sub('^font-family="(.*)"$', "\\1", m)
@@ -444,20 +447,20 @@ test_that("only R's generic families become CSS generic families", {
 
 test_that("text = 'outline' emits glyph outlines instead of <text>", {
   s <- vl_scene(2, 1, dpi = 100) |>
-    draw(text_grob("Ag", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 40)))
+    vl_draw(vl_text_grob("Ag", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 40)))
   svg <- svg_text(s, "\n", text = "outline")
   expect_no_match(svg, "<text")
   expect_match(svg, "<path d=\"M") # filled glyph outlines
 })
 
 test_that("special characters in labels are XML-escaped", {
-  s <- vl_scene() |> draw(text_grob("a<b&c"))
+  s <- vl_scene() |> vl_draw(vl_text_grob("a<b&c"))
   expect_match(svg_text(s, "\n"), "a&lt;b&amp;c")
 })
 
-test_that("render() rejects unknown output formats", {
+test_that("vl_render() rejects unknown output formats", {
   f <- withr::local_tempfile(fileext = ".bmp")
-  expect_error(render(vl_scene(), f), "Unsupported")
+  expect_error(vl_render(vl_scene(), f), "Unsupported")
 })
 
 test_that("SVG image colour survives under fully-transparent texels", {
@@ -466,7 +469,7 @@ test_that("SVG image colour survives under fully-transparent texels", {
   skip_if_not_installed("png")
   skip_if_not_installed("base64enc")
   img <- matrix("#FF000000", 2, 2) # red, alpha 0
-  svg <- svg_text(white_scene(1, 1, dpi = 50) |> draw(raster_grob(img)))
+  svg <- svg_text(white_scene(1, 1, dpi = 50) |> vl_draw(vl_raster_grob(img)))
   b64 <- sub(
     "^base64,",
     "",
@@ -486,7 +489,10 @@ test_that("a compositing group inside a named panel wraps its own content in SVG
       blend = vl_viewport(blend = "screen"),
       alpha = vl_viewport(alpha = 0.5),
       mask = vl_viewport(
-        mask = as_mask(rect_grob(width = 0.5, gp = vl_gpar(fill = "black")))
+        mask = vl_as_mask(vl_rect_grob(
+          width = 0.5,
+          gp = vl_gpar(fill = "black")
+        ))
       )
     )
     pattern <- c(
@@ -496,10 +502,10 @@ test_that("a compositing group inside a named panel wraps its own content in SVG
     )
     for (nm in names(vps)) {
       s <- vl_scene(2, 2, dpi = 72) |>
-        push(vl_viewport(name = "panel-1", pannable = pan, clip = TRUE)) |>
-        draw(rect_grob(gp = vl_gpar(fill = "grey"))) |>
-        push(vps[[nm]]) |>
-        draw(circle_grob(
+        vl_push(vl_viewport(name = "panel-1", pannable = pan, clip = TRUE)) |>
+        vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey"))) |>
+        vl_push(vps[[nm]]) |>
+        vl_draw(vl_circle_grob(
           0.5,
           0.5,
           r = 0.2,
@@ -507,9 +513,9 @@ test_that("a compositing group inside a named panel wraps its own content in SVG
           key = "m",
           id = "lay1"
         )) |>
-        pop() |>
-        pop()
-      svg <- gsub("\n", "", scene_svg(s))
+        vl_pop() |>
+        vl_pop()
+      svg <- gsub("\n", "", vl_scene_svg(s))
       expect_match(svg, pattern[[nm]], info = paste(nm, "pannable =", pan))
       expect_false(
         grepl("<g (style|opacity|mask)=\"[^\"]*\"></g>", svg),
@@ -519,12 +525,12 @@ test_that("a compositing group inside a named panel wraps its own content in SVG
   }
   # the group's own clip-path and the panel's hoisted clip still nest
   s <- vl_scene(2, 2, dpi = 72) |>
-    push(vl_viewport(name = "panel-1", pannable = TRUE, clip = TRUE)) |>
-    push(vl_viewport(blend = "multiply")) |>
-    draw(circle_grob(0.5, 0.5, r = 0.2, key = "m", id = "lay1")) |>
-    pop() |>
-    pop()
-  svg <- gsub("\n", "", scene_svg(s))
+    vl_push(vl_viewport(name = "panel-1", pannable = TRUE, clip = TRUE)) |>
+    vl_push(vl_viewport(blend = "multiply")) |>
+    vl_draw(vl_circle_grob(0.5, 0.5, r = 0.2, key = "m", id = "lay1")) |>
+    vl_pop() |>
+    vl_pop()
+  svg <- gsub("\n", "", vl_scene_svg(s))
   expect_match(
     svg,
     '<g data-vellum-panel="panel-1"[^>]*><g data-vellum-pan="panel-1"><g style="mix-blend-mode:multiply">'
@@ -536,12 +542,12 @@ test_that("a compositing group inside a named panel wraps its own content in SVG
 
 ids_scene <- function(fill = "red", title = "Clipped") {
   vl_scene(2, 2, bg = "white", title = title, desc = "A clipped gradient.") |>
-    push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
-    draw(rect_grob(
-      gp = vl_gpar(fill = linear_gradient(c(fill, "blue")))
+    vl_push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
+    vl_draw(vl_rect_grob(
+      gp = vl_gpar(fill = vl_linear_gradient(c(fill, "blue")))
     )) |>
-    draw(points_grob(c(0.2, 0.8), 0.5, gp = vl_gpar(fill = fill))) |>
-    pop()
+    vl_draw(vl_points_grob(c(0.2, 0.8), 0.5, gp = vl_gpar(fill = fill))) |>
+    vl_pop()
 }
 
 svg_ids <- function(svg) {
@@ -550,25 +556,25 @@ svg_ids <- function(svg) {
 
 test_that("two renders of the same scene give identical SVG", {
   s <- ids_scene()
-  expect_identical(scene_svg(s), scene_svg(s))
+  expect_identical(vl_scene_svg(s), vl_scene_svg(s))
   # also with the render cache off (a fresh compile each time)
   withr::local_options(vellum.cache = FALSE)
-  expect_identical(scene_svg(s), scene_svg(s))
+  expect_identical(vl_scene_svg(s), vl_scene_svg(s))
 })
 
 test_that("building the same scene twice gives identical SVG", {
   # ids do not come from a session counter stamped at construction
   # (vl2-d vs vl208-d), which would render identical scenes differently
-  a <- scene_svg(ids_scene())
+  a <- vl_scene_svg(ids_scene())
   invisible(lapply(1:5, function(i) vl_scene(1, 1)))
-  b <- scene_svg(ids_scene())
+  b <- vl_scene_svg(ids_scene())
   expect_identical(a, b)
   expect_identical(svg_lines(ids_scene()), svg_lines(ids_scene()))
 })
 
 test_that("every id shares one per-document prefix, distinct across scenes", {
-  a <- scene_svg(ids_scene())
-  b <- scene_svg(ids_scene(fill = "green"))
+  a <- vl_scene_svg(ids_scene())
+  b <- vl_scene_svg(ids_scene(fill = "green"))
   ia <- svg_ids(a)
   ib <- svg_ids(b)
   # title, desc, clipPath and gradient ids all carry the document prefix
@@ -595,7 +601,7 @@ test_that("every id shares one per-document prefix, distinct across scenes", {
 
 test_that("an explicit a11y_prefix names every id", {
   s <- S7::set_props(ids_scene(), a11y_prefix = "fig1")
-  svg <- scene_svg(s)
+  svg <- vl_scene_svg(s)
   ids <- svg_ids(svg)
   expect_true(all(startsWith(ids, ' id="fig1-')))
   expect_match(svg, 'aria-labelledby="fig1-t fig1-d"', fixed = TRUE)
@@ -603,7 +609,7 @@ test_that("an explicit a11y_prefix names every id", {
 
 test_that("a grob's id/role are emitted as SVG data-* / role attributes", {
   s <- vl_scene(2, 2) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       r = 0.3,
       id = "pt1",
       role = "img",
@@ -616,14 +622,14 @@ test_that("a grob's id/role are emitted as SVG data-* / role attributes", {
 
 test_that("grobs without metadata add no wrapping group/attributes", {
   s <- vl_scene(2, 2) |>
-    draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA)))
+    vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA)))
   txt <- svg_text(s)
   expect_no_match(txt, "data-vellum-")
 })
 
 test_that("attribute values are XML-escaped", {
   s <- vl_scene(2, 2) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       r = 0.3,
       id = 'a&b"c',
       gp = vl_gpar(fill = "red", col = NA)
@@ -638,8 +644,8 @@ test_that("a named colourless text grob keeps following SVG output well-nested",
   # already opened a metadata <g>. Failing to close that node left the SVG
   # backend's node buffer dangling and mis-nested every following element.
   s <- vl_scene(2, 2) |>
-    draw(text_grob("hi", id = "t1", gp = vl_gpar(col = NA))) |>
-    draw(rect_grob(
+    vl_draw(vl_text_grob("hi", id = "t1", gp = vl_gpar(col = NA))) |>
+    vl_draw(vl_rect_grob(
       width = 0.5,
       height = 0.5,
       name = "after",

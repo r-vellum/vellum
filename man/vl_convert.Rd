@@ -36,8 +36,8 @@ A numeric vector the same length as \code{u}, in \code{to} units.
 \description{
 The counterpart to grid's \code{convertWidth()}/\code{convertHeight()}/\code{convertX()}/
 \code{convertY()}: resolve a \code{\link[=vl_unit]{vl_unit()}} vector to a plain number in some other
-unit. \code{\link[=why_size]{why_size()}} explains a \emph{named node's} resolved size and
-\code{\link[=scene_model]{scene_model()}} reports resolved boxes for \emph{keyed elements}; this answers the
+unit. \code{\link[=vl_why_size]{vl_why_size()}} explains a \emph{named node's} resolved size and
+\code{\link[=vl_scene_model]{vl_scene_model()}} reports resolved boxes for \emph{keyed elements}; this answers the
 remaining question — "how big is this particular unit, here?" — which a layer
 built on vellum needs whenever it has to size something itself.
 }
@@ -60,10 +60,10 @@ vl_convert(vl_unit(0.5, "npc"), "mm", s) # half the page width
 vl_convert(vl_unit(0.5, "npc"), "mm", s, axis = "y")
 
 # A named viewport, and the length/position distinction on a shifted scale.
-s2 <- s |> push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
+s2 <- s |> vl_push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
 vl_convert(vl_unit(12, "native"), "mm", s2, name = "panel")
 vl_convert(vl_unit(12, "native"), "mm", s2, name = "panel", what = "position")
 }
 \seealso{
-\code{\link[=why_size]{why_size()}}, \code{\link[=scene_model]{scene_model()}}, \code{\link[=vl_unit]{vl_unit()}}
+\code{\link[=vl_why_size]{vl_why_size()}}, \code{\link[=vl_scene_model]{vl_scene_model()}}, \code{\link[=vl_unit]{vl_unit()}}
 }

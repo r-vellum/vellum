@@ -6,7 +6,7 @@ white_scene <- function(w = 1, h = 1, dpi = 100, ...) {
 }
 
 # A horizontal segment across the middle of the viewport, from `x0` to `x1`
-# npc at height `y`; `...` goes to `segments_grob()`.
+# npc at height `y`; `...` goes to `vl_segments_grob()`.
 hseg <- function(..., x0 = 0.1, x1 = 0.9, y = 0.5) {
-  segments_grob(x0, y, x1, y, ...)
+  vl_segments_grob(x0, y, x1, y, ...)
 }

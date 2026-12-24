@@ -22,7 +22,7 @@ library(vellum)
 
 You do not have to rewrite existing graphics to draw them with vellum's backend.
 `as_vellum()` converts a grid grob tree, or a ggplot2 plot, into a `vl_scene()`,
-and `render_grid()` does that and writes the result to a file. This is the
+and `vl_render_grid()` does that and writes the result to a file. This is the
 interop path: grid-based graphics rendered by vellum's deterministic PNG / SVG /
 PDF backend.
 
@@ -33,7 +33,7 @@ viewport resolve its units. `as_vellum()` leans on that machinery rather than
 reimplementing it. It spins up an offscreen grid device, lets grid resolve every
 coordinate to an absolute position, and then emits the corresponding vellum
 grobs. The output is a normal `vellum_scene`, so everything else in vellum
-(multi-backend `render()`, `scene_raster()`, `display()`) applies.
+(multi-backend `vl_render()`, `vl_scene_raster()`, `vl_display()`) applies.
 
 ## A grid grob tree
 
@@ -58,8 +58,8 @@ you can render it to any backend:
 ```{r}
 #| label: render-grid
 #| eval: false
-render_grid(g, "grid.png", width = 5, height = 3)
-render_grid(g, "grid.pdf", width = 5, height = 3)
+vl_render_grid(g, "grid.png", width = 5, height = 3)
+vl_render_grid(g, "grid.pdf", width = 5, height = 3)
 ```
 
 ## A ggplot2 plot
@@ -80,13 +80,13 @@ p <- ggplot(mtcars, aes(wt, mpg, colour = factor(cyl))) +
 as_vellum(p, width = 6, height = 4)
 ```
 
-To write it out, use `render_grid()` with the format in the file extension:
+To write it out, use `vl_render_grid()` with the format in the file extension:
 
 ```{r}
 #| label: ggplot-render
 #| eval: false
-render_grid(p, "mtcars.png", width = 6, height = 4)
-render_grid(p, "mtcars.svg", width = 6, height = 4)
+vl_render_grid(p, "mtcars.png", width = 6, height = 4)
+vl_render_grid(p, "mtcars.svg", width = 6, height = 4)
 ```
 
 Gradient fills (`grid::linearGradient()`, `grid::radialGradient()`, as
@@ -109,14 +109,14 @@ grid's compositing groups (`groupGrob()`, `defineGrob()`, `useGrob()`) or a
 
 ## When to use interop versus the native API
 
-Reach for `as_vellum()` / `render_grid()` when you already have grid, ggplot2,
+Reach for `as_vellum()` / `vl_render_grid()` when you already have grid, ggplot2,
 or lattice output and want vellum's deterministic, multi-backend
 rendering (for example byte-stable PNGs for snapshot tests, or one plot emitted
 to PNG, SVG, PDF, and PowerPoint from the same source).
 
 Build with the native `vl_scene()` API instead when you want what the retained
 scene graph offers: named and editable nodes, hit-testing, and a per-element
-`scene_model()` (see `vignette("retained-mode")`). Interop reproduces
+`vl_scene_model()` (see `vignette("retained-mode")`). Interop reproduces
 the *pixels* of a grid scene, but a grammar built directly on vellum is what
 carries the per-element identity that interactivity needs.
 

@@ -3,34 +3,34 @@
 
 test_that("a leaf grob with a named viewport compiles", {
   vp <- vl_viewport(name = "p", x = 0.75, width = 0.5)
-  s <- vl_scene(4, 2) |> draw(points_grob(0.5, 0.5, key = "a", vp = vp))
-  svg <- scene_svg(s)
+  s <- vl_scene(4, 2) |> vl_draw(vl_points_grob(0.5, 0.5, key = "a", vp = vp))
+  svg <- vl_scene_svg(s)
   expect_match(svg, 'data-vellum-panel="p"', fixed = TRUE)
-  expect_identical(scene_model(s)$elements$panel, "p")
+  expect_identical(vl_scene_model(s)$elements$panel, "p")
   # pannable is passed through, as for a gtree's viewport
   vp2 <- vl_viewport(name = "p", x = 0.75, width = 0.5, pannable = TRUE)
-  s2 <- vl_scene(4, 2) |> draw(points_grob(0.5, 0.5, key = "a", vp = vp2))
+  s2 <- vl_scene(4, 2) |> vl_draw(vl_points_grob(0.5, 0.5, key = "a", vp = vp2))
   s3 <- vl_scene(4, 2) |>
-    push(vp2) |>
-    draw(points_grob(0.5, 0.5, key = "a")) |>
-    pop()
+    vl_push(vp2) |>
+    vl_draw(vl_points_grob(0.5, 0.5, key = "a")) |>
+    vl_pop()
   g <- function(svg) {
     regmatches(svg, regexpr("<g[^>]*data-vellum-panel[^>]*>", svg))
   }
-  expect_identical(g(scene_svg(s2)), g(scene_svg(s3)))
+  expect_identical(g(vl_scene_svg(s2)), g(vl_scene_svg(s3)))
 })
 
 # Draw `g`, then a keyed sibling rect at the root; the sibling must land where it
 # does on its own, carry no metadata of `g`, and sit in no panel group.
 expect_sibling_clean <- function(g) {
-  after <- rect_grob(0.5, 0.5, width = 0.2, height = 0.2, key = "after")
-  s <- vl_scene(4, 2, dpi = 100) |> draw(g) |> draw(after)
-  ref <- vl_scene(4, 2, dpi = 100) |> draw(after)
-  m <- scene_model(s)$elements
-  r <- scene_model(ref)$elements
+  after <- vl_rect_grob(0.5, 0.5, width = 0.2, height = 0.2, key = "after")
+  s <- vl_scene(4, 2, dpi = 100) |> vl_draw(g) |> vl_draw(after)
+  ref <- vl_scene(4, 2, dpi = 100) |> vl_draw(after)
+  m <- vl_scene_model(s)$elements
+  r <- vl_scene_model(ref)$elements
   expect_equal(m$x0[m$key == "after"], r$x0)
   expect_true(is.na(m$panel[m$key == "after"]))
-  svg <- scene_svg(s)
+  svg <- vl_scene_svg(s)
   tag <- regmatches(svg, regexpr('<[^>]*data-key="after"[^>]*>', svg))
   expect_no_match(tag, "data-id", fixed = TRUE)
   doc <- xml2::read_xml(svg)
@@ -41,7 +41,7 @@ expect_sibling_clean <- function(g) {
 test_that("every early return in a text grob still pops its viewport", {
   vp <- vl_viewport(name = "p", x = 0.75, width = 0.5, height = 0.5)
   # text path with fewer than two points
-  expect_sibling_clean(text_path_grob(
+  expect_sibling_clean(vl_text_path_grob(
     "hi",
     x = 0.5,
     y = 0.5,
@@ -49,22 +49,22 @@ test_that("every early return in a text grob still pops its viewport", {
     id = "TP"
   ))
   # rich (md) label: its normal path returns from inside the body
-  expect_sibling_clean(text_grob(md("**hi**"), vp = vp, id = "MD"))
+  expect_sibling_clean(vl_text_grob(vl_md("**hi**"), vp = vp, id = "MD"))
   # rich label with no positions
-  expect_sibling_clean(text_grob(
-    md("hi"),
+  expect_sibling_clean(vl_text_grob(
+    vl_md("hi"),
     x = numeric(0),
     y = numeric(0),
     vp = vp,
     id = "MD0"
   ))
   # plain label with no positions
-  expect_sibling_clean(text_grob(character(0), vp = vp, id = "T0"))
+  expect_sibling_clean(vl_text_grob(character(0), vp = vp, id = "T0"))
   # no viewport: only the metadata must not leak
-  expect_sibling_clean(text_grob(character(0), id = "EMPTY"))
-  expect_sibling_clean(text_grob(md("hi"), id = "MDNOVP"))
+  expect_sibling_clean(vl_text_grob(character(0), id = "EMPTY"))
+  expect_sibling_clean(vl_text_grob(vl_md("hi"), id = "MDNOVP"))
   # the plain path, for comparison
-  expect_sibling_clean(text_grob("hi", vp = vp, id = "T"))
+  expect_sibling_clean(vl_text_grob("hi", vp = vp, id = "T"))
 })
 
 test_that(".with_vp() cleans up in order on return and on error", {
@@ -82,7 +82,7 @@ test_that(".with_vp() cleans up in order on return and on error", {
   }
   sc$end_panel <- function() log <<- c(log, "end")
   sc$pop_viewport <- function(n) log <<- c(log, "pop")
-  node <- rect_grob(vp = vl_viewport(name = "p"), id = "R")
+  node <- vl_rect_grob(vp = vl_viewport(name = "p"), id = "R")
   f <- function() {
     vellum:::.with_vp(node, sc, {
       log <<- c(log, "body")
@@ -111,37 +111,37 @@ test_that(".with_vp() cleans up in order on return and on error", {
 expect_leaf_as_pushed <- function(g, vp) {
   g_vp <- g
   g_vp@vp <- vp
-  leaf <- white_scene(4, 2, dpi = 50) |> draw(g_vp)
+  leaf <- white_scene(4, 2, dpi = 50) |> vl_draw(g_vp)
   pushed <- white_scene(4, 2, dpi = 50) |>
-    push(vp) |>
-    draw(g) |>
-    pop()
-  expect_identical(scene_png(leaf), scene_png(pushed))
-  expect_identical(scene_svg(leaf), scene_svg(pushed))
+    vl_push(vp) |>
+    vl_draw(g) |>
+    vl_pop()
+  expect_identical(vl_scene_png(leaf), vl_scene_png(pushed))
+  expect_identical(vl_scene_svg(leaf), vl_scene_svg(pushed))
 }
 
 test_that("a leaf grob's own viewport keeps its group effects", {
-  g <- rect_grob(gp = vl_gpar(fill = "red", col = NA))
-  plain <- white_scene(4, 2, dpi = 50) |> draw(g)
+  g <- vl_rect_grob(gp = vl_gpar(fill = "red", col = NA))
+  plain <- white_scene(4, 2, dpi = 50) |> vl_draw(g)
   half <- white_scene(4, 2, dpi = 50) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(fill = "red", col = NA),
       vp = vl_viewport(alpha = 0.5)
     ))
   # the issue's reproducer rendered opaque and unmasked
-  expect_false(identical(scene_png(half), scene_png(plain)))
+  expect_false(identical(vl_scene_png(half), vl_scene_png(plain)))
   expect_leaf_as_pushed(g, vl_viewport(alpha = 0.5))
-  expect_leaf_as_pushed(g, vl_viewport(mask = rect_grob(width = 0.5)))
+  expect_leaf_as_pushed(g, vl_viewport(mask = vl_rect_grob(width = 0.5)))
   expect_leaf_as_pushed(
     g,
-    vl_viewport(alpha = 0.5, mask = rect_grob(width = 0.5))
+    vl_viewport(alpha = 0.5, mask = vl_rect_grob(width = 0.5))
   )
   expect_leaf_as_pushed(g, vl_viewport(blend = "multiply"))
   expect_leaf_as_pushed(g, vl_viewport(blur = 2, width = 0.5))
   expect_leaf_as_pushed(g, vl_viewport(shadow = vl_shadow(), width = 0.5))
   # with a name, a panel, and metadata, too
   expect_leaf_as_pushed(
-    points_grob(0.5, 0.5, key = "a", id = "P"),
+    vl_points_grob(0.5, 0.5, key = "a", id = "P"),
     vl_viewport(name = "p", alpha = 0.5, x = 0.75, width = 0.5)
   )
 })
@@ -164,16 +164,18 @@ test_that("a leaf's own viewport without effects takes the plain path", {
   )) {
     log <- character()
     body <- function() log <<- c(log, "body")
-    vellum:::.with_vp(rect_grob(vp = vp), sc, body())
+    vellum:::.with_vp(vl_rect_grob(vp = vp), sc, body())
     expect_identical(log, c("meta", "push", "body", "pop", "meta"))
   }
 })
 
 test_that("a leaf's own blend viewport stops its parent caching", {
-  blend_leaf <- rect_grob(vp = vl_viewport(blend = "multiply"))
+  blend_leaf <- vl_rect_grob(vp = vl_viewport(blend = "multiply"))
   expect_true(vellum:::.blend_reaches_out(list(blend_leaf)))
-  expect_false(vellum:::.blend_reaches_out(list(rect_grob(vp = vl_viewport()))))
-  expect_false(vellum:::.blend_reaches_out(list(rect_grob())))
+  expect_false(vellum:::.blend_reaches_out(list(vl_rect_grob(
+    vp = vl_viewport()
+  ))))
+  expect_false(vellum:::.blend_reaches_out(list(vl_rect_grob())))
 })
 
 # --- compile(gtree) cleanup ------------------------------------------
@@ -215,8 +217,13 @@ mock_scene <- function(fail = Inf) {
 
 fx_tree <- function() {
   vellum:::gtree(
-    vp = vl_viewport(name = "p", alpha = 0.5, mask = rect_grob(), cache = TRUE),
-    children = list(rect_grob()),
+    vp = vl_viewport(
+      name = "p",
+      alpha = 0.5,
+      mask = vl_rect_grob(),
+      cache = TRUE
+    ),
+    children = list(vl_rect_grob()),
     nid = 1L
   )
 }

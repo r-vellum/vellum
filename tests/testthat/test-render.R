@@ -1,20 +1,20 @@
-# Public pixel accessors: scene_raster() (numeric array) and the as.raster()
+# Public pixel accessors: vl_scene_raster() (numeric array) and the as.raster()
 # method (grDevices raster).
 
-test_that("scene_raster() returns a c(4, w, h) integer array with correct pixels", {
+test_that("vl_scene_raster() returns a c(4, w, h) integer array with correct pixels", {
   s <- white_scene(2, 1) |>
-    draw(rect_grob(gp = vl_gpar(fill = "red", col = NA)))
-  r <- scene_raster(s)
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "red", col = NA)))
+  r <- vl_scene_raster(s)
   expect_equal(dim(r), c(4L, 200L, 100L)) # channels, x, y
   expect_equal(r[1:4, 100, 50], c(255L, 0L, 0L, 255L)) # centre is opaque red
 })
 
-test_that("scene_raster() dispatches through as_vellum_scene()", {
+test_that("vl_scene_raster() dispatches through as_vellum_scene()", {
   Spec <- S7::new_class("Spec2", properties = list())
   S7::method(as_vellum_scene, Spec) <- function(x, ...) {
     vl_scene(1, 1, dpi = 50, bg = "blue")
   }
-  r <- scene_raster(Spec())
+  r <- vl_scene_raster(Spec())
   expect_equal(r[1:3, 25, 25], c(0L, 0L, 255L))
 })
 
@@ -24,7 +24,7 @@ test_that("as.raster() renders correctly via grid (no shear/tiling)", {
   # raster layout would change the output, not just a symmetric blob. We render the
   # raster back through grid::grid.raster() — the real consumer — and check pixels.
   s <- white_scene(4, 2) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.1,
       y = 0.85,
       width = 0.16,
@@ -53,14 +53,14 @@ test_that("as.raster() renders correctly via grid (no shear/tiling)", {
 
 # The as_vellum_scene() compiler-backend seam: the stable entry point a
 # higher-level package (e.g. the grammar layer) implements to compile its own
-# object into a vellum scene, so render(x, path) works for any such x.
+# object into a vellum scene, so vl_render(x, path) works for any such x.
 
 test_that("as_vellum_scene() is identity on a vellum_scene", {
   sc <- vl_scene(2, 1)
   expect_identical(as_vellum_scene(sc), sc)
 })
 
-test_that("render() dispatches an arbitrary object through as_vellum_scene()", {
+test_that("vl_render() dispatches an arbitrary object through as_vellum_scene()", {
   skip_if_not_installed("png")
   # A stand-in for a downstream grammar spec: a foreign S7 class that knows how to
   # compile itself into a vellum scene. (The method registers on the package
@@ -68,7 +68,7 @@ test_that("render() dispatches an arbitrary object through as_vellum_scene()", {
   Spec <- S7::new_class("Spec", properties = list(fill = S7::class_character))
   S7::method(as_vellum_scene, Spec) <- function(x, ...) {
     white_scene(2, 1, dpi = 80) |>
-      draw(rect_grob(gp = vl_gpar(fill = x@fill, col = NA)))
+      vl_draw(vl_rect_grob(gp = vl_gpar(fill = x@fill, col = NA)))
   }
   f <- expect_no_error(render_file(Spec(fill = "blue"), "png"))
   px <- png::readPNG(f)
@@ -76,15 +76,18 @@ test_that("render() dispatches an arbitrary object through as_vellum_scene()", {
   expect_lt(px[40, 80, 1], 0.2) # ...low red
 })
 
-test_that("hit_test() and the node functions coerce through as_vellum_scene()", {
+test_that("vl_hit_test() and the node functions coerce through as_vellum_scene()", {
   SpecNodes <- S7::new_class(
     "SpecNodes",
     properties = list(fill = S7::class_character)
   )
   S7::method(as_vellum_scene, SpecNodes) <- function(x, ...) {
     white_scene(2, 1, dpi = 80) |>
-      draw(rect_grob(name = "bg", gp = vl_gpar(fill = "white", col = NA))) |>
-      draw(points_grob(
+      vl_draw(vl_rect_grob(
+        name = "bg",
+        gp = vl_gpar(fill = "white", col = NA)
+      )) |>
+      vl_draw(vl_points_grob(
         0.5,
         0.5,
         size = vl_unit(20, "pt"),
@@ -93,15 +96,15 @@ test_that("hit_test() and the node functions coerce through as_vellum_scene()", 
       ))
   }
   sp <- SpecNodes(fill = "red")
-  expect_equal(node_names(sp), c("bg", "dot"))
-  expect_true(S7::S7_inherits(get_node(sp, "dot")))
-  expect_equal(hit_test(sp, 0.5, 0.5), "dot")
-  expect_equal(hit_test(sp, 0.05, 0.05), "bg")
+  expect_equal(vl_node_names(sp), c("bg", "dot"))
+  expect_true(S7::S7_inherits(vl_get_node(sp, "dot")))
+  expect_equal(vl_hit_test(sp, 0.5, 0.5), "dot")
+  expect_equal(vl_hit_test(sp, 0.05, 0.05), "bg")
 
-  edited <- edit_node(sp, "dot", gp = vl_gpar(fill = "blue", col = NA))
+  edited <- vl_edit_node(sp, "dot", gp = vl_gpar(fill = "blue", col = NA))
   expect_true(S7::S7_inherits(edited, vellum_scene))
-  expect_equal(get_node(edited, "dot")@gp@fill, "blue")
-  expect_error(get_node(sp, "nope"), "No node named")
+  expect_equal(vl_get_node(edited, "dot")@gp@fill, "blue")
+  expect_error(vl_get_node(sp, "nope"), "No node named")
 })
 
 test_that("vellum.warn_on_degrade defaults to TRUE", {
@@ -125,7 +128,7 @@ test_that(".emit_degrade_warnings warns by default and is silent when opted out"
 test_that("a render that the backend can fully honour emits no degradation warning", {
   # A plain fill on every backend is fully reproducible -> no warning.
   s <- vl_scene(2, 2) |>
-    draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "blue", col = NA)))
+    vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "blue", col = NA)))
   for (ext in c("png", "svg", "pdf")) {
     expect_no_warning(render_file(s, ext))
   }
@@ -135,19 +138,25 @@ test_that("a degenerate PDF pattern warning names the role it was painting", {
   # A zero-size tile cannot become a PDF tiling pattern. As a stroke the warning
   # said "fill" and "left unfilled".
   tile <- vl_pattern(
-    rect_grob(gp = vl_gpar(fill = "red", col = NA)),
+    vl_rect_grob(gp = vl_gpar(fill = "red", col = NA)),
     width = 0,
     height = 0.2
   )
   stroke <- vl_scene(1, 1) |>
-    draw(segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = tile, lwd = 10)))
+    vl_draw(vl_segments_grob(
+      0.1,
+      0.5,
+      0.9,
+      0.5,
+      gp = vl_gpar(col = tile, lwd = 10)
+    ))
   fill <- vl_scene(1, 1) |>
-    draw(rect_grob(gp = vl_gpar(fill = tile, col = NA)))
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = tile, col = NA)))
   withr::local_options(vellum.warn_on_degrade = TRUE)
   f <- withr::local_tempfile(fileext = ".pdf")
   w <- character(0)
   withCallingHandlers(
-    render(stroke, f),
+    vl_render(stroke, f),
     warning = function(cnd) {
       w <<- c(w, conditionMessage(cnd))
       invokeRestart("muffleWarning")
@@ -157,22 +166,22 @@ test_that("a degenerate PDF pattern warning names the role it was painting", {
   expect_match(w, "tiling-pattern stroke", fixed = TRUE)
   expect_match(w, "left unstroked", fixed = TRUE)
   expect_no_match(w, "pattern fill", fixed = TRUE)
-  expect_warning(render(fill, f), "tiling-pattern fill")
+  expect_warning(vl_render(fill, f), "tiling-pattern fill")
 })
 
 test_that("backend identity is wired up", {
   expect_match(rs_backend_info(), "^vellum Rust backend v")
 })
 
-# display(): draw a scene into the active graphics device (the RStudio/Positron
+# vl_display(): draw a scene into the active graphics device (the RStudio/Positron
 # Plots pane interactively, or any open device — png()/pdf()/knitr chunk).
 
-test_that("display() draws the scene into the active device (asymmetric, no shear)", {
+test_that("vl_display() draws the scene into the active device (asymmetric, no shear)", {
   skip_if_not_installed("png")
   # A top-left red block: an asymmetric target so a transpose/shear/stride bug in
   # the draw path changes the output (a centred blob would not catch it).
   s <- vl_scene(4, 2, bg = "white") |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.12,
       y = 0.82,
       width = 0.18,
@@ -186,10 +195,10 @@ test_that("display() draws the scene into the active device (asymmetric, no shea
   expect_gt(min(img[25, 270, 1:3]), 0.8) # top-right white (not mirrored/tiled)
 })
 
-test_that("display() fills the device at any aspect (reflow, no letterbox)", {
+test_that("vl_display() fills the device at any aspect (reflow, no letterbox)", {
   skip_if_not_installed("png")
   s <- vl_scene(6, 4, bg = "white") |> # 6:4 authored aspect
-    draw(rect_grob(gp = vl_gpar(fill = "steelblue", col = NA)))
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "steelblue", col = NA)))
   edges_filled <- function(W, H) {
     img <- png::readPNG(display_png(s, W, H)) # [H, W, c]; steelblue has low red, white is high red
     max(img[1, , 1]) < 0.7 &&
@@ -201,14 +210,14 @@ test_that("display() fills the device at any aspect (reflow, no letterbox)", {
   expect_true(edges_filled(800, 300)) # wide: no letterbox left/right
 })
 
-test_that("display() re-renders on resize so round markers stay round", {
+test_that("vl_display() re-renders on resize so round markers stay round", {
   # Resizing the Plots pane replays the display list. A static bitmap would be
   # stretched (distorting circles); our makeContent grob re-renders at the new
   # size instead. Simulate a resize with recordPlot()/replayPlot() at a new aspect.
   skip_if_not_installed("png")
   s <- vl_scene(4, 4, bg = "white") |>
-    push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
-    draw(points_grob(
+    vl_push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
+    vl_draw(vl_points_grob(
       vl_unit(5, "native"),
       vl_unit(5, "native"),
       size = vl_unit(6, "mm"),
@@ -218,7 +227,7 @@ test_that("display() re-renders on resize so round markers stay round", {
   f2 <- tempfile(fileext = ".png")
   grDevices::png(f1, 400, 400)
   grDevices::dev.control(displaylist = "enable")
-  display(s)
+  vl_display(s)
   p <- grDevices::recordPlot()
   grDevices::dev.off()
   grDevices::png(f2, 800, 300) # "resize" to a very different aspect
@@ -240,9 +249,9 @@ test_that("display() re-renders on resize so round markers stay round", {
   s <- vl_scene(7, 5, bg = "white", dpi = 96)
   set.seed(1)
   for (i in seq_len(120)) {
-    s <- draw(
+    s <- vl_draw(
       s,
-      circle_grob(
+      vl_circle_grob(
         x = stats::runif(1),
         y = stats::runif(1),
         r = 0.015,
@@ -260,7 +269,7 @@ test_that("display() re-renders on resize so round markers stay round", {
   (mean(dx^2) + mean(dy^2)) * 1e4
 }
 
-test_that("display() honors the authored dpi on a device that misreports px size", {
+test_that("vl_display() honors the authored dpi on a device that misreports px size", {
   # grDevices::png (knitr's default device) pins dev.size('px') to size_in*72 and
   # ignores its own res=, so a naive px/in ratio always yields 72. The display
   # path must distrust that and render at the scene's authored dpi instead of
@@ -287,7 +296,7 @@ test_that("display() honors the authored dpi on a device that misreports px size
   expect_gt(render_sharp(hi), render_sharp(lo) * 3)
 })
 
-test_that("display() lets the knitr chunk dpi win when knitting", {
+test_that("vl_display() lets the knitr chunk dpi win when knitting", {
   skip_if_not_installed("png")
   # Pin the px misreport (see the previous test) so the non-knit render falls
   # back to the authored dpi on cairo as well as quartz.
@@ -313,7 +322,7 @@ test_that("display() lets the knitr chunk dpi win when knitting", {
   expect_gt(sharp_knit, .sharpness(display_png(s, 7, 5, "in", res = 200)) * 3)
 })
 
-test_that("display() accepts an integer knitr chunk dpi", {
+test_that("vl_display() accepts an integer knitr chunk dpi", {
   # A YAML `dpi: 150` chunk/execute option parses as <integer>, but @dpi is
   # declared <double> — passing it through unconverted tripped S7 validation.
   withr::local_options(knitr.in.progress = TRUE)
@@ -324,51 +333,51 @@ test_that("display() accepts an integer knitr chunk dpi", {
     .package = "knitr"
   )
   s <- vl_scene(4, 3, bg = "white") |>
-    draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
   expect_no_error(display_png(s, 4, 3, "in", res = 150))
 })
 
-test_that("print() and plot() dispatch to display()", {
+test_that("print() and plot() dispatch to vl_display()", {
   f <- withr::local_tempfile(fileext = ".png")
   grDevices::png(f)
   s <- vl_scene(1, 1, bg = "white") |>
-    draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
   expect_no_error(print(s))
   expect_no_error(plot(s))
   grDevices::dev.off()
 })
 
-test_that("display() coerces through as_vellum_scene()", {
+test_that("vl_display() coerces through as_vellum_scene()", {
   Spec3 <- S7::new_class("Spec3", properties = list())
   S7::method(as_vellum_scene, Spec3) <- function(x, ...) {
     vl_scene(1, 1, bg = "white") |>
-      draw(rect_grob(gp = vl_gpar(fill = "green", col = NA)))
+      vl_draw(vl_rect_grob(gp = vl_gpar(fill = "green", col = NA)))
   }
   expect_no_error(display_png(Spec3()))
 })
 
-test_that("display() is a no-op with no device in a non-interactive session", {
+test_that("vl_display() is a no-op with no device in a non-interactive session", {
   # (we are non-interactive under testthat) close any device first
   while (grDevices::dev.cur() > 1L) {
     grDevices::dev.off()
   }
-  s <- vl_scene(1, 1) |> draw(rect_grob())
-  expect_no_error(display(s)) # must not error or spawn Rplots.pdf
+  s <- vl_scene(1, 1) |> vl_draw(vl_rect_grob())
+  expect_no_error(vl_display(s)) # must not error or spawn Rplots.pdf
   expect_equal(unname(grDevices::dev.cur()), 1L) # still the null device
 })
 
-test_that("display(compile =) lays the scene out at the size it is drawn at", {
+test_that("vl_display(compile =) lays the scene out at the size it is drawn at", {
   sizes <- list()
   compile <- function(width, height) {
     sizes[[length(sizes) + 1L]] <<- c(width, height)
     vl_scene(width, height, bg = "white") |>
-      draw(rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
+      vl_draw(vl_rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
   }
   f1 <- withr::local_tempfile(fileext = ".png")
   f2 <- withr::local_tempfile(fileext = ".png")
   grDevices::png(f1, 3, 2, units = "in", res = 72)
   grDevices::dev.control(displaylist = "enable")
-  expect_null(display(compile = compile))
+  expect_null(vl_display(compile = compile))
   # a redraw at the same size reuses the scene
   grid::grid.refresh()
   rec <- grDevices::recordPlot()
@@ -382,11 +391,11 @@ test_that("display(compile =) lays the scene out at the size it is drawn at", {
   expect_equal(sizes, list(c(3, 2), c(5, 4)))
 })
 
-test_that("display(compile =) keeps the current and the previous size only", {
+test_that("vl_display(compile =) keeps the current and the previous size only", {
   n <- 0L
   compile <- function(width, height) {
     n <<- n + 1L
-    vl_scene(width, height) |> draw(rect_grob())
+    vl_scene(width, height) |> vl_draw(vl_rect_grob())
   }
   cache <- new.env(parent = emptyenv())
   for (w in c(3, 4, 5, 4, 3)) {
@@ -397,29 +406,29 @@ test_that("display(compile =) keeps the current and the previous size only", {
   expect_setequal(names(cache$scenes), c("4.00x2.00", "3.00x2.00"))
 })
 
-test_that("display(compile =) that fails leaves the page as it was", {
+test_that("vl_display(compile =) that fails leaves the page as it was", {
   f <- withr::local_tempfile(fileext = ".png")
   grDevices::png(f, 3, 2, units = "in", res = 72)
   on.exit(grDevices::dev.off())
   grDevices::dev.control(displaylist = "enable")
-  display(vl_scene(3, 2) |> draw(rect_grob()))
+  vl_display(vl_scene(3, 2) |> vl_draw(vl_rect_grob()))
   before <- grDevices::recordPlot()
   expect_error(
-    display(compile = function(width, height) stop("no layout")),
+    vl_display(compile = function(width, height) stop("no layout")),
     "no layout"
   )
   expect_identical(grDevices::recordPlot()[[1]], before[[1]])
 })
 
-test_that("display(compile =) warns from the first compile only", {
+test_that("vl_display(compile =) warns from the first compile only", {
   compile <- function(width, height) {
     warning("laid out at ", width, " in")
-    vl_scene(width, height) |> draw(rect_grob())
+    vl_scene(width, height) |> vl_draw(vl_rect_grob())
   }
   f <- withr::local_tempfile(fileext = ".png")
   grDevices::png(f, 3, 2, units = "in", res = 72)
   grDevices::dev.control(displaylist = "enable")
-  expect_warning(display(compile = compile), "laid out at 3 in")
+  expect_warning(vl_display(compile = compile), "laid out at 3 in")
   rec <- grDevices::recordPlot()
   grDevices::dev.off()
   grDevices::png(f, 5, 2, units = "in", res = 72)
@@ -427,20 +436,23 @@ test_that("display(compile =) warns from the first compile only", {
   expect_no_warning(grDevices::replayPlot(rec))
 })
 
-test_that("display() needs a scene or a compile function", {
-  expect_error(display(), "scene")
-  expect_error(display(compile = "x"), "must be a function")
+test_that("vl_display() needs a scene or a compile function", {
+  expect_error(vl_display(), "scene")
+  expect_error(vl_display(compile = "x"), "must be a function")
 })
 
 test_that("a PNG declares the scene's resolution in a pHYs chunk", {
   # 300 dpi = 11811 px per metre, which Word, PowerPoint and LaTeX read to place
   # a 2-inch figure at 2 inches.
-  s <- vl_scene(2, 1, dpi = 300) |> draw(rect_grob())
+  s <- vl_scene(2, 1, dpi = 300) |> vl_draw(vl_rect_grob())
   expect_identical(png_phys(render_file(s, "png")), c(11811, 11811, 1))
-  expect_identical(png_phys(scene_png(s)), c(11811, 11811, 1))
+  expect_identical(png_phys(vl_scene_png(s)), c(11811, 11811, 1))
   # A cached raster is written with the same chunk.
   expect_identical(png_phys(render_file(s, "png")), c(11811, 11811, 1))
   # `scale` multiplies the dpi, so the physical size stays the same.
-  expect_identical(png_phys(scene_png(s, scale = 2)), c(23622, 23622, 1))
-  expect_identical(png_phys(scene_png(s, layer = "keyed")), c(11811, 11811, 1))
+  expect_identical(png_phys(vl_scene_png(s, scale = 2)), c(23622, 23622, 1))
+  expect_identical(
+    png_phys(vl_scene_png(s, layer = "keyed")),
+    c(11811, 11811, 1)
+  )
 })

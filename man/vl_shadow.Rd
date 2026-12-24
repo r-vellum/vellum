@@ -24,9 +24,9 @@ one shadow together rather than each casting its own onto the others.
 }
 \examples{
 vl_scene(3, 2) |>
-  push(vl_viewport(width = 0.6, height = 0.6, shadow = vl_shadow())) |>
-  draw(circle_grob(gp = vl_gpar(fill = "steelblue", col = NA))) |>
-  pop()
+  vl_push(vl_viewport(width = 0.6, height = 0.6, shadow = vl_shadow())) |>
+  vl_draw(vl_circle_grob(gp = vl_gpar(fill = "steelblue", col = NA))) |>
+  vl_pop()
 }
 \seealso{
 \code{\link[=vl_viewport]{vl_viewport()}}

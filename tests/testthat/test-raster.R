@@ -7,7 +7,7 @@ quad_img <- function() {
 
 test_that("a raster image is drawn with correct orientation", {
   s <- vl_scene(2, 2, dpi = 100, bg = "grey50") |>
-    draw(raster_grob(
+    vl_draw(vl_raster_grob(
       quad_img(),
       x = 0.5,
       y = 0.5,
@@ -23,7 +23,7 @@ test_that("a raster image is drawn with correct orientation", {
 
 test_that("an image scales into its cell and leaves the rest as background", {
   s <- white_scene(2, 2) |>
-    draw(raster_grob(
+    vl_draw(vl_raster_grob(
       quad_img(),
       x = 0.5,
       y = 0.5,
@@ -38,7 +38,7 @@ test_that("an image scales into its cell and leaves the rest as background", {
 
 test_that("interpolate = FALSE keeps hard pixel edges (no blend at a boundary)", {
   s <- white_scene(2, 2) |>
-    draw(raster_grob(quad_img(), interpolate = FALSE))
+    vl_draw(vl_raster_grob(quad_img(), interpolate = FALSE))
   # just left of the vertical midline is pure red; just right pure green
   expect_equal(px(s, 95, 50)[1:3], c(255L, 0L, 0L))
   expect_equal(px(s, 105, 50)[1:3], c(0L, 255L, 0L))
@@ -46,14 +46,14 @@ test_that("interpolate = FALSE keeps hard pixel edges (no blend at a boundary)",
 
 test_that("the image respects clipping", {
   s <- white_scene(2, 2) |>
-    push(vl_viewport(width = 0.4, height = 0.4, clip = TRUE)) |>
-    draw(raster_grob(quad_img(), interpolate = FALSE)) |>
-    pop()
+    vl_push(vl_viewport(width = 0.4, height = 0.4, clip = TRUE)) |>
+    vl_draw(vl_raster_grob(quad_img(), interpolate = FALSE)) |>
+    vl_pop()
   expect_equal(px(s, 5, 5)[1:3], c(255L, 255L, 255L)) # outside the viewport
 })
 
 test_that("SVG embeds an <image>; PDF renders natively", {
-  s <- vl_scene(2, 2, dpi = 100) |> draw(raster_grob(quad_img()))
+  s <- vl_scene(2, 2, dpi = 100) |> vl_draw(vl_raster_grob(quad_img()))
   svg <- svg_text(s)
   expect_match(svg, "<image ")
   expect_match(svg, "data:image/png;base64,")
@@ -66,7 +66,7 @@ test_that("PDF honours the image interpolate flag", {
   # The two modes must produce valid but *different* PDFs (else the flag is a no-op).
   pdf_bytes <- function(interp) {
     s <- vl_scene(2, 2, dpi = 90) |>
-      draw(raster_grob(
+      vl_draw(vl_raster_grob(
         quad_img(),
         width = 0.8,
         height = 0.8,
@@ -83,7 +83,7 @@ test_that("PDF honours the image interpolate flag", {
 })
 
 test_that("raster_grob rejects an empty image", {
-  expect_error(raster_grob(matrix(character(0), 0, 0)), "no pixels")
+  expect_error(vl_raster_grob(matrix(character(0), 0, 0)), "no pixels")
 })
 
 # --- array fast path + file input ---------------------------------
@@ -130,7 +130,7 @@ test_that("the fast path declines anything as.raster() would treat differently",
   expect_null(.array_to_rgba(quad_img())) # character raster
 })
 
-test_that("raster_grob() reads a PNG path identically to reading it in R", {
+test_that("vl_raster_grob() reads a PNG path identically to reading it in R", {
   skip_if_not_installed("png")
   set.seed(7)
   for (nc in 3:4) {
@@ -147,17 +147,17 @@ test_that("a PNG path and an in-memory image render to the same bytes", {
   f <- withr::local_tempfile(fileext = ".png")
   png::writePNG(array(runif(20 * 15 * 3), dim = c(20, 15, 3)), f)
   expect_identical(
-    render_md5(vl_scene(2, 2) |> draw(raster_grob(f))),
-    render_md5(vl_scene(2, 2) |> draw(raster_grob(png::readPNG(f))))
+    render_md5(vl_scene(2, 2) |> vl_draw(vl_raster_grob(f))),
+    render_md5(vl_scene(2, 2) |> vl_draw(vl_raster_grob(png::readPNG(f))))
   )
 })
 
 test_that("a bad image path fails with a clear error", {
   expect_error(
-    raster_grob(file.path(tempdir(), "no-such-file.png")),
+    vl_raster_grob(file.path(tempdir(), "no-such-file.png")),
     "does not exist"
   )
   bad <- withr::local_tempfile(fileext = ".png")
   writeLines("not a png", bad)
-  expect_error(raster_grob(bad), "PNG")
+  expect_error(vl_raster_grob(bad), "PNG")
 })

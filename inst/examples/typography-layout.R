@@ -22,20 +22,20 @@ CAPTION <- paste(
 
 box <- function(scene, x, align) {
   scene |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = x,
       y = 0.5,
       width = vl_unit(46, "mm"),
       height = vl_unit(52, "mm"),
       gp = vl_gpar(fill = "grey97", col = "grey85")
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       sprintf('align = "%s"', align),
       x = x,
       y = 0.9,
       gp = vl_gpar(fontsize = 9, col = "grey40")
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       CAPTION,
       x = x,
       y = 0.5,
@@ -51,7 +51,7 @@ alignment <- vl_scene(7.6, 2.6, dpi = 150, bg = "white") |>
   box(0.62, "right") |>
   box(0.86, "justify")
 
-render(alignment, "typography-wrapping.png")
+vl_render(alignment, "typography-wrapping.png")
 
 # The block is a *box* of exactly the requested width, so `just` anchors the
 # box rather than the longest line -- which is what makes a right-aligned
@@ -69,14 +69,14 @@ hs <- c(34, 22, 14)
 for (i in seq_along(hs)) {
   x <- c(0.18, 0.5, 0.82)[i]
   fitted <- fitted |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = x,
       y = 0.45,
       width = vl_unit(40, "mm"),
       height = vl_unit(hs[i], "mm"),
       gp = vl_gpar(fill = NA, col = "grey80", lty = "dashed")
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       CAPTION,
       x = x,
       y = 0.45,
@@ -86,14 +86,14 @@ for (i in seq_along(hs)) {
       align = "justify",
       gp = vl_gpar(fontsize = 11)
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       paste0("height = ", hs[i], "mm"),
       x = x,
       y = 0.9,
       gp = vl_gpar(fontsize = 9, col = "grey40")
     ))
 }
-render(fitted, "typography-autofit.png")
+vl_render(fitted, "typography-autofit.png")
 
 # --- 3. text on a path -------------------------------------------------------
 #
@@ -110,28 +110,28 @@ upper <- arc(pi, 0, 0.34)
 lower <- arc(pi, 2 * pi, 0.34) # reversed, so the lower label reads the right way up
 
 seal <- vl_scene(3.2, 3.2, dpi = 150, bg = "white") |>
-  draw(circle_grob(
+  vl_draw(vl_circle_grob(
     r = 0.4,
     gp = vl_gpar(fill = NA, col = "grey75", lwd = 1.5)
   )) |>
-  draw(circle_grob(r = 0.26, gp = vl_gpar(fill = "grey96", col = NA))) |>
-  draw(text_path_grob(
+  vl_draw(vl_circle_grob(r = 0.26, gp = vl_gpar(fill = "grey96", col = NA))) |>
+  vl_draw(vl_text_path_grob(
     "MEASURED AT CONSTRUCTION",
     x = upper$x,
     y = upper$y,
     offset = 5,
     gp = vl_gpar(fontsize = 10.5)
   )) |>
-  draw(text_path_grob(
+  vl_draw(vl_text_path_grob(
     "NOT AT DRAW TIME",
     x = lower$x,
     y = lower$y,
     offset = -13,
     gp = vl_gpar(fontsize = 10.5)
   )) |>
-  draw(text_grob("vellum", gp = vl_gpar(fontsize = 15, col = "grey35")))
+  vl_draw(vl_text_grob("vellum", gp = vl_gpar(fontsize = 15, col = "grey35")))
 
-render(seal, "typography-textpath.png")
+vl_render(seal, "typography-textpath.png")
 
 # Glyphs follow the tangent, exactly as SVG `textPath` does. A label on the
 # underside of a closed curve therefore reads upside-down; the fix is to reverse
@@ -144,7 +144,7 @@ render(seal, "typography-textpath.png")
 wave <- local({
   x <- seq(0.04, 0.96, length.out = 200)
   vl_scene(6, 1.8, dpi = 150, bg = "#20304A") |>
-    draw(text_path_grob(
+    vl_draw(vl_text_path_grob(
       "a halo keeps a label legible wherever the curve takes it",
       x = x,
       y = 0.5 + 0.22 * sin(x * 3 * pi),
@@ -158,5 +158,5 @@ wave <- local({
       )
     ))
 })
-render(wave, "typography-onpath-halo.png")
-render(wave, "typography-onpath-halo.svg") # real <text>, one element per glyph
+vl_render(wave, "typography-onpath-halo.png")
+vl_render(wave, "typography-onpath-halo.svg") # real <text>, one element per glyph

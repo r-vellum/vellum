@@ -46,19 +46,19 @@
 #'   See Details.
 #' @return A `vellum_gradient` object, suitable for `vl_gpar(fill = ...)`.
 #' @examples
-#' linear_gradient(c("white", "navy"))
-#' linear_gradient(c("blue", "yellow"), interpolation = "oklab")
-#' linear_gradient(c("blue", "yellow"), interpolation = "oklch")
-#' radial_gradient(c("yellow", "red"), cx = 0.5, cy = 0.5, r = 0.5)
+#' vl_linear_gradient(c("white", "navy"))
+#' vl_linear_gradient(c("blue", "yellow"), interpolation = "oklab")
+#' vl_linear_gradient(c("blue", "yellow"), interpolation = "oklch")
+#' vl_radial_gradient(c("yellow", "red"), cx = 0.5, cy = 0.5, r = 0.5)
 #' # off-centre highlight (a lit sphere): focal point up and to the left
-#' radial_gradient(c("white", "navy"), cx = 0.5, cy = 0.5, r = 0.6,
+#' vl_radial_gradient(c("white", "navy"), cx = 0.5, cy = 0.5, r = 0.6,
 #'                 fx = 0.35, fy = 0.65)
 #' @name gradients
 NULL
 
 #' @rdname gradients
 #' @export
-linear_gradient <- function(
+vl_linear_gradient <- function(
   colours,
   stops = NULL,
   x1 = 0,
@@ -82,7 +82,7 @@ linear_gradient <- function(
 
 #' @rdname gradients
 #' @export
-radial_gradient <- function(
+vl_radial_gradient <- function(
   colours,
   stops = NULL,
   cx = 0.5,
@@ -222,7 +222,7 @@ print.vellum_gradient <- function(x, ...) {
 #'   [vl_unit()] is converted to `units`, which works for the same unit or
 #'   between absolute lengths.
 #' @param units Coordinate system for the geometry given as plain numbers;
-#'   see [linear_gradient()].
+#'   see [vl_linear_gradient()].
 #' @param extend Tiling mode: `"repeat"` (default) or `"reflect"` (every other
 #'   cell mirrored). Both draw the same on every backend. `"pad"` is not
 #'   supported for patterns: SVG and PDF tiling patterns cannot clamp a tile's
@@ -230,7 +230,7 @@ print.vellum_gradient <- function(x, ...) {
 #' @return A `vellum_pattern` object, suitable for `vl_gpar(fill = ...)` or
 #'   `vl_gpar(col = ...)`.
 #' @examples
-#' dots <- circle_grob(r = 0.25, gp = vl_gpar(fill = "white", col = NA))
+#' dots <- vl_circle_grob(r = 0.25, gp = vl_gpar(fill = "white", col = NA))
 #' vl_pattern(dots, width = 0.08, height = 0.08)
 #' # cells of a fixed physical size
 #' vl_pattern(dots, width = vl_unit(5, "mm"), height = vl_unit(5, "mm"))
@@ -305,7 +305,7 @@ vl_pattern <- function(
 
 # A pattern's cell centre coordinate as a number in `units`.
 .pattern_pos <- function(v, units, arg) {
-  if (!is_unit(v)) {
+  if (!vl_is_unit(v)) {
     return(v)
   }
   u <- .pattern_unit1(v, arg)
@@ -330,7 +330,7 @@ vl_pattern <- function(
   unit <- list()
   for (arg in names(parts)) {
     v <- parts[[arg]]
-    if (is_unit(v)) {
+    if (vl_is_unit(v)) {
       u <- .pattern_unit1(v, arg)
       vals[[arg]] <- u$value
       unit[[arg]] <- u$unit
@@ -388,7 +388,7 @@ print.vellum_pattern <- function(x, ...) {
   th <- max(1L, as.integer(round(.paint_len_px(p$height, su, ref, dpi))))
   tile <- .new_backend(tw / dpi, th / dpi, dpi, c(0L, 0L, 0L, 0L))
   # The tile is its own throwaway scene: suspend any viewport capture
-  # (`scene_model()`, a debug render) while compiling it, so a tile viewport is
+  # (`vl_scene_model()`, a debug render) while compiling it, so a tile viewport is
   # not recorded as one of the page's viewports. Otherwise a tile viewport named
   # like a real panel would give that panel the tile's geometry.
   old_reg <- .debug_state$reg
@@ -425,9 +425,9 @@ print.vellum_pattern <- function(x, ...) {
 #'   `"luminance"` uses its brightness (white shows, black hides).
 #' @return A `vellum_mask` object.
 #' @examples
-#' as_mask(circle_grob(r = 0.4, gp = vl_gpar(fill = "white", col = NA)))
+#' vl_as_mask(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = "white", col = NA)))
 #' @export
-as_mask <- function(grob, type = c("alpha", "luminance")) {
+vl_as_mask <- function(grob, type = c("alpha", "luminance")) {
   type <- match.arg(type)
   structure(
     list(grobs = .as_grob_list(grob), type = type),
@@ -640,9 +640,9 @@ print.vellum_mask <- function(x, ...) {
 #' @seealso [vl_viewport()]
 #' @examples
 #' vl_scene(3, 2) |>
-#'   push(vl_viewport(width = 0.6, height = 0.6, shadow = vl_shadow())) |>
-#'   draw(circle_grob(gp = vl_gpar(fill = "steelblue", col = NA))) |>
-#'   pop()
+#'   vl_push(vl_viewport(width = 0.6, height = 0.6, shadow = vl_shadow())) |>
+#'   vl_draw(vl_circle_grob(gp = vl_gpar(fill = "steelblue", col = NA))) |>
+#'   vl_pop()
 #' @export
 vl_shadow <- function(dx = 2, dy = 2, blur = 3, col = "#00000059") {
   num <- function(v, arg) {
@@ -705,7 +705,7 @@ print.vellum_shadow <- function(x, ...) {
 #' correctly, and survives being converted to greyscale.
 #'
 #' That last point is the reason to reach for it. A colour encoding that fails
-#' for a red/green-blind reader — which [render()]'s `cvd` argument will show you
+#' for a red/green-blind reader — which [vl_render()]'s `cvd` argument will show you
 #' and [vl_lint()] will flag — is fixed by encoding with *texture* as well as
 #' hue. Hatching is the standard way to do that.
 #'
@@ -717,10 +717,10 @@ print.vellum_shadow <- function(x, ...) {
 #' @param bg Optional background painted behind the rules. `NA` (default) leaves
 #'   whatever is underneath showing through.
 #' @return A `vellum_hatch` object, usable anywhere a `fill` is.
-#' @seealso [vl_pattern()] for a tiled grob, [linear_gradient()], [vl_lint()]
+#' @seealso [vl_pattern()] for a tiled grob, [vl_linear_gradient()], [vl_lint()]
 #' @examples
 #' vl_scene(3, 2) |>
-#'   draw(rect_grob(width = 0.8, height = 0.8, gp = vl_gpar(
+#'   vl_draw(vl_rect_grob(width = 0.8, height = 0.8, gp = vl_gpar(
 #'     fill = vl_hatch(angle = 45, spacing = 4), col = "grey30"
 #'   )))
 #' @export

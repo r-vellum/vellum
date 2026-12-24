@@ -29,7 +29,7 @@ must share a unit, or both be absolute lengths (\code{"mm"}, \code{"cm"}, \code{
 between absolute lengths.}
 
 \item{units}{Coordinate system for the geometry given as plain numbers;
-see \code{\link[=linear_gradient]{linear_gradient()}}.}
+see \code{\link[=vl_linear_gradient]{vl_linear_gradient()}}.}
 
 \item{extend}{Tiling mode: \code{"repeat"} (default) or \code{"reflect"} (every other
 cell mirrored). Both draw the same on every backend. \code{"pad"} is not
@@ -54,7 +54,7 @@ XObject. Only a degenerate tile or cell size fails, leaving the shape unfilled
 with a degrade warning.
 }
 \examples{
-dots <- circle_grob(r = 0.25, gp = vl_gpar(fill = "white", col = NA))
+dots <- vl_circle_grob(r = 0.25, gp = vl_gpar(fill = "white", col = NA))
 vl_pattern(dots, width = 0.08, height = 0.08)
 # cells of a fixed physical size
 vl_pattern(dots, width = vl_unit(5, "mm"), height = vl_unit(5, "mm"))

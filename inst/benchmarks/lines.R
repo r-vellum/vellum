@@ -54,12 +54,12 @@ t_grid <- bench("grid", {
 vellum_png <- file.path(out_dir, "lines-vellum.png")
 t_vellum <- bench("vellum", {
   s <- vellum::vl_scene(width, height, dpi = dpi, bg = "white") |>
-    vellum::draw(vellum::lines_grob(
+    vellum::vl_draw(vellum::vl_lines_grob(
       vellum::vl_unit(x, "npc"),
       vellum::vl_unit(y, "npc"),
       gp = vellum::vl_gpar(col = "darkred")
     ))
-  vellum::render(s, vellum_png)
+  vellum::vl_render(s, vellum_png)
 })
 
 cat(sprintf("\n  speedup (grid / vellum): %.1fx\n", t_grid / t_vellum))

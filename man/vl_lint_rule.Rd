@@ -55,7 +55,7 @@ double (not an integer — the value overflows a signed 32-bit int once
 red reaches 128). Group alpha is already folded in.}
 \item{\code{elem_fill}, \code{elem_col}}{for a batch that takes its colours or
 opacities per element (\code{fill}, \code{col} or \code{alpha} vectors on
-\code{\link[=rect_grob]{rect_grob()}}, \code{\link[=circle_grob]{circle_grob()}}, \code{\link[=points_grob]{points_grob()}} and the other batched
+\code{\link[=vl_rect_grob]{vl_rect_grob()}}, \code{\link[=vl_circle_grob]{vl_circle_grob()}}, \code{\link[=vl_points_grob]{vl_points_grob()}} and the other batched
 grobs), every distinct colour that paints, with each element's
 opacity folded in, packed as \code{fill} and joined by \code{";"}; \code{""} for any
 other node. \code{fill} and \code{col} then hold the first of them.}

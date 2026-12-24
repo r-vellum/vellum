@@ -17,7 +17,7 @@ pal <- c("#D62728", "#2CA02C", "#1F77B4", "#FF7F0E")
 angles <- c(0, 45, 90, 135)
 
 bar <- function(i, y, h, fill, col = "grey25") {
-  rect_grob(
+  vl_rect_grob(
     x = (i - 0.5) / 4,
     y = y,
     width = 0.20,
@@ -27,7 +27,7 @@ bar <- function(i, y, h, fill, col = "grey25") {
 }
 
 scene <- vl_scene(6, 3, dpi = 150, bg = "white") |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "colour only",
     x = 0.02,
     y = 0.93,
@@ -35,12 +35,12 @@ scene <- vl_scene(6, 3, dpi = 150, bg = "white") |>
     gp = vl_gpar(fontsize = 11, fontface = "bold")
   ))
 for (i in 1:4) {
-  scene <- draw(scene, bar(i, 0.70, 0.28, pal[i]))
+  scene <- vl_draw(scene, bar(i, 0.70, 0.28, pal[i]))
 }
 
-scene <- draw(
+scene <- vl_draw(
   scene,
-  text_grob(
+  vl_text_grob(
     "colour + hatch",
     x = 0.02,
     y = 0.46,
@@ -49,7 +49,7 @@ scene <- draw(
   )
 )
 for (i in 1:4) {
-  scene <- draw(
+  scene <- vl_draw(
     scene,
     bar(
       i,
@@ -60,17 +60,17 @@ for (i in 1:4) {
   )
 }
 
-render(scene, out)
+vl_render(scene, out)
 cat(sprintf("wrote %s\n", out))
 
 # The point, measured rather than asserted: under deuteranopia the red and green
 # bars become the same colour. The hatch angle still tells them apart.
 if (identical(tolower(tools::file_ext(out)), "png")) {
   sim <- sub("\\.png$", "-deuteranopia.png", out)
-  render(scene, sim, cvd = "deuteranopia")
+  vl_render(scene, sim, cvd = "deuteranopia")
   cat(sprintf("wrote %s\n", sim))
 
-  r <- scene_raster(scene, cvd = "deuteranopia")
+  r <- vl_scene_raster(scene, cvd = "deuteranopia")
   at <- function(i, y) as.integer(r[1:3, round((i - 0.5) / 4 * dim(r)[2]), y])
   # y in the upper (colour-only) band vs the lower (hatched) band.
   cat(sprintf(
@@ -84,7 +84,7 @@ if (identical(tolower(tools::file_ext(out)), "png")) {
 }
 
 cat("\nA hatch is vector geometry on every backend:\n")
-svg <- scene_svg(scene)
+svg <- vl_scene_svg(scene)
 cat(sprintf(
   "  SVG contains an embedded raster tile: %s\n",
   grepl("<image", svg, fixed = TRUE)

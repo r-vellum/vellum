@@ -4,8 +4,8 @@ NULL
 #' Graphical objects (grobs)
 #'
 #' Grobs are immutable value objects describing something to draw. Build them
-#' with the constructors below, add them to a scene with [draw()], and render
-#' with [render()]. Coordinates accept a [vl_unit()] vector or a bare numeric
+#' with the constructors below, add them to a scene with [vl_draw()], and render
+#' with [vl_render()]. Coordinates accept a [vl_unit()] vector or a bare numeric
 #' (interpreted in the `default_units`).
 #'
 #' @section Units:
@@ -17,8 +17,8 @@ NULL
 #' own unit, so one grob can mix units per element.
 #'
 #' A few arguments are absolute by nature and keep their own default whatever
-#' `default_units` says: a bare `size` on [points_grob()], [hexagon_grob()] and
-#' [loop_grob()], and `foot`, `start_cap`, `end_cap` and `offset`, are
+#' `default_units` says: a bare `size` on [vl_points_grob()], [vl_hexagon_grob()] and
+#' [vl_loop_grob()], and `foot`, `start_cap`, `end_cap` and `offset`, are
 #' millimetres; an arrow's `length` is inches.
 #'
 #' How a relative **length** resolves depends on what it measures:
@@ -47,7 +47,7 @@ NULL
 # emitted by the SVG backend as `data-key` on each primitive — the join key a host
 # uses to map a hover/click back to a datum. `meta` is a free-form per-element list
 # (e.g. tooltip text / field values) that never crosses to the backend; it rides
-# on the R scene and surfaces via [scene_model()]. Both default `NULL` (absent), so
+# on the R scene and surfaces via [vl_scene_model()]. Both default `NULL` (absent), so
 # a scene without interactivity is byte-for-byte unchanged and pays nothing.
 grob <- S7::new_class(
   "grob",
@@ -134,7 +134,7 @@ grob <- S7::new_class(
 # under length-1 recycling (vctrs rules, so a zero-length vector gives n = 0).
 # `vals` is a named list; NULLs (absent optional vectors) do not count. This is the single definition of "n" for a batch: the constructor
 # recycles `key`/`meta` to it, `compile()` hands the backend that many elements,
-# and `scene_model()` expects that many rows -- see `.batch_n()`.
+# and `vl_scene_model()` expects that many rows -- see `.batch_n()`.
 .elem_n <- function(vals, call = parent.frame()) {
   vals <- vals[!vapply(vals, is.null, logical(1))]
   sizes <- vapply(vals, .vsize, integer(1))
@@ -362,7 +362,7 @@ vellum_label <- S7::new_class(
 )
 
 # A concrete rich label: a markdown-subset string parsed into styled runs (see
-# `md()` and `.md_parse()` in text.R). `runs` is a list of run descriptors (text +
+# `vl_md()` and `.md_parse()` in text.R). `runs` is a list of run descriptors (text +
 # per-run face/size/baseline/colour); `text` is the markup-stripped plain string,
 # used by the `.text_labels()` seam and as a measurement fallback.
 vellum_md_label <- S7::new_class(
@@ -375,7 +375,7 @@ vellum_md_label <- S7::new_class(
   )
 )
 
-# A concrete rich label: TeX math (see `tex()` in math.R). `tex` is the source,
+# A concrete rich label: TeX math (see `vl_tex()` in math.R). `tex` is the source,
 # `display` selects TeX's display style. The math engine lays it out from the
 # math font (`.math_font()`), so the label carries no font of its own. `text` is
 # the source again, used by the `.text_labels()` seam (alt text, the plain
@@ -399,7 +399,7 @@ S7::method(.text_labels, vellum_md_label) <- function(label) label@text
 S7::method(.text_labels, vellum_tex_label) <- function(label) label@text
 
 # Compose a rich label into positioned glyphs for drawing and measuring: one
-# generic so md() and tex() labels share `.draw_richtext_batch()` and
+# generic so vl_md() and vl_tex() labels share `.draw_richtext_batch()` and
 # `.label_extent_pt()` instead of branching. `align` places the lines of a
 # multi-line label within its widest line. Returns `.md_compose()`'s lists
 # (gid, gx, gy, gsize, gpath, gface, cols, w, h; points, y up from the label
@@ -457,7 +457,7 @@ S7::method(.label_compose, vellum_md_label) <- function(
 # Key that identifies a rich label's composition (draw-time dedupe). It covers
 # everything the composer reads -- the TeX source and style of a tex label, every
 # run's text and style of an md label -- and the class, so labels that merely
-# share their plain text (`md("**a**")` and `md("a")`, or an md label and a tex
+# share their plain text (`vl_md("**a**")` and `vl_md("a")`, or an md label and a tex
 # label) never share a composition. Never empty, so it is always a usable name.
 .label_key <- function(label) {
   if (S7::S7_inherits(label, vellum_tex_label)) {
@@ -526,13 +526,13 @@ grob_text <- S7::new_class(
     ),
     rot = S7::new_property(S7::class_double, default = 0),
     # Width-constrained text. `width`/`height` are absolute millimetres (see
-    # `text_grob()`), NA when unset; `align` is line alignment within the box and
+    # `vl_text_grob()`), NA when unset; `align` is line alignment within the box and
     # `fit` the floor for auto-fit sizing (NA = no auto-fit).
     width = S7::new_property(S7::class_double, default = NA_real_),
     height = S7::new_property(S7::class_double, default = NA_real_),
     align = S7::new_property(S7::class_character, default = "left"),
     fit = S7::new_property(S7::class_double, default = NA_real_),
-    # Per-label style (see `text_grob()`), NULL when every label shares `gp`.
+    # Per-label style (see `vl_text_grob()`), NULL when every label shares `gp`.
     ecol = S7::new_property(S7::class_any, default = NULL),
     ealpha = S7::new_property(S7::class_any, default = NULL),
     efontsize = S7::new_property(S7::class_any, default = NULL),

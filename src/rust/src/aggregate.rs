@@ -106,10 +106,10 @@ impl GridBounds {
 // returning the grid row-major, top-left origin (row 0 = `y1`, the top), so it
 // maps directly onto a raster image. Each in-range point adds its weight to its
 // cell. `w` is either `NULL` (every point weighs 1) or a slice of length `n`
-// (`datashade()` recycles a scalar and rejects any other length before calling);
+// (`vl_datashade()` recycles a scalar and rejects any other length before calling);
 // a slice of any other length is ignored defensively. Points outside the bounds,
 // or with non-finite coordinates, are skipped. The max edges (`x1`, `y1`) fall
-// into the last column / top row rather than spilling out. See `datashade()`.
+// into the last column / top row rather than spilling out. See `vl_datashade()`.
 // (Plain `//` not `///`: keep this out of the generated R wrappers / Rd.)
 #[extendr]
 fn rs_aggregate_2d(
@@ -414,7 +414,7 @@ fn accumulate_segment(
 // section header). This is the network-edge / `mark_segment` case. `w` is either
 // `NULL` (each segment weighs 1) or a length-`n` slice (validated R-side); a slice
 // of any other length is ignored defensively. Non-finite endpoints are skipped.
-// Row-major, top-left origin, identical to `rs_aggregate_2d`. See `datashade_segments()`.
+// Row-major, top-left origin, identical to `rs_aggregate_2d`. See `vl_datashade_segments()`.
 #[extendr]
 fn rs_aggregate_segments(
     x0: &[f64],
@@ -458,7 +458,7 @@ fn rs_aggregate_segments(
 // endpoints share a group (so a change of id, like an NA gap, breaks the line),
 // which is how multiple series / NA-separated timeseries are packed into one call.
 // A segment's weight is the weight of its start vertex. Non-finite endpoints break
-// the line. Layout matches `rs_aggregate_2d`. See `datashade_lines()`.
+// the line. Layout matches `rs_aggregate_2d`. See `vl_datashade_lines()`.
 #[extendr]
 fn rs_aggregate_lines(
     x: &[f64],
@@ -512,7 +512,7 @@ fn rs_aggregate_lines(
 // as a flat `[x0..xn, y0..yn]` vector (length `2n`; the R side splits it). The
 // per-step recurrence is sequential (each point depends on the last), so this
 // tight Rust loop is the analog of datashader's Numba kernel — it makes 10M-point
-// attractors practical to feed `datashade()`. `kind` selects the family; unknown
+// attractors practical to feed `vl_datashade()`. `kind` selects the family; unknown
 // kinds fall back to Clifford. Internal (used by inst/examples/attractors.R).
 #[extendr]
 #[allow(clippy::many_single_char_names)]

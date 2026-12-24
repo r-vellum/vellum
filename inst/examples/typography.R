@@ -17,7 +17,7 @@ set.seed(1)
 n <- 900
 
 label <- function(txt, x, y, fontsize = 15, ...) {
-  text_grob(
+  vl_text_grob(
     txt,
     x = x,
     y = y,
@@ -27,27 +27,27 @@ label <- function(txt, x, y, fontsize = 15, ...) {
 }
 
 scene <- vl_scene(7, 4.4, dpi = 150, bg = "white") |>
-  push(vl_viewport(name = "page", width = 0.94, height = 0.9)) |>
+  vl_push(vl_viewport(name = "page", width = 0.94, height = 0.9)) |>
 
   # --- halo over a busy background -----------------------------------------
-  push(vl_viewport(
+  vl_push(vl_viewport(
     name = "cloud",
     y = 0.74,
     height = 0.44,
     xscale = c(0, 1),
     yscale = c(0, 1)
   )) |>
-  draw(rect_grob(gp = vl_gpar(fill = "grey20", col = NA))) |>
-  draw(points_grob(
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey20", col = NA))) |>
+  vl_draw(vl_points_grob(
     runif(n),
     runif(n),
     size = vl_unit(1.6, "mm"),
     gp = vl_gpar(fill = "#7FB2E5AA", col = NA)
   )) |>
   # Without a halo the label fights the cloud behind it.
-  draw(label("no halo", 0.04, 0.72, col = "white", fontsize = 20)) |>
+  vl_draw(label("no halo", 0.04, 0.72, col = "white", fontsize = 20)) |>
   # With one, it reads cleanly at any density.
-  draw(label(
+  vl_draw(label(
     "with halo",
     0.04,
     0.28,
@@ -56,7 +56,7 @@ scene <- vl_scene(7, 4.4, dpi = 150, bg = "white") |>
     halo_col = "black",
     halo_width = 2.5
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "halo_width is in points, like fontsize -- about an eighth of it reads well",
     x = 0.97,
     y = 0.06,
@@ -68,17 +68,17 @@ scene <- vl_scene(7, 4.4, dpi = 150, bg = "white") |>
       halo_width = 1
     )
   )) |>
-  pop() |>
+  vl_pop() |>
 
   # --- OpenType features ----------------------------------------------------
-  draw(label(
+  vl_draw(label(
     "OpenType features",
     0.0,
     0.42,
     fontface = "bold",
     fontsize = 13
   )) |>
-  draw(label(
+  vl_draw(label(
     "kerning on  (default)",
     0.0,
     0.30,
@@ -86,14 +86,14 @@ scene <- vl_scene(7, 4.4, dpi = 150, bg = "white") |>
     fontsize = 13,
     col = "grey40"
   )) |>
-  draw(label(
+  vl_draw(label(
     "AV Wa To Ty",
     0.42,
     0.30,
     fontfamily = "Times New Roman",
     fontsize = 22
   )) |>
-  draw(label(
+  vl_draw(label(
     "kerning off  c(kern = 0)",
     0.0,
     0.16,
@@ -101,7 +101,7 @@ scene <- vl_scene(7, 4.4, dpi = 150, bg = "white") |>
     fontsize = 13,
     col = "grey40"
   )) |>
-  draw(label(
+  vl_draw(label(
     "AV Wa To Ty",
     0.42,
     0.16,
@@ -109,7 +109,7 @@ scene <- vl_scene(7, 4.4, dpi = 150, bg = "white") |>
     fontsize = 22,
     features = c(kern = 0)
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     paste(
       "Common tags: tnum (tabular figures, so axis labels stop jittering),",
       "smcp (small caps),\nonum (oldstyle figures), liga (ligatures), kern.",
@@ -120,9 +120,9 @@ scene <- vl_scene(7, 4.4, dpi = 150, bg = "white") |>
     just = c("left", "bottom"),
     gp = vl_gpar(fontsize = 9, col = "grey45")
   )) |>
-  pop()
+  vl_pop()
 
-render(scene, out)
+vl_render(scene, out)
 cat(sprintf("wrote %s\n", out))
 
 # Measurement follows the features, which is what keeps layout honest: a

@@ -3,50 +3,50 @@
 pages3 <- function() {
   lapply(c("tomato", "steelblue", "seagreen"), function(col) {
     white_scene(4, 3, dpi = 96) |>
-      draw(circle_grob(r = 0.3, gp = vl_gpar(fill = col)))
+      vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = col)))
   })
 }
 
 test_that("pdf_pages writes one document with all the pages", {
   f <- withr::local_tempfile(fileext = ".pdf")
-  pdf_pages(pages3(), f)
+  vl_pdf_pages(pages3(), f)
   pdf <- readBin(f, "raw", file.size(f))
   # /Count in the page tree is the page count.
   hit <- grepRaw("/Count 3", pdf, fixed = TRUE, all = FALSE)
   expect_gt(length(hit), 0L)
   # And it is bigger than any single page.
-  expect_gt(file.size(f), length(scene_pdf(pages3()[[1]])))
+  expect_gt(file.size(f), length(vl_scene_pdf(pages3()[[1]])))
 })
 
 test_that("pdf_pages returns bytes when given no path", {
-  b <- pdf_pages(pages3())
+  b <- vl_pdf_pages(pages3())
   expect_true(is.raw(b))
   expect_equal(rawToChar(b[1:4]), "%PDF")
 })
 
 test_that("a one-page document matches a single-page render", {
   # The two go through the same page-drawing code, so a document cannot drift
-  # from a plain `render()`.
+  # from a plain `vl_render()`.
   s <- pages3()[[1]]
-  expect_identical(pdf_pages(list(s)), scene_pdf(s))
+  expect_identical(vl_pdf_pages(list(s)), vl_scene_pdf(s))
 })
 
 test_that("pages may differ in size", {
   mixed <- list(
-    white_scene(4, 3, dpi = 96) |> draw(circle_grob(r = 0.3)),
+    white_scene(4, 3, dpi = 96) |> vl_draw(vl_circle_grob(r = 0.3)),
     white_scene(3, 5, dpi = 96) |>
-      draw(rect_grob(width = 0.5, height = 0.5))
+      vl_draw(vl_rect_grob(width = 0.5, height = 0.5))
   )
   f <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(pdf_pages(mixed, f))
+  expect_no_error(vl_pdf_pages(mixed, f))
   expect_gt(file.size(f), 100)
 })
 
 test_that("per-page tagging survives into a document", {
   marked <- lapply(1:2, function(i) {
-    describe(
+    vl_describe(
       white_scene(3, 2, dpi = 96) |>
-        draw(points_grob(
+        vl_draw(vl_points_grob(
           0.5,
           0.5,
           name = paste0("page ", i, " mark"),
@@ -57,7 +57,7 @@ test_that("per-page tagging survives into a document", {
     )
   })
   f <- withr::local_tempfile(fileext = ".pdf")
-  pdf_pages(marked, f)
+  vl_pdf_pages(marked, f)
   pdf <- readBin(f, "raw", file.size(f))
   expect_gt(
     length(grepRaw("StructTreeRoot", pdf, fixed = TRUE, all = FALSE)),
@@ -68,8 +68,8 @@ test_that("per-page tagging survives into a document", {
 })
 
 test_that("pdf_pages refuses an empty page list", {
-  expect_error(pdf_pages(list()), "non-empty")
-  expect_error(pdf_pages("not a list"), "non-empty")
+  expect_error(vl_pdf_pages(list()), "non-empty")
+  expect_error(vl_pdf_pages("not a list"), "non-empty")
 })
 
 # --- parallel batch rendering -------------------------------------------------
@@ -78,7 +78,7 @@ batch <- function(n) {
   stats::setNames(
     lapply(seq_len(n), function(i) {
       white_scene(3, 2, dpi = 96) |>
-        draw(circle_grob(
+        vl_draw(vl_circle_grob(
           r = 0.1 + i / (n * 4),
           gp = vl_gpar(fill = "steelblue")
         ))
@@ -91,7 +91,7 @@ test_that("render_all writes every file", {
   dir <- withr::local_tempdir()
   s <- batch(4)
   paths <- file.path(dir, paste0(names(s), ".png"))
-  render_all(s, paths)
+  vl_render_all(s, paths)
   expect_true(all(file.exists(paths)))
   expect_true(all(file.size(paths) > 100))
 })
@@ -102,8 +102,8 @@ test_that("render_all output matches rendering one at a time", {
   s <- batch(3)
   par_paths <- file.path(dir, paste0("p", seq_along(s), ".png"))
   seq_paths <- file.path(dir, paste0("s", seq_along(s), ".png"))
-  render_all(s, par_paths)
-  render_all(s, seq_paths, workers = 1)
+  vl_render_all(s, par_paths)
+  vl_render_all(s, seq_paths, workers = 1)
   for (i in seq_along(s)) {
     expect_identical(
       readBin(par_paths[i], "raw", file.size(par_paths[i])),
@@ -114,25 +114,28 @@ test_that("render_all output matches rendering one at a time", {
 
 test_that("a directory plus named scenes names the files", {
   dir <- withr::local_tempdir()
-  render_all(batch(3), dir)
+  vl_render_all(batch(3), dir)
   expect_true(all(file.exists(file.path(dir, paste0("fig", 1:3, ".png")))))
 })
 
 test_that("a directory needs names", {
   dir <- withr::local_tempdir()
-  expect_error(render_all(unname(batch(3)), dir), "must be named")
+  expect_error(vl_render_all(unname(batch(3)), dir), "must be named")
 })
 
 test_that("render_all validates its arguments", {
-  expect_error(render_all(list(), "x.png"), "non-empty")
-  expect_error(render_all(batch(3), c("a.png", "b.png")), "one entry per scene")
+  expect_error(vl_render_all(list(), "x.png"), "non-empty")
+  expect_error(
+    vl_render_all(batch(3), c("a.png", "b.png")),
+    "one entry per scene"
+  )
 })
 
 test_that("render_all errors when parallel renders fail", {
   skip_on_os("windows")
   bad <- file.path(withr::local_tempdir(), "missing", c("a.png", "b.png"))
   expect_error(
-    suppressMessages(render_all(batch(2), bad, workers = 2)),
+    suppressMessages(vl_render_all(batch(2), bad, workers = 2)),
     "a\\.png"
   )
   expect_false(any(file.exists(bad)))
@@ -143,7 +146,7 @@ test_that("render_all names the failing path when only one render fails", {
   dir <- withr::local_tempdir()
   paths <- c(file.path(dir, "ok.png"), file.path(dir, "missing", "b.png"))
   expect_error(
-    suppressMessages(render_all(batch(2), paths, workers = 2)),
+    suppressMessages(vl_render_all(batch(2), paths, workers = 2)),
     "b\\.png"
   )
   expect_true(file.exists(paths[[1]]))
@@ -170,8 +173,8 @@ test_that("render_all renders on socket workers where forking is unsafe", {
   s <- batch(3)
   sock <- file.path(dir, paste0("k", seq_along(s), ".png"))
   one <- file.path(dir, paste0("s", seq_along(s), ".png"))
-  render_all(s, sock, workers = 2)
-  render_all(s, one, workers = 1)
+  vl_render_all(s, sock, workers = 2)
+  vl_render_all(s, one, workers = 1)
   expect_equal(used, 1L)
   for (i in seq_along(s)) {
     expect_identical(
@@ -181,10 +184,10 @@ test_that("render_all renders on socket workers where forking is unsafe", {
   }
   # a scene that cannot be built, or a path that cannot be written, is named
   bad <- c(file.path(dir, "ok.png"), file.path(dir, "missing", "b.png"))
-  expect_error(render_all(batch(2), bad, workers = 2), "b\\.png")
+  expect_error(vl_render_all(batch(2), bad, workers = 2), "b\\.png")
   expect_true(file.exists(bad[[1]]))
   expect_error(
-    render_all(
+    vl_render_all(
       list(batch(1)[[1]], "not a scene"),
       file.path(dir, c("c.png", "d.png")),
       workers = 2
@@ -200,7 +203,7 @@ test_that("render_all renders in turn where forking is unsafe unless workers are
   )
   dir <- withr::local_tempdir()
   paths <- file.path(dir, paste0("d", 1:3, ".png"))
-  render_all(batch(3), paths)
+  vl_render_all(batch(3), paths)
   expect_true(all(file.exists(paths)))
 })
 
@@ -217,15 +220,15 @@ test_that("render_all passes arguments through to render", {
   s <- batch(2)
   big <- file.path(dir, paste0("b", 1:2, ".png"))
   small <- file.path(dir, paste0("s", 1:2, ".png"))
-  render_all(s, big, scale = 2)
-  render_all(s, small)
+  vl_render_all(s, big, scale = 2)
+  vl_render_all(s, small)
   expect_gt(file.size(big[1]), file.size(small[1]))
 })
 
 test_that("a single scene short-circuits the parallel machinery", {
   dir <- withr::local_tempdir()
   p <- file.path(dir, "one.png")
-  render_all(batch(1), p)
+  vl_render_all(batch(1), p)
   expect_true(file.exists(p))
 })
 
@@ -238,17 +241,17 @@ test_that("a single scene with workers renders without asking about worker sessi
     }
   )
   p <- file.path(withr::local_tempdir(), "one.png")
-  expect_no_message(render_all(batch(1), p, workers = 2))
+  expect_no_message(vl_render_all(batch(1), p, workers = 2))
   expect_true(file.exists(p))
 })
 
 test_that("a render that fails in turn keeps the classes of its error", {
   local_mocked_bindings(
-    render = function(...) rlang::abort("boom", class = "my_render_failure")
+    vl_render = function(...) rlang::abort("boom", class = "my_render_failure")
   )
   paths <- file.path(withr::local_tempdir(), c("a.png", "b.png"))
   err <- expect_error(
-    render_all(batch(2), paths, workers = 1),
+    vl_render_all(batch(2), paths, workers = 1),
     class = "my_render_failure"
   )
   expect_s3_class(err, "vellum_render_error")
@@ -258,7 +261,7 @@ test_that("a render that fails in turn keeps the classes of its error", {
 
 test_that("a render error keeps its own message when the error it wraps formats its own", {
   local_mocked_bindings(
-    render = function(...) rlang::abort("boom", class = "my_fancy_failure")
+    vl_render = function(...) rlang::abort("boom", class = "my_fancy_failure")
   )
   # the wrapped error's class formats its own message (the class is unique
   # to this test, so its methods affect nothing else)
@@ -276,7 +279,7 @@ test_that("a render error keeps its own message when the error it wraps formats 
   )
   paths <- file.path(withr::local_tempdir(), c("a.png", "b.png"))
   err <- expect_error(
-    render_all(batch(2), paths, workers = 1),
+    vl_render_all(batch(2), paths, workers = 1),
     class = "my_fancy_failure"
   )
   expect_match(conditionMessage(err), "Rendering .*a\\.png.* failed")

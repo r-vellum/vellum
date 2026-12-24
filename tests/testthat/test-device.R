@@ -114,7 +114,7 @@ test_that("a ggplot renders through vellum without error", {
     ggplot2::geom_point() +
     ggplot2::geom_smooth(method = "lm", se = FALSE, formula = y ~ x)
   f <- withr::local_tempfile(fileext = ".png")
-  expect_no_error(render_grid(p, f, width = 6, height = 4, dpi = 100))
+  expect_no_error(vl_render_grid(p, f, width = 6, height = 4, dpi = 100))
   expect_gt(file.size(f), 0)
 })
 
@@ -130,9 +130,9 @@ test_that("labels with a size and a colour each stay one text grob", {
   # drawn as one label per grob at its own size and colour
   ref <- vl_scene(4, 1, dpi = 72, bg = "white")
   for (i in 1:8) {
-    ref <- draw(
+    ref <- vl_draw(
       ref,
-      text_grob(
+      vl_text_grob(
         LETTERS[i],
         vl_unit(x[i] * 4, "in"),
         vl_unit(0.5, "in"),
@@ -140,7 +140,7 @@ test_that("labels with a size and a colour each stay one text grob", {
       )
     )
   }
-  expect_identical(scene_raster(s), scene_raster(ref))
+  expect_identical(vl_scene_raster(s), vl_scene_raster(ref))
 })
 
 test_that("text keeps grid's bold and italic faces", {

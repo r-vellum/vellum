@@ -10,13 +10,13 @@ test_that("a sketched sector with a gradient fill draws instead of panicking", {
   # The sketch path indexed the per-wedge colour vector, which is empty when one
   # shared gradient/pattern paints every wedge.
   s <- white_scene(1, 1, dpi = 50) |>
-    draw(sector_grob(
+    vl_draw(vl_sector_grob(
       r1 = 0.4,
       theta1 = pi,
-      sketch = sketch(fill_style = "solid"),
-      gp = vl_gpar(fill = linear_gradient(c("red", "blue")), col = "black")
+      sketch = vl_sketch(fill_style = "solid"),
+      gp = vl_gpar(fill = vl_linear_gradient(c("red", "blue")), col = "black")
     ))
-  expect_no_error(px <- scene_raster(s))
+  expect_no_error(px <- vl_scene_raster(s))
   expect_true(any(px[4, , ] == 255) && any(px[1, , ] < 255)) # something drawn
 })
 
@@ -26,7 +26,12 @@ test_that("tweening a regular hexagon into a width/height one does not panic", {
   # takes B's width with A's (empty) width unit codes.
   hex <- function(...) {
     white_scene(1, 1, dpi = 40) |>
-      draw(hexagon_grob(c(0.3, 0.7), 0.5, ..., gp = vl_gpar(fill = "grey")))
+      vl_draw(vl_hexagon_grob(
+        c(0.3, 0.7),
+        0.5,
+        ...,
+        gp = vl_gpar(fill = "grey")
+      ))
   }
   a <- hex(size = vl_unit(3, "mm"))
   b <- hex(width = vl_unit(0.2, "npc"), height = vl_unit(0.2, "npc"))
@@ -45,8 +50,8 @@ test_that("a sector sweeping many turns is boxed as the full disc", {
   # one turn, so the box and the paint are exactly the disc's.
   box <- function(theta1) {
     s <- vl_scene(2, 2, dpi = 100) |>
-      draw(sector_grob(r1 = 0.25, theta1 = theta1, key = "s"))
-    m <- scene_model(s)$elements
+      vl_draw(vl_sector_grob(r1 = 0.25, theta1 = theta1, key = "s"))
+    m <- vl_scene_model(s)$elements
     unlist(m[1, c("x0", "y0", "x1", "y1")])
   }
   full <- box(2 * pi)
@@ -55,9 +60,9 @@ test_that("a sector sweeping many turns is boxed as the full disc", {
   expect_equal(box(-1e6), full, tolerance = 0.01)
   # ...and painted as the full disc: the star polygon left pinholes.
   ink <- function(theta1) {
-    a <- scene_raster(
+    a <- vl_scene_raster(
       white_scene(2, 2) |>
-        draw(sector_grob(
+        vl_draw(vl_sector_grob(
           r1 = 0.25,
           theta1 = theta1,
           gp = vl_gpar(fill = "black", col = NA)
@@ -75,11 +80,14 @@ test_that("an out-of-range layout cell errors at compile, before an animation re
   # rayon worker thread when the scene was an animation keyframe.
   kf <- function(r) {
     vl_scene(1, 1, dpi = 30) |>
-      push(vl_viewport(
-        layout = grid_layout(vl_unit(c(1, 1), "null"), vl_unit(c(1, 1), "null"))
+      vl_push(vl_viewport(
+        layout = vl_grid_layout(
+          vl_unit(c(1, 1), "null"),
+          vl_unit(c(1, 1), "null")
+        )
       )) |>
-      push(vl_viewport(row = r, col = 1)) |>
-      draw(rect_grob())
+      vl_push(vl_viewport(row = r, col = 1)) |>
+      vl_draw(vl_rect_grob())
   }
   dir <- withr::local_tempdir()
   expect_error(
@@ -98,7 +106,9 @@ test_that("an out-of-range layout cell errors at compile, before an animation re
 test_that("keyframes of different pixel sizes are refused", {
   # Each frame is drawn at its left keyframe's size but the encoder was sized
   # from the first, so a GIF got frames of the wrong length (a panic).
-  kf <- function(w) vl_scene(w, 1, dpi = 30, bg = "white") |> draw(rect_grob())
+  kf <- function(w) {
+    vl_scene(w, 1, dpi = 30, bg = "white") |> vl_draw(vl_rect_grob())
+  }
   f <- withr::local_tempfile(fileext = ".gif")
   expect_error(
     vl_render_animation(list(kf(1), kf(2), kf(1)), c(1L, 2L), c(0, 0.5), f),
@@ -134,28 +144,28 @@ test_that("a negative keyframe index is an error, not a wrapped index", {
 test_that("a raster render over the pixel cap errors; vector output still works", {
   # 20000 x 20000 px passes the 30000 px per-side cap, but each raster layer is
   # 1.6 GB, and a failed allocation aborts the session.
-  s <- white_scene(200, 200) |> draw(rect_grob())
-  expect_error(scene_raster(s), "raster too large")
+  s <- white_scene(200, 200) |> vl_draw(vl_rect_grob())
+  expect_error(vl_scene_raster(s), "raster too large")
   expect_error(
-    render(s, withr::local_tempfile(fileext = ".png")),
+    vl_render(s, withr::local_tempfile(fileext = ".png")),
     "raster too large"
   )
-  expect_no_error(render(s, withr::local_tempfile(fileext = ".svg")))
+  expect_no_error(vl_render(s, withr::local_tempfile(fileext = ".svg")))
 })
 
 test_that("vl_empty_region() refuses a grid too large to allocate", {
-  s <- vl_scene(2, 2, dpi = 50) |> draw(points_grob(0.2, 0.2))
+  s <- vl_scene(2, 2, dpi = 50) |> vl_draw(vl_points_grob(0.2, 0.2))
   expect_error(vl_empty_region(s, grid = 1e5), "grid too large")
   expect_no_error(vl_empty_region(s, grid = 50))
 })
 
-test_that("datashade() refuses a grid too large to allocate", {
+test_that("vl_datashade() refuses a grid too large to allocate", {
   expect_error(
-    datashade(runif(10), runif(10), width = 1e5, height = 1e5),
+    vl_datashade(runif(10), runif(10), width = 1e5, height = 1e5),
     "grid too large"
   )
   expect_error(
-    datashade(
+    vl_datashade(
       runif(10),
       runif(10),
       width = 1e4,
@@ -211,7 +221,7 @@ test_that("a PNG declaring a vast image is refused before allocating", {
   # A 1-bit 20000 x 20000 header fits the decoder's 64 MB buffer limit, but the
   # RGBA result was reserved at 16 bytes a pixel (6.4 GB) from the header alone.
   f <- .png_file(20000, 20000, 1L, 0L, as.raw(0))
-  expect_error(raster_grob(f), "PNG too large")
+  expect_error(vl_raster_grob(f), "PNG too large")
 })
 
 test_that("palette and sub-byte PNGs are expanded to their colours", {
@@ -241,12 +251,12 @@ test_that("a hachure fill on a huge sketched shape stays bounded", {
   # 2^53 gaps, a loop that never ended).
   for (style in c("hachure", "zigzag", "dots")) {
     s <- white_scene(1, 1, dpi = 30) |>
-      draw(circle_grob(
+      vl_draw(vl_circle_grob(
         r = vl_unit(5e7, "in"),
-        sketch = sketch(fill_style = style),
+        sketch = vl_sketch(fill_style = style),
         gp = vl_gpar(fill = "red", col = NA)
       ))
-    t <- system.time(scene_raster(s))[["elapsed"]]
+    t <- system.time(vl_scene_raster(s))[["elapsed"]]
     expect_lt(t, 30)
   }
 })
@@ -255,22 +265,22 @@ test_that("an enormous blur radius is clamped to the image", {
   # box_blur looped `radius` times per row; `blur = Inf` overflowed the window.
   for (b in c(1e9, Inf)) {
     s <- white_scene(1, 1, dpi = 30) |>
-      push(vl_viewport(blur = b)) |>
-      draw(rect_grob(width = 0.5, gp = vl_gpar(fill = "black"))) |>
-      pop()
-    t <- system.time(px <- scene_raster(s))[["elapsed"]]
+      vl_push(vl_viewport(blur = b)) |>
+      vl_draw(vl_rect_grob(width = 0.5, gp = vl_gpar(fill = "black"))) |>
+      vl_pop()
+    t <- system.time(px <- vl_scene_raster(s))[["elapsed"]]
     expect_lt(t, 10)
     expect_equal(dim(px)[2:3], c(30L, 30L))
   }
 })
 
 test_that("a failed write raises an R error and leaves the scene usable", {
-  s <- vl_scene(1, 1, dpi = 30, bg = "white") |> draw(rect_grob())
+  s <- vl_scene(1, 1, dpi = 30, bg = "white") |> vl_draw(vl_rect_grob())
   bad <- file.path(withr::local_tempdir(), "missing", "x")
   for (i in 1:3) {
-    expect_error(render(s, paste0(bad, ".png")), "failed to write PNG")
-    expect_error(render(s, paste0(bad, ".svg")), "failed to write SVG")
-    expect_error(render(s, paste0(bad, ".pdf")), "failed to write PDF")
+    expect_error(vl_render(s, paste0(bad, ".png")), "failed to write PNG")
+    expect_error(vl_render(s, paste0(bad, ".svg")), "failed to write SVG")
+    expect_error(vl_render(s, paste0(bad, ".pdf")), "failed to write PDF")
   }
   # The memoised raster is not left borrowed by the failed renders.
   b <- .scene_to_backend(s)
@@ -280,7 +290,7 @@ test_that("a failed write raises an R error and leaves the scene usable", {
 })
 
 test_that("a failed animation write raises an R error", {
-  kf <- vl_scene(1, 1, dpi = 20, bg = "white") |> draw(rect_grob())
+  kf <- vl_scene(1, 1, dpi = 20, bg = "white") |> vl_draw(vl_rect_grob())
   bad <- file.path(withr::local_tempdir(), "missing", "a.gif")
   for (i in 1:3) {
     expect_error(vl_render_animation(list(kf, kf), 1L, 0.5, bad))
@@ -294,7 +304,7 @@ test_that("an animation write that fails mid-way raises an R error", {
   # written; the second frame's path is taken by a directory, so its write
   # fails with the pool running. The error is returned and the pool dropped
   # before R raises it, so later animations still render.
-  kf <- vl_scene(1, 1, dpi = 20, bg = "white") |> draw(rect_grob())
+  kf <- vl_scene(1, 1, dpi = 20, bg = "white") |> vl_draw(vl_rect_grob())
   withr::local_options(vellum.threads = 2)
   for (i in 1:3) {
     dir <- withr::local_tempdir()

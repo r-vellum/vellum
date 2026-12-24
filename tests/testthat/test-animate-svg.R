@@ -4,7 +4,10 @@
 keyframes <- function(n = 3) {
   lapply(seq(0.12, 0.34, length.out = n), function(r) {
     white_scene(3, 2, dpi = 96) |>
-      draw(circle_grob(r = r, gp = vl_gpar(fill = "tomato", col = "grey20")))
+      vl_draw(vl_circle_grob(
+        r = r,
+        gp = vl_gpar(fill = "tomato", col = "grey20")
+      ))
   })
 }
 # Keyframes whose content sits inside a clip, so each frame emits a <clipPath>
@@ -12,8 +15,11 @@ keyframes <- function(n = 3) {
 clipped_keyframes <- function(n = 3) {
   lapply(seq(0.12, 0.34, length.out = n), function(r) {
     white_scene(3, 2, dpi = 96) |>
-      push(vl_viewport(width = 0.8, height = 0.8, clip = TRUE)) |>
-      draw(circle_grob(r = r, gp = vl_gpar(fill = "tomato", col = "grey20")))
+      vl_push(vl_viewport(width = 0.8, height = 0.8, clip = TRUE)) |>
+      vl_draw(vl_circle_grob(
+        r = r,
+        gp = vl_gpar(fill = "tomato", col = "grey20")
+      ))
   })
 }
 schedule <- function(k = 3, per = 8) {
@@ -114,7 +120,7 @@ test_that("the animation carries accessibility text once, not per frame", {
   sc <- schedule()
   kf <- lapply(
     keyframes(),
-    describe,
+    vl_describe,
     title = "Growing circle",
     desc = "A circle that grows and shrinks."
   )

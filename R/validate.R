@@ -4,7 +4,7 @@
 # share, so every argument of one kind fails with the same message and the
 # rules live in one place. Each helper either returns its (possibly coerced)
 # input or aborts with a cli error attributed to `call`, which defaults to the
-# function that called the helper -- so the user sees `rect_grob()` in the
+# function that called the helper -- so the user sees `vl_rect_grob()` in the
 # error, not `.check_scalar()`.
 #
 # Conventions:
@@ -70,7 +70,7 @@
     }
     cli::cli_abort("{.arg {arg}} must not be {.code NULL}.", call = call)
   }
-  if (is_unit(x)) {
+  if (vl_is_unit(x)) {
     return(x)
   }
   if (!is.numeric(x) && !(is.logical(x) && all(is.na(x)))) {
@@ -86,7 +86,7 @@
 # value of a unit vector (derived kinds are already in mm; npc/native lengths
 # are likewise non-negative when sensible).
 .check_extent <- function(u, arg, call = parent.frame()) {
-  v <- if (is_unit(u)) vctrs::field(u, "value") else u
+  v <- if (vl_is_unit(u)) vctrs::field(u, "value") else u
   if (length(v) && any(v < 0, na.rm = TRUE)) {
     cli::cli_abort("{.arg {arg}} must be non-negative.", call = call)
   }

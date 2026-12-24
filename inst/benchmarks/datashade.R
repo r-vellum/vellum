@@ -56,7 +56,7 @@ t_grid <- bench("grid.points", {
 
 vellum_png <- file.path(out_dir, "datashade-vellum.png")
 t_vellum <- bench("vellum.datashade", {
-  g <- vellum::datashade(
+  g <- vellum::vl_datashade(
     x,
     y,
     width = width * dpi,
@@ -64,9 +64,12 @@ t_vellum <- bench("vellum.datashade", {
     how = "eq_hist"
   )
   s <- vellum::vl_scene(width, height, dpi = dpi, bg = "white") |>
-    vellum::push(vellum::vl_viewport(xscale = range(x), yscale = range(y))) |>
-    vellum::draw(g)
-  vellum::render(s, vellum_png)
+    vellum::vl_push(vellum::vl_viewport(
+      xscale = range(x),
+      yscale = range(y)
+    )) |>
+    vellum::vl_draw(g)
+  vellum::vl_render(s, vellum_png)
 })
 
 cat(sprintf("\n  speedup (grid / vellum): %.1fx\n", t_grid / t_vellum))

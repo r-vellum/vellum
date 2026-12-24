@@ -35,7 +35,7 @@
 #'   so each string unit measures its own label. Or a grob (or
 #'   `list(grob = )`): `"grobwidth"` / `"grobheight"` measure it, and
 #'   `"char"` / `"line"` take the font size, `cex` and `lineheight` of its own
-#'   `gp` (the first element of a vector one). A [text_grob()] with a font
+#'   `gp` (the first element of a vector one). A [vl_text_grob()] with a font
 #'   size per label sizes them by its base size: the first of a
 #'   `gp$fontsize` vector, or a single `gp$fontsize` given alongside a
 #'   `fontsize` per label, else the default 12 pt (also when that first size
@@ -125,14 +125,14 @@ new_unit <- function(value = double(), unit = integer(), offset = NULL) {
 #' @rdname vl_unit
 #' @param x An object.
 #' @export
-is_unit <- function(x) inherits(x, "vellum_unit")
+vl_is_unit <- function(x) inherits(x, "vellum_unit")
 
 #' Convert a unit to another unit, in a scene's context
 #'
 #' The counterpart to grid's `convertWidth()`/`convertHeight()`/`convertX()`/
 #' `convertY()`: resolve a [vl_unit()] vector to a plain number in some other
-#' unit. [why_size()] explains a *named node's* resolved size and
-#' [scene_model()] reports resolved boxes for *keyed elements*; this answers the
+#' unit. [vl_why_size()] explains a *named node's* resolved size and
+#' [vl_scene_model()] reports resolved boxes for *keyed elements*; this answers the
 #' remaining question — "how big is this particular unit, here?" — which a layer
 #' built on vellum needs whenever it has to size something itself.
 #'
@@ -158,7 +158,7 @@ is_unit <- function(x) inherits(x, "vellum_unit")
 #' @param what `"length"` (default) for a size, `"position"` for a coordinate.
 #'   Only affects `native`.
 #' @return A numeric vector the same length as `u`, in `to` units.
-#' @seealso [why_size()], [scene_model()], [vl_unit()]
+#' @seealso [vl_why_size()], [vl_scene_model()], [vl_unit()]
 #' @examples
 #' s <- vl_scene(4, 3, dpi = 100)
 #' vl_convert(vl_unit(1, "in"), "mm") # absolute: no scene needed
@@ -166,7 +166,7 @@ is_unit <- function(x) inherits(x, "vellum_unit")
 #' vl_convert(vl_unit(0.5, "npc"), "mm", s, axis = "y")
 #'
 #' # A named viewport, and the length/position distinction on a shifted scale.
-#' s2 <- s |> push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
+#' s2 <- s |> vl_push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
 #' vl_convert(vl_unit(12, "native"), "mm", s2, name = "panel")
 #' vl_convert(vl_unit(12, "native"), "mm", s2, name = "panel", what = "position")
 #' @export
@@ -181,7 +181,7 @@ vl_convert <- function(
   axis <- match.arg(axis)
   what <- match.arg(what)
   to <- match.arg(to, c("mm", "cm", "in", "pt", "px", "npc", "native"))
-  if (!is_unit(u)) {
+  if (!vl_is_unit(u)) {
     u <- as_unit(u)
   }
   if (vctrs::vec_size(u) == 0L) {
@@ -271,7 +271,7 @@ vl_convert <- function(
 
 # Coerce a bare numeric to a unit with `default` units; pass units through.
 as_unit <- function(x, default = "npc") {
-  if (is_unit(x)) x else vl_unit(x, default)
+  if (vl_is_unit(x)) x else vl_unit(x, default)
 }
 
 # Resolve derived units (cm/char/line/strwidth/strheight/grobwidth/grobheight)
@@ -556,7 +556,7 @@ vec_arith.vellum_unit.MISSING <- function(op, x, y, ...) {
 # --- coordinate encoding (the only unit <-> backend seam) -------------------
 
 # Number of coordinates in `v` (a unit vector or bare numeric).
-.vsize <- function(v) if (is_unit(v)) vctrs::vec_size(v) else length(v)
+.vsize <- function(v) if (vl_is_unit(v)) vctrs::vec_size(v) else length(v)
 
 # Common length for two coordinate vectors, allowing length-1 recycling.
 .coord_n <- function(x, y) {
@@ -572,7 +572,7 @@ vec_arith.vellum_unit.MISSING <- function(op, x, y, ...) {
 # Encode `v` to list(value = double[n], code = int[n]) in `default` units if `v`
 # is a bare numeric. Recycles to `n` when given.
 .coord <- function(v, default = "npc", n = NULL) {
-  if (is_unit(v)) {
+  if (vl_is_unit(v)) {
     val <- vctrs::field(v, "value")
     code <- vctrs::field(v, "unit")
     off <- vctrs::field(v, "offset")

@@ -15,7 +15,7 @@ default) is the convex hull.}
 }
 \value{
 A data frame of the hull ring's \code{x}/\code{y}, in order, ready for
-\code{\link[=polygon_grob]{polygon_grob()}}. The ring is not closed (the last point does not repeat
+\code{\link[=vl_polygon_grob]{vl_polygon_grob()}}. The ring is not closed (the last point does not repeat
 the first).
 }
 \description{
@@ -43,6 +43,6 @@ set.seed(1)
 pts <- data.frame(x = runif(40), y = runif(40))
 h <- vl_hull(pts$x, pts$y)
 vl_scene(3, 3, dpi = 96, bg = "white") |>
-  draw(polygon_grob(h$x, h$y, gp = vl_gpar(fill = "#DCE7F5", col = "steelblue"))) |>
-  draw(points_grob(pts$x, pts$y, gp = vl_gpar(fill = "grey25", col = NA)))
+  vl_draw(vl_polygon_grob(h$x, h$y, gp = vl_gpar(fill = "#DCE7F5", col = "steelblue"))) |>
+  vl_draw(vl_points_grob(pts$x, pts$y, gp = vl_gpar(fill = "grey25", col = NA)))
 }

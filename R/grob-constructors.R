@@ -7,18 +7,18 @@ NULL
 #' @param x,y Coordinates ([vl_unit()] or numeric, read in `default_units`).
 #' @param width,height Grob size ([vl_unit()] or numeric, read in
 #'   `default_units`), recycled like `x`/`y`.
-#'   For most grobs the drawn rectangle size. For [hexagon_grob()], the optional
+#'   For most grobs the drawn rectangle size. For [vl_hexagon_grob()], the optional
 #'   per-hexagon **full** corner-to-corner extent along x/y: when both are given
 #'   they override `size` (resolved per-axis, so a hexagon can be *non-regular*
 #'   and tile a non-square lattice — e.g. `"native"` units tile in data space
 #'   regardless of device aspect); a *regular* flat hexagon is
 #'   `height == width * sqrt(3) / 2`; leave both `NULL` to use circumradius
-#'   `size`; must be given together. For [loop_grob()], `width` is instead a
+#'   `size`; must be given together. For [vl_loop_grob()], `width` is instead a
 #'   dimensionless lateral petal scale in `(0, 1]` (recycled per loop): `1`
 #'   (default) is the full teardrop, smaller narrows the petal's **waist**
 #'   without shortening it (the igraph "narrowing" factor).
 #'
-#'   For [text_grob()] these mean something different: `width` is an
+#'   For [vl_text_grob()] these mean something different: `width` is an
 #'   **absolute** wrapping measure (`mm`/`cm`/`in`/`pt`), and giving it breaks
 #'   the label into lines that fit, making the drawn block a box of exactly that
 #'   width — so `just` anchors the box rather than the longest line. `height` is
@@ -26,7 +26,7 @@ NULL
 #'   happens when the grob is built, and a viewport has no size in
 #'   `npc`/`native` until render time.
 #' @param gp Graphical parameters, from [vl_gpar()].
-#' @param name Optional name (for [edit_node()]).
+#' @param name Optional name (for [vl_edit_node()]).
 #' @param vp Optional [vl_viewport()] to draw this grob inside.
 #' @param role Optional ARIA role, emitted by the SVG backend as `role=` for
 #'   accessibility (ignored by the raster and PDF backends).
@@ -36,12 +36,12 @@ NULL
 #'   constructor; pass `"native"` to read bare numbers on the viewport's
 #'   `xscale`/`yscale`, or an absolute unit such as `"mm"`. A [vl_unit()] keeps
 #'   its own unit. Arguments with a physical default of their own ignore it: a
-#'   bare `size` on [points_grob()], [hexagon_grob()] and [loop_grob()], and
+#'   bare `size` on [vl_points_grob()], [vl_hexagon_grob()] and [vl_loop_grob()], and
 #'   `foot`, `start_cap`, `end_cap` and `offset`, stay `"mm"`; an arrow
 #'   `length` stays `"in"`. See **Units** below for how a relative length
 #'   resolves.
 #' @export
-rect_grob <- function(
+vl_rect_grob <- function(
   x = 0.5,
   y = 0.5,
   width = 1,
@@ -109,7 +109,7 @@ rect_grob <- function(
 #'   An `"npc"` radius is isotropic (a fraction of the shorter side, like grid's `"snpc"`), so corners
 #'   stay circular on non-square rectangles; clamped to half the shorter side.
 #' @export
-roundrect_grob <- function(
+vl_roundrect_grob <- function(
   x = 0.5,
   y = 0.5,
   width = 1,
@@ -141,7 +141,7 @@ roundrect_grob <- function(
     rot = .check_rot(rot)
   )
   # A roundrect grob is a *batch*: one box per (x, y, w, h, r) element, like
-  # `rect_grob()`. Recycle keys/meta to that element count (not to 1, which
+  # `vl_rect_grob()`. Recycle keys/meta to that element count (not to 1, which
   # silently dropped every key past the first on a multi-box grob).
   n <- .elem_n(v)
   st <- .elem_style(gp, n, col, fill, lwd, lty, alpha)
@@ -169,16 +169,16 @@ roundrect_grob <- function(
 }
 
 #' @rdname grob
-#' @param arrow An [vl_arrow()] spec to draw heads on the line/segment ends, or
+#' @param arrow A [vl_arrow()] spec to draw heads on the line/segment ends, or
 #'   `NULL` for none.
 #' @param start_cap,end_cap Optional **absolute-length** [vl_unit()]s (`mm`/`cm`/
 #'   `in`/`pt`; a bare numeric is taken as `mm`) that shorten the drawn line
 #'   inward from its start/end by that physical amount, resolved **at render** in
 #'   device space — so the gap is exact at any size, dpi, and aspect ratio, with
-#'   no reliance on the native scale. For [segments_grob()] the caps are
+#'   no reliance on the native scale. For [vl_segments_grob()] the caps are
 #'   per-element (scalar or length-n, recycled like the coordinates); for
-#'   [lines_grob()] a single (scalar) cap trims each end of the whole polyline.
-#'   `NULL` (default) leaves the endpoint untouched. When an [vl_arrow()] is also
+#'   [vl_lines_grob()] a single (scalar) cap trims each end of the whole polyline.
+#'   `NULL` (default) leaves the endpoint untouched. When a [vl_arrow()] is also
 #'   present its head is placed at the *capped* end, so the tip lands on the
 #'   boundary (e.g. a node marker) rather than under it. This is what lets a
 #'   directed edge stop at a node's radius. See the acceptance notes in the
@@ -188,20 +188,20 @@ roundrect_grob <- function(
 #'   numeric is `mm`) that shifts the line **perpendicular** to its own direction by
 #'   that physical amount, resolved **at render** in device space. The sign picks
 #'   the side (`+` left of the direction of travel, `−` right). For
-#'   [segments_grob()] it is per-element (scalar or length-n) — passing a vector
+#'   [vl_segments_grob()] it is per-element (scalar or length-n) — passing a vector
 #'   spreads parallel/reciprocal edges by a fixed physical spacing that tracks mm
-#'   node sizes at any figure size; for [lines_grob()] a single (scalar) offset
+#'   node sizes at any figure size; for [vl_lines_grob()] a single (scalar) offset
 #'   rigidly translates the whole polyline along the perpendicular of its overall
 #'   direction. Applied **before** `start_cap`/`end_cap` and the arrowhead (offset,
 #'   then cap, then head). `NULL`/`0` (default) leaves the geometry untouched.
-#' @param sketch Optional [sketch()] spec for a hand-drawn look; `NULL` = crisp.
-#' @param lwd_profile For [lines_grob()], an optional numeric vector of **one
+#' @param sketch Optional [vl_sketch()] spec for a hand-drawn look; `NULL` = crisp.
+#' @param lwd_profile For [vl_lines_grob()], an optional numeric vector of **one
 #'   width multiplier per vertex**, turning the polyline into a variable-width
 #'   stroke that tapers smoothly between vertices. Each value scales the resolved
 #'   `lwd`, so `c(1, 2, 0)` runs from the nominal width, through double, to a
 #'   point. Resolved **at render**, inside the grob's viewport, so the taper is
 #'   correct at any figure size and moves with a panel that is laid out later --
-#'   which is the difference from [stroke_to_path()], whose outline is baked at a
+#'   which is the difference from [vl_stroke_to_path()], whose outline is baked at a
 #'   page size you supply. `NULL` (default) draws an ordinary uniform stroke, and
 #'   is byte-for-byte the output you got before this argument existed.
 #'
@@ -212,9 +212,9 @@ roundrect_grob <- function(
 #'   geometry, so it opts out of the batching fast paths -- fine for the low
 #'   element counts this is meant for, not for a million points. Cannot be
 #'   combined with `sketch`. For a profile spread by **arc length** rather than
-#'   per vertex, see [stroke_to_path()]'s `along` argument.
+#'   per vertex, see [vl_stroke_to_path()]'s `along` argument.
 #' @export
-lines_grob <- function(
+vl_lines_grob <- function(
   x,
   y,
   arrow = NULL,
@@ -232,18 +232,18 @@ lines_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  .check_gp_single(gp, "lines_grob")
+  .check_gp_single(gp, "vl_lines_grob")
   du <- .check_default_units(default_units)
   n <- .coord_n(x, y)
   # `id` is the semantic identifier, NOT a grouping variable like
-  # `path_grob(path_id=)`, which splits points into rings. Passing a grouping
+  # `vl_path_grob(path_id=)`, which splits points into rings. Passing a grouping
   # vector by analogy would draw one polyline through every group, joining
   # them with straight lines; catch it rather than silently drawing that.
   if (length(id) > 1L) {
     cli::cli_abort(c(
       "{.arg id} is an accessibility identifier and must be a single value.",
-      i = "{.fn lines_grob} draws ONE polyline. Unlike {.fn path_grob}, it has no grouping argument.",
-      i = "To draw several polylines, pass a list of grobs; see {.fn contour_grob} for an example."
+      i = "{.fn vl_lines_grob} draws ONE polyline. Unlike {.fn vl_path_grob}, it has no grouping argument.",
+      i = "To draw several polylines, pass a list of grobs; see {.fn vl_contour_grob} for an example."
     ))
   }
   start_cap <- .check_cap(start_cap, "start_cap", scalar = TRUE)
@@ -274,7 +274,7 @@ lines_grob <- function(
   )
 }
 
-# Validate a render-time per-vertex `lwd_profile` for `lines_grob()`. The value
+# Validate a render-time per-vertex `lwd_profile` for `vl_lines_grob()`. The value
 # checks (numeric, finite, non-negative, not all zero) are the SHARED ones from
 # `.check_lwd_profile()`, so the two entry points cannot drift; only the two
 # render-time-specific rules live here.
@@ -296,12 +296,12 @@ lines_grob <- function(
   .check_lwd_profile(profile)
   # No arc-length option here: spreading a profile along the drawn length needs
   # resolved device px, which a grob does not have when it is constructed. That
-  # mode stays with `stroke_to_path()`, which resolves at a page size you give it.
+  # mode stays with `vl_stroke_to_path()`, which resolves at a page size you give it.
   if (length(profile) != 1L && length(profile) != n) {
     cli::cli_abort(c(
       "{.arg lwd_profile} must have one value per vertex.",
       x = "Got {length(profile)} value{?s} for {n} vertex/vertices.",
-      i = 'For a profile spread evenly ALONG the line, use {.fn stroke_to_path} with {.code along = "arclength"}.'
+      i = 'For a profile spread evenly ALONG the line, use {.fn vl_stroke_to_path} with {.code along = "arclength"}.'
     ))
   }
   rep_len(as.numeric(profile), n)
@@ -330,7 +330,7 @@ lines_grob <- function(
   }
   if (scalar && .vsize(cap) > 1L) {
     cli::cli_abort(
-      "{.arg {arg}} on a {.fn lines_grob} must be a single value (it trims the whole-path ends)."
+      "{.arg {arg}} on a {.fn vl_lines_grob} must be a single value (it trims the whole-path ends)."
     )
   }
   cap
@@ -338,8 +338,8 @@ lines_grob <- function(
 
 #' Arrowheads
 #'
-#' Describe arrowheads to draw on the ends of a [lines_grob()] or
-#' [segments_grob()] (pass as their `arrow =` argument).
+#' Describe arrowheads to draw on the ends of a [vl_lines_grob()] or
+#' [vl_segments_grob()] (pass as their `arrow =` argument).
 #'
 #' @param angle Half-angle of the head at the tip, in degrees, strictly between
 #'   0 and 180 (default 30).
@@ -349,16 +349,16 @@ lines_grob <- function(
 #' @param type `"open"` (a two-barb V) or `"closed"` (a filled triangle).
 #' @param fill The fill of closed heads. `NULL` (default) fills each head with
 #'   its line's colour. Otherwise one colour, or one per element of a
-#'   [segments_grob()], [sector_grob()] or [loop_grob()] (a [lines_grob()]
+#'   [vl_segments_grob()], [vl_sector_grob()] or [vl_loop_grob()] (a [vl_lines_grob()]
 #'   takes one); `NA` leaves a head hollow. The head is outlined in the line's
 #'   colour and takes the line's `alpha`, as grid draws a closed head with the
 #'   line's `fill`. Heads with a fill of their own are drawn element by
 #'   element, so a later head covers an earlier one. Open heads have no fill.
 #' @return A `vellum_arrow` object.
 #' @examples
-#' lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
+#' vl_lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
 #' # hollow heads, and one fill per segment
-#' segments_grob(
+#' vl_segments_grob(
 #'   0.1, c(0.3, 0.7), 0.9, c(0.3, 0.7),
 #'   arrow = vl_arrow(type = "closed", fill = c(NA, "gold"))
 #' )
@@ -441,8 +441,8 @@ vl_arrow <- function(
 #'
 #' Attach to a grob's `sketch` argument to render it in a hand-drawn, sketchy
 #' style (the [Rough.js](https://roughjs.com) look): wobbly outlines and hachure
-#' fills. Supported by [rect_grob()], [polygon_grob()], [lines_grob()], and
-#' [circle_grob()]. Output is deterministic given `seed`.
+#' fills. Supported by [vl_rect_grob()], [vl_polygon_grob()], [vl_lines_grob()], and
+#' [vl_circle_grob()]. Output is deterministic given `seed`.
 #'
 #' Sketch is a deliberate exception to vellum's crisp, fidelity-first defaults:
 #' it trades exact geometry for an informal look, so it suits sketches and
@@ -465,9 +465,9 @@ vl_arrow <- function(
 #' @param seed Integer seed for the wobble (same seed => identical output).
 #' @return A `vellum_sketch` object for a grob's `sketch` argument.
 #' @examples
-#' rect_grob(gp = vl_gpar(fill = "steelblue", col = "black"), sketch = sketch())
+#' vl_rect_grob(gp = vl_gpar(fill = "steelblue", col = "black"), sketch = vl_sketch())
 #' @export
-sketch <- function(
+vl_sketch <- function(
   roughness = 1,
   bowing = 1,
   fill_style = c("hachure", "solid", "crosshatch", "zigzag", "dots"),
@@ -533,7 +533,7 @@ sketch <- function(
   }
   if (!inherits(s, "vellum_sketch")) {
     cli::cli_abort(
-      "{.arg sketch} must be a {.fn sketch} object or {.code NULL}."
+      "{.arg sketch} must be a {.fn vl_sketch} object or {.code NULL}."
     )
   }
   list(
@@ -566,7 +566,7 @@ sketch <- function(
 
 #' @rdname grob
 #' @export
-polygon_grob <- function(
+vl_polygon_grob <- function(
   x,
   y,
   sketch = NULL,
@@ -579,7 +579,7 @@ polygon_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  .check_gp_single(gp, "polygon_grob")
+  .check_gp_single(gp, "vl_polygon_grob")
   du <- .check_default_units(default_units)
   n <- .coord_n(x, y)
   v <- .recycle_elems(
@@ -603,7 +603,7 @@ polygon_grob <- function(
 #' @rdname grob
 #' @param n Number of points to sample the curve at (flattened to a polyline).
 #' @export
-bezier_grob <- function(
+vl_bezier_grob <- function(
   x,
   y,
   n = 60,
@@ -616,7 +616,7 @@ bezier_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  .check_gp_single(gp, "bezier_grob")
+  .check_gp_single(gp, "vl_bezier_grob")
   du <- .check_default_units(default_units)
   ax <- .axis_unit(x, du)
   ay <- .axis_unit(y, du)
@@ -627,7 +627,7 @@ bezier_grob <- function(
     cli::cli_abort("A Bezier needs at least 2 control points.")
   }
   t <- seq(0, 1, length.out = max(2L, n))
-  lines_grob(
+  vl_lines_grob(
     vl_unit(.bezier_eval(ax$value, t), ax$unit),
     vl_unit(.bezier_eval(ay$value, t), ay$unit),
     gp = gp,
@@ -645,7 +645,7 @@ bezier_grob <- function(
 #'   Catmull-Rom curve through the points, `0` straight segments.
 #' @param open If `FALSE`, the spline is closed (wraps end to start).
 #' @export
-spline_grob <- function(
+vl_spline_grob <- function(
   x,
   y,
   shape = 1,
@@ -660,7 +660,7 @@ spline_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  .check_gp_single(gp, "spline_grob")
+  .check_gp_single(gp, "vl_spline_grob")
   du <- .check_default_units(default_units)
   ax <- .axis_unit(x, du)
   ay <- .axis_unit(y, du)
@@ -670,7 +670,7 @@ spline_grob <- function(
   tension <- 1 - max(0, min(1, shape))
   fx <- .cardinal(ax$value, tension, max(1L, n), !open)
   fy <- .cardinal(ay$value, tension, max(1L, n), !open)
-  lines_grob(
+  vl_lines_grob(
     vl_unit(fx, ax$unit),
     vl_unit(fy, ay$unit),
     gp = gp,
@@ -688,7 +688,7 @@ spline_grob <- function(
 #'   `"npc"` radius is a fraction of the viewport's shorter side, so the circle
 #'   stays round.
 #' @export
-circle_grob <- function(
+vl_circle_grob <- function(
   x = 0.5,
   y = 0.5,
   r = 0.25,
@@ -745,7 +745,7 @@ circle_grob <- function(
 #'   with `gp$col`, so an *open* marker is `fill = NA` with a `col`, a *filled* one
 #'   sets `fill`; `"plus"`/`"cross"` are stroke-only line glyphs.
 #' @export
-points_grob <- function(
+vl_points_grob <- function(
   x,
   y,
   size = vl_unit(2, "mm"),
@@ -808,7 +808,7 @@ points_grob <- function(
 #' @param orientation Hexagon orientation: `"flat"` (default, flat top/bottom edge)
 #'   or `"pointy"` (vertex at top). `size` is the circumradius (centre to vertex).
 #' @export
-hexagon_grob <- function(
+vl_hexagon_grob <- function(
   x = 0.5,
   y = 0.5,
   size = vl_unit(2, "mm"),
@@ -1035,14 +1035,14 @@ hexagon_grob <- function(
 
 # The constructors that take a per-element style.
 .styled_marks <- c(
-  "rect_grob",
-  "roundrect_grob",
-  "circle_grob",
-  "points_grob",
-  "hexagon_grob",
-  "sector_grob",
-  "segments_grob",
-  "loop_grob"
+  "vl_rect_grob",
+  "vl_roundrect_grob",
+  "vl_circle_grob",
+  "vl_points_grob",
+  "vl_hexagon_grob",
+  "vl_sector_grob",
+  "vl_segments_grob",
+  "vl_loop_grob"
 )
 
 # Any other grob draws in one style, so its `gp` style fields take one value
@@ -1113,18 +1113,18 @@ hexagon_grob <- function(
 #'   uses `gp$fill`. A hexagon or sector without a fill fills nothing; it does
 #'   not inherit one.
 #' @details
-#' `sector_grob()` draws a batch of annular sectors (pie / donut / rose wedges) in a
+#' `vl_sector_grob()` draws a batch of annular sectors (pie / donut / rose wedges) in a
 #' single call. `fill` (or a colour vector in `gp$fill`) recycles per sector, as
 #' does the stroke style. `r0` must not exceed `r1`.
 #'
 #' Passing `r0 == r1` gives an **open arc** (stroke only). Combined with an
-#' absolute (`mm`) radius at a `"native"` centre and an [vl_arrow()], the radius is
+#' absolute (`mm`) radius at a `"native"` centre and a [vl_arrow()], the radius is
 #' resolved to a device length at render (like a marker `size`), so the arc tracks
 #' an mm size at any page size or dpi; the arrowhead sits tangent to the outer arc's
-#' end. (For node-link **self-loops**, prefer [loop_grob()] — a teardrop, not a
+#' end. (For node-link **self-loops**, prefer [vl_loop_grob()] — a teardrop, not a
 #' ring.)
 #' @export
-sector_grob <- function(
+vl_sector_grob <- function(
   x = 0.5,
   y = 0.5,
   r0 = 0,
@@ -1198,14 +1198,14 @@ sector_grob <- function(
 #' @param angle Outward direction of the loop in **radians** (which way the teardrop
 #'   bulges away from the vertex, e.g. away from the layout centroid).
 #' @details
-#' `loop_grob()` draws **self-loops** for node-link diagrams as an igraph-style cubic
+#' `vl_loop_grob()` draws **self-loops** for node-link diagrams as an igraph-style cubic
 #' **Bézier teardrop**: it leaves the vertex `(x, y)` (a `"native"` anchor), bulges
 #' out to `size` along `angle`, and returns, with an optional [vl_arrow()] head tangent
 #' to the curve at the returning foot. `size` and `foot` are absolute and resolved to
 #' device px **at render**, so the loop is a fixed physical size that scales with the
 #' mm node markers — no native-per-mm estimation, exact at any figure size/dpi.
 #' @export
-loop_grob <- function(
+vl_loop_grob <- function(
   x = 0.5,
   y = 0.5,
   size = vl_unit(4, "mm"),
@@ -1267,7 +1267,7 @@ loop_grob <- function(
 #' @param x0,y0,x1,y1 Segment start/end coordinates ([vl_unit()] or numeric,
 #'   read in `default_units`).
 #' @export
-segments_grob <- function(
+vl_segments_grob <- function(
   x0,
   y0,
   x1,
@@ -1346,7 +1346,7 @@ segments_grob <- function(
 #' @param id An optional semantic identifier, emitted by the SVG backend as
 #'   `data-vellum-id` (for interactivity, accessibility, and testing; ignored
 #'   by raster/PDF).
-#' @param path_id **`path_grob()` only**: groups points (one value per point)
+#' @param path_id **`vl_path_grob()` only**: groups points (one value per point)
 #'   into closed sub-paths, as `id` does in grid's [grid::pathGrob()]: all
 #'   points sharing a `path_id` form one sub-path (so a hole is a separate
 #'   `path_id`), in first-appearance order. `NULL` makes a single sub-path. Before it existed,
@@ -1356,13 +1356,13 @@ segments_grob <- function(
 #' @param col,lwd,lty,alpha Stroke colour, line width, line type and opacity
 #'   of each element of a batched mark (see **Per-element style**): one value,
 #'   or one per element. `NULL` (default) uses the value in `gp`. For
-#'   [text_grob()], `col` and `alpha` are each label's colour and opacity. An `lty`
+#'   [vl_text_grob()], `col` and `alpha` are each label's colour and opacity. An `lty`
 #'   given per element holds one line type per entry: a character vector of
 #'   names or hex strings, a vector of integer codes, or a list, which can
 #'   also hold a numeric vector of dash lengths.
 #'
-#'   On `segments_grob()` and `loop_grob()` these are the whole style (they
-#'   have no fill), and on `segments_grob()` an explicit value strokes each
+#'   On `vl_segments_grob()` and `vl_loop_grob()` these are the whole style (they
+#'   have no fill), and on `vl_segments_grob()` an explicit value strokes each
 #'   segment on its own even when it is one value. Reach for them instead of
 #'   building one grob per segment: varying width or colour that way costs an
 #'   R-side grob each, which is the dominant expense on scenes made of many
@@ -1371,11 +1371,11 @@ segments_grob <- function(
 #'
 #'   These vary the width *per element*, so the width steps between segments
 #'   and the joins show. For width varying smoothly *along* one line, with no
-#'   joins to give it away, see `lwd_profile` in [stroke_to_path()].
+#'   joins to give it away, see `lwd_profile` in [vl_stroke_to_path()].
 #' @section Per-element style:
-#' The batched marks, `rect_grob()`, `roundrect_grob()`, `circle_grob()`,
-#' `points_grob()`, `hexagon_grob()`, `sector_grob()`, `segments_grob()` and
-#' `loop_grob()`, take `col`, `fill`, `lwd`, `lty` and `alpha` per element
+#' The batched marks, `vl_rect_grob()`, `vl_roundrect_grob()`, `vl_circle_grob()`,
+#' `vl_points_grob()`, `vl_hexagon_grob()`, `vl_sector_grob()`, `vl_segments_grob()` and
+#' `vl_loop_grob()`, take `col`, `fill`, `lwd`, `lty` and `alpha` per element
 #' (segments and loops have no `fill`). Each is one value or one per element,
 #' recycled to the element count, and comes from the argument of that name or,
 #' when that is `NULL`, from `gp`: a colour, width or opacity vector in `gp`, or
@@ -1391,7 +1391,7 @@ segments_grob <- function(
 #' missing value (`NA`) draws nothing for a colour, a width or a line type, and
 #' keeps the opacity of the enclosing viewports for `alpha`.
 #'
-#' [text_grob()] takes `col`, `alpha`, `fontsize`, `fontface` and
+#' [vl_text_grob()] takes `col`, `alpha`, `fontsize`, `fontface` and
 #' `fontfamily` per label under the same rules: an argument of that name or a
 #' vector in `gp`, of length 1 or one per label. A label with a missing
 #' `fontsize` or `col` draws nothing. A `gp$fontsize` per label is scaled by
@@ -1401,7 +1401,7 @@ segments_grob <- function(
 #' size: the first of a `gp$fontsize` vector, as grid does, or a single
 #' `gp$fontsize` given with per-label `fontsize`, else the default 12 pt; a
 #' missing one also falls back to 12 pt. A list of labels counts one element per
-#' label; a single [md()] or [tex()] label is drawn at every position. Labels
+#' label; a single [vl_md()] or [vl_tex()] label is drawn at every position. Labels
 #' with a size per label are shaped at their size rounded to 1/64 pt and scaled
 #' to it, so a continuous size per label costs one shaping pass per 1/64 pt
 #' rather than one per label. Each glyph keeps its exact size. Its position
@@ -1418,7 +1418,7 @@ segments_grob <- function(
 #'   loops, text labels), recycled to the element count like `fill`, and one
 #'   for a grob that draws one shape (lines, polygons, paths, Béziers, splines,
 #'   rasters, text along a path). Every grob takes one. Emitted by the SVG
-#'   backend as `data-key` on each element and surfaced by [scene_model()],
+#'   backend as `data-key` on each element and surfaced by [vl_scene_model()],
 #'   [vl_nearest()] and [vl_brush()] — the join key a host uses to map an
 #'   interaction back to a datum — and the identity an animation pairs marks
 #'   by. `NULL` (default) emits nothing (a static render is unchanged).
@@ -1430,9 +1430,9 @@ segments_grob <- function(
 #'   field (columnar, cheaper for many elements; row `i` stands for the record
 #'   of its values, a `NULL` list-column entry leaving its field out). It never
 #'   reaches the backend (nothing drawn changes); it rides on the scene and is
-#'   returned by [scene_model()]. `NULL` (default) = none.
+#'   returned by [vl_scene_model()]. `NULL` (default) = none.
 #' @export
-path_grob <- function(
+vl_path_grob <- function(
   x,
   y,
   path_id = NULL,
@@ -1447,7 +1447,7 @@ path_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  .check_gp_single(gp, "path_grob")
+  .check_gp_single(gp, "vl_path_grob")
   rule <- .check_choice(rule, c("winding", "evenodd"), "rule")
   du <- .check_default_units(default_units)
   n <- .coord_n(x, y)
@@ -1493,7 +1493,7 @@ path_grob <- function(
   )
 }
 
-# Warn that `path_grob()` read an `id` with one value per point as `path_id`.
+# Warn that `vl_path_grob()` read an `id` with one value per point as `path_id`.
 # Soft: only code run outside a package (a script, the console) or in vellum
 # itself is told, so a package that still passes `id` does not warn its users;
 # and only once per session.
@@ -1504,7 +1504,7 @@ path_grob <- function(
   }
   cli::cli_warn(
     c(
-      "Grouping points into sub-paths with {.arg id} in {.fn path_grob} is deprecated.",
+      "Grouping points into sub-paths with {.arg id} in {.fn vl_path_grob} is deprecated.",
       i = "Use {.arg path_id}; {.arg id} is now the semantic id, as in every other grob."
     ),
     class = "vellum_deprecated_path_id",
@@ -1534,7 +1534,7 @@ path_grob <- function(
 #' @param interpolate Smoothly interpolate when scaling (default `TRUE`)? `FALSE`
 #'   keeps hard pixel edges.
 #' @export
-raster_grob <- function(
+vl_raster_grob <- function(
   image,
   x = 0.5,
   y = 0.5,
@@ -1572,13 +1572,13 @@ raster_grob <- function(
 }
 
 #' @rdname grob
-#' @param label Character string(s) to draw, a rich label ([md()], [tex()]),
+#' @param label Character string(s) to draw, a rich label ([vl_md()], [vl_tex()]),
 #'   or a list of labels, one per position. A list may mix rich labels with
 #'   plain strings, which are drawn literally (no markup is read).
 #' @param just Justification: `c(hjust, vjust)` as names (`"left"`, `"centre"`,
 #'   `"right"`, `"bottom"`, `"top"`) or numbers in `[0, 1]`.
 #' @param rot Rotation in degrees, counter-clockwise. A text label turns about
-#'   its anchor; a [roundrect_grob()] box turns about its centre, one angle or
+#'   its anchor; a [vl_roundrect_grob()] box turns about its centre, one angle or
 #'   one per box, so a batch of turned label boxes is one grob.
 #' @param align Alignment of lines within the box: `"left"` (default),
 #'   `"centre"`/`"center"`, `"right"`, or `"justify"` (flush both edges, last
@@ -1589,11 +1589,11 @@ raster_grob <- function(
 #'   shrinks the font — never grows it — until the wrapped block fits
 #'   `width` × `height`, down to a floor of 4 pt; a number sets that floor
 #'   instead. Requires `width`, and one font for every label.
-#' @param fontsize,fontface,fontfamily **`text_grob()` only**: each label's
+#' @param fontsize,fontface,fontfamily **`vl_text_grob()` only**: each label's
 #'   font size (points), face and family (see **Per-element style**): one
 #'   value, or one per label. `NULL` (default) uses the value in `gp`.
 #' @export
-text_grob <- function(
+vl_text_grob <- function(
   label,
   x = 0.5,
   y = 0.5,
@@ -1617,7 +1617,7 @@ text_grob <- function(
   fontfamily = NULL,
   default_units = "npc"
 ) {
-  .check_gp_single(gp, "text_grob", setdiff(.elem_fields, .text_fields))
+  .check_gp_single(gp, "vl_text_grob", setdiff(.elem_fields, .text_fields))
   du <- .check_default_units(default_units)
   # Rich labels (one, or a list of them: one per datum) pass through
   # untouched -- plain strings in such a list are drawn literally; everything
@@ -1650,7 +1650,7 @@ text_grob <- function(
     if (length(font)) {
       cli::cli_abort(c(
         "{.arg fit} picks one font size for every label, so {.arg {font[1]}} must be a single value.",
-        i = "Give {.arg {font[1]}} one value, or draw each style as its own {.fn text_grob}."
+        i = "Give {.arg {font[1]}} one value, or draw each style as its own {.fn vl_text_grob}."
       ))
     }
   }
@@ -1693,13 +1693,13 @@ text_grob <- function(
 
 #' Text set along a path
 #'
-#' `text_path_grob()` places a label along a polyline baseline instead of at a
+#' `vl_text_path_grob()` places a label along a polyline baseline instead of at a
 #' point: each glyph keeps the pen position shaping gave it and is drawn at that
 #' distance along the path, rotated to the local tangent. Use it for labels that
 #' follow an arc, a contour, a river or a curved axis.
 #'
-#' The path is a sequence of points, exactly like [lines_grob()] — pass the
-#' output of [bezier_grob()]-style control points already flattened, or any
+#' The path is a sequence of points, exactly like [vl_lines_grob()] — pass the
+#' output of [vl_bezier_grob()]-style control points already flattened, or any
 #' polyline. Arc length is measured on the *rendered* path, so the result adapts
 #' to the viewport the grob is drawn in.
 #'
@@ -1713,7 +1713,7 @@ text_grob <- function(
 #' Glyphs follow the tangent, as in SVG `textPath`: a label on the underside
 #' of a closed curve reads upside-down. That is the honest result of the
 #' geometry, and the fix is to reverse the path rather than the glyphs — set the
-#' lower arc as a second `text_path_grob()` whose points run the other way.
+#' lower arc as a second `vl_text_path_grob()` whose points run the other way.
 #'
 #' Glyphs are placed one per character. For Latin text that is exact; scripts
 #' where shaping produces a different number of glyphs than characters (Arabic,
@@ -1731,13 +1731,13 @@ text_grob <- function(
 #' @examples
 #' th <- seq(pi, 0, length.out = 60)
 #' vl_scene(4, 2.2, dpi = 96, bg = "white") |>
-#'   draw(text_path_grob(
+#'   vl_draw(vl_text_path_grob(
 #'     "text that follows a curve",
 #'     x = 0.5 + 0.42 * cos(th), y = 0.15 + 0.7 * sin(th),
 #'     offset = 3, gp = vl_gpar(fontsize = 13)
 #'   ))
 #' @export
-text_path_grob <- function(
+vl_text_path_grob <- function(
   label,
   x,
   y,
@@ -1752,7 +1752,7 @@ text_path_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  .check_gp_single(gp, "text_path_grob")
+  .check_gp_single(gp, "vl_text_path_grob")
   du <- .check_default_units(default_units)
   label <- as.character(label)
   if (length(label) != 1L) {

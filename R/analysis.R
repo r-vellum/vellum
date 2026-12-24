@@ -19,19 +19,19 @@ NULL
 #' @param reps Number of render repetitions to time; the median is reported.
 #' @return A data frame ordered by cost, with columns `kind`, `name`, `n`
 #'   (elements), `seconds` and `pct` (share of raster time). Rows are aggregated
-#'   per mark — a vectorised `text_grob()` of 200 labels compiles to 200 nodes
+#'   per mark — a vectorised `vl_text_grob()` of 200 labels compiles to 200 nodes
 #'   but reports as one row — so the table reads as "which of my marks is
 #'   expensive". The phase split is attached as the `"phases"` attribute and
 #'   shown when printed.
-#' @seealso [vl_lint()], [scene_stats()]
+#' @seealso [vl_lint()], [vl_scene_stats()]
 #' @examples
 #' set.seed(1)
 #' s <- vl_scene(4, 3) |>
-#'   draw(points_grob(runif(2000), runif(2000))) |>
-#'   draw(text_grob("title", y = 0.95, gp = vl_gpar(fontsize = 16)))
-#' profile_render(s)
+#'   vl_draw(vl_points_grob(runif(2000), runif(2000))) |>
+#'   vl_draw(vl_text_grob("title", y = 0.95, gp = vl_gpar(fontsize = 16)))
+#' vl_profile_render(s)
 #' @export
-profile_render <- function(scene, reps = 3) {
+vl_profile_render <- function(scene, reps = 3) {
   scene <- as_vellum_scene(scene)
   if (length(reps) != 1L || is.na(reps) || reps < 1) {
     cli::cli_abort("{.arg reps} must be a positive whole number.")
@@ -89,7 +89,7 @@ profile_render <- function(scene, reps = 3) {
     seconds = times[keep],
     stringsAsFactors = FALSE
   )
-  # Aggregate by mark, not by node. A vectorised `text_grob()` of 200 labels
+  # Aggregate by mark, not by node. A vectorised `vl_text_grob()` of 200 labels
   # compiles to 200 nodes, and 200 rows of ~0 s is noise, not a profile -- what
   # the caller wants is "the labels cost this much, together".
   key <- paste(raw$kind, raw$name, sep = "\r")
@@ -156,7 +156,7 @@ print.vellum_profile <- function(x, ...) {
 #'
 #' How much of the canvas a scene actually covers, and how hard it is working to
 #' do it. `overplot` is the honest signal for "should this be
-#' [datashade()]-ed?": a count of marks says nothing about whether they overlap,
+#' [vl_datashade()]-ed?": a count of marks says nothing about whether they overlap,
 #' whereas thirty thousand well-separated points are fine and eight thousand
 #' piled on top of each other are not.
 #'
@@ -174,15 +174,15 @@ print.vellum_profile <- function(x, ...) {
 #'       does not cover — text, and unkeyed lines/polygons/paths — contribute to
 #'       `ink` but not to `overplot`.}
 #'   }
-#' @seealso [vl_lint()], [profile_render()], [datashade()]
+#' @seealso [vl_lint()], [vl_profile_render()], [vl_datashade()]
 #' @examples
 #' set.seed(1)
-#' sparse <- vl_scene(4, 3) |> draw(points_grob(runif(200), runif(200)))
-#' dense <- vl_scene(4, 3) |> draw(points_grob(rnorm(20000, 0.5, 0.05),
+#' sparse <- vl_scene(4, 3) |> vl_draw(vl_points_grob(runif(200), runif(200)))
+#' dense <- vl_scene(4, 3) |> vl_draw(vl_points_grob(rnorm(20000, 0.5, 0.05),
 #'                                             rnorm(20000, 0.5, 0.05)))
-#' rbind(sparse = scene_stats(sparse), dense = scene_stats(dense))
+#' rbind(sparse = vl_scene_stats(sparse), dense = vl_scene_stats(dense))
 #' @export
-scene_stats <- function(scene) {
+vl_scene_stats <- function(scene) {
   scene <- as_vellum_scene(scene)
   s <- .scene_to_backend(scene)
   d <- s$dim()

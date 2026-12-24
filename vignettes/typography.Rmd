@@ -28,7 +28,7 @@ alternate glyphs.
 
 ## Text that fits a box
 
-Give `text_grob()` a `width` and it wraps:
+Give `vl_text_grob()` a `width` and it wraps:
 
 ```{r}
 caption <- paste(
@@ -38,11 +38,11 @@ caption <- paste(
   "features actually in force."
 )
 
-display(
+vl_display(
   vl_scene(6, 1.8, dpi = 96, bg = "white") |>
-    draw(rect_grob(width = vl_unit(80, "mm"), height = vl_unit(38, "mm"),
+    vl_draw(vl_rect_grob(width = vl_unit(80, "mm"), height = vl_unit(38, "mm"),
                    gp = vl_gpar(fill = "grey97", col = "grey85"))) |>
-    draw(text_grob(caption, width = vl_unit(74, "mm"), gp = vl_gpar(fontsize = 9)))
+    vl_draw(vl_text_grob(caption, width = vl_unit(74, "mm"), gp = vl_gpar(fontsize = 9)))
 )
 ```
 
@@ -68,15 +68,15 @@ which is what lets a right-aligned caption line up with a panel edge.
 #| fig.height: 2.6
 box <- function(scene, x, align) {
   scene |>
-    draw(rect_grob(x = x, y = 0.46, width = vl_unit(40, "mm"),
+    vl_draw(vl_rect_grob(x = x, y = 0.46, width = vl_unit(40, "mm"),
                    height = vl_unit(34, "mm"),
                    gp = vl_gpar(fill = "grey97", col = "grey85"))) |>
-    draw(text_grob(sprintf('"%s"', align), x = x, y = 0.92,
+    vl_draw(vl_text_grob(sprintf('"%s"', align), x = x, y = 0.92,
                    gp = vl_gpar(fontsize = 9, col = "grey40"))) |>
-    draw(text_grob(caption, x = x, y = 0.46, width = vl_unit(36, "mm"),
+    vl_draw(vl_text_grob(caption, x = x, y = 0.46, width = vl_unit(36, "mm"),
                    align = align, gp = vl_gpar(fontsize = 6)))
 }
-display(
+vl_display(
   vl_scene(6, 2.6, dpi = 96, bg = "white") |>
     box(0.14, "left") |> box(0.38, "centre") |>
     box(0.62, "right") |> box(0.86, "justify")
@@ -99,16 +99,16 @@ hs <- c(30, 20, 12)
 for (i in seq_along(hs)) {
   x <- c(0.18, 0.5, 0.82)[i]
   fitted <- fitted |>
-    draw(rect_grob(x = x, y = 0.45, width = vl_unit(38, "mm"),
+    vl_draw(vl_rect_grob(x = x, y = 0.45, width = vl_unit(38, "mm"),
                    height = vl_unit(hs[i], "mm"),
                    gp = vl_gpar(fill = NA, col = "grey80", lty = "dashed"))) |>
-    draw(text_grob(caption, x = x, y = 0.45, width = vl_unit(36, "mm"),
+    vl_draw(vl_text_grob(caption, x = x, y = 0.45, width = vl_unit(36, "mm"),
                    height = vl_unit(hs[i] - 2, "mm"), fit = TRUE,
                    gp = vl_gpar(fontsize = 11))) |>
-    draw(text_grob(paste0(hs[i], "mm tall"), x = x, y = 0.93,
+    vl_draw(vl_text_grob(paste0(hs[i], "mm tall"), x = x, y = 0.93,
                    gp = vl_gpar(fontsize = 8, col = "grey40")))
 }
-display(fitted)
+vl_display(fitted)
 ```
 
 Each probe re-wraps, because the line breaks depend on the size — this is a
@@ -121,7 +121,7 @@ a device is open.
 
 ## Text on a path
 
-`text_path_grob()` takes a polyline baseline instead of a point. Each glyph keeps
+`vl_text_path_grob()` takes a polyline baseline instead of a point. Each glyph keeps
 the pen position shaping gave it and is placed that far along the path, rotated
 to the local tangent.
 
@@ -135,14 +135,14 @@ arc <- function(from, to, r = 0.34) {
 upper <- arc(pi, 0)
 lower <- arc(pi, 2 * pi) # reversed, so it reads the right way up
 
-display(
+vl_display(
   vl_scene(3.2, 3.2, dpi = 96, bg = "white") |>
-    draw(circle_grob(r = 0.4, gp = vl_gpar(fill = NA, col = "grey75", lwd = 1.5))) |>
-    draw(text_path_grob("MEASURED AT CONSTRUCTION", x = upper$x, y = upper$y,
+    vl_draw(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = NA, col = "grey75", lwd = 1.5))) |>
+    vl_draw(vl_text_path_grob("MEASURED AT CONSTRUCTION", x = upper$x, y = upper$y,
                         offset = 5, gp = vl_gpar(fontsize = 10))) |>
-    draw(text_path_grob("NOT AT DRAW TIME", x = lower$x, y = lower$y,
+    vl_draw(vl_text_path_grob("NOT AT DRAW TIME", x = lower$x, y = lower$y,
                         offset = -12, gp = vl_gpar(fontsize = 10))) |>
-    draw(text_grob("vellum", gp = vl_gpar(fontsize = 14, col = "grey35")))
+    vl_draw(vl_text_grob("vellum", gp = vl_gpar(fontsize = 14, col = "grey35")))
 )
 ```
 
@@ -168,9 +168,9 @@ cannot set text along a curve, so there it is drawn as glyph outlines:
 ```{r}
 #| fig.height: 1.8
 x <- seq(0.04, 0.96, length.out = 200)
-display(
+vl_display(
   vl_scene(6, 1.8, dpi = 96, bg = "#20304A") |>
-    draw(text_path_grob(
+    vl_draw(vl_text_path_grob(
       "a halo keeps a label legible wherever the curve takes it",
       x = x, y = 0.5 + 0.22 * sin(x * 3 * pi), just = "left", offset = 3,
       gp = vl_gpar(fontsize = 12, col = "white",
@@ -193,14 +193,14 @@ strokes them once:
 set.seed(1)
 n <- 500
 cloud <- vl_scene(6, 2, dpi = 96, bg = "grey20") |>
-  draw(points_grob(runif(n), runif(n), size = vl_unit(1.8, "mm"),
+  vl_draw(vl_points_grob(runif(n), runif(n), size = vl_unit(1.8, "mm"),
                    gp = vl_gpar(fill = "#7FB2E5AA", col = NA)))
 
-display(
+vl_display(
   cloud |>
-    draw(text_grob("no halo", x = 0.28, y = 0.5,
+    vl_draw(vl_text_grob("no halo", x = 0.28, y = 0.5,
                    gp = vl_gpar(fontsize = 26, col = "white"))) |>
-    draw(text_grob("with halo", x = 0.72, y = 0.5,
+    vl_draw(vl_text_grob("with halo", x = 0.72, y = 0.5,
                    gp = vl_gpar(fontsize = 26, col = "white",
                                 halo_col = "black", halo_width = 3)))
 )
@@ -227,12 +227,12 @@ figures, small caps, oldstyle numerals, alternate ligatures. `features` takes a
 named vector of four-character OpenType tags and passes them to the shaper.
 
 ```{r}
-kerned <- text_grob("AV Wa To Ty", x = 0.5, y = 0.72,
+kerned <- vl_text_grob("AV Wa To Ty", x = 0.5, y = 0.72,
                     gp = vl_gpar(fontfamily = "Times", fontsize = 30))
-loose <- text_grob("AV Wa To Ty", x = 0.5, y = 0.28,
+loose <- vl_text_grob("AV Wa To Ty", x = 0.5, y = 0.28,
                    gp = vl_gpar(fontfamily = "Times", fontsize = 30,
                                 features = c(kern = 0)))
-display(vl_scene(6, 2, dpi = 96) |> draw(kerned) |> draw(loose))
+vl_display(vl_scene(6, 2, dpi = 96) |> vl_draw(kerned) |> vl_draw(loose))
 ```
 
 The tags worth knowing:
@@ -258,7 +258,7 @@ faces and commercial fonts.
 ### Measurement follows features
 
 Features change glyph widths, so a size measured without them would reserve the
-wrong space. `vl_strwidth()`, `vl_strheight()`, `grobwidth()` and `grobheight()`
+wrong space. `vl_strwidth()`, `vl_strheight()`, `vl_grob_width()` and `vl_grob_height()`
 all honour the same `features`, and the shape cache is keyed on them:
 
 ```{r}
@@ -273,9 +273,9 @@ Neither costs anything when unused: a scene with no halo and no features renders
 byte-for-byte as it did before either existed.
 
 ```{r}
-display(
+vl_display(
   vl_scene(6, 1.6, dpi = 96, bg = "#22303C") |>
-    draw(text_grob("1,234.56", x = 0.5, y = 0.5,
+    vl_draw(vl_text_grob("1,234.56", x = 0.5, y = 0.5,
                    gp = vl_gpar(fontfamily = "Times", fontsize = 34,
                                 col = "#F5D76E", features = c(tnum = 1),
                                 halo_col = "#101820", halo_width = 2.5)))
@@ -310,13 +310,13 @@ w <- c(thin = 100, light = 300, regular = 400, "semi-bold" = 600,
 s <- vl_scene(6, 1.4, dpi = 96, bg = "white")
 for (i in seq_along(w)) {
   s <- s |>
-    draw(text_grob("Aa", x = (i - 0.5) / 6, y = 0.62,
+    vl_draw(vl_text_grob("Aa", x = (i - 0.5) / 6, y = 0.62,
                    gp = vl_gpar(fontfamily = family, fontsize = 28,
                                 fontweight = w[[i]]))) |>
-    draw(text_grob(paste(w[[i]], names(w)[i]), x = (i - 0.5) / 6, y = 0.2,
+    vl_draw(vl_text_grob(paste(w[[i]], names(w)[i]), x = (i - 0.5) / 6, y = 0.2,
                    gp = vl_gpar(fontfamily = family, fontsize = 9, col = "grey40")))
 }
-display(s)
+vl_display(s)
 ```
 
 The face is chosen through systemfonts. A family without the exact weight uses
@@ -327,11 +327,11 @@ lighter numbers above draw regular. Fonts added for the session with
 The weight sits beside `fontface` rather than replacing it. When set, it
 replaces the bold that `fontface` implies, and the italic part still applies,
 so `fontface = "italic", fontweight = 300` is light italic. Rich labels follow
-it too: an `md()` or `tex()` label is drawn at the weight, and a `**bold**` run
-inside an `md()` label is drawn at least at 700.
+it too: a `vl_md()` or `vl_tex()` label is drawn at the weight, and a `**bold**` run
+inside a `vl_md()` label is drawn at least at 700.
 
 Measurement follows the weight, as it follows features. `vl_strwidth()` takes
-the same `fontweight`, and `grobwidth()` of a text grob uses the weight in its
+the same `fontweight`, and `vl_grob_width()` of a text grob uses the weight in its
 `vl_gpar()`:
 
 ```{r}
@@ -346,7 +346,7 @@ do not change. In native SVG text the weight is written as `font-weight`.
 
 ## Math
 
-`tex()` takes TeX math notation and gives a label that goes wherever an `md()`
+`vl_tex()` takes TeX math notation and gives a label that goes wherever a `vl_md()`
 label goes. vellum typesets it itself, from the sizes and glyph variants in the
 font's OpenType MATH table, so it needs no LaTeX installation and draws the same
 formula in every output format. The bundled font is STIX Two Math;
@@ -354,32 +354,32 @@ formula in every output format. The bundled font is STIX Two Math;
 
 ```{r}
 #| fig.height: 1.6
-display(
+vl_display(
   vl_scene(6, 1.6, dpi = 96) |>
-    draw(text_grob(tex("\\hat\\beta = (X^\\top X)^{-1} X^\\top y"),
+    vl_draw(vl_text_grob(vl_tex("\\hat\\beta = (X^\\top X)^{-1} X^\\top y"),
                    x = 0.25, gp = vl_gpar(fontsize = 18))) |>
-    draw(text_grob(tex("\\sum_{i=1}^n \\frac{1}{i^2} \\to \\frac{\\pi^2}{6}",
+    vl_draw(vl_text_grob(vl_tex("\\sum_{i=1}^n \\frac{1}{i^2} \\to \\frac{\\pi^2}{6}",
                        display = TRUE),
                    x = 0.72, gp = vl_gpar(fontsize = 18, col = "#1b5e8c")))
 )
 ```
 
-Like `md()`, a formula is measured exactly as it is drawn, so a `grobwidth()`
+Like `vl_md()`, a formula is measured exactly as it is drawn, so a `vl_grob_width()`
 track or a plot margin reserves the space the ink needs.
 
 ### Inline math in prose
 
-Inside an `md()` label, `$...$` is inline math: the formula is typeset by the
+Inside a `vl_md()` label, `$...$` is inline math: the formula is typeset by the
 same engine and set on the line's baseline, in the colour and size of its
 span, while the words keep the label's font. A tall formula makes its line
 taller rather than overlapping the next.
 
 ```{r}
 #| fig.height: 1.4
-display(
+vl_display(
   vl_scene(6, 1.4, dpi = 96) |>
-    draw(text_grob(
-      md("electron mass $m_e$ in **kg**, [$E = \\frac{1}{2}mv^2$]{#b5482a}\nfor speeds $v \\ll c$"),
+    vl_draw(vl_text_grob(
+      vl_md("electron mass $m_e$ in **kg**, [$E = \\frac{1}{2}mv^2$]{#b5482a}\nfor speeds $v \\ll c$"),
       gp = vl_gpar(fontsize = 16)
     ))
 )
@@ -395,17 +395,17 @@ Display math (`$$...$$`) is not supported and stays as written.
 
 R's own plotmath notation, as `expression()`, `bquote()` and ggplot2's
 `parse = TRUE` use it, is translated to TeX and typeset the same way:
-`tex()` accepts an unevaluated expression, and `plotmath()` parses strings.
+`vl_tex()` accepts an unevaluated expression, and `vl_plotmath()` parses strings.
 
 ```{r}
 #| fig.height: 1.2
 k <- 2
-display(
+vl_display(
   vl_scene(6, 1.2, dpi = 96) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       list(
-        tex(bquote(hat(beta)[1] == bar(y) - x^.(k))),
-        plotmath("sqrt(x, 3) %+-% frac(alpha, n)")
+        vl_tex(bquote(hat(beta)[1] == bar(y) - x^.(k))),
+        vl_plotmath("sqrt(x, 3) %+-% frac(alpha, n)")
       ),
       x = c(0.28, 0.72),
       gp = vl_gpar(fontsize = 16)

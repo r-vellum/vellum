@@ -63,7 +63,7 @@ t_grid <- bench("grid", {
 
 vellum_scene <- function() {
   vellum::vl_scene(width, height, dpi = dpi, bg = "white") |>
-    vellum::draw(vellum::text_grob(
+    vellum::vl_draw(vellum::vl_text_grob(
       labs,
       x = x,
       y = y,
@@ -79,7 +79,7 @@ out <- file.path(out_dir, "text-vellum.png")
 t_cold <- bench("vellum (cold, incl. shaping)", {
   withr::with_options(list(vellum.glyph_bitmap = "auto"), {
     vellum::vl_clear_render_cache()
-    vellum::render(vellum_scene(), out)
+    vellum::vl_render(vellum_scene(), out)
   })
 })
 
@@ -87,7 +87,7 @@ t_cold <- bench("vellum (cold, incl. shaping)", {
 render_mode <- function(mode) {
   withr::with_options(list(vellum.glyph_bitmap = mode), {
     vellum::vl_clear_render_cache()
-    vellum::render(vellum_scene(), out)
+    vellum::vl_render(vellum_scene(), out)
   })
 }
 t_off <- bench("vellum (warm, bitmap off)", render_mode("off"))

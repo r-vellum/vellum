@@ -12,7 +12,7 @@ vl_nearest(scene, x, y, units = c("npc", "px"), n = 1L, max_dist = Inf)
 \item{x, y}{The probe point.}
 
 \item{units}{\code{"npc"} (default, y up) or \code{"px"} (device pixels, y down) — the
-same convention as \code{\link[=hit_test]{hit_test()}}.}
+same convention as \code{\link[=vl_hit_test]{vl_hit_test()}}.}
 
 \item{n}{How many nearest elements to return.}
 
@@ -56,21 +56,21 @@ would put it. Distances are to a stroke's centre-line.
 \section{For a client-side host}{
 
 A browser cannot call back into R on every mouse move. Use
-\code{\link[=element_geometry]{element_geometry()}} instead: it returns the same true geometry once, and the
+\code{\link[=vl_element_geometry]{vl_element_geometry()}} instead: it returns the same true geometry once, and the
 client computes distances locally. \code{vl_nearest()} is for hosts that \emph{can} ask
 — a Shiny app, a test, a script.
 }
 
 \examples{
 s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-  draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
-  draw(points_grob(0.8, 0.2, key = "corner"))
+  vl_draw(vl_segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
+  vl_draw(vl_points_grob(0.8, 0.2, key = "corner"))
 
 # Near the corner the diagonal's *bounding box* also contains this point,
 # but its geometry is far away.
 vl_nearest(s, 0.8, 0.2)
 }
 \seealso{
-\code{\link[=element_geometry]{element_geometry()}} for the geometry itself, \code{\link[=scene_model]{scene_model()}} for
-bounding boxes, \code{\link[=hit_test]{hit_test()}} for "which grob is under this pixel".
+\code{\link[=vl_element_geometry]{vl_element_geometry()}} for the geometry itself, \code{\link[=vl_scene_model]{vl_scene_model()}} for
+bounding boxes, \code{\link[=vl_hit_test]{vl_hit_test()}} for "which grob is under this pixel".
 }

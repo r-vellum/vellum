@@ -53,7 +53,7 @@ NULL
 #'       red reaches 128). Group alpha is already folded in.}
 #'     \item{`elem_fill`, `elem_col`}{for a batch that takes its colours or
 #'       opacities per element (`fill`, `col` or `alpha` vectors on
-#'       [rect_grob()], [circle_grob()], [points_grob()] and the other batched
+#'       [vl_rect_grob()], [vl_circle_grob()], [vl_points_grob()] and the other batched
 #'       grobs), every distinct colour that paints, with each element's
 #'       opacity folded in, packed as `fill` and joined by `";"`; `""` for any
 #'       other node. `fill` and `col` then hold the first of them.}
@@ -355,7 +355,7 @@ vl_lint_finding <- function(
 #'   `"deuteranopia"` (the default, and the most common form),
 #'   `"protanopia"`, `"tritanopia"`, `"achromatopsia"` — which doubles as
 #'   "will this survive a greyscale printer" — or `"none"` to switch the rule
-#'   off. Simulated with the same matrices `render(cvd = )` draws with.
+#'   off. Simulated with the same matrices `vl_render(cvd = )` draws with.
 #' @param min_cvd_delta How close two colours may come, as an Oklab distance
 #'   after simulation, before `cvd_collision` calls them the same colour.
 #'   Default `0.06`. Two references for that number: ggplot2's default
@@ -373,12 +373,12 @@ vl_lint_finding <- function(
 #'
 #'   A rule that fails does not abort the lint: it is reported as a
 #'   `rule_error` finding naming the rule, and the other rules still run.
-#' @seealso [vl_lint_rule()], [scene_stats()], [why_size()]
+#' @seealso [vl_lint_rule()], [vl_scene_stats()], [vl_why_size()]
 #' @examples
 #' # A label pushed off the page, and one too small to read.
 #' s <- vl_scene(3, 2) |>
-#'   draw(text_grob("off the edge", x = 1.6, y = 0.5)) |>
-#'   draw(text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
+#'   vl_draw(vl_text_grob("off the edge", x = 1.6, y = 0.5)) |>
+#'   vl_draw(vl_text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
 #' vl_lint(s)
 #' @export
 vl_lint <- function(
@@ -393,7 +393,7 @@ vl_lint <- function(
   cvd = "deuteranopia",
   min_cvd_delta = 0.06
 ) {
-  # Shares `render()`'s list of valid deficiencies, so the two cannot drift.
+  # Shares `vl_render()`'s list of valid deficiencies, so the two cannot drift.
   cvd <- setdiff(cvd, "none")
   bad <- setdiff(cvd, .CVD_KINDS)
   if (length(bad)) {
@@ -490,7 +490,7 @@ vl_lint <- function(
 #'
 #' `vl_lint()` for a test suite or a CI job: run the rules and stop if anything
 #' turns up. A figure that lints clean today stays that way, in the same spirit
-#' as [font_pin()] and [scene_hash()] — with the difference that this one
+#' as [vl_font_pin()] and [vl_scene_hash()] — with the difference that this one
 #' catches defects rather than changes.
 #'
 #' @param scene A [vl_scene()], or anything with an [as_vellum_scene()] method.
@@ -502,7 +502,7 @@ vl_lint <- function(
 #'   when the scene is clean.
 #' @seealso [vl_lint()], [vl_lint_overlay()] to see what was reported.
 #' @examples
-#' clean <- vl_scene(3, 2) |> draw(text_grob("fine", gp = vl_gpar(fontsize = 12)))
+#' clean <- vl_scene(3, 2) |> vl_draw(vl_text_grob("fine", gp = vl_gpar(fontsize = 12)))
 #' vl_lint_assert(clean)
 #'
 #' # In a test:
@@ -561,9 +561,9 @@ vl_lint_assert <- function(
 #' @seealso [vl_lint()], [vl_lint_assert()]
 #' @examples
 #' s <- vl_scene(3, 2) |>
-#'   draw(text_grob("off the edge", x = 1.6, y = 0.5)) |>
-#'   draw(text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
-#' # display(vl_lint_overlay(s))
+#'   vl_draw(vl_text_grob("off the edge", x = 1.6, y = 0.5)) |>
+#'   vl_draw(vl_text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
+#' # vl_display(vl_lint_overlay(s))
 #' nrow(vl_lint(s)) > 0
 #' @export
 vl_lint_overlay <- function(scene, findings = NULL, labels = TRUE) {
@@ -601,7 +601,7 @@ vl_lint_overlay <- function(scene, findings = NULL, labels = TRUE) {
     y0 <- rows$y0[1] - pad
     x1 <- rows$x1[1] + pad
     y1 <- rows$y1[1] + pad
-    grobs[[length(grobs) + 1L]] <- rect_grob(
+    grobs[[length(grobs) + 1L]] <- vl_rect_grob(
       x = (x0 + x1) / 2 / w,
       # Device pixels run y-down and the page runs y-up.
       y = 1 - (y0 + y1) / 2 / h,
@@ -613,7 +613,7 @@ vl_lint_overlay <- function(scene, findings = NULL, labels = TRUE) {
     if (labels) {
       # Above the box, or below it when that would leave the page.
       above <- y0 - pad
-      grobs[[length(grobs) + 1L]] <- text_grob(
+      grobs[[length(grobs) + 1L]] <- vl_text_grob(
         paste(unique(rows$rule), collapse = ", "),
         x = x0 / w,
         y = if (above > 12) 1 - above / h else 1 - (y1 + 12) / h,
@@ -623,7 +623,7 @@ vl_lint_overlay <- function(scene, findings = NULL, labels = TRUE) {
       )
     }
   }
-  # Appended to the ROOT's children, not drawn through `draw()`: a scene left
+  # Appended to the ROOT's children, not drawn through `vl_draw()`: a scene left
   # inside a pushed viewport would otherwise put the overlay in that viewport's
   # coordinates, and these boxes are in page npc.
   root <- .materialize(scene)
@@ -854,7 +854,7 @@ print.vellum_lint <- function(x, ...) {
       if (!nrow(hits)) {
         return(NULL)
       }
-      # `get_node()` and `edit_node()` take the first match and say nothing, so
+      # `vl_get_node()` and `vl_edit_node()` take the first match and say nothing, so
       # a duplicate name silently makes every later one unaddressable -- which
       # also means `vl_repel()` cannot move it.
       vl_lint_finding(
@@ -874,7 +874,7 @@ print.vellum_lint <- function(x, ...) {
     "double_draw",
     function(scene, nodes, ctx) {
       # Two nodes you cannot tell apart: same kind, same box, same paint. One of
-      # them is doing nothing, and the usual cause is a `draw()` that ran twice.
+      # them is doing nothing, and the usual cause is a `vl_draw()` that ran twice.
       #
       # Drawing the same box twice is a legitimate idiom when the two differ --
       # a filled rect and then the same rect with `fill = NA` to put its border
@@ -1271,7 +1271,7 @@ print.vellum_lint <- function(x, ...) {
       box <- (batches$x1 - batches$x0) * (batches$y1 - batches$y0)
       # Bounding boxes over-estimate for round marks (a circle fills ~79% of
       # its box), so this is an index, not a measurement -- the same caveat
-      # `scene_stats()` carries.
+      # `vl_scene_stats()` carries.
       density <- ifelse(box > 0, per / box, 0)
       hits <- batches[density > ctx$max_overplot, , drop = FALSE]
       if (!nrow(hits)) {
@@ -1282,7 +1282,7 @@ print.vellum_lint <- function(x, ...) {
         "note",
         hits,
         sprintf(
-          "an average pixel here is painted ~%.0f times - consider datashade()",
+          "an average pixel here is painted ~%.0f times - consider vl_datashade()",
           density[density > ctx$max_overplot]
         )
       )
@@ -1517,7 +1517,7 @@ print.vellum_lint <- function(x, ...) {
 # Pairwise perceptual distance between packed colours, as a full symmetric
 # matrix, optionally as a viewer with `kind` would see them. Oklab is the space
 # the gradient interpolator already uses, and the simulation reuses the render
-# path's own matrices -- so this cannot drift from what `render(cvd = )` draws.
+# path's own matrices -- so this cannot drift from what `vl_render(cvd = )` draws.
 .lint_oklab_dist <- function(cols, kind) {
   lab <- matrix(rs_cvd_oklab(as.numeric(cols), kind), ncol = 3L, byrow = TRUE)
   as.matrix(stats::dist(lab))

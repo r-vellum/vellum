@@ -28,8 +28,8 @@ at the midpoint and how many marks enter or leave -- so a grammar layer can
 warn its user.
 }
 \examples{
-a <- vl_scene(2, 2) |> draw(circle_grob(r = 0.2))
-b <- a |> draw(rect_grob(width = 0.2, height = 0.2))
+a <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(r = 0.2))
+b <- a |> vl_draw(vl_rect_grob(width = 0.2, height = 0.2))
 vl_tween_pairing(list(a, a, b))
 }
 \seealso{

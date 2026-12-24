@@ -14,15 +14,15 @@ library(vellum)
 # --- keyframes: a bubble that moves, grows, and shifts hue -------------------
 keyframe <- function(x, r_mm, fill) {
   vl_scene(width = 4, height = 3, dpi = 150, bg = "white") |>
-    push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1))) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey97", col = NA))) |>
-    draw(circle_grob(
+    vl_push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1))) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey97", col = NA))) |>
+    vl_draw(vl_circle_grob(
       x = vl_unit(x, "native"),
       y = vl_unit(0.5, "native"),
       r = vl_unit(r_mm, "mm"),
       gp = vl_gpar(fill = fill, col = "white", lwd = 1.5)
     )) |>
-    pop()
+    vl_pop()
 }
 
 keys <- list(

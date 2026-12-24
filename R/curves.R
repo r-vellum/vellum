@@ -3,7 +3,7 @@
 # share one unit (a bare numeric is read in `default`, the constructor's
 # `default_units`).
 .axis_unit <- function(a, default = "npc") {
-  if (!is_unit(a)) {
+  if (!vl_is_unit(a)) {
     return(list(value = as.numeric(a), unit = default))
   }
   codes <- vctrs::field(a, "unit")

@@ -6,7 +6,7 @@ NULL
 # A named subtree: its own viewport plus ordered children (grobs / gtrees).
 # `nid` is a per-subtree content-identity token (see `.new_scene_id`) used by the
 # repaint-boundary sub-raster cache: it is stamped at materialisation and
-# re-stamped for every node on an `edit_node` path, so an unchanged subtree keeps
+# re-stamped for every node on a `vl_edit_node()` path, so an unchanged subtree keeps
 # its `nid` across an edit (structural sharing) while a changed one gets a fresh
 # one. `NULL` -> the subtree is not sub-raster-cacheable.
 gtree <- S7::new_class(
@@ -26,8 +26,8 @@ gtree <- S7::new_class(
 # (at render/edit/query). Exactly one of `build`/`root` is non-NULL.
 #
 # The build tree is mutated in place for O(1) appends, but each scene value must
-# still behave as immutable (the pipe may branch: `b <- push(...); x <- draw(b);
-# y <- draw(b)`). All the per-value builder state lives in one list property,
+# still behave as immutable (the pipe may branch: `b <- vl_push(...); x <- vl_draw(b);
+# y <- vl_draw(b)`). All the per-value builder state lives in one list property,
 # `bstate = list(build, open, ocount, gen)`, so a mutating op is a single S7
 # property write (S7 `@<-` validation is the hot-path cost). `build` (the root
 # build node) is shared by reference across scene values for O(1) appends;
@@ -57,7 +57,7 @@ vellum_scene <- S7::new_class(
     root = S7::new_property(S7::class_any, default = NULL),
     bstate = S7::new_property(S7::class_any, default = NULL),
     # Content-identity token for the render cache (see `.new_scene_id`). Lives in
-    # `bstate$cid` while building; here only once materialised (by `edit_node`).
+    # `bstate$cid` while building; here only once materialised (by `vl_edit_node()`).
     # `NULL` -> the scene is not cacheable (foreign-built / raw `set_props`).
     cid = S7::new_property(S7::class_any, default = NULL),
     # Accessibility: an accessible name (`title`) and long description (`desc`).
@@ -77,7 +77,7 @@ vellum_scene <- S7::new_class(
 # A strictly-monotonic per-content-version id, stamped into the *content carrier*
 # (the build-state list, or the scene's `cid` property once materialised) at
 # every content mutation, so it changes whenever the drawn content changes but
-# survives a device-only edit (a `display()` resize's
+# survives a device-only edit (a `vl_display()` resize's
 # `set_props(width=, height=, dpi=)`). The render cache keys on it in O(1) — a
 # scalar read, not an O(grobs) tree hash on every render. A
 # double counter is exact to 2^53, far beyond any session's mutation count.
@@ -254,10 +254,10 @@ vellum_scene <- S7::new_class(
 
 #' Build and render a scene
 #'
-#' `vl_scene()` creates an empty scene. [push()] adds a viewport (and descends
-#' into it), [draw()] adds a grob, [pop()] ascends. The builder is a linear pipe;
-#' a *rendered or edited* scene is an immutable value ([edit_node()] copies on
-#' modify). [render()] compiles the scene and writes the output.
+#' `vl_scene()` creates an empty scene. [vl_push()] adds a viewport (and descends
+#' into it), [vl_draw()] adds a grob, [vl_pop()] ascends. The builder is a linear pipe;
+#' a *rendered or edited* scene is an immutable value ([vl_edit_node()] copies on
+#' modify). [vl_render()] compiles the scene and writes the output.
 #'
 #' @param width,height Page size ([vl_unit()] or numeric inches).
 #' @param dpi Resolution in dots per inch.
@@ -265,22 +265,22 @@ vellum_scene <- S7::new_class(
 #' @param gp Page-level graphical parameters ([vl_gpar()]) carried by the root
 #'   viewport; inherited by everything drawn (e.g. a default `col`/`fontsize`).
 #' @param xscale,yscale Native coordinate range of the root viewport, so
-#'   `"native"` units work at the page level without an explicit [push()].
+#'   `"native"` units work at the page level without an explicit [vl_push()].
 #' @param clip Clip drawing to the page rectangle?
 #' @param title,desc Accessibility: an accessible **name** (a short title) and a
 #'   longer **description** (alt text) for the scene. When either is set, the SVG
 #'   backend emits `role="img"` + `<title>`/`<desc>` (referenced by
 #'   `aria-labelledby`) and the PDF backend tags the page as a Figure with the
 #'   description as Alt text. `NULL` (default) emits no accessibility markup, so
-#'   output is unchanged. See [describe()] to set them on an existing scene.
-#' @param id_prefix A prefix for the ids of the scene's SVG (see [describe()]),
+#'   output is unchanged. See [vl_describe()] to set them on an existing scene.
+#' @param id_prefix A prefix for the ids of the scene's SVG (see [vl_describe()]),
 #'   or `NULL` (default) to derive one from the content.
-#' @return `vl_scene()`, `push()`, `draw()`, `pop()`: a `vellum_scene`.
+#' @return `vl_scene()`, `vl_push()`, `vl_draw()`, `vl_pop()`: a `vellum_scene`.
 #' @examples
 #' s <- vl_scene(width = 4, height = 3) |>
-#'   push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
-#'   draw(rect_grob(gp = vl_gpar(fill = "grey95", col = "grey50"))) |>
-#'   draw(lines_grob(x = vl_unit(0:10, "native"), y = vl_unit(0:10, "native"),
+#'   vl_push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
+#'   vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey95", col = "grey50"))) |>
+#'   vl_draw(vl_lines_grob(x = vl_unit(0:10, "native"), y = vl_unit(0:10, "native"),
 #'                   gp = vl_gpar(col = "steelblue", lwd = 2)))
 #' @export
 vl_scene <- function(
@@ -379,15 +379,15 @@ vl_scene <- function(
 #' @return The scene, with the accessibility fields set (a new value).
 #' @examples
 #' vl_scene(2, 2) |>
-#'   draw(points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red"))) |>
-#'   describe(title = "Two red dots", desc = "Two red points on a white field.")
+#'   vl_draw(vl_points_grob(c(0.3, 0.7), 0.5, gp = vl_gpar(fill = "red"))) |>
+#'   vl_describe(title = "Two red dots", desc = "Two red points on a white field.")
 #'
 #' # Fixed ids: <title id="fig1-t">, aria-labelledby="fig1-t"
 #' vl_scene(2, 2) |>
-#'   describe(title = "An empty figure", id_prefix = "fig1") |>
-#'   scene_svg()
+#'   vl_describe(title = "An empty figure", id_prefix = "fig1") |>
+#'   vl_scene_svg()
 #' @export
-describe <- function(scene, title, desc, id_prefix) {
+vl_describe <- function(scene, title, desc, id_prefix) {
   scene <- as_vellum_scene(scene)
   if (missing(title)) {
     title <- scene@title
@@ -432,7 +432,7 @@ describe <- function(scene, title, desc, id_prefix) {
 #' @param scene A [vl_scene()].
 #' @param vp A [vl_viewport()].
 #' @export
-push <- function(scene, vp) {
+vl_push <- function(scene, vp) {
   scene <- .ensure_building(scene)
   bs <- scene@bstate
   k <- length(bs$open)
@@ -449,13 +449,13 @@ push <- function(scene, vp) {
 #' @rdname vl_scene
 #' @param grob A grob (see [grob]).
 #' @export
-draw <- function(scene, grob) {
+vl_draw <- function(scene, grob) {
   scene <- .ensure_building(scene)
   bs <- scene@bstate
   k <- length(bs$open)
   cur <- bs$open[[k]]
   # A plain list of grobs draws as if each had been passed in turn. Several
-  # constructors naturally produce one grob per piece -- `contour_grob()` returns
+  # constructors naturally produce one grob per piece -- `vl_contour_grob()` returns
   # one polyline per contour -- and without this the list is appended as a single
   # child that nothing can compile, which fails later and further away.
   # (`S7_inherits(x)` with no class asks "is this any S7 object" — naming the
@@ -473,7 +473,7 @@ draw <- function(scene, grob) {
   scene
 }
 
-# `draw()` takes a grob (a gtree is one) or a plain list of grobs. Anything else
+# `vl_draw()` takes a grob (a gtree is one) or a plain list of grobs. Anything else
 # would be appended and only fail at render with an S7 dispatch error far from
 # the call that caused it.
 .check_drawable <- function(x, arg = "grob", call = parent.frame()) {
@@ -513,7 +513,7 @@ draw <- function(scene, grob) {
 #' @rdname vl_scene
 #' @param n Number of viewport levels to ascend.
 #' @export
-pop <- function(scene, n = 1) {
+vl_pop <- function(scene, n = 1) {
   .check_count(n, "n")
   scene <- .ensure_building(scene)
   bs <- scene@bstate
@@ -539,8 +539,8 @@ pop <- function(scene, n = 1) {
 #' Coerce an object to a vellum scene
 #'
 #' The extensible seam a higher-level package (e.g. a grammar layer) implements to
-#' compile its own plot object into a [vl_scene()]. [render()] coerces its input
-#' through this generic, so `render(x, path)` works for any `x` that has an
+#' compile its own plot object into a [vl_scene()]. [vl_render()] coerces its input
+#' through this generic, so `vl_render(x, path)` works for any `x` that has an
 #' `as_vellum_scene()` method. An identity method for `vellum_scene` is provided.
 #'
 #' This is the stable *compiler-backend* entry point: downstream packages should

@@ -2,24 +2,24 @@
 % Please edit documentation in R/grob-class.R, R/grob-constructors.R
 \name{grob}
 \alias{grob}
-\alias{rect_grob}
-\alias{roundrect_grob}
-\alias{lines_grob}
-\alias{polygon_grob}
-\alias{bezier_grob}
-\alias{spline_grob}
-\alias{circle_grob}
-\alias{points_grob}
-\alias{hexagon_grob}
-\alias{sector_grob}
-\alias{loop_grob}
-\alias{segments_grob}
-\alias{path_grob}
-\alias{raster_grob}
-\alias{text_grob}
+\alias{vl_rect_grob}
+\alias{vl_roundrect_grob}
+\alias{vl_lines_grob}
+\alias{vl_polygon_grob}
+\alias{vl_bezier_grob}
+\alias{vl_spline_grob}
+\alias{vl_circle_grob}
+\alias{vl_points_grob}
+\alias{vl_hexagon_grob}
+\alias{vl_sector_grob}
+\alias{vl_loop_grob}
+\alias{vl_segments_grob}
+\alias{vl_path_grob}
+\alias{vl_raster_grob}
+\alias{vl_text_grob}
 \title{Graphical objects (grobs)}
 \usage{
-rect_grob(
+vl_rect_grob(
   x = 0.5,
   y = 0.5,
   width = 1,
@@ -40,7 +40,7 @@ rect_grob(
   default_units = "npc"
 )
 
-roundrect_grob(
+vl_roundrect_grob(
   x = 0.5,
   y = 0.5,
   width = 1,
@@ -63,7 +63,7 @@ roundrect_grob(
   rot = 0
 )
 
-lines_grob(
+vl_lines_grob(
   x,
   y,
   arrow = NULL,
@@ -82,7 +82,7 @@ lines_grob(
   default_units = "npc"
 )
 
-polygon_grob(
+vl_polygon_grob(
   x,
   y,
   sketch = NULL,
@@ -96,7 +96,7 @@ polygon_grob(
   default_units = "npc"
 )
 
-bezier_grob(
+vl_bezier_grob(
   x,
   y,
   n = 60,
@@ -110,7 +110,7 @@ bezier_grob(
   default_units = "npc"
 )
 
-spline_grob(
+vl_spline_grob(
   x,
   y,
   shape = 1,
@@ -126,7 +126,7 @@ spline_grob(
   default_units = "npc"
 )
 
-circle_grob(
+vl_circle_grob(
   x = 0.5,
   y = 0.5,
   r = 0.25,
@@ -146,7 +146,7 @@ circle_grob(
   default_units = "npc"
 )
 
-points_grob(
+vl_points_grob(
   x,
   y,
   size = vl_unit(2, "mm"),
@@ -167,7 +167,7 @@ points_grob(
   default_units = "npc"
 )
 
-hexagon_grob(
+vl_hexagon_grob(
   x = 0.5,
   y = 0.5,
   size = vl_unit(2, "mm"),
@@ -189,7 +189,7 @@ hexagon_grob(
   default_units = "npc"
 )
 
-sector_grob(
+vl_sector_grob(
   x = 0.5,
   y = 0.5,
   r0 = 0,
@@ -213,7 +213,7 @@ sector_grob(
   default_units = "npc"
 )
 
-loop_grob(
+vl_loop_grob(
   x = 0.5,
   y = 0.5,
   size = vl_unit(4, "mm"),
@@ -235,7 +235,7 @@ loop_grob(
   default_units = "npc"
 )
 
-segments_grob(
+vl_segments_grob(
   x0,
   y0,
   x1,
@@ -259,7 +259,7 @@ segments_grob(
   default_units = "npc"
 )
 
-path_grob(
+vl_path_grob(
   x,
   y,
   path_id = NULL,
@@ -275,7 +275,7 @@ path_grob(
   default_units = "npc"
 )
 
-raster_grob(
+vl_raster_grob(
   image,
   x = 0.5,
   y = 0.5,
@@ -292,7 +292,7 @@ raster_grob(
   default_units = "npc"
 )
 
-text_grob(
+vl_text_grob(
   label,
   x = 0.5,
   y = 0.5,
@@ -322,18 +322,18 @@ text_grob(
 
 \item{width, height}{Grob size (\code{\link[=vl_unit]{vl_unit()}} or numeric, read in
 \code{default_units}), recycled like \code{x}/\code{y}.
-For most grobs the drawn rectangle size. For \code{\link[=hexagon_grob]{hexagon_grob()}}, the optional
+For most grobs the drawn rectangle size. For \code{\link[=vl_hexagon_grob]{vl_hexagon_grob()}}, the optional
 per-hexagon \strong{full} corner-to-corner extent along x/y: when both are given
 they override \code{size} (resolved per-axis, so a hexagon can be \emph{non-regular}
 and tile a non-square lattice — e.g. \code{"native"} units tile in data space
 regardless of device aspect); a \emph{regular} flat hexagon is
 \code{height == width * sqrt(3) / 2}; leave both \code{NULL} to use circumradius
-\code{size}; must be given together. For \code{\link[=loop_grob]{loop_grob()}}, \code{width} is instead a
+\code{size}; must be given together. For \code{\link[=vl_loop_grob]{vl_loop_grob()}}, \code{width} is instead a
 dimensionless lateral petal scale in \verb{(0, 1]} (recycled per loop): \code{1}
 (default) is the full teardrop, smaller narrows the petal's \strong{waist}
 without shortening it (the igraph "narrowing" factor).
 
-For \code{\link[=text_grob]{text_grob()}} these mean something different: \code{width} is an
+For \code{\link[=vl_text_grob]{vl_text_grob()}} these mean something different: \code{width} is an
 \strong{absolute} wrapping measure (\code{mm}/\code{cm}/\verb{in}/\code{pt}), and giving it breaks
 the label into lines that fit, making the drawn block a box of exactly that
 width — so \code{just} anchors the box rather than the longest line. \code{height} is
@@ -341,11 +341,11 @@ used only by \code{fit}. Relative units are rejected there on purpose: wrapping
 happens when the grob is built, and a viewport has no size in
 \code{npc}/\code{native} until render time.}
 
-\item{sketch}{Optional \code{\link[=sketch]{sketch()}} spec for a hand-drawn look; \code{NULL} = crisp.}
+\item{sketch}{Optional \code{\link[=vl_sketch]{vl_sketch()}} spec for a hand-drawn look; \code{NULL} = crisp.}
 
 \item{gp}{Graphical parameters, from \code{\link[=vl_gpar]{vl_gpar()}}.}
 
-\item{name}{Optional name (for \code{\link[=edit_node]{edit_node()}}).}
+\item{name}{Optional name (for \code{\link[=vl_edit_node]{vl_edit_node()}}).}
 
 \item{vp}{Optional \code{\link[=vl_viewport]{vl_viewport()}} to draw this grob inside.}
 
@@ -361,7 +361,7 @@ accessibility (ignored by the raster and PDF backends).}
 loops, text labels), recycled to the element count like \code{fill}, and one
 for a grob that draws one shape (lines, polygons, paths, Béziers, splines,
 rasters, text along a path). Every grob takes one. Emitted by the SVG
-backend as \code{data-key} on each element and surfaced by \code{\link[=scene_model]{scene_model()}},
+backend as \code{data-key} on each element and surfaced by \code{\link[=vl_scene_model]{vl_scene_model()}},
 \code{\link[=vl_nearest]{vl_nearest()}} and \code{\link[=vl_brush]{vl_brush()}} — the join key a host uses to map an
 interaction back to a datum — and the identity an animation pairs marks
 by. \code{NULL} (default) emits nothing (a static render is unchanged).
@@ -374,18 +374,18 @@ field values, or a data frame with one row per element and one column per
 field (columnar, cheaper for many elements; row \code{i} stands for the record
 of its values, a \code{NULL} list-column entry leaving its field out). It never
 reaches the backend (nothing drawn changes); it rides on the scene and is
-returned by \code{\link[=scene_model]{scene_model()}}. \code{NULL} (default) = none.}
+returned by \code{\link[=vl_scene_model]{vl_scene_model()}}. \code{NULL} (default) = none.}
 
 \item{col, lwd, lty, alpha}{Stroke colour, line width, line type and opacity
 of each element of a batched mark (see \strong{Per-element style}): one value,
 or one per element. \code{NULL} (default) uses the value in \code{gp}. For
-\code{\link[=text_grob]{text_grob()}}, \code{col} and \code{alpha} are each label's colour and opacity. An \code{lty}
+\code{\link[=vl_text_grob]{vl_text_grob()}}, \code{col} and \code{alpha} are each label's colour and opacity. An \code{lty}
 given per element holds one line type per entry: a character vector of
 names or hex strings, a vector of integer codes, or a list, which can
 also hold a numeric vector of dash lengths.
 
-On \code{segments_grob()} and \code{loop_grob()} these are the whole style (they
-have no fill), and on \code{segments_grob()} an explicit value strokes each
+On \code{vl_segments_grob()} and \code{vl_loop_grob()} these are the whole style (they
+have no fill), and on \code{vl_segments_grob()} an explicit value strokes each
 segment on its own even when it is one value. Reach for them instead of
 building one grob per segment: varying width or colour that way costs an
 R-side grob each, which is the dominant expense on scenes made of many
@@ -394,7 +394,7 @@ so the saving is in R, not in the output size.
 
 These vary the width \emph{per element}, so the width steps between segments
 and the joins show. For width varying smoothly \emph{along} one line, with no
-joins to give it away, see \code{lwd_profile} in \code{\link[=stroke_to_path]{stroke_to_path()}}.}
+joins to give it away, see \code{lwd_profile} in \code{\link[=vl_stroke_to_path]{vl_stroke_to_path()}}.}
 
 \item{fill}{Fill colour of each element of a batched mark (see
 \strong{Per-element style}): one colour, or one per element. \code{NULL} (default)
@@ -407,7 +407,7 @@ and size arguments (\code{x}, \code{y}, \code{width}, \code{height}, \code{x0}..
 constructor; pass \code{"native"} to read bare numbers on the viewport's
 \code{xscale}/\code{yscale}, or an absolute unit such as \code{"mm"}. A \code{\link[=vl_unit]{vl_unit()}} keeps
 its own unit. Arguments with a physical default of their own ignore it: a
-bare \code{size} on \code{\link[=points_grob]{points_grob()}}, \code{\link[=hexagon_grob]{hexagon_grob()}} and \code{\link[=loop_grob]{loop_grob()}}, and
+bare \code{size} on \code{\link[=vl_points_grob]{vl_points_grob()}}, \code{\link[=vl_hexagon_grob]{vl_hexagon_grob()}} and \code{\link[=vl_loop_grob]{vl_loop_grob()}}, and
 \code{foot}, \code{start_cap}, \code{end_cap} and \code{offset}, stay \code{"mm"}; an arrow
 \code{length} stays \code{"in"}. See \strong{Units} below for how a relative length
 resolves.}
@@ -417,20 +417,20 @@ resolves.}
 stays round.}
 
 \item{rot}{Rotation in degrees, counter-clockwise. A text label turns about
-its anchor; a \code{\link[=roundrect_grob]{roundrect_grob()}} box turns about its centre, one angle or
+its anchor; a \code{\link[=vl_roundrect_grob]{vl_roundrect_grob()}} box turns about its centre, one angle or
 one per box, so a batch of turned label boxes is one grob.}
 
-\item{arrow}{An \code{\link[=vl_arrow]{vl_arrow()}} spec to draw heads on the line/segment ends, or
+\item{arrow}{A \code{\link[=vl_arrow]{vl_arrow()}} spec to draw heads on the line/segment ends, or
 \code{NULL} for none.}
 
 \item{start_cap, end_cap}{Optional \strong{absolute-length} \code{\link[=vl_unit]{vl_unit()}}s (\code{mm}/\code{cm}/
 \verb{in}/\code{pt}; a bare numeric is taken as \code{mm}) that shorten the drawn line
 inward from its start/end by that physical amount, resolved \strong{at render} in
 device space — so the gap is exact at any size, dpi, and aspect ratio, with
-no reliance on the native scale. For \code{\link[=segments_grob]{segments_grob()}} the caps are
+no reliance on the native scale. For \code{\link[=vl_segments_grob]{vl_segments_grob()}} the caps are
 per-element (scalar or length-n, recycled like the coordinates); for
-\code{\link[=lines_grob]{lines_grob()}} a single (scalar) cap trims each end of the whole polyline.
-\code{NULL} (default) leaves the endpoint untouched. When an \code{\link[=vl_arrow]{vl_arrow()}} is also
+\code{\link[=vl_lines_grob]{vl_lines_grob()}} a single (scalar) cap trims each end of the whole polyline.
+\code{NULL} (default) leaves the endpoint untouched. When a \code{\link[=vl_arrow]{vl_arrow()}} is also
 present its head is placed at the \emph{capped} end, so the tip lands on the
 boundary (e.g. a node marker) rather than under it. This is what lets a
 directed edge stop at a node's radius. See the acceptance notes in the
@@ -441,20 +441,20 @@ nothing; a zero-length segment is skipped).}
 numeric is \code{mm}) that shifts the line \strong{perpendicular} to its own direction by
 that physical amount, resolved \strong{at render} in device space. The sign picks
 the side (\code{+} left of the direction of travel, \verb{−} right). For
-\code{\link[=segments_grob]{segments_grob()}} it is per-element (scalar or length-n) — passing a vector
+\code{\link[=vl_segments_grob]{vl_segments_grob()}} it is per-element (scalar or length-n) — passing a vector
 spreads parallel/reciprocal edges by a fixed physical spacing that tracks mm
-node sizes at any figure size; for \code{\link[=lines_grob]{lines_grob()}} a single (scalar) offset
+node sizes at any figure size; for \code{\link[=vl_lines_grob]{vl_lines_grob()}} a single (scalar) offset
 rigidly translates the whole polyline along the perpendicular of its overall
 direction. Applied \strong{before} \code{start_cap}/\code{end_cap} and the arrowhead (offset,
 then cap, then head). \code{NULL}/\code{0} (default) leaves the geometry untouched.}
 
-\item{lwd_profile}{For \code{\link[=lines_grob]{lines_grob()}}, an optional numeric vector of \strong{one
+\item{lwd_profile}{For \code{\link[=vl_lines_grob]{vl_lines_grob()}}, an optional numeric vector of \strong{one
 width multiplier per vertex}, turning the polyline into a variable-width
 stroke that tapers smoothly between vertices. Each value scales the resolved
 \code{lwd}, so \code{c(1, 2, 0)} runs from the nominal width, through double, to a
 point. Resolved \strong{at render}, inside the grob's viewport, so the taper is
 correct at any figure size and moves with a panel that is laid out later --
-which is the difference from \code{\link[=stroke_to_path]{stroke_to_path()}}, whose outline is baked at a
+which is the difference from \code{\link[=vl_stroke_to_path]{vl_stroke_to_path()}}, whose outline is baked at a
 page size you supply. \code{NULL} (default) draws an ordinary uniform stroke, and
 is byte-for-byte the output you got before this argument existed.
 
@@ -465,7 +465,7 @@ the ribbon while \code{lty} and dashing do not apply, and each ribbon is unique
 geometry, so it opts out of the batching fast paths -- fine for the low
 element counts this is meant for, not for a million points. Cannot be
 combined with \code{sketch}. For a profile spread by \strong{arc length} rather than
-per vertex, see \code{\link[=stroke_to_path]{stroke_to_path()}}'s \code{along} argument.}
+per vertex, see \code{\link[=vl_stroke_to_path]{vl_stroke_to_path()}}'s \code{along} argument.}
 
 \item{n}{Number of points to sample the curve at (flattened to a polyline).}
 
@@ -505,7 +505,7 @@ bulges away from the vertex, e.g. away from the layout centroid).}
 \item{x0, y0, x1, y1}{Segment start/end coordinates (\code{\link[=vl_unit]{vl_unit()}} or numeric,
 read in \code{default_units}).}
 
-\item{path_id}{\strong{\code{path_grob()} only}: groups points (one value per point)
+\item{path_id}{\strong{\code{vl_path_grob()} only}: groups points (one value per point)
 into closed sub-paths, as \code{id} does in grid's \code{\link[grid:pathGrob]{grid::pathGrob()}}: all
 points sharing a \code{path_id} form one sub-path (so a hole is a separate
 \code{path_id}), in first-appearance order. \code{NULL} makes a single sub-path. Before it existed,
@@ -524,7 +524,7 @@ takes a fast path that skips the per-pixel colour-string round-trip
 \item{interpolate}{Smoothly interpolate when scaling (default \code{TRUE})? \code{FALSE}
 keeps hard pixel edges.}
 
-\item{label}{Character string(s) to draw, a rich label (\code{\link[=md]{md()}}, \code{\link[=tex]{tex()}}),
+\item{label}{Character string(s) to draw, a rich label (\code{\link[=vl_md]{vl_md()}}, \code{\link[=vl_tex]{vl_tex()}}),
 or a list of labels, one per position. A list may mix rich labels with
 plain strings, which are drawn literally (no markup is read).}
 
@@ -542,7 +542,7 @@ shrinks the font — never grows it — until the wrapped block fits
 \code{width} × \code{height}, down to a floor of 4 pt; a number sets that floor
 instead. Requires \code{width}, and one font for every label.}
 
-\item{fontsize, fontface, fontfamily}{\strong{\code{text_grob()} only}: each label's
+\item{fontsize, fontface, fontfamily}{\strong{\code{vl_text_grob()} only}: each label's
 font size (points), face and family (see \strong{Per-element style}): one
 value, or one per label. \code{NULL} (default) uses the value in \code{gp}.}
 }
@@ -551,23 +551,23 @@ A grob object.
 }
 \description{
 Grobs are immutable value objects describing something to draw. Build them
-with the constructors below, add them to a scene with \code{\link[=draw]{draw()}}, and render
-with \code{\link[=render]{render()}}. Coordinates accept a \code{\link[=vl_unit]{vl_unit()}} vector or a bare numeric
+with the constructors below, add them to a scene with \code{\link[=vl_draw]{vl_draw()}}, and render
+with \code{\link[=vl_render]{vl_render()}}. Coordinates accept a \code{\link[=vl_unit]{vl_unit()}} vector or a bare numeric
 (interpreted in the \code{default_units}).
 }
 \details{
-\code{sector_grob()} draws a batch of annular sectors (pie / donut / rose wedges) in a
+\code{vl_sector_grob()} draws a batch of annular sectors (pie / donut / rose wedges) in a
 single call. \code{fill} (or a colour vector in \code{gp$fill}) recycles per sector, as
 does the stroke style. \code{r0} must not exceed \code{r1}.
 
 Passing \code{r0 == r1} gives an \strong{open arc} (stroke only). Combined with an
-absolute (\code{mm}) radius at a \code{"native"} centre and an \code{\link[=vl_arrow]{vl_arrow()}}, the radius is
+absolute (\code{mm}) radius at a \code{"native"} centre and a \code{\link[=vl_arrow]{vl_arrow()}}, the radius is
 resolved to a device length at render (like a marker \code{size}), so the arc tracks
 an mm size at any page size or dpi; the arrowhead sits tangent to the outer arc's
-end. (For node-link \strong{self-loops}, prefer \code{\link[=loop_grob]{loop_grob()}} — a teardrop, not a
+end. (For node-link \strong{self-loops}, prefer \code{\link[=vl_loop_grob]{vl_loop_grob()}} — a teardrop, not a
 ring.)
 
-\code{loop_grob()} draws \strong{self-loops} for node-link diagrams as an igraph-style cubic
+\code{vl_loop_grob()} draws \strong{self-loops} for node-link diagrams as an igraph-style cubic
 \strong{Bézier teardrop}: it leaves the vertex \verb{(x, y)} (a \code{"native"} anchor), bulges
 out to \code{size} along \code{angle}, and returns, with an optional \code{\link[=vl_arrow]{vl_arrow()}} head tangent
 to the curve at the returning foot. \code{size} and \code{foot} are absolute and resolved to
@@ -584,8 +584,8 @@ wrap the values in \code{vl_unit(x, "native")}. A \code{\link[=vl_unit]{vl_unit(
 own unit, so one grob can mix units per element.
 
 A few arguments are absolute by nature and keep their own default whatever
-\code{default_units} says: a bare \code{size} on \code{\link[=points_grob]{points_grob()}}, \code{\link[=hexagon_grob]{hexagon_grob()}} and
-\code{\link[=loop_grob]{loop_grob()}}, and \code{foot}, \code{start_cap}, \code{end_cap} and \code{offset}, are
+\code{default_units} says: a bare \code{size} on \code{\link[=vl_points_grob]{vl_points_grob()}}, \code{\link[=vl_hexagon_grob]{vl_hexagon_grob()}} and
+\code{\link[=vl_loop_grob]{vl_loop_grob()}}, and \code{foot}, \code{start_cap}, \code{end_cap} and \code{offset}, are
 millimetres; an arrow's \code{length} is inches.
 
 How a relative \strong{length} resolves depends on what it measures:
@@ -604,9 +604,9 @@ scale.
 
 \section{Per-element style}{
 
-The batched marks, \code{rect_grob()}, \code{roundrect_grob()}, \code{circle_grob()},
-\code{points_grob()}, \code{hexagon_grob()}, \code{sector_grob()}, \code{segments_grob()} and
-\code{loop_grob()}, take \code{col}, \code{fill}, \code{lwd}, \code{lty} and \code{alpha} per element
+The batched marks, \code{vl_rect_grob()}, \code{vl_roundrect_grob()}, \code{vl_circle_grob()},
+\code{vl_points_grob()}, \code{vl_hexagon_grob()}, \code{vl_sector_grob()}, \code{vl_segments_grob()} and
+\code{vl_loop_grob()}, take \code{col}, \code{fill}, \code{lwd}, \code{lty} and \code{alpha} per element
 (segments and loops have no \code{fill}). Each is one value or one per element,
 recycled to the element count, and comes from the argument of that name or,
 when that is \code{NULL}, from \code{gp}: a colour, width or opacity vector in \code{gp}, or
@@ -622,7 +622,7 @@ multiplies the alpha of the viewports above it, as \code{gp$alpha} does. A
 missing value (\code{NA}) draws nothing for a colour, a width or a line type, and
 keeps the opacity of the enclosing viewports for \code{alpha}.
 
-\code{\link[=text_grob]{text_grob()}} takes \code{col}, \code{alpha}, \code{fontsize}, \code{fontface} and
+\code{\link[=vl_text_grob]{vl_text_grob()}} takes \code{col}, \code{alpha}, \code{fontsize}, \code{fontface} and
 \code{fontfamily} per label under the same rules: an argument of that name or a
 vector in \code{gp}, of length 1 or one per label. A label with a missing
 \code{fontsize} or \code{col} draws nothing. A \code{gp$fontsize} per label is scaled by
@@ -632,7 +632,7 @@ picks one size for every label, so it needs one font. A \code{"char"} or
 size: the first of a \code{gp$fontsize} vector, as grid does, or a single
 \code{gp$fontsize} given with per-label \code{fontsize}, else the default 12 pt; a
 missing one also falls back to 12 pt. A list of labels counts one element per
-label; a single \code{\link[=md]{md()}} or \code{\link[=tex]{tex()}} label is drawn at every position. Labels
+label; a single \code{\link[=vl_md]{vl_md()}} or \code{\link[=vl_tex]{vl_tex()}} label is drawn at every position. Labels
 with a size per label are shaped at their size rounded to 1/64 pt and scaled
 to it, so a continuous size per label costs one shaping pass per 1/64 pt
 rather than one per label. Each glyph keeps its exact size. Its position

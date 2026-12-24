@@ -2,7 +2,7 @@
 
 #' Write several scenes as the pages of one PDF
 #'
-#' `render()` writes one page. This writes a document: a report's worth of
+#' `vl_render()` writes one page. This writes a document: a report's worth of
 #' figures, one facet per page, an animation as a contact sheet.
 #'
 #' Pages may differ in size — each carries its own page box — so a landscape
@@ -16,17 +16,17 @@
 #'   [as_vellum_scene()] method).
 #' @param path Output file. `NULL` returns the bytes instead.
 #' @return `path` invisibly, or a raw vector when `path` is `NULL`.
-#' @seealso [render()] for a single page.
+#' @seealso [vl_render()] for a single page.
 #' @examples
 #' pages <- lapply(c("tomato", "steelblue", "seagreen"), function(col) {
 #'   vl_scene(4, 3, dpi = 96, bg = "white") |>
-#'     draw(circle_grob(r = 0.3, gp = vl_gpar(fill = col)))
+#'     vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = col)))
 #' })
 #' f <- tempfile(fileext = ".pdf")
-#' pdf_pages(pages, f)
+#' vl_pdf_pages(pages, f)
 #' file.size(f) > 0
 #' @export
-pdf_pages <- function(scenes, path = NULL) {
+vl_pdf_pages <- function(scenes, path = NULL) {
   if (!is.list(scenes) || !length(scenes)) {
     cli::cli_abort("{.arg scenes} must be a non-empty list of scenes.")
   }
@@ -64,24 +64,24 @@ pdf_pages <- function(scenes, path = NULL) {
 #'
 #' @param scenes A named or unnamed list of scenes.
 #' @param paths Output paths, one per scene. The format of each comes from its
-#'   extension, exactly as in [render()]. When `scenes` is named and `paths` is a
+#'   extension, exactly as in [vl_render()]. When `scenes` is named and `paths` is a
 #'   single directory, files are named after the list.
 #' @param workers Number of parallel workers. Defaults to one per available core,
 #'   capped at the number of scenes; on macOS, to rendering in turn.
-#' @param ... Passed to [render()] for every scene.
+#' @param ... Passed to [vl_render()] for every scene.
 #' @return The paths written, invisibly. A failed render raises an error that
 #'   names the path; when the scenes render in this session it is of class
 #'   `vellum_render_error` plus the classes of the error that stopped the
 #'   render, which it keeps as its parent.
-#' @seealso [render()], [pdf_pages()]
+#' @seealso [vl_render()], [vl_pdf_pages()]
 #' @examples
 #' scenes <- list(
-#'   a = vl_scene(3, 2, dpi = 96) |> draw(circle_grob(gp = vl_gpar(fill = "tomato"))),
-#'   b = vl_scene(3, 2, dpi = 96) |> draw(rect_grob(gp = vl_gpar(fill = "steelblue")))
+#'   a = vl_scene(3, 2, dpi = 96) |> vl_draw(vl_circle_grob(gp = vl_gpar(fill = "tomato"))),
+#'   b = vl_scene(3, 2, dpi = 96) |> vl_draw(vl_rect_grob(gp = vl_gpar(fill = "steelblue")))
 #' )
-#' render_all(scenes, file.path(tempdir(), c("a.png", "b.png")))
+#' vl_render_all(scenes, file.path(tempdir(), c("a.png", "b.png")))
 #' @export
-render_all <- function(scenes, paths, workers = NULL, ...) {
+vl_render_all <- function(scenes, paths, workers = NULL, ...) {
   if (!is.list(scenes) || !length(scenes)) {
     cli::cli_abort("{.arg scenes} must be a non-empty list of scenes.")
   }
@@ -145,7 +145,7 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
       parallel::mclapply(
         seq_len(n),
         function(i) {
-          render(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
+          vl_render(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
           TRUE
         },
         mc.cores = workers
@@ -174,7 +174,7 @@ render_all <- function(scenes, paths, workers = NULL, ...) {
 .render_in_turn <- function(scenes, paths, ..., call = rlang::caller_env()) {
   for (i in seq_along(scenes)) {
     tryCatch(
-      render(as_vellum_scene(scenes[[i]]), paths[[i]], ...),
+      vl_render(as_vellum_scene(scenes[[i]]), paths[[i]], ...),
       error = function(e) {
         cli::cli_abort(
           "Rendering {.path {paths[[i]]}} failed.",
@@ -305,7 +305,7 @@ conditionMessage.vellum_render_error <- function(c) {
 .render_task <- function(task, ...) {
   tryCatch(
     {
-      vellum::render(task$scene, task$path, ...)
+      vellum::vl_render(task$scene, task$path, ...)
       TRUE
     },
     error = identity

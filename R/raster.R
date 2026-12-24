@@ -39,7 +39,7 @@
   }
   d <- dim(image)
   # `as.raster()` accepts only 3- or 4-plane arrays; match that exactly so this
-  # path never widens what `raster_grob()` accepts.
+  # path never widens what `vl_raster_grob()` accepts.
   if (length(d) != 3L || any(d[1:2] == 0L) || !(d[3] %in% c(3L, 4L))) {
     return(NULL)
   }

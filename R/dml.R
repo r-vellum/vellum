@@ -32,23 +32,23 @@
 #' be ungrouped, recoloured or moved in PowerPoint.
 #'
 #' With the officer package installed, a scene goes straight into
-#' [officer::ph_with()]; `as_dml()` wraps anything else [as_vellum_scene()]
+#' [officer::ph_with()]; `vl_as_dml()` wraps anything else [as_vellum_scene()]
 #' can compile (a vellumplot plot, say) so it can go there too:
 #'
 #' ```r
 #' doc <- officer::read_pptx()
 #' doc <- officer::add_slide(doc, layout = "Title and Content")
 #' doc <- officer::ph_with(doc, scene, location = officer::ph_location_type("body"))
-#' doc <- officer::ph_with(doc, as_dml(plot), location = officer::ph_location_fullsize())
+#' doc <- officer::ph_with(doc, vl_as_dml(plot), location = officer::ph_location_fullsize())
 #' print(doc, target = "deck.pptx")
 #' ```
 #'
-#' To write a deck without officer, give [render()] a `.pptx` path (one slide)
-#' or use [pptx_pages()] (several).
+#' To write a deck without officer, give [vl_render()] a `.pptx` path (one slide)
+#' or use [vl_pptx_pages()] (several).
 #'
 #' @section Size:
 #' By default the scene is laid out again at the size of the location
-#' (`resize = TRUE`), exactly as [render()] would at that size, so text keeps
+#' (`resize = TRUE`), exactly as [vl_render()] would at that size, so text keeps
 #' its point size and nothing is stretched. `resize = FALSE` keeps the scene's
 #' own size, anchored at the location's top-left corner.
 #'
@@ -64,9 +64,9 @@
 #' excess for a deeper one (Avenir Next, Hoefler Text). Keynote follows the
 #' font's own metrics. PowerPoint itself has not been checked. Fonts are not
 #' embedded. `text = "outline"` writes glyph outlines instead: identical
-#' everywhere, but no longer editable as text. An `md()` label is
+#' everywhere, but no longer editable as text. A `vl_md()` label is
 #' one text run per styled span (bold, italic, colour; a superscript or
-#' subscript as a raised or lowered run). `tex()` labels, `md()` labels with
+#' subscript as a raised or lowered run). `vl_tex()` labels, `vl_md()` labels with
 #' inline math, halos and text set on a path are always outlines, as in SVG.
 #'
 #' @section What cannot be expressed:
@@ -97,21 +97,21 @@
 #' @param text `"native"` (default) for editable text runs, `"outline"` for
 #'   glyph outlines.
 #' @param resize Re-solve the layout at the location's size (default `TRUE`).
-#' @return `as_dml()`: a `vellum_dml` object, for [officer::ph_with()].
-#' @seealso [render()] and [pptx_pages()] to write a `.pptx` without officer.
+#' @return `vl_as_dml()`: a `vellum_dml` object, for [officer::ph_with()].
+#' @seealso [vl_render()] and [vl_pptx_pages()] to write a `.pptx` without officer.
 #' @examplesIf requireNamespace("officer", quietly = TRUE)
 #' sc <- vl_scene(6, 4, dpi = 96, bg = "white") |>
-#'   draw(rect_grob(width = 0.5, height = 0.5, gp = vl_gpar(fill = "tomato"))) |>
-#'   draw(text_grob("editable", gp = vl_gpar(fontsize = 24)))
+#'   vl_draw(vl_rect_grob(width = 0.5, height = 0.5, gp = vl_gpar(fill = "tomato"))) |>
+#'   vl_draw(vl_text_grob("editable", gp = vl_gpar(fontsize = 24)))
 #' doc <- officer::read_pptx()
 #' doc <- officer::add_slide(doc, layout = "Blank", master = "Office Theme")
-#' doc <- officer::ph_with(doc, as_dml(sc),
+#' doc <- officer::ph_with(doc, vl_as_dml(sc),
 #'   location = officer::ph_location(left = 1, top = 1, width = 6, height = 4)
 #' )
 #' f <- tempfile(fileext = ".pptx")
 #' print(doc, target = f)
 #' @export
-as_dml <- function(x, text = c("native", "outline"), resize = TRUE) {
+vl_as_dml <- function(x, text = c("native", "outline"), resize = TRUE) {
   text <- match.arg(text)
   if (!is.logical(resize) || length(resize) != 1L || is.na(resize)) {
     cli::cli_abort("{.arg resize} must be {.code TRUE} or {.code FALSE}.")
@@ -193,33 +193,33 @@ NULL
 
 #' Write several scenes as the slides of one PowerPoint file
 #'
-#' [render()] with a `.pptx` path writes one slide; this writes a deck, one
+#' [vl_render()] with a `.pptx` path writes one slide; this writes a deck, one
 #' slide per scene, without officer. The shapes are the same editable ones
-#' [as_dml()] puts on an officer slide.
+#' [vl_as_dml()] puts on an officer slide.
 #'
 #' A presentation has a single slide size, so the deck takes the largest
 #' scene's width and height (at least 1 inch, at most 56) and centres any
 #' smaller scene on its slide. The file is byte-for-byte reproducible: it
 #' carries no timestamps, user name or software version.
 #'
-#' @inheritParams pdf_pages
+#' @inheritParams vl_pdf_pages
 #' @param text `"native"` (default) for editable text, `"outline"` for glyph
 #'   outlines.
 #' @param title The presentation's title property. `NULL` (default) uses the
 #'   first scene's `title`.
 #' @return `path` invisibly, or a raw vector when `path` is `NULL`.
-#' @seealso [render()] for a single slide, [as_dml()] for officer decks.
+#' @seealso [vl_render()] for a single slide, [vl_as_dml()] for officer decks.
 #' @examples
 #' slides <- lapply(c("tomato", "steelblue"), function(col) {
 #'   vl_scene(6, 4, dpi = 96, bg = "white") |>
-#'     draw(rect_grob(width = 0.5, height = 0.5, gp = vl_gpar(fill = col))) |>
-#'     draw(text_grob(col, gp = vl_gpar(fontsize = 24)))
+#'     vl_draw(vl_rect_grob(width = 0.5, height = 0.5, gp = vl_gpar(fill = col))) |>
+#'     vl_draw(vl_text_grob(col, gp = vl_gpar(fontsize = 24)))
 #' })
 #' f <- tempfile(fileext = ".pptx")
-#' pptx_pages(slides, f)
+#' vl_pptx_pages(slides, f)
 #' file.size(f) > 0
 #' @export
-pptx_pages <- function(
+vl_pptx_pages <- function(
   scenes,
   path = NULL,
   text = c("native", "outline"),

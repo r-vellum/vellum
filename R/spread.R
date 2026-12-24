@@ -4,17 +4,17 @@
 # busy background. Spreading dilates each non-empty pixel over a small
 # neighbourhood so isolated marks stay visible, without touching the aggregation
 # itself. Operates purely on the finished RGBA raster (row-major, top-left,
-# 4 ints/pixel — see `.image_to_rgba()`), so it works on any `raster_grob`.
+# 4 ints/pixel — see `.image_to_rgba()`), so it works on any `vl_raster_grob()`.
 
 #' Spread (dilate) the pixels of a raster grob
 #'
 #' Grow each non-empty pixel of a raster over a small neighbourhood so thin marks
 #' stay visible. This is [datashader's](https://datashader.org) `spread`: useful
-#' after [datashade()], [datashade_lines()], or [datashade_segments()] when the
-#' output is sparse (single-pixel lines, isolated points). [dynspread()] chooses
-#' the radius automatically from the image's density; `spread()` uses a fixed one.
+#' after [vl_datashade()], [vl_datashade_lines()], or [vl_datashade_segments()] when the
+#' output is sparse (single-pixel lines, isolated points). [vl_dynspread()] chooses
+#' the radius automatically from the image's density; `vl_spread()` uses a fixed one.
 #'
-#' @param grob A raster [grob][grob] (e.g. from [datashade()]). Other grob kinds
+#' @param grob A raster [grob][grob] (e.g. from [vl_datashade()]). Other grob kinds
 #'   are returned unchanged.
 #' @param px Spread radius in pixels (non-negative integer). `0` returns `grob`
 #'   unchanged.
@@ -24,13 +24,13 @@
 #'   colour of the most-opaque contributor; `"add"` accumulates opacity (clamped)
 #'   so overlaps darken.
 #' @return A raster [grob][grob] with the spread applied.
-#' @seealso [dynspread()], [datashade()], [datashade_lines()].
+#' @seealso [vl_dynspread()], [vl_datashade()], [vl_datashade_lines()].
 #' @examples
 #' set.seed(1)
-#' g <- datashade_segments(rnorm(2000), rnorm(2000), rnorm(2000), rnorm(2000))
-#' g2 <- spread(g, px = 2)
+#' g <- vl_datashade_segments(rnorm(2000), rnorm(2000), rnorm(2000), rnorm(2000))
+#' g2 <- vl_spread(g, px = 2)
 #' @export
-spread <- function(
+vl_spread <- function(
   grob,
   px = 1L,
   shape = c("circle", "square"),
@@ -58,21 +58,21 @@ spread <- function(
 #' [datashader's](https://datashader.org) `dynspread`: pick the smallest spread
 #' radius (up to `max_px`) at which the shaded pixels become "connected enough" —
 #' the fraction of non-empty pixels with a non-empty neighbour reaches `threshold`
-#' — then [spread()] by it. Denser images spread less, sparse ones more, so a mix
+#' — then [vl_spread()] by it. Denser images spread less, sparse ones more, so a mix
 #' of dense and sparse regions all stay legible.
 #'
-#' @inheritParams spread
+#' @inheritParams vl_spread
 #' @param max_px Largest spread radius to consider (non-negative integer).
 #' @param threshold Target fraction in `(0, 1]` of non-empty pixels that should
 #'   have a non-empty neighbour; growth stops once it is reached.
 #' @return A raster [grob][grob] with the chosen spread applied.
-#' @seealso [spread()], [datashade()], [datashade_lines()].
+#' @seealso [vl_spread()], [vl_datashade()], [vl_datashade_lines()].
 #' @examples
 #' set.seed(1)
-#' g <- datashade_segments(rnorm(2000), rnorm(2000), rnorm(2000), rnorm(2000))
-#' g2 <- dynspread(g)
+#' g <- vl_datashade_segments(rnorm(2000), rnorm(2000), rnorm(2000), rnorm(2000))
+#' g2 <- vl_dynspread(g)
 #' @export
-dynspread <- function(
+vl_dynspread <- function(
   grob,
   max_px = 3L,
   threshold = 0.5,

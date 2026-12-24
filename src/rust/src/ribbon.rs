@@ -1,7 +1,7 @@
 //! Variable-width stroke expansion: the outline of a stroke whose width varies
 //! along it.
 //!
-//! At constant width, `stroke_to_path()` uses tiny-skia's own stroker -- the one
+//! At constant width, `vl_stroke_to_path()` uses tiny-skia's own stroker -- the one
 //! the rasterizer uses -- so the outline is exactly the region that would have
 //! been inked. `tiny_skia::Stroke` carries a single scalar `width` and has no
 //! width-profile hook, so a varying width cannot come from it, and this module

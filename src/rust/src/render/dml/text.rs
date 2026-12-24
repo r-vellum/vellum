@@ -43,7 +43,7 @@ pub(super) fn typeface_at(run: &TextRun, g: usize) -> String {
 impl DmlBackend {
     /// Text that has to be drawn as glyph outlines: one shape per colour (each
     /// glyph its own `a:path`, so overlapping glyphs never punch holes), the
-    /// halo as an outlined shape underneath, `tex()` rules as rectangles.
+    /// halo as an outlined shape underneath, `vl_tex()` rules as rectangles.
     pub(super) fn text_outlines(&mut self, run: &TextRun, transform: Transform, clip: &Clip) {
         let base = if run.rot != 0.0 {
             transform.pre_concat(crate::units::rotation_about(run.rot, run.ax, run.ay))
@@ -157,10 +157,10 @@ impl DmlBackend {
         if run.label.is_empty() && run.rules.is_empty() {
             return;
         }
-        // An `md()` label whose runs are all text (no math) is written as one
+        // A `vl_md()` label whose runs are all text (no math) is written as one
         // text run per styled span; `paras` holds each line's spans.
         let paras = rich_paras(run);
-        // vellum sets an `md()` label's box around its text lines only, so
+        // vellum sets a `vl_md()` label's box around its text lines only, so
         // blank lines before or after them are left out; `cut` counts
         // them.
         let (paras, cut) = match paras {
@@ -226,7 +226,7 @@ impl DmlBackend {
         let mut y0 = run.ay - (1.0 - run.vjust) * run.h;
         let mut h = run.h;
         if paras.is_some() && cut.0 != cut.1 {
-            // An `md()` box always reaches the label's middle, so text lines
+            // A `vl_md()` box always reaches the label's middle, so text lines
             // off the middle (more blank lines cut before them than after, or
             // the reverse) sit at one end of a taller box: shrink the box to
             // them. Each glyph's line box is its face's at its size, from its
@@ -473,8 +473,8 @@ pub(super) fn spc_pts(pt: f64) -> String {
 }
 
 /// A rich label's styled runs split into lines, when the label can be written
-/// as native text runs: it has runs (an `md()` label; a `tex()` label and an
-/// `md()` label with math have none, and math has rules and glyph text too),
+/// as native text runs: it has runs (a `vl_md()` label; a `vl_tex()` label and a
+/// `vl_md()` label with math have none, and math has rules and glyph text too),
 /// and they account for exactly the label's glyphs.
 pub(super) fn rich_paras<'r>(run: &'r TextRun) -> Option<Vec<Vec<&'r TextSpan>>> {
     if run.gcolor.is_empty()

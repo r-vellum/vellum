@@ -23,22 +23,22 @@ test_that("rs_aggregate_2d counts (no weights) and skips out-of-range / NA", {
 
 test_that("datashade returns a renderable raster grob", {
   set.seed(1)
-  g <- datashade(rnorm(1e4), rnorm(1e4), width = 64, height = 48)
+  g <- vl_datashade(rnorm(1e4), rnorm(1e4), width = 64, height = 48)
   expect_true(S7::S7_inherits(g, grob))
   expect_equal(g@iw, 64L)
   expect_equal(g@ih, 48L)
   f <- withr::local_tempfile(fileext = ".png")
   s <- vl_scene(2, 1.5, dpi = 100) |>
-    push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
-    draw(g)
-  expect_no_error(render(s, f))
+    vl_push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
+    vl_draw(g)
+  expect_no_error(vl_render(s, f))
 })
 
 test_that("a dense cluster shades while empty space stays transparent", {
   # All mass in one tight cluster near the centre of the data range.
   x <- c(rnorm(5000, 0, 0.01), -3, 3)
   y <- c(rnorm(5000, 0, 0.01), -3, 3)
-  g <- datashade(
+  g <- vl_datashade(
     x,
     y,
     width = 100,
@@ -48,8 +48,8 @@ test_that("a dense cluster shades while empty space stays transparent", {
     colors = c("#ffffff", "#000000")
   )
   s <- white_scene(2, 2) |>
-    push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
-    draw(g)
+    vl_push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
+    vl_draw(g)
   centre <- px(s, 100, 100) # data (0,0) -> device centre: shaded (dark, high density)
   corner <- px(s, 100, 10) # near top, away from the cluster: empty -> background
   expect_lt(centre[1], 200L)
@@ -61,13 +61,13 @@ test_that("the how mappings all produce a valid grob", {
   x <- rnorm(2000)
   y <- rnorm(2000)
   for (h in c("eq_hist", "log", "cbrt", "linear")) {
-    expect_no_error(datashade(x, y, width = 32, height = 32, how = h))
+    expect_no_error(vl_datashade(x, y, width = 32, height = 32, how = h))
   }
 })
 
-test_that("datashade() validates / recycles the weight vector", {
+test_that("vl_datashade() validates / recycles the weight vector", {
   # a scalar weight is recycled to every point (no error)
-  expect_no_error(datashade(
+  expect_no_error(vl_datashade(
     c(0.2, 0.8),
     c(0.2, 0.8),
     weight = 3,
@@ -75,7 +75,7 @@ test_that("datashade() validates / recycles the weight vector", {
     height = 4
   ))
   # a full-length weight is accepted
-  expect_no_error(datashade(
+  expect_no_error(vl_datashade(
     c(0.2, 0.8),
     c(0.2, 0.8),
     weight = c(1, 2),
@@ -84,7 +84,7 @@ test_that("datashade() validates / recycles the weight vector", {
   ))
   # a wrong-length weight is a clear error, not a silent unweighted result
   expect_error(
-    datashade(c(0.2, 0.5, 0.8), c(0.2, 0.5, 0.8), weight = c(1, 2)),
+    vl_datashade(c(0.2, 0.5, 0.8), c(0.2, 0.5, 0.8), weight = c(1, 2)),
     "weight"
   )
 })
@@ -95,9 +95,9 @@ test_that("span / clip clamp the density range but leave the default unchanged",
   set.seed(3)
   x <- c(rnorm(3000), rep(0, 200)) # a spike of duplicate density at the centre
   y <- c(rnorm(3000), rep(0, 200))
-  base <- datashade(x, y, width = 40, height = 40, how = "linear")
+  base <- vl_datashade(x, y, width = 40, height = 40, how = "linear")
   # A clip that trims the top percentile changes at least one shaded cell.
-  clipped <- datashade(
+  clipped <- vl_datashade(
     x,
     y,
     width = 40,
@@ -107,7 +107,7 @@ test_that("span / clip clamp the density range but leave the default unchanged",
   )
   expect_false(identical(base@rgba, clipped@rgba))
   # An absolute span behaves the same way; both are additive (default NULL == today).
-  spanned <- datashade(
+  spanned <- vl_datashade(
     x,
     y,
     width = 40,
@@ -116,16 +116,16 @@ test_that("span / clip clamp the density range but leave the default unchanged",
     span = c(1, 5)
   )
   expect_false(identical(base@rgba, spanned@rgba))
-  again <- datashade(x, y, width = 40, height = 40, how = "linear")
+  again <- vl_datashade(x, y, width = 40, height = 40, how = "linear")
   expect_identical(base@rgba, again@rgba) # NULL span/clip is byte-identical
 })
 
 test_that("span / clip are validated", {
   x <- rnorm(100)
   y <- rnorm(100)
-  expect_error(datashade(x, y, clip = c(0.9, 0.1)), "clip")
-  expect_error(datashade(x, y, clip = c(-1, 0.5)), "clip")
-  expect_error(datashade(x, y, span = c(5, 1)), "span")
+  expect_error(vl_datashade(x, y, clip = c(0.9, 0.1)), "clip")
+  expect_error(vl_datashade(x, y, clip = c(-1, 0.5)), "clip")
+  expect_error(vl_datashade(x, y, span = c(5, 1)), "span")
 })
 
 # --- categorical (count_cat) aggregation + blend -----------------------
@@ -181,7 +181,7 @@ test_that("categorical datashade blends hues by count and is opacity-by-density"
   x <- c(rx, bx, mx)
   y <- c(ry, by, my)
   cat <- factor(c(rep("r", n), rep("b", n), rep(c("r", "b"), n)))
-  g <- datashade(
+  g <- vl_datashade(
     x,
     y,
     category = cat,
@@ -194,8 +194,8 @@ test_that("categorical datashade blends hues by count and is opacity-by-density"
   expect_true(S7::S7_inherits(g, grob))
 
   s <- white_scene(2, 2) |>
-    push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
-    draw(g)
+    vl_push(vl_viewport(xscale = c(-4, 4), yscale = c(-4, 4))) |>
+    vl_draw(g)
   red <- px(s, 50, 150) # data (-2,-2) -> lower-left cluster: red-dominant
   blue <- px(s, 150, 50) # data (2,2)  -> upper-right cluster: blue-dominant
   mixed <- px(s, 100, 100) # data (0,0)  -> mixed cluster: purple-ish
@@ -210,21 +210,21 @@ test_that("categorical colors must cover every level", {
   y <- rnorm(50)
   cat <- rep(c("a", "b", "c"), length.out = 50)
   expect_error(
-    datashade(x, y, category = cat, colors = c(a = "red", b = "blue")),
+    vl_datashade(x, y, category = cat, colors = c(a = "red", b = "blue")),
     "colors"
   )
   expect_error(
-    datashade(x, y, category = cat, colors = c("red", "blue")),
+    vl_datashade(x, y, category = cat, colors = c("red", "blue")),
     "colour per"
   )
   # named covering, or one-per-level in order, both work
-  expect_no_error(datashade(
+  expect_no_error(vl_datashade(
     x,
     y,
     category = cat,
     colors = c(a = "red", b = "blue", c = "green")
   ))
-  expect_no_error(datashade(
+  expect_no_error(vl_datashade(
     x,
     y,
     category = cat,
@@ -236,8 +236,8 @@ test_that("category = NULL is byte-identical to the single-category path", {
   set.seed(4)
   x <- rnorm(5000)
   y <- rnorm(5000)
-  a <- datashade(x, y, width = 50, height = 50)
-  b <- datashade(x, y, width = 50, height = 50, category = NULL)
+  a <- vl_datashade(x, y, width = 50, height = 50)
+  b <- vl_datashade(x, y, width = 50, height = 50, category = NULL)
   expect_identical(a@rgba, b@rgba)
 })
 
@@ -297,7 +297,7 @@ test_that("rs_aggregate_lines connects a series but breaks across groups / NA", 
 test_that("datashade_segments / datashade_lines return renderable rasters", {
   set.seed(10)
   n <- 2000
-  e <- datashade_segments(
+  e <- vl_datashade_segments(
     rnorm(n),
     rnorm(n),
     rnorm(n),
@@ -312,7 +312,7 @@ test_that("datashade_segments / datashade_lines return renderable rasters", {
   m <- 100
   walks <- apply(matrix(rnorm(k * m), m, k), 2, cumsum)
   tt <- rep(seq_len(m), k)
-  g <- datashade_lines(
+  g <- vl_datashade_lines(
     tt,
     as.vector(walks),
     group = rep(seq_len(k), each = m),
@@ -323,16 +323,16 @@ test_that("datashade_segments / datashade_lines return renderable rasters", {
 
   f <- withr::local_tempfile(fileext = ".png")
   s <- vl_scene(2, 1.5, dpi = 100) |>
-    push(vl_viewport(xscale = range(tt), yscale = range(walks))) |>
-    draw(g)
-  expect_no_error(render(s, f))
+    vl_push(vl_viewport(xscale = range(tt), yscale = range(walks))) |>
+    vl_draw(g)
+  expect_no_error(vl_render(s, f))
 })
 
 test_that("a line shades along its path while empty space stays transparent", {
   # A single diagonal from (-3,-3) to (3,3) over [-4,4]^2 on a 100x100 grid, which
   # runs along the raster's anti-diagonal (row ~ 99 - col). Inspect the raster's
   # alpha directly: robust to sub-pixel AA placement that a device probe is not.
-  g <- datashade_segments(
+  g <- vl_datashade_segments(
     -3,
     -3,
     3,
@@ -352,7 +352,7 @@ test_that("a line shades along its path while empty space stays transparent", {
 })
 
 test_that("datashade line/segment functions validate / recycle weights", {
-  expect_no_error(datashade_segments(
+  expect_no_error(vl_datashade_segments(
     0,
     0,
     1,
@@ -362,11 +362,17 @@ test_that("datashade line/segment functions validate / recycle weights", {
     height = 8
   ))
   expect_error(
-    datashade_segments(c(0, 0), c(0, 0), c(1, 1), c(1, 1), weight = c(1, 2, 3)),
+    vl_datashade_segments(
+      c(0, 0),
+      c(0, 0),
+      c(1, 1),
+      c(1, 1),
+      weight = c(1, 2, 3)
+    ),
     "weight"
   )
   expect_error(
-    datashade_lines(c(0, 1, 2), c(0, 1, 2), group = c(1, 2)),
+    vl_datashade_lines(c(0, 1, 2), c(0, 1, 2), group = c(1, 2)),
     "group"
   )
 })
@@ -376,7 +382,7 @@ test_that("a line/segment to a far off-canvas outlier is clipped, not walked cel
   # endpoint under a tight axis limit drives the Wu loop for ~1e9 dropped cells
   # (an effective hang). Clipping bounds it to the grid extent.
   el <- system.time({
-    g <- datashade_lines(
+    g <- vl_datashade_lines(
       x = c(0.2, 1e9),
       y = c(0.5, 0.5),
       xlim = c(0, 1),

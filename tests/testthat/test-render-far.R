@@ -7,7 +7,7 @@ fill <- vl_gpar(fill = "red", col = NA)
 base <- vl_scene(2, 2, dpi = 72)
 rect_at <- function(s, x, y) {
   s |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = vl_unit(x, "pt"),
       y = vl_unit(y, "pt"),
       width = vl_unit(20.25, "pt"),
@@ -17,7 +17,7 @@ rect_at <- function(s, x, y) {
     ))
 }
 first_d <- function(s) {
-  svg <- scene_svg(s)
+  svg <- vl_scene_svg(s)
   regmatches(svg, regexpr('<path d="[^"]*"', svg))
 }
 ref <- rect_at(base, 50.3, 60.7)
@@ -25,14 +25,14 @@ u <- function(v) vl_unit(v, "pt")
 # Ink along pixel row 72, in pixels: red on white, so the green channel drops
 # with coverage.
 row_ink <- function(s) {
-  a <- scene_raster(s)
+  a <- vl_scene_raster(s)
   sum(255 - a[2, , 72]) / 255
 }
 
 test_that("a mark far inside a far viewport lands where a near one does", {
   for (off in c(1e5, 1e7, 1e9)) {
     far <- base |>
-      push(vl_viewport(
+      vl_push(vl_viewport(
         x = vl_unit(-off, "pt"),
         y = vl_unit(-off, "pt"),
         width = vl_unit(2 * off, "pt"),
@@ -40,10 +40,14 @@ test_that("a mark far inside a far viewport lands where a near one does", {
       )) |>
       rect_at(2 * off + 50.3, 2 * off + 60.7)
     expect_identical(first_d(far), first_d(ref), info = format(off))
-    expect_identical(scene_raster(far), scene_raster(ref), info = format(off))
+    expect_identical(
+      vl_scene_raster(far),
+      vl_scene_raster(ref),
+      info = format(off)
+    )
     # hit testing walks the same rebased frame
     expect_identical(
-      hit_test(far, 50.3 / 144, 60.7 / 144),
+      vl_hit_test(far, 50.3 / 144, 60.7 / 144),
       "r",
       info = format(off)
     )
@@ -53,11 +57,11 @@ test_that("a mark far inside a far viewport lands where a near one does", {
 test_that("nested viewports cancelling a large offset are composed exactly", {
   for (off in c(123456789.3, 9876543210.7)) {
     nested <- base |>
-      push(vl_viewport(
+      vl_push(vl_viewport(
         x = vl_unit(off + 0.3, "pt"),
         y = vl_unit(off + 0.3, "pt")
       )) |>
-      push(vl_viewport(
+      vl_push(vl_viewport(
         x = vl_unit(-off + 144, "pt"),
         y = vl_unit(-off + 144, "pt")
       )) |>
@@ -70,17 +74,17 @@ test_that("a far viewport's clip keeps its edge on the page", {
   # A viewport from -1e9 px to 72 px, clipped: its right edge halves the page.
   off <- 1e9
   s <- base |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       x = vl_unit((72 - off) / 2, "pt"),
       width = vl_unit(off + 72, "pt"),
       clip = TRUE
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = vl_unit(off / 2, "pt"),
       width = vl_unit(off + 1000, "pt"),
       gp = fill
     ))
-  a <- scene_raster(s)
+  a <- vl_scene_raster(s)
   red <- a[1, , 72] > 128 & a[2, , 72] < 128
   expect_identical(sum(red), 72L)
   expect_true(all(red[1:72]))
@@ -89,7 +93,7 @@ test_that("a far viewport's clip keeps its edge on the page", {
 test_that("a huge circle or rect with an edge on the page keeps that edge", {
   for (off in c(1e7, 1e9)) {
     circle <- base |>
-      draw(circle_grob(
+      vl_draw(vl_circle_grob(
         x = vl_unit(off + 50.3, "pt"),
         r = vl_unit(off, "pt"),
         gp = fill
@@ -97,7 +101,7 @@ test_that("a huge circle or rect with an edge on the page keeps that edge", {
     expect_lt(abs(row_ink(circle) - (144 - 50.3)), 0.1)
     # the batched build (several circles in one grob)
     circles <- base |>
-      draw(circle_grob(
+      vl_draw(vl_circle_grob(
         x = vl_unit(c(off + 50.3, 10), "pt"),
         y = c(0.5, 0.1),
         r = vl_unit(c(off, 1), "pt"),
@@ -106,7 +110,7 @@ test_that("a huge circle or rect with an edge on the page keeps that edge", {
     expect_lt(abs(row_ink(circles) - (144 - 50.3)), 0.1)
     # a rect from far off the page to 70.55 px (the unit-rect fast path)
     rect <- base |>
-      draw(rect_grob(
+      vl_draw(vl_rect_grob(
         x = vl_unit(70.55 - (off + 20.25) / 2, "pt"),
         width = vl_unit(off + 20.25, "pt"),
         height = 0.5,
@@ -136,22 +140,31 @@ test_that("a far clipped viewport keeps a rect clip on every backend", {
   )
   mk <- function(vp, o) {
     base |>
-      push(vp) |>
-      draw(circle_grob(
+      vl_push(vp) |>
+      vl_draw(vl_circle_grob(
         u(o + 36),
         u(o + 36),
         u(20),
         gp = vl_gpar(fill = "blue", col = "red", lwd = 2)
       )) |>
-      draw(text_grob("Hi", u(o + 30), u(o + 30), gp = vl_gpar(col = "red"))) |>
-      draw(points_grob(u(o + c(20, 50)), u(o + c(20, 50)), key = c("a", "b")))
+      vl_draw(vl_text_grob(
+        "Hi",
+        u(o + 30),
+        u(o + 30),
+        gp = vl_gpar(col = "red")
+      )) |>
+      vl_draw(vl_points_grob(
+        u(o + c(20, 50)),
+        u(o + c(20, 50)),
+        key = c("a", "b")
+      ))
   }
   slide <- function(s) expect_no_warning(pptx_slide(s))
   far <- mk(far_vp, 1e6)
   near <- mk(near_vp, 0)
   expect_identical(slide(far), slide(near))
-  expect_identical(scene_display_list(far), scene_display_list(near))
-  expect_identical(scene_raster(far), scene_raster(near))
+  expect_identical(vl_scene_display_list(far), vl_scene_display_list(near))
+  expect_identical(vl_scene_raster(far), vl_scene_raster(near))
 })
 
 test_that("far markers and sectors keep their edge on the page", {
@@ -159,7 +172,7 @@ test_that("far markers and sectors keep their edge on the page", {
   stroked <- vl_gpar(fill = "red", col = "red", lwd = 0.01)
   marker <- function(off, shape, gp = fill) {
     base |>
-      draw(points_grob(
+      vl_draw(vl_points_grob(
         u(off + 50.3),
         0.5,
         size = u(off),
@@ -188,7 +201,7 @@ test_that("far markers and sectors keep their edge on the page", {
     # a half disc of radius `off` whose west point is at 50.3 px: drawn
     # with ~4 degree chords, it missed the page by up to 6e5 px
     sector <- base |>
-      draw(sector_grob(
+      vl_draw(vl_sector_grob(
         u(off + 50.3),
         0.5,
         r1 = u(off),
@@ -208,8 +221,14 @@ test_that("far markers and sectors keep their edge on the page", {
   a <- pi / 8
   for (off in c(1e5, 1e9)) {
     at <- list(u(off * cos(a) + 72), u(off * sin(a) + 72))
-    circle <- draw(base, circle_grob(at[[1]], at[[2]], r = u(off), gp = fill))
-    disc <- draw(base, sector_grob(at[[1]], at[[2]], r1 = u(off), gp = fill))
+    circle <- vl_draw(
+      base,
+      vl_circle_grob(at[[1]], at[[2]], r = u(off), gp = fill)
+    )
+    disc <- vl_draw(
+      base,
+      vl_sector_grob(at[[1]], at[[2]], r1 = u(off), gp = fill)
+    )
     # row 72 spans y in [71, 72] px from the top: the edge crosses it at
     # x = 72 - 0.5 * tan(a) on average, ink to its right
     want <- 72 + 0.5 * tan(a)
@@ -224,7 +243,7 @@ test_that("a far edge between two far vertices crosses the page exactly", {
   # r away. Each vertex alone rounds by up to 64 px at 1e9.
   dia <- function(r) {
     base |>
-      draw(points_grob(
+      vl_draw(vl_points_grob(
         u(72 + r / 2),
         u(72 - r / 2),
         size = u(r),
@@ -235,7 +254,7 @@ test_that("a far edge between two far vertices crosses the page exactly", {
   a <- 0.3
   sec <- function(r) {
     base |>
-      draw(sector_grob(
+      vl_draw(vl_sector_grob(
         u(72 - r * cos(a)),
         u(72 - r * sin(a)),
         r1 = u(2 * r),
@@ -263,20 +282,20 @@ test_that("a far circle is split finely only over the page", {
   # of thousands of 1/32 px chords
   a <- pi / 8
   s <- base |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       vl_unit(72 - 1e5 * cos(a), "pt"),
       vl_unit(72 - 1e5 * sin(a), "pt"),
       r = vl_unit(1e5, "pt"),
       gp = fill
     ))
-  expect_lt(nchar(scene_svg(s)), 10000)
+  expect_lt(nchar(vl_scene_svg(s)), 10000)
 })
 
 test_that("a far raster image draws the part over the page on every backend", {
   two <- matrix(c("red", "blue"), 1, 2)
   img <- function(w, interpolate = FALSE) {
     base |>
-      draw(raster_grob(
+      vl_draw(vl_raster_grob(
         two,
         width = u(w),
         height = 0.5,
@@ -293,10 +312,10 @@ test_that("a far raster image draws the part over the page on every backend", {
   }
   for (w in c(1e7, 1e10)) {
     s <- img(w)
-    a <- scene_raster(s)
+    a <- vl_scene_raster(s)
     seam_ok(aperm(a, c(3, 2, 1)) / 255, paste("png", w))
     # the SVG image stays near the page
-    svg <- scene_svg(s)
+    svg <- vl_scene_svg(s)
     xy <- as.numeric(
       regmatches(
         svg,
@@ -345,16 +364,16 @@ test_that("large in-range circles, sectors and round rects follow their arcs", {
   for (r in c(1e3, 1e4, 3e4, 6e4, 7e4, 1e5)) {
     cx <- 72 - r * cos(p)
     cy <- 72 - r * sin(p)
-    one <- draw(base, circle_grob(u(cx), u(cy), r = u(r), gp = fill))
+    one <- vl_draw(base, vl_circle_grob(u(cx), u(cy), r = u(r), gp = fill))
     expect_lt(
       abs(row_ink(one) - crossing(cx, cy, r)),
       0.1,
       label = paste("circle", r)
     )
     # the point marker fast path (a solid fill, no stroke)
-    pt <- draw(
+    pt <- vl_draw(
       base,
-      points_grob(u(cx), u(cy), size = u(r), shape = "circle", gp = fill)
+      vl_points_grob(u(cx), u(cy), size = u(r), shape = "circle", gp = fill)
     )
     expect_lt(
       abs(row_ink(pt) - crossing(cx, cy, r)),
@@ -368,9 +387,9 @@ test_that("large in-range circles, sectors and round rects follow their arcs", {
   for (r in c(1e3, 1e4, 3e4, 6e4, 7e4)) {
     cx <- 72 - r * cos(phi)
     cy <- 72 - r * sin(phi)
-    s <- draw(
+    s <- vl_draw(
       base,
-      sector_grob(
+      vl_sector_grob(
         u(cx),
         u(cy),
         r1 = u(r),
@@ -390,9 +409,9 @@ test_that("large in-range circles, sectors and round rects follow their arcs", {
   for (r in c(1e4, 6e4)) {
     cx <- 72 + r * cos(p)
     cy <- 72 - r * sin(p)
-    s <- draw(
+    s <- vl_draw(
       base,
-      roundrect_grob(
+      vl_roundrect_grob(
         u(cx),
         u(cy),
         width = u(2 * r),
@@ -407,13 +426,13 @@ test_that("large in-range circles, sectors and round rects follow their arcs", {
   # SVG still writes a large circle as a <circle>, and a large sector is
   # split finely only over the page
   r <- 1e4
-  one <- draw(
+  one <- vl_draw(
     base,
-    circle_grob(u(72 - r * cos(p)), u(72 - r * sin(p)), r = u(r), gp = fill)
+    vl_circle_grob(u(72 - r * cos(p)), u(72 - r * sin(p)), r = u(r), gp = fill)
   )
-  expect_match(scene_svg(one), "<circle ")
-  s <- draw(base, sector_grob(u(72 - r), u(72), r1 = u(r), gp = fill))
-  expect_lt(nchar(scene_svg(s)), 20000)
+  expect_match(vl_scene_svg(one), "<circle ")
+  s <- vl_draw(base, vl_sector_grob(u(72 - r), u(72), r1 = u(r), gp = fill))
+  expect_lt(nchar(vl_scene_svg(s)), 20000)
 })
 
 test_that("ordinary circles, sectors and round rects keep their bytes", {
@@ -421,7 +440,7 @@ test_that("ordinary circles, sectors and round rects keep their bytes", {
   # chords to ~410 px, cubic corners to ~920 px) nothing changes: the path
   # is the one main built.
   s <- vl_scene(6, 6, dpi = 72) |>
-    draw(sector_grob(
+    vl_draw(vl_sector_grob(
       0.5,
       0.5,
       r1 = vl_unit(200, "pt"),
@@ -429,11 +448,18 @@ test_that("ordinary circles, sectors and round rects keep their bytes", {
       theta1 = 2,
       gp = fill
     ))
-  d <- regmatches(scene_svg(s), regexpr('<path d="[^"]*"', scene_svg(s)))
+  d <- regmatches(vl_scene_svg(s), regexpr('<path d="[^"]*"', vl_scene_svg(s)))
   expect_identical(lengths(regmatches(d, gregexpr("L", d))), 59L)
   s <- vl_scene(6, 6, dpi = 72) |>
-    draw(roundrect_grob(0.5, 0.5, 0.9, 0.9, r = vl_unit(100, "pt"), gp = fill))
-  expect_match(scene_svg(s), "C")
+    vl_draw(vl_roundrect_grob(
+      0.5,
+      0.5,
+      0.9,
+      0.9,
+      r = vl_unit(100, "pt"),
+      gp = fill
+    ))
+  expect_match(vl_scene_svg(s), "C")
 })
 
 test_that("far polygons, lines, paths and segments cross the page exactly", {
@@ -444,21 +470,21 @@ test_that("far polygons, lines, paths and segments cross the page exactly", {
   shapes <- list(
     polygon = function(r) {
       v <- tri(r)
-      draw(base, polygon_grob(u(v$x), u(v$y), gp = fill))
+      vl_draw(base, vl_polygon_grob(u(v$x), u(v$y), gp = fill))
     },
     path = function(r) {
       v <- tri(r)
-      draw(base, path_grob(u(v$x), u(v$y), gp = fill))
+      vl_draw(base, vl_path_grob(u(v$x), u(v$y), gp = fill))
     },
     lines = function(r) {
       v <- tri(r)
-      draw(base, lines_grob(u(v$x[1:2]), u(v$y[1:2]), gp = pen))
+      vl_draw(base, vl_lines_grob(u(v$x[1:2]), u(v$y[1:2]), gp = pen))
     },
     segments = function(r) {
       v <- tri(r)
-      draw(
+      vl_draw(
         base,
-        segments_grob(u(v$x[1]), u(v$y[1]), u(v$x[2]), u(v$y[2]), gp = pen)
+        vl_segments_grob(u(v$x[1]), u(v$y[1]), u(v$x[2]), u(v$y[2]), gp = pen)
       )
     }
   )
@@ -480,7 +506,7 @@ test_that("a far image never reaches the display list", {
   # Images carry no key, so the display list (the widget's exact marks)
   # never lists one; the widget draws them in its base SVG, which fits a far
   # image to the page.
-  pt <- points_grob(
+  pt <- vl_points_grob(
     0.3,
     0.3,
     size = u(5),
@@ -488,20 +514,20 @@ test_that("a far image never reaches the display list", {
     gp = fill,
     key = "a"
   )
-  img <- raster_grob(
+  img <- vl_raster_grob(
     matrix(c("red", "blue"), 1, 2),
     width = u(1e10),
     height = 0.5
   )
-  with_img <- base |> draw(img) |> draw(pt)
-  without <- base |> draw(pt)
+  with_img <- base |> vl_draw(img) |> vl_draw(pt)
+  without <- base |> vl_draw(pt)
   for (v in 1:2) {
     expect_identical(
-      scene_display_list(with_img, version = v),
-      scene_display_list(without, version = v)
+      vl_scene_display_list(with_img, version = v),
+      vl_scene_display_list(without, version = v)
     )
   }
-  svg <- scene_svg(with_img, layer = "unkeyed")
+  svg <- vl_scene_svg(with_img, layer = "unkeyed")
   x <- as.numeric(sub(
     '.*x="',
     "",
@@ -528,10 +554,13 @@ test_that("a far line or segment is hit where it is drawn", {
   for (kind in c("lines", "segments")) {
     s <- switch(
       kind,
-      lines = draw(base, lines_grob(u(px), u(144 - py), gp = pen, key = "k")),
-      segments = draw(
+      lines = vl_draw(
         base,
-        segments_grob(
+        vl_lines_grob(u(px), u(144 - py), gp = pen, key = "k")
+      ),
+      segments = vl_draw(
+        base,
+        vl_segments_grob(
           u(px[1]),
           u(144 - py[1]),
           u(px[2]),
@@ -541,12 +570,12 @@ test_that("a far line or segment is hit where it is drawn", {
         )
       )
     )
-    a <- scene_raster(s)
+    a <- vl_scene_raster(s)
     ink <- which(a[1, , 72] > 100 & a[2, , 72] < 200)
     xs <- seq(0, 144, by = 0.25)
     hits <- xs[vapply(
       xs,
-      function(x) length(hit_test(s, x, 71.5, units = "px")) > 0,
+      function(x) length(vl_hit_test(s, x, 71.5, units = "px")) > 0,
       TRUE
     )]
     expect_gt(length(hits), 0)
@@ -565,19 +594,19 @@ test_that("a far line or segment is hit where it is drawn", {
 red_counter <- c(
   "red <- function(a) sum(a[, , 1] > 0.8 & a[, , 2] < 0.3 & a[, , 3] < 0.3)",
   "count <- function(s) {",
-  "  r <- scene_raster(s) / 255",
+  "  r <- vl_scene_raster(s) / 255",
   "  png <- red(aperm(r[1:3, , , drop = FALSE], c(3L, 2L, 1L)))",
   "  svg <- NA",
   "  if (requireNamespace('rsvg', quietly = TRUE)) {",
-  "    f <- tempfile(fileext = '.svg'); writeLines(scene_svg(s), f)",
+  "    f <- tempfile(fileext = '.svg'); writeLines(vl_scene_svg(s), f)",
   "    svg <- red(rsvg::rsvg(f))",
   "  }",
   "  pdf <- NA",
   "  if (requireNamespace('pdftools', quietly = TRUE)) {",
-  "    f <- tempfile(fileext = '.pdf'); render(s, f)",
+  "    f <- tempfile(fileext = '.pdf'); vl_render(s, f)",
   "    pdf <- red(pdftools::pdf_render_page(f, dpi = 72, numeric = TRUE))",
   "  }",
-  "  f <- tempfile(fileext = '.pptx'); render(s, f)",
+  "  f <- tempfile(fileext = '.pptx'); vl_render(s, f)",
   "  xml <- paste(readLines(unz(f, 'ppt/slides/slide1.xml'), warn = FALSE), collapse = '')",
   "  pptx <- grepl('FF0000', xml, fixed = TRUE)",
   "  cat(sprintf('%s %s %s %s\\n', png, svg, pdf, pptx))",
@@ -606,20 +635,20 @@ test_that("a clip that cannot be represented clips everything away, on every bac
     red_counter,
     "base <- vl_scene(2, 2, dpi = 72)",
     # a clip path with a missing vertex
-    "count(base |> push(vl_viewport(clip = polygon_grob(c(0.2, 0.8, NA), c(0.2, 0.2, 0.8)))) |>",
-    "  draw(rect_grob(gp = fill)))",
+    "count(base |> vl_push(vl_viewport(clip = vl_polygon_grob(c(0.2, 0.8, NA), c(0.2, 0.2, 0.8)))) |>",
+    "  vl_draw(vl_rect_grob(gp = fill)))",
     # a clip path whose device box overflows once rotated
     "sq <- function(a) list(x = vl_unit(c(-a, a, a, -a), 'pt'), y = vl_unit(c(-a, -a, a, a), 'pt'))",
     "big <- sq(1.5e38)",
-    "count(base |> push(vl_viewport(angle = 45, clip = polygon_grob(big$x, big$y))) |>",
-    "  draw(rect_grob(width = 0.5, height = 0.5, gp = fill)))",
+    "count(base |> vl_push(vl_viewport(angle = 45, clip = vl_polygon_grob(big$x, big$y))) |>",
+    "  vl_draw(vl_rect_grob(width = 0.5, height = 0.5, gp = fill)))",
     # a clip rect whose device box overflows once rotated (PDF drew it unclipped)
-    "count(base |> push(vl_viewport(width = vl_unit(3e38, 'pt'), height = vl_unit(3e38, 'pt'),",
-    "  angle = 45, clip = TRUE)) |> draw(circle_grob(r = vl_unit(0.5, 'in'), gp = fill)))",
+    "count(base |> vl_push(vl_viewport(width = vl_unit(3e38, 'pt'), height = vl_unit(3e38, 'pt'),",
+    "  angle = 45, clip = TRUE)) |> vl_draw(vl_circle_grob(r = vl_unit(0.5, 'in'), gp = fill)))",
     # control: a huge but representable clip path keeps its content
     "huge <- sq(1e20)",
-    "count(base |> push(vl_viewport(clip = polygon_grob(huge$x, huge$y))) |>",
-    "  draw(rect_grob(width = 0.5, height = 0.5, gp = fill)))"
+    "count(base |> vl_push(vl_viewport(clip = vl_polygon_grob(huge$x, huge$y))) |>",
+    "  vl_draw(vl_rect_grob(width = 0.5, height = 0.5, gp = fill)))"
   ))
   expect_identical(res$status, 0L)
   counts <- red_counts(res)
@@ -655,10 +684,10 @@ test_that("a clip that cannot be represented clips everything away, on every bac
 test_that("the PDF backend draws nothing under an empty or non-finite clip", {
   # The same page as one with nothing drawn under the clip, byte for byte.
   res <- run_vellum_child(c(
-    "bytes <- function(s) { f <- tempfile(fileext = '.pdf'); render(s, f); readBin(f, 'raw', file.size(f)) }",
+    "bytes <- function(s) { f <- tempfile(fileext = '.pdf'); vl_render(s, f); readBin(f, 'raw', file.size(f)) }",
     "vp <- vl_viewport(width = vl_unit(3e38, 'pt'), height = vl_unit(3e38, 'pt'), angle = 45, clip = TRUE)",
-    "empty <- vl_scene(2, 2, dpi = 72) |> push(vp)",
-    "drawn <- empty |> draw(circle_grob(r = vl_unit(0.5, 'in'), gp = vl_gpar(fill = 'red')))",
+    "empty <- vl_scene(2, 2, dpi = 72) |> vl_push(vp)",
+    "drawn <- empty |> vl_draw(vl_circle_grob(r = vl_unit(0.5, 'in'), gp = vl_gpar(fill = 'red')))",
     "cat(identical(bytes(drawn), bytes(empty)), '\\n')"
   ))
   expect_identical(res$status, 0L)
@@ -670,23 +699,23 @@ test_that("PNG draws shapes reaching far past the page without a panic", {
     red_counter,
     "base <- vl_scene(2, 2, dpi = 72)",
     # 1e10 px: tiny-skia panics from ~2e9 px; these fill the page
-    "count(base |> draw(circle_grob(r = vl_unit(1e10, 'pt'), gp = fill)))",
-    "count(base |> draw(points_grob(0.5, 0.5, size = vl_unit(1e10, 'pt'), gp = fill)))",
-    "count(base |> draw(rect_grob(width = vl_unit(1e10, 'pt'), height = vl_unit(1e10, 'pt'), gp = fill)))",
+    "count(base |> vl_draw(vl_circle_grob(r = vl_unit(1e10, 'pt'), gp = fill)))",
+    "count(base |> vl_draw(vl_points_grob(0.5, 0.5, size = vl_unit(1e10, 'pt'), gp = fill)))",
+    "count(base |> vl_draw(vl_rect_grob(width = vl_unit(1e10, 'pt'), height = vl_unit(1e10, 'pt'), gp = fill)))",
     # a far stroke across the page (and the same stroke ending just off it),
     # and a far shape with an edge on the page
-    "count(base |> draw(segments_grob(vl_unit(-1e12, 'pt'), 0.5, vl_unit(1e12, 'pt'), 0.5,",
+    "count(base |> vl_draw(vl_segments_grob(vl_unit(-1e12, 'pt'), 0.5, vl_unit(1e12, 'pt'), 0.5,",
     "  gp = vl_gpar(col = 'red', lwd = 8))))",
-    "count(base |> draw(segments_grob(vl_unit(-10, 'pt'), 0.5, vl_unit(154, 'pt'), 0.5,",
+    "count(base |> vl_draw(vl_segments_grob(vl_unit(-10, 'pt'), 0.5, vl_unit(154, 'pt'), 0.5,",
     "  gp = vl_gpar(col = 'red', lwd = 8))))",
-    "count(base |> draw(polygon_grob(vl_unit(c(-1e12, 72, 72, -1e12), 'pt'),",
+    "count(base |> vl_draw(vl_polygon_grob(vl_unit(c(-1e12, 72, 72, -1e12), 'pt'),",
     "  vl_unit(c(-1e12, -1e12, 1e12, 1e12), 'pt'), gp = fill)))",
     # beyond the PDF coordinate cap (1e15 px): skipped, as PDF skips it
-    "count(base |> draw(circle_grob(r = vl_unit(1e37, 'pt'), gp = fill)))",
-    "count(base |> draw(points_grob(0.5, 0.5, size = vl_unit(1e37, 'pt'), gp = fill)))",
+    "count(base |> vl_draw(vl_circle_grob(r = vl_unit(1e37, 'pt'), gp = fill)))",
+    "count(base |> vl_draw(vl_points_grob(0.5, 0.5, size = vl_unit(1e37, 'pt'), gp = fill)))",
     # a clip region that far out still clips (to the page) rather than panics
-    "count(base |> push(vl_viewport(width = vl_unit(1e12, 'pt'), clip = TRUE)) |>",
-    "  draw(circle_grob(r = vl_unit(0.5, 'in'), gp = fill)))"
+    "count(base |> vl_push(vl_viewport(width = vl_unit(1e12, 'pt'), clip = TRUE)) |>",
+    "  vl_draw(vl_circle_grob(r = vl_unit(0.5, 'in'), gp = fill)))"
   ))
   expect_identical(res$status, 0L)
   counts <- red_counts(res)
@@ -707,19 +736,19 @@ test_that("PNG draws shapes reaching far past the page without a panic", {
 # The far shapes, as the child draws them.
 far_shapes <- c(
   "base <- vl_scene(2, 2, dpi = 72)",
-  "count(base |> draw(circle_grob(r = vl_unit(1e10, 'pt'), gp = fill)))",
-  "count(base |> draw(circle_grob(x = vl_unit(1e9 + 100, 'pt'), r = vl_unit(1e9, 'pt'), gp = fill)))",
-  "count(base |> draw(segments_grob(vl_unit(-1e12, 'pt'), 0.5, vl_unit(1e12, 'pt'), 0.3,",
+  "count(base |> vl_draw(vl_circle_grob(r = vl_unit(1e10, 'pt'), gp = fill)))",
+  "count(base |> vl_draw(vl_circle_grob(x = vl_unit(1e9 + 100, 'pt'), r = vl_unit(1e9, 'pt'), gp = fill)))",
+  "count(base |> vl_draw(vl_segments_grob(vl_unit(-1e12, 'pt'), 0.5, vl_unit(1e12, 'pt'), 0.3,",
   "  gp = vl_gpar(col = 'red', lwd = 8))))",
-  "count(base |> draw(segments_grob(vl_unit(-1e9, 'pt'), 0.5, vl_unit(1e9, 'pt'), 0.5,",
+  "count(base |> vl_draw(vl_segments_grob(vl_unit(-1e9, 'pt'), 0.5, vl_unit(1e9, 'pt'), 0.5,",
   "  gp = vl_gpar(col = 'red', lwd = 8, lty = 'dashed'))))",
-  "count(base |> draw(polygon_grob(vl_unit(c(-1e12, 72, 100, -1e12), 'pt'),",
+  "count(base |> vl_draw(vl_polygon_grob(vl_unit(c(-1e12, 72, 100, -1e12), 'pt'),",
   "  vl_unit(c(-1e12, -1e12, 1e12, 1e12), 'pt'), gp = fill)))",
-  "count(base |> draw(rect_grob(width = vl_unit(1e9, 'pt'), height = 0.5,",
-  "  gp = vl_gpar(fill = linear_gradient(c('red', 'darkred')), col = NA))))",
-  "count(base |> push(vl_viewport(clip = polygon_grob(vl_unit(c(-1e12, 1e12, 72), 'pt'),",
-  "  vl_unit(c(-1e12, -1e12, 1e12), 'pt')))) |> draw(rect_grob(width = 0.5, height = 0.5, gp = fill)))",
-  "count(base |> draw(path_grob(vl_unit(c(-1e10, 1e10, 1e10, -1e10, 30, 110, 110, 30), 'pt'),",
+  "count(base |> vl_draw(vl_rect_grob(width = vl_unit(1e9, 'pt'), height = 0.5,",
+  "  gp = vl_gpar(fill = vl_linear_gradient(c('red', 'darkred')), col = NA))))",
+  "count(base |> vl_push(vl_viewport(clip = vl_polygon_grob(vl_unit(c(-1e12, 1e12, 72), 'pt'),",
+  "  vl_unit(c(-1e12, -1e12, 1e12), 'pt')))) |> vl_draw(vl_rect_grob(width = 0.5, height = 0.5, gp = fill)))",
+  "count(base |> vl_draw(vl_path_grob(vl_unit(c(-1e10, 1e10, 1e10, -1e10, 30, 110, 110, 30), 'pt'),",
   "  vl_unit(c(-1e10, -1e10, 1e10, 1e10, 30, 30, 110, 110), 'pt'), path_id = rep(1:2, each = 4),",
   "  rule = 'evenodd', gp = fill)))"
 )
@@ -751,9 +780,9 @@ test_that("SVG writes far geometry and far clips cut to the page", {
   base <- vl_scene(2, 2, dpi = 72)
   fill <- vl_gpar(fill = "red", col = NA)
   scenes <- list(
-    base |> draw(circle_grob(r = vl_unit(1e10, "pt"), gp = fill)),
+    base |> vl_draw(vl_circle_grob(r = vl_unit(1e10, "pt"), gp = fill)),
     base |>
-      draw(segments_grob(
+      vl_draw(vl_segments_grob(
         vl_unit(-1e12, "pt"),
         0.5,
         vl_unit(1e12, "pt"),
@@ -761,16 +790,16 @@ test_that("SVG writes far geometry and far clips cut to the page", {
         gp = vl_gpar(col = "red", lwd = 8, lty = "dashed")
       )),
     base |>
-      push(vl_viewport(
-        clip = polygon_grob(
+      vl_push(vl_viewport(
+        clip = vl_polygon_grob(
           vl_unit(c(-1e12, 1e12, 72), "pt"),
           vl_unit(c(-1e12, -1e12, 1e12), "pt")
         )
       )) |>
-      draw(rect_grob(width = 0.5, height = 0.5, gp = fill))
+      vl_draw(vl_rect_grob(width = 0.5, height = 0.5, gp = fill))
   )
   for (s in scenes) {
-    svg <- scene_svg(s)
+    svg <- vl_scene_svg(s)
     d <- regmatches(svg, gregexpr(' d="[^"]*"', svg))[[1]]
     nums <- as.numeric(unlist(regmatches(
       d,
@@ -780,7 +809,7 @@ test_that("SVG writes far geometry and far clips cut to the page", {
     expect_lt(max(abs(nums)), 1e3)
   }
   # an ordinary scene is written as before: no cut
-  svg <- scene_svg(base |> draw(circle_grob(r = 0.25, gp = fill)))
+  svg <- vl_scene_svg(base |> vl_draw(vl_circle_grob(r = 0.25, gp = fill)))
   expect_match(svg, "<circle ", fixed = TRUE)
 })
 
@@ -789,7 +818,7 @@ test_that("PowerPoint cuts a far line to the page instead of bending it", {
   # page about 1.4 px below the top. Clamping each end to 1e8 px moved it to
   # mid-height.
   s <- vl_scene(2, 2, dpi = 72) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       vl_unit(-1e12, "pt"),
       0,
       vl_unit(1e10, "pt"),
@@ -826,9 +855,9 @@ test_that("a dashed stroke cut to the page keeps its dash phase", {
   # would give (the length cut off before it counts toward the phase).
   res <- run_vellum_child(c(
     "row <- function(L) {",
-    "  s <- vl_scene(2, 2, dpi = 72) |> draw(segments_grob(vl_unit(-L, 'pt'), 0.5,",
+    "  s <- vl_scene(2, 2, dpi = 72) |> vl_draw(vl_segments_grob(vl_unit(-L, 'pt'), 0.5,",
     "    vl_unit(L, 'pt'), 0.5, gp = vl_gpar(col = 'red', lwd = 4, lty = 'dashed', lineend = 'butt')))",
-    "  a <- scene_raster(s)",
+    "  a <- vl_scene_raster(s)",
     "  paste(as.integer(a[1, , 72] > 128 & a[2, , 72] < 128), collapse = '')",
     "}",
     # in range (drawn as given) vs cut, at the same phase on the page
@@ -846,14 +875,14 @@ test_that("a dashed stroke cut to the page keeps its dash phase", {
 test_that("hit testing sees through a clip reaching far past the page", {
   for (a in c(1e10, 1e20)) {
     s <- vl_scene(2, 2, dpi = 72) |>
-      push(vl_viewport(
-        clip = polygon_grob(
+      vl_push(vl_viewport(
+        clip = vl_polygon_grob(
           vl_unit(c(-a, 72, 72, -a), "pt"),
           vl_unit(c(-a, -a, a, a), "pt")
         )
       )) |>
-      draw(rect_grob(gp = vl_gpar(fill = "red"), name = "r"))
-    expect_identical(hit_test(s, 0.25, 0.5), "r", info = a)
-    expect_null(hit_test(s, 0.75, 0.5))
+      vl_draw(vl_rect_grob(gp = vl_gpar(fill = "red"), name = "r"))
+    expect_identical(vl_hit_test(s, 0.25, 0.5), "r", info = a)
+    expect_null(vl_hit_test(s, 0.75, 0.5))
   }
 })

@@ -33,19 +33,19 @@ differently on purpose.
 | `unit(1, "native")` | `vl_unit(1, "native")` | same idea; each element carries its own unit |
 | `default.units = "npc"` | `default_units = "npc"` | the unit a bare number is read in; `"npc"` in every constructor, as in grid |
 | `viewport()` | `vl_viewport()` | region with its own `xscale` / `yscale` |
-| `pushViewport()` / `popViewport()` | `push()` / `pop()` | functional: they take and return a scene, no global stack |
-| `grid.rect()`, `grid.circle()`, ... | `rect_grob()`, `circle_grob()`, ... plus `draw()` | the constructor builds a value; `draw()` adds it |
-| `rectGrob()`, `gTree()` | `rect_grob()`, the scene tree | grobs are immutable S7 values |
+| `pushViewport()` / `popViewport()` | `vl_push()` / `vl_pop()` | functional: they take and return a scene, no global stack |
+| `grid.rect()`, `grid.circle()`, ... | `vl_rect_grob()`, `vl_circle_grob()`, ... plus `vl_draw()` | the constructor builds a value; `vl_draw()` adds it |
+| `rectGrob()`, `gTree()` | `vl_rect_grob()`, the scene tree | grobs are immutable S7 values |
 | `gpar()` | `vl_gpar()` | familiar fields (including `cex`); `fill` also accepts gradients |
-| `grid.layout()` | `grid_layout()` | flexible `"null"` tracks work the same |
-| `grid.ls()` / `grid.get()` | `node_names()` / `get_node()` | list and read nodes by `name` |
-| `grid.edit()` / `editGrob()` | `edit_node()` | `editGrob()` also copies; `grid.edit()` mutates the display list, `edit_node()` never does |
+| `grid.layout()` | `vl_grid_layout()` | flexible `"null"` tracks work the same |
+| `grid.ls()` / `grid.get()` | `vl_node_names()` / `vl_get_node()` | list and read nodes by `name` |
+| `grid.edit()` / `editGrob()` | `vl_edit_node()` | `editGrob()` also copies; `grid.edit()` mutates the display list, `vl_edit_node()` never does |
 | `grid.grabExpr()` / display list | the retained scene | the tree is the model, not something you recover from a device |
-| `grid.locator()` | `hit_test()` | picking from a pick-buffer, not one interactive click |
-| (no counterpart) | `scene_model()` | per-element identity plus resolved device-pixel bbox |
+| `grid.locator()` | `vl_hit_test()` | picking from a pick-buffer, not one interactive click |
+| (no counterpart) | `vl_scene_model()` | per-element identity plus resolved device-pixel bbox |
 | (no counterpart) | `vl_lint()` | static analysis: off-canvas marks, illegible text, low contrast |
 | `convertWidth()` / `convertX()` | `vl_convert()` | one function; `axis` picks the extent, `what` a length vs a position |
-| device (`png()`, `pdf()`, ...) | `render(scene, path)` | the extension picks the backend |
+| device (`png()`, `pdf()`, ...) | `vl_render(scene, path)` | the extension picks the backend |
 
 ### Things grid has no equivalent for
 
@@ -82,12 +82,12 @@ The same scene in vellum:
 ```{r}
 #| label: translation
 vl_scene(5, 3, bg = "white") |>
-  push(vl_viewport(width = 0.8, height = 0.8,
+  vl_push(vl_viewport(width = 0.8, height = 0.8,
                 xscale = c(0, 10), yscale = c(0, 20))) |>
-  draw(rect_grob(gp = vl_gpar(fill = "grey97", col = "grey70"))) |>
-  draw(lines_grob(x = vl_unit(0:10, "native"), y = vl_unit((0:10) * 2, "native"),
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey97", col = "grey70"))) |>
+  vl_draw(vl_lines_grob(x = vl_unit(0:10, "native"), y = vl_unit((0:10) * 2, "native"),
                   gp = vl_gpar(col = "steelblue", lwd = 2))) |>
-  pop()
+  vl_pop()
 ```
 
 The shapes are the same; the difference is that the vellum version is one
@@ -99,8 +99,8 @@ mutated along the way.
 ### The builder is functional, not stateful
 
 grid keeps a global viewport stack and a display list: `pushViewport()` mutates
-state, and each `grid.*` call paints into the current device. vellum's `push()`,
-`draw()`, and `pop()` each take a scene and return a new one. There is no
+state, and each `grid.*` call paints into the current device. vellum's `vl_push()`,
+`vl_draw()`, and `vl_pop()` each take a scene and return a new one. There is no
 "current viewport" to lose track of, the pipe *is* the tree, and a scene is an
 ordinary value you can store, pass around, and branch from.
 
@@ -111,7 +111,7 @@ which is why it has lazy units and the `makeContext` / `makeContent` /
 `widthDetails` hook protocol, and why it replays the whole display list on
 resize. vellum resolves text and object metrics in process, up front, so a grob
 knows its extent when you build it. You measure with `vl_strwidth()` or size a
-unit by a grob's extent with `grobwidth()` / `grobheight()` immediately, without
+unit by a grob's extent with `vl_grob_width()` / `vl_grob_height()` immediately, without
 an open device.
 
 ### Bare numbers are npc
@@ -124,9 +124,9 @@ data coordinates on the viewport's `xscale` and `yscale`:
 ```{r}
 #| label: default-units
 #| eval: false
-lines_grob(c(1, 5, 9), c(2, 8, 4), default_units = "native")
+vl_lines_grob(c(1, 5, 9), c(2, 8, 4), default_units = "native")
 # the same as
-lines_grob(vl_unit(c(1, 5, 9), "native"), vl_unit(c(2, 8, 4), "native"))
+vl_lines_grob(vl_unit(c(1, 5, 9), "native"), vl_unit(c(2, 8, 4), "native"))
 ```
 
 A few arguments have a physical default of their own and ignore it: a bare
@@ -164,13 +164,13 @@ to absolute units.
 
 grid retains its scene as well, so this is a difference of degree for the
 inspect-and-edit half: `grid.ls()`, `grid.get()`, `grid.edit()` and `editGrob()`
-already let you rewrite a plot after the fact, and `node_names()`, `get_node()`
-and `edit_node()` are the counterparts here. The difference is that vellum's tree
+already let you rewrite a plot after the fact, and `vl_node_names()`, `vl_get_node()`
+and `vl_edit_node()` are the counterparts here. The difference is that vellum's tree
 is an immutable value rather than device state, so there is no `grid.force()`
 step and no in-place mutation of a display list.
 
-The half with no grid counterpart is geometry read-back: `hit_test()` picks the
-topmost node under a point, and `scene_model()` returns every drawn element with
+The half with no grid counterpart is geometry read-back: `vl_hit_test()` picks the
+topmost node under a point, and `vl_scene_model()` returns every drawn element with
 its resolved device-pixel bounding box. See `vignette("retained-mode")` for what
 that enables.
 
@@ -185,7 +185,7 @@ grammar-layer concern.
 
 Not necessarily. If you already have grid, ggplot2, or lattice output, you can
 render it *through* vellum's backend without porting anything, using
-`as_vellum()` and `render_grid()`. See `vignette("grid-interop")`. Rewriting in
+`as_vellum()` and `vl_render_grid()`. See `vignette("grid-interop")`. Rewriting in
 the native API is worth it when you want the retained-tree features (naming,
 editing, hit-testing) or deterministic multi-backend output.
 ```

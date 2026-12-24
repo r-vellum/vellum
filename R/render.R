@@ -4,15 +4,15 @@ NULL
 #' @rdname vl_scene
 #' @param path Output file path; the format is taken from the extension (`.png`,
 #'   `.svg`, `.pdf`, or `.pptx`). A `.pptx` is a one-slide PowerPoint file of
-#'   editable shapes at the scene's size (see [as_dml()] for what that means,
-#'   and [pptx_pages()] for several slides); it needs no other package.
+#'   editable shapes at the scene's size (see [vl_as_dml()] for what that means,
+#'   and [vl_pptx_pages()] for several slides); it needs no other package.
 #' @param text For SVG and PowerPoint output, how text is written: `"native"`
 #'   (default) emits selectable, editable text referencing system fonts,
 #'   `"outline"` emits glyph outlines (pixel-faithful, identical to the
 #'   raster/PDF backends, but not selectable). Ignored for PNG/PDF.
 #' @param debug If `TRUE`, overlay a layout-debug skeleton on the output: each
 #'   viewport region (outlined and labelled by name), its layout track boundaries,
-#'   and its clip region. Built from the resolved scene with [why_size()]; useful
+#'   and its clip region. Built from the resolved scene with [vl_why_size()]; useful
 #'   for understanding why elements land where they do. Default `FALSE`.
 #' @param scale Resolution multiplier (default `1`). `scale = 2` renders at twice
 #'   the device pixels while keeping the **same physical size** — the retina /
@@ -28,11 +28,11 @@ NULL
 #'   simulation is a post-pass over the finished raster using the Machado et al.
 #'   (2009) matrices applied in linear light, so it turns an accessibility check
 #'   into a one-line change instead of an export-and-upload round trip. **Raster
-#'   output only** — a vector format has no pixels to transform, and `render()`
+#'   output only** — a vector format has no pixels to transform, and `vl_render()`
 #'   warns if you ask for one.
-#' @return `render()`: `path`, invisibly.
+#' @return `vl_render()`: `path`, invisibly.
 #' @export
-render <- function(
+vl_render <- function(
   scene,
   path,
   text = c("native", "outline"),
@@ -61,7 +61,7 @@ render <- function(
 
 #' Render a scene to an SVG string
 #'
-#' Like [render()] with an `.svg` path, but returns the SVG document as a
+#' Like [vl_render()] with an `.svg` path, but returns the SVG document as a
 #' character string instead of writing a file. This is the in-memory entry point
 #' for hosting a scene interactively (an htmlwidget embeds the markup directly)
 #' and for tests that assert on emitted attributes such as `data-key`.
@@ -70,13 +70,13 @@ render <- function(
 #' `layer` renders part of the scene on the same page, with the same transforms
 #' and clips, so the parts overlay pixel-exactly. `"keyed"` draws only the marks
 #' that carry an interactivity key (`data_id`/`key`: the elements with a non-`NA`
-#' `key` in [scene_model()]) on a transparent page; `"unkeyed"` draws everything
+#' `key` in [vl_scene_model()]) on a transparent page; `"unkeyed"` draws everything
 #' else (background, gridlines, axes, legends, unkeyed annotations). Groups,
 #' clips and masks around a mark stay with it. A batch of elements counts as
 #' keyed when any element carries a key.
 #'
 #' `panels` narrows the mark layer to keyed marks whose innermost named panel
-#' (the `panel` column of `scene_model()$elements`) is listed, so keyed marks
+#' (the `panel` column of `vl_scene_model()$elements`) is listed, so keyed marks
 #' elsewhere stay with the furniture. The two layers remain exact complements.
 #' vellumwidget uses this to keep a vellumplot legend's interactive swatches in
 #' the furniture: it leaves out every panel whose name has a `legend` segment
@@ -105,12 +105,12 @@ render <- function(
 #' transparent page. The two halves together are exactly `"unkeyed"`.
 #'
 #' `"keyed_flagged"` draws only the marks of the `"keyed"` layer that
-#' [scene_display_list()] (`version = 2`, same `panels`) flags as not drawable
+#' [vl_scene_display_list()] (`version = 2`, same `panels`) flags as not drawable
 #' from the list: marks under a mask, a blend mode or an effect, patterned or
 #' repeating-gradient fills, gradient strokes and text. A hatched fill, on
 #' a point marker too, is listed as exact geometry, so it is not drawn here
 #' unless something else flags it (see
-#' [scene_display_list()]). Whole
+#' [vl_scene_display_list()]). Whole
 #' nodes are drawn (every record of a node with one flagged record), and an
 #' opacity group holding a flagged mark goes in whole. The flagged marks fall
 #' into *runs*: maximal stretches in paint order not interrupted by a mark the
@@ -121,7 +121,7 @@ render <- function(
 #' A mark under a blend mode (display-list flag `32`) is drawn too, but blends
 #' against transparency here rather than against the marks beneath it.
 #'
-#' @inheritParams render
+#' @inheritParams vl_render
 #' @param layer Which part of the scene to draw: `"all"` (the default), only the
 #'   `"keyed"` marks, everything `"unkeyed"`, the unkeyed elements painted
 #'   before (`"unkeyed_below"`) or after (`"unkeyed_above"`) the marks, or only
@@ -134,9 +134,9 @@ render <- function(
 #'   flagged mark, or a positive integer, the one run of flagged marks to draw
 #'   (see the *Split render* section). Ignored for the other layers.
 #' @return A length-1 character vector: the SVG document.
-#' @seealso [render()], [scene_png()], [scene_model()]
+#' @seealso [vl_render()], [vl_scene_png()], [vl_scene_model()]
 #' @export
-scene_svg <- function(
+vl_scene_svg <- function(
   scene,
   text = c("native", "outline"),
   layer = c(
@@ -215,34 +215,34 @@ scene_svg <- function(
 
 #' Render a scene to PNG or PDF bytes
 #'
-#' Like [render()] with a `.png` / `.pdf` path, but returns the encoded document
+#' Like [vl_render()] with a `.png` / `.pdf` path, but returns the encoded document
 #' as a raw vector instead of writing a file. These are the in-memory entry
 #' points for a host that needs the bytes rather than a path — embedding a
 #' base64 data URI in an HTML widget, serving a plot from a web API, or writing
 #' to a connection — without a temp-file round-trip.
 #'
-#' Together with [scene_svg()] (a string) and [scene_raster()] (pixels), every
+#' Together with [vl_scene_svg()] (a string) and [vl_scene_raster()] (pixels), every
 #' output format vellum supports can be produced without touching disk.
 #'
-#' Backend degradation warnings (see [render()]) are surfaced here too, so a PDF
+#' Backend degradation warnings (see [vl_render()]) are surfaced here too, so a PDF
 #' that could not honour a pattern or mask reports it exactly as writing a file
 #' would.
 #'
 #' @param scene A [vl_scene()], or anything with an [as_vellum_scene()] method.
 #' @return A raw vector: the encoded PNG or PDF document.
-#' @seealso [render()], [scene_svg()], [scene_raster()]
+#' @seealso [vl_render()], [vl_scene_svg()], [vl_scene_raster()]
 #' @examples
-#' s <- vl_scene(2, 2) |> draw(circle_grob(gp = vl_gpar(fill = "steelblue")))
-#' png_bytes <- scene_png(s)
+#' s <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(gp = vl_gpar(fill = "steelblue")))
+#' png_bytes <- vl_scene_png(s)
 #' length(png_bytes)
 #' rawToChar(png_bytes[2:4]) # "PNG"
-#' @inheritParams render
-#' @inheritParams scene_svg
-#' @param layer,panels,run For `scene_png()`: which part of the scene to draw,
-#'   as for [scene_svg()] (see its *Split render* section). The `"keyed"` layer
+#' @inheritParams vl_render
+#' @inheritParams vl_scene_svg
+#' @param layer,panels,run For `vl_scene_png()`: which part of the scene to draw,
+#'   as for [vl_scene_svg()] (see its *Split render* section). The `"keyed"` layer
 #'   has a transparent background, ready to composite over the `"unkeyed"` one.
 #' @export
-scene_png <- function(
+vl_scene_png <- function(
   scene,
   scale = 1,
   cvd = "none",
@@ -271,14 +271,14 @@ scene_png <- function(
   )
 }
 
-#' @rdname scene_png
+#' @rdname vl_scene_png
 #' @export
-scene_pdf <- function(scene) {
+vl_scene_pdf <- function(scene) {
   .scene_bytes(scene, "pdf")
 }
 
-# Shared body for `scene_png()`/`scene_pdf()`: render to bytes and surface the
-# backend's degradation warnings the same way `render()` does.
+# Shared body for `vl_scene_png()`/`vl_scene_pdf()`: render to bytes and surface the
+# backend's degradation warnings the same way `vl_render()` does.
 .scene_bytes <- function(
   scene,
   kind,
@@ -304,7 +304,7 @@ scene_pdf <- function(scene) {
 # height, held as absolute units) is untouched, so the layout solves identically
 # and every unit keeps its meaning -- the render simply lands on a finer pixel
 # grid. `dpi` is part of the render-cache key, so each scale caches separately.
-# Valid `cvd` values; "none" disables. Kept here so `render()`, `scene_png()` and
+# Valid `cvd` values; "none" disables. Kept here so `vl_render()`, `vl_scene_png()` and
 # the error message can't drift apart.
 .CVD_KINDS <- c(
   "none",
@@ -327,7 +327,7 @@ scene_pdf <- function(scene) {
   if (!identical(cvd, "none") && !is.null(format) && !format %in% c("png")) {
     cli::cli_warn(c(
       "{.arg cvd} simulation applies to raster output only; {.val {format}} is unchanged.",
-      i = "Render to {.file .png} (or use {.fn scene_raster}) to see the simulation."
+      i = "Render to {.file .png} (or use {.fn vl_scene_raster}) to see the simulation."
     ))
     cvd <- "none"
   }
@@ -362,33 +362,33 @@ scene_pdf <- function(scene) {
 
 #' Read a rendered scene back as pixels
 #'
-#' `scene_raster()` renders `scene` and returns its pixels as an integer array
+#' `vl_scene_raster()` renders `scene` and returns its pixels as an integer array
 #' with dimensions `c(channel, x, y)` — RGBA channels in `0:255`, top-left origin,
 #' `y` increasing downward. This is the form most convenient for probing or
-#' testing (e.g. `scene_raster(s)[1, x, y]` is the red value at pixel `(x, y)`).
+#' testing (e.g. `vl_scene_raster(s)[1, x, y]` is the red value at pixel `(x, y)`).
 #'
 #' An [grDevices::as.raster()] method returns the same image as a `raster` object
 #' (a character matrix of hex colours), drawable with [graphics::plot()] or
 #' [grid::rasterGrob()].
 #'
 #' @param scene A [vl_scene()] (or anything with an [as_vellum_scene()] method).
-#' @inheritParams render
-#' @return `scene_raster()`: an integer array of dimension `c(4, width, height)`.
+#' @inheritParams vl_render
+#' @return `vl_scene_raster()`: an integer array of dimension `c(4, width, height)`.
 #'   The `as.raster()` method: a `raster` (character matrix, `c(height, width)`).
 #' @examples
 #' s <- vl_scene(2, 1, bg = "white") |>
-#'   draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA)))
-#' dim(scene_raster(s)) # c(4, width_px, height_px)
+#'   vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "red", col = NA)))
+#' dim(vl_scene_raster(s)) # c(4, width_px, height_px)
 #' @importFrom grDevices as.raster
 #' @export
-scene_raster <- function(scene, cvd = "none") {
+vl_scene_raster <- function(scene, cvd = "none") {
   cvd <- .check_cvd(cvd)
   s <- .scene_to_backend(as_vellum_scene(scene), cvd = cvd)
   d <- s$dim()
   array(s$rgba(), dim = c(4L, d[1], d[2]))
 }
 
-# as.raster() method for vellum_scene (documented in scene_raster() above).
+# as.raster() method for vellum_scene (documented in vl_scene_raster() above).
 # Registered at load via S7::methods_register(); no roxygen export needed (and a
 # bare \usage would trip R CMD check, since `as.raster` is an existing generic).
 #
@@ -396,15 +396,15 @@ scene_raster <- function(scene, cvd = "none") {
 # hand-rolling a character matrix: a hand-built matrix is column-major, but a
 # `raster` object's storage is what grid::grid.raster() reads (effectively
 # row-major), so a hand-rolled one renders sheared. Let base as.raster() lay it
-# out correctly. (Probe pixels with scene_raster(), not by indexing this object.)
+# out correctly. (Probe pixels with vl_scene_raster(), not by indexing this object.)
 S7::method(as.raster, vellum_scene) <- function(x, ...) {
-  arr <- scene_raster(x) # [channel, x, y], 0:255
+  arr <- vl_scene_raster(x) # [channel, x, y], 0:255
   grDevices::as.raster(aperm(arr, c(3, 2, 1)) / 255) # -> [y, x, channel] in 0..1
 }
 
 #' Display a scene in the active graphics device
 #'
-#' `display()` re-renders `scene` to fill the current graphics device and draws it
+#' `vl_display()` re-renders `scene` to fill the current graphics device and draws it
 #' there. Interactively this is the RStudio / Positron **Plots** pane; inside a
 #' knitr / Quarto chunk it becomes the chunk's figure (it draws to the chunk's
 #' device). This is the seam any package built on vellum can call to *show* output
@@ -416,7 +416,7 @@ S7::method(as.raster, vellum_scene) <- function(x, ...) {
 #' content reflows to the window and absolute (`mm`/`in`/`pt`) content keeps its
 #' physical size. It draws through a grid grob that re-rasterizes on every draw, so
 #' **resizing the Plots pane re-renders the scene crisply** at the new size (round
-#' markers stay round) rather than stretching one bitmap. Use `render()` to write
+#' markers stay round) rather than stretching one bitmap. Use `vl_render()` to write
 #' the scene at its *authored* width/height. Auto-printing a scene at the console
 #' (or calling `plot()` on it) displays it.
 #'
@@ -450,17 +450,17 @@ S7::method(as.raster, vellum_scene) <- function(x, ...) {
 #' @examples
 #' \dontrun{
 #' vl_scene(4, 3) |>
-#'   draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato", col = NA))) |>
-#'   display()
+#'   vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato", col = NA))) |>
+#'   vl_display()
 #'
 #' # lay the scene out for the size it is drawn at
-#' display(compile = function(width, height) {
+#' vl_display(compile = function(width, height) {
 #'   vl_scene(width, height) |>
-#'     draw(text_grob(sprintf("%.1f x %.1f in", width, height)))
+#'     vl_draw(vl_text_grob(sprintf("%.1f x %.1f in", width, height)))
 #' })
 #' }
 #' @export
-display <- function(scene, ..., compile = NULL) {
+vl_display <- function(scene, ..., compile = NULL) {
   if (!is.null(compile) && !is.function(compile)) {
     cli::cli_abort(
       "{.arg compile} must be a function or {.code NULL}, not {.obj_type_friendly {compile}}."
@@ -617,11 +617,11 @@ makeContent.vellum_scene_grob <- function(x) {
 # Auto-print (type a scene at the console) and plot() both display it, like
 # ggplot2's print method. Registered at load via S7::methods_register().
 S7::method(print, vellum_scene) <- function(x, ...) {
-  display(x)
+  vl_display(x)
   invisible(x)
 }
 S7::method(plot, vellum_scene) <- function(x, y, ...) {
-  display(x)
+  vl_display(x)
   invisible(x)
 }
 # `method(print, cls) <- fn` is a *replacement call*, so R also binds the symbol
@@ -639,7 +639,7 @@ rm(print, plot)
 
 # --- object-identity render cache -------------------------------------------
 # Keyed on the content-identity token (`.new_scene_id`), so a repeat render of an
-# unchanged scene (multi-format export, `display()` redraw / resize-return-to-a-
+# unchanged scene (multi-format export, `vl_display()` redraw / resize-return-to-a-
 # prior-size, animation replay) reuses the compiled backend `Scene` — while a
 # single render pays only an O(1) key lookup, not an O(grobs) content hash on
 # every call. Two memos:
@@ -739,7 +739,7 @@ rm(print, plot)
 
 # Materialise the scene's tree, memoised on its content id (device-independent).
 # Materialising stamps every subtree with a fresh `nid`, and scenes derived by
-# `edit_node()` share the `nid`s of the subtrees they leave unchanged, so the
+# `vl_edit_node()` share the `nid`s of the subtrees they leave unchanged, so the
 # memo is what keeps a repeat render of the original scene on the same `nid`s
 # (and its repaint boundaries in the sub-raster cache). Each entry is a weak
 # reference keyed on the scene's build tree: it lives as long as some scene
@@ -769,7 +769,7 @@ rm(print, plot)
 # Store a materialised tree, bounded at twice the render cache's size. Entries
 # whose scenes are gone are dropped first; only then is the least recently
 # used live entry evicted, so the trees of scenes still in use (and the
-# repaint boundaries `edit_node()` shares with them) outlast a burst of other
+# repaint boundaries `vl_edit_node()` shares with them) outlast a burst of other
 # renders rather than being cleared all at once.
 .mtl_put <- function(k, ref) {
   cap <- .render_cache_cap() * 2L
@@ -811,13 +811,13 @@ rm(print, plot)
 #' Clear the render cache
 #'
 #' vellum memoises compiled scenes keyed on an object-identity token so repeat
-#' renders of an unchanged scene (multi-format export, a `display()` resize back
+#' renders of an unchanged scene (multi-format export, a `vl_display()` resize back
 #' to a prior size, or animation replaying a fixed set of frames) are cheap. The
 #' cache is transparent — a cached render is byte-identical to an uncached one —
 #' and bounded (`options(vellum.cache_size=)`, default 8), so you rarely need
 #' this; it is provided to reclaim memory or to force a cold render in
 #' benchmarks. It also empties the memo of parsed colours. A scene and the
-#' scenes [edit_node()] derived from it still share their unchanged subtrees
+#' scenes [vl_edit_node()] derived from it still share their unchanged subtrees
 #' after a clear, so their repaint boundaries (`vl_viewport(cache = TRUE)`) are
 #' drawn once and reused again. Disable caching entirely with
 #' `options(vellum.cache = FALSE)`.

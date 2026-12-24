@@ -9,37 +9,37 @@
   set.seed(42)
   n <- 300
   white_scene(4, 3, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.55,
       y = 0.5,
       width = 0.8,
       height = 0.7,
       gp = vl_gpar(fill = "grey95", col = NA)
     )) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x0 = seq(0.2, 0.9, by = 0.1),
       y0 = 0.15,
       x1 = seq(0.2, 0.9, by = 0.1),
       y1 = 0.85,
       gp = vl_gpar(col = "white", lwd = 2)
     )) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       x = 0.55,
       y = 0.5,
       width = 0.8,
       height = 0.7,
       clip = TRUE,
       alpha = 0.8,
-      mask = as_mask(circle_grob(r = 0.6, gp = vl_gpar(fill = "black")))
+      mask = vl_as_mask(vl_circle_grob(r = 0.6, gp = vl_gpar(fill = "black")))
     )) |>
-    draw(points_grob(
+    vl_draw(vl_points_grob(
       x = runif(n, -0.1, 1.1),
       y = runif(n),
       size = 1.2,
       gp = vl_gpar(fill = "steelblue", col = "navy", alpha = 0.7),
       key = paste0("p", seq_len(n))
     )) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x0 = c(0.1, 0.2),
       y0 = c(0.1, 0.9),
       x1 = c(0.9, 0.8),
@@ -47,9 +47,13 @@
       gp = vl_gpar(col = "firebrick", lwd = 3),
       key = c("s1", "s2")
     )) |>
-    pop() |>
-    draw(lines_grob(c(0.15, 0.15), c(0.15, 0.85), gp = vl_gpar(lwd = 1.5))) |>
-    draw(text_grob("title", x = 0.5, y = 0.95))
+    vl_pop() |>
+    vl_draw(vl_lines_grob(
+      c(0.15, 0.15),
+      c(0.15, 0.85),
+      gp = vl_gpar(lwd = 1.5)
+    )) |>
+    vl_draw(vl_text_grob("title", x = 0.5, y = 0.95))
 }
 
 .png_arr <- function(bytes) {
@@ -77,9 +81,9 @@
 test_that("keyed over unkeyed reproduces the full PNG render", {
   skip_if_not_installed("png")
   s <- .split_scene()
-  full <- .png_arr(scene_png(s))
-  keyed <- .png_arr(scene_png(s, layer = "keyed"))
-  unkeyed <- .png_arr(scene_png(s, layer = "unkeyed"))
+  full <- .png_arr(vl_scene_png(s))
+  keyed <- .png_arr(vl_scene_png(s, layer = "keyed"))
+  unkeyed <- .png_arr(vl_scene_png(s, layer = "unkeyed"))
   expect_identical(dim(keyed), dim(full))
   expect_identical(dim(unkeyed), dim(full))
   # The two layers really are different parts of the picture.
@@ -96,8 +100,8 @@ test_that("keyed over unkeyed reproduces the full PNG render", {
 test_that("the keyed layer keeps its clip, mask and group opacity", {
   skip_if_not_installed("png")
   s <- .split_scene()
-  keyed <- .png_arr(scene_png(s, layer = "keyed"))
-  full <- .png_arr(scene_png(s))
+  keyed <- .png_arr(vl_scene_png(s, layer = "keyed"))
+  full <- .png_arr(vl_scene_png(s))
   h <- dim(keyed)[1]
   w <- dim(keyed)[2]
   # Points at x < 0 / x > 1 in the panel are clipped away: nothing left of
@@ -118,25 +122,25 @@ test_that("the keyed layer keeps its clip, mask and group opacity", {
 test_that("a layer render never poisons the memoised full render", {
   skip_if_not_installed("png")
   s <- .split_scene()
-  before <- scene_png(s)
-  scene_png(s, layer = "keyed")
-  scene_png(s, layer = "unkeyed")
-  expect_identical(scene_png(s), before)
+  before <- vl_scene_png(s)
+  vl_scene_png(s, layer = "keyed")
+  vl_scene_png(s, layer = "unkeyed")
+  expect_identical(vl_scene_png(s), before)
 })
 
 test_that("an unkeyed scene has an empty keyed layer and a full unkeyed one", {
   skip_if_not_installed("png")
   s <- white_scene(2, 2, dpi = 72) |>
-    draw(circle_grob(gp = vl_gpar(fill = "tomato")))
-  expect_true(all(.png_arr(scene_png(s, layer = "keyed"))[,, 4] == 0))
-  expect_identical(scene_png(s, layer = "unkeyed"), scene_png(s))
+    vl_draw(vl_circle_grob(gp = vl_gpar(fill = "tomato")))
+  expect_true(all(.png_arr(vl_scene_png(s, layer = "keyed"))[,, 4] == 0))
+  expect_identical(vl_scene_png(s, layer = "unkeyed"), vl_scene_png(s))
 })
 
-test_that("scene_svg() splits the same way", {
+test_that("vl_scene_svg() splits the same way", {
   s <- .split_scene()
-  full <- scene_svg(s)
-  unkeyed <- scene_svg(s, layer = "unkeyed")
-  keyed <- scene_svg(s, layer = "keyed")
+  full <- vl_scene_svg(s)
+  unkeyed <- vl_scene_svg(s, layer = "unkeyed")
+  keyed <- vl_scene_svg(s, layer = "keyed")
   n_key <- function(x) {
     lengths(regmatches(x, gregexpr("data-key=", x, fixed = TRUE)))
   }
@@ -160,14 +164,14 @@ test_that("unkeyed SVG furniture composited under the keyed PNG matches the full
   skip_if_not_installed("png")
   skip_if_not_installed("rsvg")
   s <- .split_scene()
-  dims <- dim(.png_arr(scene_png(s)))
+  dims <- dim(.png_arr(vl_scene_png(s)))
   ras <- function(svg) {
     .png_arr(rsvg::rsvg_png(charToRaw(svg), width = dims[2], height = dims[1]))
   }
-  full <- ras(scene_svg(s, text = "outline"))
+  full <- ras(vl_scene_svg(s, text = "outline"))
   comp <- .over(
-    .png_arr(scene_png(s, layer = "keyed")),
-    ras(scene_svg(s, text = "outline", layer = "unkeyed"))
+    .png_arr(vl_scene_png(s, layer = "keyed")),
+    ras(vl_scene_svg(s, text = "outline", layer = "unkeyed"))
   )
   expect_identical(dim(comp), dim(full))
   # Two different rasterisers (librsvg, tiny-skia) disagree on antialiasing
@@ -177,59 +181,59 @@ test_that("unkeyed SVG furniture composited under the keyed PNG matches the full
 
 test_that("layer is validated", {
   s <- vl_scene(1, 1)
-  expect_error(scene_png(s, layer = "marks"), "should be one of")
-  expect_error(scene_svg(s, layer = "nope"), "should be one of")
+  expect_error(vl_scene_png(s, layer = "marks"), "should be one of")
+  expect_error(vl_scene_svg(s, layer = "nope"), "should be one of")
 })
 
 test_that("panels narrows the mark layer to keyed marks in those panels", {
   skip_if_not_installed("png")
   # Two named panels, each with a keyed batch: "data" and "legend".
   s <- white_scene(4, 2, dpi = 72) |>
-    push(vl_viewport(x = 0.25, width = 0.5, name = "data")) |>
-    draw(points_grob(
+    vl_push(vl_viewport(x = 0.25, width = 0.5, name = "data")) |>
+    vl_draw(vl_points_grob(
       0.5,
       0.5,
       size = 5,
       key = "d1",
       gp = vl_gpar(fill = "red")
     )) |>
-    pop() |>
-    push(vl_viewport(x = 0.75, width = 0.5, name = "legend")) |>
-    draw(points_grob(
+    vl_pop() |>
+    vl_push(vl_viewport(x = 0.75, width = 0.5, name = "legend")) |>
+    vl_draw(vl_points_grob(
       0.5,
       0.5,
       size = 5,
       key = "l1",
       gp = vl_gpar(fill = "blue")
     )) |>
-    pop()
-  expect_setequal(scene_model(s)$elements$panel, c("data", "legend"))
-  k <- scene_svg(s, layer = "keyed", panels = "data")
-  u <- scene_svg(s, layer = "unkeyed", panels = "data")
+    vl_pop()
+  expect_setequal(vl_scene_model(s)$elements$panel, c("data", "legend"))
+  k <- vl_scene_svg(s, layer = "keyed", panels = "data")
+  u <- vl_scene_svg(s, layer = "unkeyed", panels = "data")
   expect_match(k, 'data-key="d1"', fixed = TRUE)
   expect_false(grepl('data-key="l1"', k, fixed = TRUE))
   expect_match(u, 'data-key="l1"', fixed = TRUE)
   expect_false(grepl('data-key="d1"', u, fixed = TRUE))
   # Still complements in pixels.
-  full <- .png_arr(scene_png(s))
+  full <- .png_arr(vl_scene_png(s))
   comp <- .over(
-    .png_arr(scene_png(s, layer = "keyed", panels = "data")),
-    .png_arr(scene_png(s, layer = "unkeyed", panels = "data"))
+    .png_arr(vl_scene_png(s, layer = "keyed", panels = "data")),
+    .png_arr(vl_scene_png(s, layer = "unkeyed", panels = "data"))
   )
   expect_lt(max(abs(comp - full)), 3 / 255)
   # No listed panel matches: an empty mark layer.
   expect_true(all(
-    .png_arr(scene_png(s, layer = "keyed", panels = "nope"))[,, 4] == 0
+    .png_arr(vl_scene_png(s, layer = "keyed", panels = "nope"))[,, 4] == 0
   ))
-  expect_error(scene_png(s, layer = "keyed", panels = 1), "panels")
+  expect_error(vl_scene_png(s, layer = "keyed", panels = 1), "panels")
 })
 
 # Paint-order split of the unkeyed layer.
 .order_scene <- function() {
   white_scene(4, 2, dpi = 72) |>
-    push(vl_viewport(x = 0.25, width = 0.5, name = "p1", clip = TRUE)) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey90", col = NA))) |>
-    draw(points_grob(
+    vl_push(vl_viewport(x = 0.25, width = 0.5, name = "p1", clip = TRUE)) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey90", col = NA))) |>
+    vl_draw(vl_points_grob(
       c(0.3, 0.5, 0.7),
       0.5,
       size = 8,
@@ -237,46 +241,46 @@ test_that("panels narrows the mark layer to keyed marks in those panels", {
       gp = vl_gpar(fill = "red", col = NA)
     )) |>
     # An annotation over the points, between two keyed batches.
-    draw(text_grob("between", x = 0.5, y = 0.8)) |>
-    draw(points_grob(
+    vl_draw(vl_text_grob("between", x = 0.5, y = 0.8)) |>
+    vl_draw(vl_points_grob(
       0.5,
       0.2,
       size = 8,
       key = "d",
       gp = vl_gpar(fill = "red")
     )) |>
-    draw(lines_grob(
+    vl_draw(vl_lines_grob(
       c(0, 1),
       c(0.5, 0.5),
       gp = vl_gpar(col = "blue", lwd = 4)
     )) |>
-    pop() |>
+    vl_pop() |>
     # A second facet painted after p1's marks: its background stays below.
-    push(vl_viewport(x = 0.75, width = 0.5, name = "p2")) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey80", col = NA))) |>
-    draw(text_grob("facet2bg", x = 0.5, y = 0.9)) |>
-    draw(points_grob(
+    vl_push(vl_viewport(x = 0.75, width = 0.5, name = "p2")) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey80", col = NA))) |>
+    vl_draw(vl_text_grob("facet2bg", x = 0.5, y = 0.9)) |>
+    vl_draw(vl_points_grob(
       0.5,
       0.5,
       size = 8,
       key = "e",
       gp = vl_gpar(fill = "red")
     )) |>
-    draw(text_grob("facet2top", x = 0.5, y = 0.1)) |>
-    pop() |>
-    draw(text_grob("caption", x = 0.5, y = 0.02))
+    vl_draw(vl_text_grob("facet2top", x = 0.5, y = 0.1)) |>
+    vl_pop() |>
+    vl_draw(vl_text_grob("caption", x = 0.5, y = 0.02))
 }
 
 test_that("layer choices are visible for feature detection", {
-  ch <- eval(formals(scene_png)$layer)
+  ch <- eval(formals(vl_scene_png)$layer)
   expect_true(all(c("unkeyed_below", "unkeyed_above") %in% ch))
-  expect_identical(eval(formals(scene_svg)$layer), ch)
+  expect_identical(eval(formals(vl_scene_svg)$layer), ch)
 })
 
 test_that("unkeyed_below/above split the furniture by paint order per panel", {
   s <- .order_scene()
-  below <- scene_svg(s, layer = "unkeyed_below")
-  above <- scene_svg(s, layer = "unkeyed_above")
+  below <- vl_scene_svg(s, layer = "unkeyed_below")
+  above <- vl_scene_svg(s, layer = "unkeyed_above")
   has <- function(x, t) grepl(paste0(">", t, "<"), x, fixed = TRUE)
   expect_true(has(below, "facet2bg"))
   expect_false(has(above, "facet2bg"))
@@ -295,29 +299,29 @@ test_that("unkeyed_below/above split the furniture by paint order per panel", {
 test_that("below + keyed + above reproduces the full render", {
   skip_if_not_installed("png")
   s <- .order_scene()
-  full <- .png_arr(scene_png(s))
+  full <- .png_arr(vl_scene_png(s))
   comp <- .over(
-    .png_arr(scene_png(s, layer = "unkeyed_above")),
+    .png_arr(vl_scene_png(s, layer = "unkeyed_above")),
     .over(
-      .png_arr(scene_png(s, layer = "keyed")),
-      .png_arr(scene_png(s, layer = "unkeyed_below"))
+      .png_arr(vl_scene_png(s, layer = "keyed")),
+      .png_arr(vl_scene_png(s, layer = "unkeyed_below"))
     )
   )
   expect_lt(max(abs(comp - full)), 3 / 255)
   # The old two-layer stack loses the line drawn over the points.
   two <- .over(
-    .png_arr(scene_png(s, layer = "keyed")),
-    .png_arr(scene_png(s, layer = "unkeyed"))
+    .png_arr(vl_scene_png(s, layer = "keyed")),
+    .png_arr(vl_scene_png(s, layer = "unkeyed"))
   )
   expect_gt(max(abs(two - full)), 0.5)
   # below + above is exactly unkeyed.
   expect_lt(
     max(abs(
       .over(
-        .png_arr(scene_png(s, layer = "unkeyed_above")),
-        .png_arr(scene_png(s, layer = "unkeyed_below"))
+        .png_arr(vl_scene_png(s, layer = "unkeyed_above")),
+        .png_arr(vl_scene_png(s, layer = "unkeyed_below"))
       ) -
-        .png_arr(scene_png(s, layer = "unkeyed"))
+        .png_arr(vl_scene_png(s, layer = "unkeyed"))
     )),
     3 / 255
   )
@@ -327,8 +331,8 @@ test_that("panels changes which marks set the paint-order threshold", {
   s <- .order_scene()
   # With p1 not in the mark layer, p1's keyed points are furniture, so p1's
   # annotation still comes after them but no mark precedes it in p1.
-  above <- scene_svg(s, layer = "unkeyed_above", panels = "p2")
-  below <- scene_svg(s, layer = "unkeyed_below", panels = "p2")
+  above <- vl_scene_svg(s, layer = "unkeyed_above", panels = "p2")
+  below <- vl_scene_svg(s, layer = "unkeyed_below", panels = "p2")
   expect_false(grepl(">between<", above, fixed = TRUE))
   expect_match(below, 'data-key="a"', fixed = TRUE)
   expect_match(above, ">facet2top<", fixed = TRUE)
@@ -337,9 +341,11 @@ test_that("panels changes which marks set the paint-order threshold", {
 test_that("an unkeyed scene is all below", {
   skip_if_not_installed("png")
   s <- white_scene(2, 2, dpi = 72) |>
-    draw(circle_grob(gp = vl_gpar(fill = "tomato")))
-  expect_identical(scene_png(s, layer = "unkeyed_below"), scene_png(s))
-  expect_true(all(.png_arr(scene_png(s, layer = "unkeyed_above"))[,, 4] == 0))
+    vl_draw(vl_circle_grob(gp = vl_gpar(fill = "tomato")))
+  expect_identical(vl_scene_png(s, layer = "unkeyed_below"), vl_scene_png(s))
+  expect_true(all(
+    .png_arr(vl_scene_png(s, layer = "unkeyed_above"))[,, 4] == 0
+  ))
 })
 
 # The flagged-marks layer. Three overlapping discs: `a` and `c` are
@@ -348,37 +354,37 @@ test_that("an unkeyed scene is all below", {
 .flag_scene <- function(keys = c("a", "b", "c", "t")) {
   k <- function(x) if (x %in% keys) x else NULL
   white_scene(4, 3, dpi = 72) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey95", col = NA))) |>
-    draw(circle_grob(
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey95", col = NA))) |>
+    vl_draw(vl_circle_grob(
       x = 0.3,
       y = 0.5,
       r = 0.2,
       gp = vl_gpar(fill = "steelblue", col = NA),
       key = k("a")
     )) |>
-    push(vl_viewport(
-      mask = as_mask(rect_grob(width = 0.9, gp = vl_gpar(fill = "black")))
+    vl_push(vl_viewport(
+      mask = vl_as_mask(vl_rect_grob(width = 0.9, gp = vl_gpar(fill = "black")))
     )) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       x = 0.45,
       y = 0.5,
       r = 0.2,
       gp = vl_gpar(fill = "gold", col = NA),
       key = k("b")
     )) |>
-    pop() |>
-    draw(circle_grob(
+    vl_pop() |>
+    vl_draw(vl_circle_grob(
       x = 0.6,
       y = 0.5,
       r = 0.2,
       gp = vl_gpar(fill = "tomato", col = NA),
       key = k("c")
     )) |>
-    draw(text_grob("lab", x = 0.85, y = 0.85, key = k("t")))
+    vl_draw(vl_text_grob("lab", x = 0.85, y = 0.85, key = k("t")))
 }
 
 test_that("the display list numbers the flagged runs in paint order", {
-  dl <- scene_display_list(.flag_scene(), version = 2L)
+  dl <- vl_scene_display_list(.flag_scene(), version = 2L)
   run <- .dl_col(dl$record$run)
   flags <- .dl_col(dl$record$flags)
   keys <- as.character(dl$keys)[.dl_col(dl$record$key) + 1L]
@@ -389,33 +395,33 @@ test_that("the display list numbers the flagged runs in paint order", {
   expect_true(all(run[keys == "t"] == 2))
   expect_true(all(flags[run > 0] != 0))
   # version 1 lists carry no runs
-  expect_null(scene_display_list(.flag_scene())$record$run)
+  expect_null(vl_scene_display_list(.flag_scene())$record$run)
   # no flagged mark, no run
-  plain <- scene_display_list(.flag_scene(c("a", "c")), version = 2L)
+  plain <- vl_scene_display_list(.flag_scene(c("a", "c")), version = 2L)
   expect_identical(plain$runs, 0L)
 })
 
 test_that("keyed_flagged draws only the flagged marks, run by run", {
   skip_if_not_installed("png")
   s <- .flag_scene()
-  r1 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 1))
-  r2 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 2))
-  all <- .png_arr(scene_png(s, layer = "keyed_flagged"))
+  r1 <- .png_arr(vl_scene_png(s, layer = "keyed_flagged", run = 1))
+  r2 <- .png_arr(vl_scene_png(s, layer = "keyed_flagged", run = 2))
+  all <- .png_arr(vl_scene_png(s, layer = "keyed_flagged"))
   # run 1 is the masked disc alone, exactly as a keyed layer of just `b` draws it
-  only_b <- .png_arr(scene_png(.flag_scene("b"), layer = "keyed"))
+  only_b <- .png_arr(vl_scene_png(.flag_scene("b"), layer = "keyed"))
   expect_lt(max(abs(r1 - only_b)), 1 / 255)
-  only_t <- .png_arr(scene_png(.flag_scene("t"), layer = "keyed"))
+  only_t <- .png_arr(vl_scene_png(.flag_scene("t"), layer = "keyed"))
   expect_lt(max(abs(r2 - only_t)), 1 / 255)
   # every run together; the page is transparent
   expect_lt(max(abs(.over(r2, r1) - all)), 1 / 255)
   expect_equal(all[1, 1, 4], 0)
   # nothing past the last run
   expect_true(all(
-    .png_arr(scene_png(s, layer = "keyed_flagged", run = 3))[,, 4] == 0
+    .png_arr(vl_scene_png(s, layer = "keyed_flagged", run = 3))[,, 4] == 0
   ))
   # no flagged marks: an empty layer
   expect_true(all(
-    .png_arr(scene_png(.flag_scene(c("a", "c")), layer = "keyed_flagged"))[,,
+    .png_arr(vl_scene_png(.flag_scene(c("a", "c")), layer = "keyed_flagged"))[,,
       4
     ] ==
       0
@@ -425,11 +431,11 @@ test_that("keyed_flagged draws only the flagged marks, run by run", {
 test_that("compositing the runs between the exact marks keeps the paint order", {
   skip_if_not_installed("png")
   s <- .flag_scene()
-  keyed <- .png_arr(scene_png(s, layer = "keyed"))
-  a <- .png_arr(scene_png(.flag_scene("a"), layer = "keyed"))
-  c <- .png_arr(scene_png(.flag_scene("c"), layer = "keyed"))
-  r1 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 1))
-  r2 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 2))
+  keyed <- .png_arr(vl_scene_png(s, layer = "keyed"))
+  a <- .png_arr(vl_scene_png(.flag_scene("a"), layer = "keyed"))
+  c <- .png_arr(vl_scene_png(.flag_scene("c"), layer = "keyed"))
+  r1 <- .png_arr(vl_scene_png(s, layer = "keyed_flagged", run = 1))
+  r2 <- .png_arr(vl_scene_png(s, layer = "keyed_flagged", run = 2))
   # a, run 1, c, run 2 (what a client drawing a and c itself does)
   comp <- .over(r2, .over(c, .over(r1, a)))
   expect_lt(max(abs(comp - keyed)), 3 / 255)
@@ -444,32 +450,32 @@ test_that("compositing the runs between the exact marks keeps the paint order", 
   k <- function(x) if (x %in% keys) x else NULL
   bl <- function(m) if (blend) m else NULL
   white_scene(4, 3, dpi = 72) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       0.3,
       0.5,
       r = 0.2,
       gp = vl_gpar(fill = "steelblue", col = NA),
       key = k("a")
     )) |>
-    push(vl_viewport(blend = bl("multiply"))) |>
-    draw(circle_grob(
+    vl_push(vl_viewport(blend = bl("multiply"))) |>
+    vl_draw(vl_circle_grob(
       0.42,
       0.5,
       r = 0.2,
       gp = vl_gpar(fill = "gold", col = NA),
       key = k("b")
     )) |>
-    pop() |>
-    push(vl_viewport(blend = bl("screen"))) |>
-    draw(circle_grob(
+    vl_pop() |>
+    vl_push(vl_viewport(blend = bl("screen"))) |>
+    vl_draw(vl_circle_grob(
       0.54,
       0.5,
       r = 0.2,
       gp = vl_gpar(fill = "#cc3366", col = NA),
       key = k("d")
     )) |>
-    pop() |>
-    draw(circle_grob(
+    vl_pop() |>
+    vl_draw(vl_circle_grob(
       0.66,
       0.5,
       r = 0.2,
@@ -496,7 +502,7 @@ test_that("compositing the runs between the exact marks keeps the paint order", 
 }
 
 test_that("runs split at blend roots and report their blend mode", {
-  dl <- scene_display_list(.blend_scene(), version = 2L)
+  dl <- vl_scene_display_list(.blend_scene(), version = 2L)
   run <- .dl_col(dl$record$run)
   keys <- as.character(dl$keys)[.dl_col(dl$record$key) + 1L]
   expect_identical(dl$runs, 2L)
@@ -505,49 +511,55 @@ test_that("runs split at blend roots and report their blend mode", {
   expect_identical(dl$run_blend, c("multiply", "screen"))
   # runs without a blend root composite normally
   expect_identical(
-    scene_display_list(.flag_scene(), version = 2L)$run_blend,
+    vl_scene_display_list(.flag_scene(), version = 2L)$run_blend,
     c("normal", "normal")
   )
   # a blend inside an opacity group blends within that group's raster: the
   # run (the whole group) composites normally
   inner <- vl_scene(2, 2, dpi = 72) |>
-    push(vl_viewport(alpha = 0.5)) |>
-    draw(circle_grob(0.4, 0.5, r = 0.2, key = "w")) |>
-    push(vl_viewport(blend = "screen")) |>
-    draw(circle_grob(0.5, 0.5, r = 0.2, key = "x")) |>
-    pop() |>
-    pop()
-  inner_dl <- scene_display_list(inner, version = 2L)
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_draw(vl_circle_grob(0.4, 0.5, r = 0.2, key = "w")) |>
+    vl_push(vl_viewport(blend = "screen")) |>
+    vl_draw(vl_circle_grob(0.5, 0.5, r = 0.2, key = "x")) |>
+    vl_pop() |>
+    vl_pop()
+  inner_dl <- vl_scene_display_list(inner, version = 2L)
   expect_identical(inner_dl$runs, 1L)
   expect_identical(inner_dl$run_blend, "normal")
   # version 1 lists carry no run_blend
-  expect_null(scene_display_list(.blend_scene())$run_blend)
+  expect_null(vl_scene_display_list(.blend_scene())$run_blend)
 })
 
 test_that("a blend run's raster is its marks unblended; blending it reproduces the keyed layer", {
   skip_if_not_installed("png")
   s <- .blend_scene()
-  r1 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 1))
-  r2 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 2))
+  r1 <- .png_arr(vl_scene_png(s, layer = "keyed_flagged", run = 1))
+  r2 <- .png_arr(vl_scene_png(s, layer = "keyed_flagged", run = 2))
   # blended against the transparent page, each root is just its marks
   expect_lt(
     max(abs(
       r1 -
-        .png_arr(scene_png(.blend_scene("b", blend = FALSE), layer = "keyed"))
+        .png_arr(vl_scene_png(
+          .blend_scene("b", blend = FALSE),
+          layer = "keyed"
+        ))
     )),
     1 / 255
   )
   expect_lt(
     max(abs(
       r2 -
-        .png_arr(scene_png(.blend_scene("d", blend = FALSE), layer = "keyed"))
+        .png_arr(vl_scene_png(
+          .blend_scene("d", blend = FALSE),
+          layer = "keyed"
+        ))
     )),
     1 / 255
   )
   # a client drawing a, blending run 1 (multiply) and run 2 (screen), then c
-  a <- .png_arr(scene_png(.blend_scene("a"), layer = "keyed"))
-  c <- .png_arr(scene_png(.blend_scene("c"), layer = "keyed"))
-  keyed <- .png_arr(scene_png(s, layer = "keyed"))
+  a <- .png_arr(vl_scene_png(.blend_scene("a"), layer = "keyed"))
+  c <- .png_arr(vl_scene_png(.blend_scene("c"), layer = "keyed"))
+  keyed <- .png_arr(vl_scene_png(s, layer = "keyed"))
   comp <- .over(c, .blend_over(r2, .blend_over(r1, a, "multiply"), "screen"))
   expect_lt(max(abs(comp - keyed)), 3 / 255)
   # composited normally instead, the overlaps come out wrong
@@ -579,97 +591,106 @@ local_plain_groups <- function(env = parent.frame()) {
 
 test_that("a plain group isolates nothing: a blend inside it blends with the page", {
   skip_if_not_installed("png")
-  direct <- .png_arr(scene_png(.blend_scene()))
-  direct_svg <- scene_svg(.blend_scene())
-  direct_runs <- scene_display_list(.blend_scene(), version = 2L)$run_blend
+  direct <- .png_arr(vl_scene_png(.blend_scene()))
+  direct_svg <- vl_scene_svg(.blend_scene())
+  direct_runs <- vl_scene_display_list(.blend_scene(), version = 2L)$run_blend
   local_plain_groups()
   s <- .blend_scene()
   # the groups are there: the SVG wraps each blend group in one more <g>
   expect_gt(
     lengths(regmatches(
-      scene_svg(s),
-      gregexpr("<g", scene_svg(s), fixed = TRUE)
+      vl_scene_svg(s),
+      gregexpr("<g", vl_scene_svg(s), fixed = TRUE)
     )),
     lengths(regmatches(direct_svg, gregexpr("<g", direct_svg, fixed = TRUE)))
   )
   # the raster backend does not isolate them, as SVG and PDF do not
-  expect_lt(max(abs(.png_arr(scene_png(s)) - direct)), 1 / 255)
+  expect_lt(max(abs(.png_arr(vl_scene_png(s)) - direct)), 1 / 255)
   # so the roots composite as on the page, and the display list says so
-  expect_identical(scene_display_list(s, version = 2L)$run_blend, direct_runs)
+  expect_identical(
+    vl_scene_display_list(s, version = 2L)$run_blend,
+    direct_runs
+  )
   expect_identical(direct_runs, c("multiply", "screen"))
   # a client compositing the runs with their modes reproduces the keyed layer
-  r1 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 1))
-  r2 <- .png_arr(scene_png(s, layer = "keyed_flagged", run = 2))
-  a <- .png_arr(scene_png(.blend_scene("a"), layer = "keyed"))
-  c <- .png_arr(scene_png(.blend_scene("c"), layer = "keyed"))
+  r1 <- .png_arr(vl_scene_png(s, layer = "keyed_flagged", run = 1))
+  r2 <- .png_arr(vl_scene_png(s, layer = "keyed_flagged", run = 2))
+  a <- .png_arr(vl_scene_png(.blend_scene("a"), layer = "keyed"))
+  c <- .png_arr(vl_scene_png(.blend_scene("c"), layer = "keyed"))
   comp <- .over(c, .blend_over(r2, .blend_over(r1, a, "multiply"), "screen"))
-  expect_lt(max(abs(comp - .png_arr(scene_png(s, layer = "keyed")))), 3 / 255)
+  expect_lt(
+    max(abs(comp - .png_arr(vl_scene_png(s, layer = "keyed")))),
+    3 / 255
+  )
 })
 
 test_that("a nested blend inside plain groups renders as without them", {
   skip_if_not_installed("png")
   nested <- function() {
     white_scene(3, 2, dpi = 72) |>
-      draw(rect_grob(gp = vl_gpar(fill = "grey50", col = NA))) |>
-      push(vl_viewport(blend = "screen")) |>
-      draw(circle_grob(
+      vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey50", col = NA))) |>
+      vl_push(vl_viewport(blend = "screen")) |>
+      vl_draw(vl_circle_grob(
         0.5,
         0.5,
         r = 0.25,
         gp = vl_gpar(fill = "darkred", col = NA),
         key = "s"
       )) |>
-      push(vl_viewport(blend = "multiply")) |>
-      draw(circle_grob(
+      vl_push(vl_viewport(blend = "multiply")) |>
+      vl_draw(vl_circle_grob(
         0.6,
         0.5,
         r = 0.2,
         gp = vl_gpar(fill = "yellow", col = NA),
         key = "m"
       )) |>
-      pop() |>
-      pop()
+      vl_pop() |>
+      vl_pop()
   }
-  direct <- .png_arr(scene_png(nested()))
+  direct <- .png_arr(vl_scene_png(nested()))
   local_plain_groups()
-  expect_lt(max(abs(.png_arr(scene_png(nested())) - direct)), 1 / 255)
+  expect_lt(max(abs(.png_arr(vl_scene_png(nested())) - direct)), 1 / 255)
   expect_identical(
-    scene_display_list(nested(), version = 2L)$run_blend,
+    vl_scene_display_list(nested(), version = 2L)$run_blend,
     "screen"
   )
 })
 
 test_that("keyed_flagged follows panels and works in the SVG backend", {
   s <- vl_scene(4, 3, dpi = 72) |>
-    push(vl_viewport(width = 0.5, x = 0.25, name = "p1")) |>
-    draw(text_grob("one", key = "t1")) |>
-    pop() |>
-    push(vl_viewport(width = 0.5, x = 0.75, name = "p2")) |>
-    draw(text_grob("two", key = "t2")) |>
-    draw(circle_grob(r = 0.1, key = "c2")) |>
-    pop()
-  svg <- scene_svg(s, layer = "keyed_flagged", panels = "p2")
+    vl_push(vl_viewport(width = 0.5, x = 0.25, name = "p1")) |>
+    vl_draw(vl_text_grob("one", key = "t1")) |>
+    vl_pop() |>
+    vl_push(vl_viewport(width = 0.5, x = 0.75, name = "p2")) |>
+    vl_draw(vl_text_grob("two", key = "t2")) |>
+    vl_draw(vl_circle_grob(r = 0.1, key = "c2")) |>
+    vl_pop()
+  svg <- vl_scene_svg(s, layer = "keyed_flagged", panels = "p2")
   expect_match(svg, 'data-key="t2"', fixed = TRUE)
   expect_false(grepl('data-key="t1"', svg, fixed = TRUE))
   expect_false(grepl('data-key="c2"', svg, fixed = TRUE))
-  dl <- scene_display_list(s, panels = "p2", version = 2L)
+  dl <- vl_scene_display_list(s, panels = "p2", version = 2L)
   expect_identical(dl$runs, 1L)
 })
 
 test_that("run is validated", {
   s <- .flag_scene()
-  expect_error(scene_png(s, layer = "keyed_flagged", run = 0), "positive whole")
   expect_error(
-    scene_svg(s, layer = "keyed_flagged", run = 1.5),
+    vl_scene_png(s, layer = "keyed_flagged", run = 0),
     "positive whole"
   )
   expect_error(
-    scene_png(s, layer = "keyed_flagged", run = c(1, 2)),
+    vl_scene_svg(s, layer = "keyed_flagged", run = 1.5),
+    "positive whole"
+  )
+  expect_error(
+    vl_scene_png(s, layer = "keyed_flagged", run = c(1, 2)),
     "positive whole"
   )
   # ignored by the other layers
   expect_identical(
-    scene_png(s, layer = "keyed", run = 2),
-    scene_png(s, layer = "keyed")
+    vl_scene_png(s, layer = "keyed", run = 2),
+    vl_scene_png(s, layer = "keyed")
   )
 })

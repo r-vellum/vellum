@@ -25,7 +25,7 @@ vl_arrow(
 
 \item{fill}{The fill of closed heads. \code{NULL} (default) fills each head with
 its line's colour. Otherwise one colour, or one per element of a
-\code{\link[=segments_grob]{segments_grob()}}, \code{\link[=sector_grob]{sector_grob()}} or \code{\link[=loop_grob]{loop_grob()}} (a \code{\link[=lines_grob]{lines_grob()}}
+\code{\link[=vl_segments_grob]{vl_segments_grob()}}, \code{\link[=vl_sector_grob]{vl_sector_grob()}} or \code{\link[=vl_loop_grob]{vl_loop_grob()}} (a \code{\link[=vl_lines_grob]{vl_lines_grob()}}
 takes one); \code{NA} leaves a head hollow. The head is outlined in the line's
 colour and takes the line's \code{alpha}, as grid draws a closed head with the
 line's \code{fill}. Heads with a fill of their own are drawn element by
@@ -35,13 +35,13 @@ element, so a later head covers an earlier one. Open heads have no fill.}
 A \code{vellum_arrow} object.
 }
 \description{
-Describe arrowheads to draw on the ends of a \code{\link[=lines_grob]{lines_grob()}} or
-\code{\link[=segments_grob]{segments_grob()}} (pass as their \verb{arrow =} argument).
+Describe arrowheads to draw on the ends of a \code{\link[=vl_lines_grob]{vl_lines_grob()}} or
+\code{\link[=vl_segments_grob]{vl_segments_grob()}} (pass as their \verb{arrow =} argument).
 }
 \examples{
-lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
+vl_lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
 # hollow heads, and one fill per segment
-segments_grob(
+vl_segments_grob(
   0.1, c(0.3, 0.7), 0.9, c(0.3, 0.7),
   arrow = vl_arrow(type = "closed", fill = c(NA, "gold"))
 )

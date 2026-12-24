@@ -17,8 +17,8 @@ A \code{vellum_scene}.
 }
 \description{
 The extensible seam a higher-level package (e.g. a grammar layer) implements to
-compile its own plot object into a \code{\link[=vl_scene]{vl_scene()}}. \code{\link[=render]{render()}} coerces its input
-through this generic, so \code{render(x, path)} works for any \code{x} that has an
+compile its own plot object into a \code{\link[=vl_scene]{vl_scene()}}. \code{\link[=vl_render]{vl_render()}} coerces its input
+through this generic, so \code{vl_render(x, path)} works for any \code{x} that has an
 \code{as_vellum_scene()} method. An identity method for \code{vellum_scene} is provided.
 }
 \details{

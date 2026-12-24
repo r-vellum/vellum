@@ -1,6 +1,6 @@
 //! Contour extraction by marching squares.
 //!
-//! The input is the canvas-sized grid `datashade()` already produces — the
+//! The input is the canvas-sized grid `vl_datashade()` already produces — the
 //! fixed-size intermediate the aggregate-then-shade design is built around — so
 //! isolines over a density surface reuse work that has already been done rather
 //! than adding a pass.

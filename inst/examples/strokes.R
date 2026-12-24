@@ -16,12 +16,12 @@ s <- vl_scene(width = 7, height = 4, dpi = 150, bg = "white")
 for (i in seq_along(types)) {
   y <- 1 - (i - 0.5) / length(types)
   s <- s |>
-    draw(lines_grob(
+    vl_draw(vl_lines_grob(
       vl_unit(c(0.04, 0.40), "npc"),
       vl_unit(c(y, y), "npc"),
       gp = vl_gpar(col = "#1f4e79", lwd = 3, lty = types[i])
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       types[i],
       x = 0.43,
       y = y,
@@ -33,7 +33,7 @@ for (i in seq_along(types)) {
 # Right half: caps and joins on a thick angled stroke (an open "V" path shows
 # the join; the free ends show the cap).
 vee <- function(x0) {
-  lines_grob(
+  vl_lines_grob(
     vl_unit(x0 + c(0, 0.06, 0.12), "npc"),
     vl_unit(c(0.62, 0.78, 0.62), "npc"),
     gp = vl_gpar(col = "firebrick", lwd = 12, lineend = cap, linejoin = join)
@@ -46,8 +46,8 @@ for (j in seq_along(caps)) {
   join <- joins[j]
   x0 <- 0.58 + (j - 1) * 0.14
   s <- s |>
-    draw(vee(x0)) |>
-    draw(text_grob(
+    vl_draw(vee(x0)) |>
+    vl_draw(vl_text_grob(
       paste0(cap, "/", join),
       x = x0 + 0.06,
       y = 0.5,
@@ -56,13 +56,13 @@ for (j in seq_along(caps)) {
     ))
 }
 s <- s |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "line types",
     x = 0.22,
     y = 0.97,
     gp = vl_gpar(fontface = "bold")
   )) |>
-  draw(text_grob(
+  vl_draw(vl_text_grob(
     "caps / joins",
     x = 0.72,
     y = 0.97,
@@ -75,5 +75,5 @@ out <- if (length(args) >= 1) {
 } else {
   file.path(tempdir(), "vellum-strokes.png")
 }
-render(s, out)
+vl_render(s, out)
 message("wrote ", out)

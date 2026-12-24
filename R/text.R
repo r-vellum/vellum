@@ -7,7 +7,7 @@
 #' `grDevices::strwidth()`.)
 #'
 #' @param label Character vector of strings to measure, or a rich label from
-#'   [md()] (or a list of them). Rich labels are measured with the same run
+#'   [vl_md()] (or a list of them). Rich labels are measured with the same run
 #'   composition the renderer draws, so super/subscripts and bold runs are
 #'   accounted for; `family`/`fontface`/`fontsize` then supply the *base* style
 #'   the label's runs are relative to.
@@ -27,7 +27,7 @@
 #'   a multiple of the font size, as [vl_gpar()]'s `lineheight`. `NULL`
 #'   (default) uses 1.2, the spacing text is drawn at when its gp sets none.
 #'   A multi-line label measures as the stacked block it draws as, the same
-#'   height [grobheight()] reports for it.
+#'   height [vl_grob_height()] reports for it.
 #' @return A numeric vector (one per `label`) of widths/heights in `unit`.
 #' @examples
 #' vl_strwidth(c("short", "a longer label"), fontsize = 14)
@@ -85,7 +85,7 @@ vl_strheight <- function(
 #' or to size a box on the font's ascent rather than on the whole line box.
 #'
 #' A single line of text is `ascent + descent` tall: that is what
-#' [vl_strheight()] and [grobheight()] report for it, with the baseline
+#' [vl_strheight()] and [vl_grob_height()] report for it, with the baseline
 #' `descent` above the bottom of the box. Lines of a multi-line label are
 #' `line_height` apart, baseline to baseline.
 #'
@@ -156,7 +156,7 @@ vl_font_metrics <- function(
 # The metrics `vl_font_metrics()` reports, in points, for one size.
 .font_metrics_pt <- function(size, family, face, features, lineheight) {
   # The line box is taken from a shaped "x", as `.tex_strut()` takes it for
-  # md() and tex() labels: the shaped height is the line box a plain label
+  # vl_md() and vl_tex() labels: the shaped height is the line box a plain label
   # measures, and the first glyph's offset is where its baseline sits.
   sh <- .shape_cached(
     "x",
@@ -273,7 +273,7 @@ vl_font_metrics <- function(
   if (.is_mixed_label_list(label)) {
     label <- .as_label_list(label)
   }
-  # Rich md() labels are measured through the same composition path the renderer
+  # Rich vl_md() labels are measured through the same composition path the renderer
   # draws (`.label_extent_pt`), so reserved layout space matches drawn glyphs. A
   # single label or a list of them is accepted; family/fontface/fontsize give the
   # base style the label's runs are relative to.
@@ -317,7 +317,7 @@ vl_font_metrics <- function(
     pt[at] <- vapply(sh, `[[`, double(1), field)[match(label[at], u)]
   }
   # A multi-line label's height is the block `.draw_text_batch()` draws: its
-  # lines stacked `lineheight` font sizes apart, as `grobheight()` measures it.
+  # lines stacked `lineheight` font sizes apart, as `vl_grob_height()` measures it.
   # textshaping spaces lines differently (a fifth of the font size per extra
   # line closer) and knows no lineheight. Single lines, and every
   # width, keep textshaping's metrics.
@@ -379,7 +379,7 @@ vl_font_metrics <- function(
 # letter over three metres tall, is far beyond any real use.
 .MAX_FONT_SIZE <- 10000
 
-# TRUE for a single md() label or a non-empty list of them.
+# TRUE for a single vl_md() label or a non-empty list of them.
 # A list of labels may mix rich labels with plain strings (one per datum, as
 # a legend's or a text mark's labels do). The strings are drawn literally:
 # each becomes a markup-free md label (no `**`, `_` or `$` is read), shaped
@@ -1292,9 +1292,9 @@ vl_font_metrics <- function(
 
 #' Rich-text labels (markdown subset)
 #'
-#' `md()` builds a styled label from a small markdown/HTML-free subset, for use as
-#' the `label` of [text_grob()] (and anywhere a label is measured with
-#' [grobwidth()]/[grobheight()]). The base font/size/colour come from `gp`; markup
+#' `vl_md()` builds a styled label from a small markdown/HTML-free subset, for use as
+#' the `label` of [vl_text_grob()] (and anywhere a label is measured with
+#' [vl_grob_width()]/[vl_grob_height()]). The base font/size/colour come from `gp`; markup
 #' spans override per run.
 #'
 #' Supported markup:
@@ -1302,7 +1302,7 @@ vl_font_metrics <- function(
 #' * `*italic*` or `_italic_`
 #' * `^sup^` (superscript) and `~sub~` (subscript)
 #' * `[text]{#c00}` — a coloured span (any R colour: name or hex)
-#' * `$...$` — inline math in [tex()]'s notation, typeset by the same engine
+#' * `$...$` — inline math in [vl_tex()]'s notation, typeset by the same engine
 #'   and set on the line's baseline (`"electron mass $m_e$ in **kg**"`)
 #'
 #' Math follows pandoc's rules for `$`, with a stricter close: the opening `$`
@@ -1315,21 +1315,21 @@ vl_font_metrics <- function(
 #' span's colour and size, and a tall formula makes its line taller. Math that
 #' does not parse is an error naming its position in the label.
 #'
-#' Spans nest (e.g. `**a^2^**`). `md()` with no markup is equivalent to the plain
+#' Spans nest (e.g. `**a^2^**`). `vl_md()` with no markup is equivalent to the plain
 #' string. Embedded newlines (`\n`) start a new line (stacked baseline-to-baseline).
 #'
-#' `md()` is vectorised: a length-1 input returns a single `vellum_md_label`; a
+#' `vl_md()` is vectorised: a length-1 input returns a single `vellum_md_label`; a
 #' longer vector returns a list of them (one per element), so a `vellumplot` mark can
 #' carry a per-datum rich label.
 #'
 #' @param text A markup string (or a character vector for per-element labels).
 #' @return A `vellum_md_label` (length-1 `text`) or a list of them (length > 1).
 #' @examples
-#' lab <- md("R^2^ = **0.91**")
-#' labs <- md(c("*a*", "**b**")) # a list of two labels
-#' md("kinetic energy $\\frac{1}{2}mv^2$ in **J**")
+#' lab <- vl_md("R^2^ = **0.91**")
+#' labs <- vl_md(c("*a*", "**b**")) # a list of two labels
+#' vl_md("kinetic energy $\\frac{1}{2}mv^2$ in **J**")
 #' @export
-md <- function(text) {
+vl_md <- function(text) {
   text <- as.character(text)
   if (length(text) == 0L) {
     return(list())
@@ -1372,7 +1372,7 @@ md <- function(text) {
   vellum_md_label(runs = runs, text = plain)
 }
 
-# --- inline math in md() ------------------------------------------------------
+# --- inline math in vl_md() ------------------------------------------------------
 
 # Placeholders: a math span is one private-use character U+E000 + k; an escaped
 # `\$` is U+E0FF until the runs are spliced, then a literal "$".
@@ -1385,7 +1385,7 @@ md <- function(text) {
 # only a digit; currency such as "($M) vs ($K)" is common in axis titles); `\$` is a literal dollar; `$$` (display
 # math, unsupported) stays two literal dollars. A `$` that opens nothing is
 # literal, so "costs $5 to $10" is plain text. Each span's TeX is checked here,
-# so a bad formula fails at md() time like tex() does.
+# so a bad formula fails at vl_md() time like vl_tex() does.
 .md_math_extract <- function(text, call = parent.frame()) {
   none <- list(text = text, math = character(0), escaped = FALSE)
   if (!grepl("$", text, fixed = TRUE)) {
@@ -1442,7 +1442,7 @@ md <- function(text) {
     if (!is.null(bad)) {
       cli::cli_abort(
         c(
-          "Can't parse the math in the {.fn md} label.",
+          "Can't parse the math in the {.fn vl_md} label.",
           x = "{bad$message} at position {i + bad$position} of the label.",
           i = "In {.code {text}}."
         ),
@@ -1453,7 +1453,7 @@ md <- function(text) {
     math <- c(math, src)
     if (length(math) > 255L) {
       cli::cli_abort(
-        "An {.fn md} label line can hold at most 255 formulas.",
+        "An {.fn vl_md} label line can hold at most 255 formulas.",
         call = call
       )
     }
@@ -1863,7 +1863,7 @@ md <- function(text) {
   .tex_strut(family, fontface, fontsize)[["depth"]]
 }
 
-# Compose an md() label that has inline math. Text runs are shaped exactly as
+# Compose an vl_md() label that has inline math. Text runs are shaped exactly as
 # in `.md_compose()`; a math run is laid out by the math engine at the run's
 # size and set on the run's baseline (the shaped descent of the label's font
 # at that size above the run's box bottom, as a text run's glyphs sit). Line
@@ -2138,16 +2138,16 @@ md <- function(text) {
   nper <- integer(np)
   w <- numeric(np)
   h <- numeric(np)
-  # Rules (a tex() label's fraction bars and radical overbars): a count per
+  # Rules (a vl_tex() label's fraction bars and radical overbars): a count per
   # label, then x, y, w, h and an RGBA colour per rule. Labels without rules
-  # (every md() label) send empty vectors, which the backend reads as none.
+  # (every vl_md() label) send empty vectors, which the backend reads as none.
   nrule <- integer(np)
   rules <- numeric(0)
   rcol <- integer(0)
   nodelab <- character(np)
   gtext <- character(np)
   # Styled runs (`.md_compose()`'s `spans`) per label, for backends that write
-  # native rich text. A label without them (math, tex()) sends a zero count.
+  # native rich text. A label without them (math, vl_tex()) sends a zero count.
   nspan <- integer(np)
   sp_text <- character(0)
   sp_face <- character(0)
@@ -2237,7 +2237,7 @@ md <- function(text) {
 
 # Composed extent of a rich label in points (w, h) — measurement path. Shares
 # `.label_compose()` with the draw path so reserved layout space matches drawn
-# glyphs (and, for a tex() label, its rules).
+# glyphs (and, for a vl_tex() label, its rules).
 .label_extent_pt <- function(
   label,
   family,

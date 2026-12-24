@@ -63,7 +63,7 @@ or to size a box on the font's ascent rather than on the whole line box.
 }
 \details{
 A single line of text is \code{ascent + descent} tall: that is what
-\code{\link[=vl_strheight]{vl_strheight()}} and \code{\link[=grobheight]{grobheight()}} report for it, with the baseline
+\code{\link[=vl_strheight]{vl_strheight()}} and \code{\link[=vl_grob_height]{vl_grob_height()}} report for it, with the baseline
 \code{descent} above the bottom of the box. Lines of a multi-line label are
 \code{line_height} apart, baseline to baseline.
 

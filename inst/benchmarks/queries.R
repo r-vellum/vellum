@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
-# Benchmark: the QUERY entry points, not drawing -- `scene_model()`,
-# `scene_svg()` and `render()` over one scene, which is the shape
+# Benchmark: the QUERY entry points, not drawing -- `vl_scene_model()`,
+# `vl_scene_svg()` and `vl_render()` over one scene, which is the shape
 # `vellumwidget::as_widget()` uses (it calls all three).
 #
 # This exists because a round of predicted Rust optimisations against these paths
 # (memoising the viewport resolve, reserving the element-table vectors) measured
-# as pure noise, and the profile showed why: at 1600 viewports `scene_model()`
+# as pure noise, and the profile showed why: at 1600 viewports `vl_scene_model()`
 # costs ~1.2 s of which the Rust `element_table()` is ~1 ms. The rest is R-side
 # S7 property validation and the compile walk. Keep this benchmark pointed at the
 # R side; optimising the Rust here is optimising 0.1% of it.
@@ -33,40 +33,40 @@ med <- function(label, expr, reps = 5) {
 # --- 1. the widget shape: one scene, three consumers -------------------------
 set.seed(1)
 keyed <- vellum::vl_scene(8, 6, dpi = 100) |>
-  vellum::push(vellum::vl_viewport(
+  vellum::vl_push(vellum::vl_viewport(
     name = "panel",
     xscale = c(0, 1),
     yscale = c(0, 1)
   )) |>
-  vellum::draw(vellum::points_grob(
+  vellum::vl_draw(vellum::vl_points_grob(
     stats::runif(n),
     stats::runif(n),
     key = paste0("k", seq_len(n)),
     gp = vellum::vl_gpar(fill = "steelblue")
   )) |>
-  vellum::pop()
+  vellum::vl_pop()
 
 cat(sprintf(
   "Widget shape: %s keyed points (8x6 in @ 100 dpi)\n",
   format(n, big.mark = ",", scientific = FALSE)
 ))
-med("scene_model()", {
+med("vl_scene_model()", {
   vellum::vl_clear_render_cache()
-  vellum::scene_model(keyed)
+  vellum::vl_scene_model(keyed)
 })
-med("scene_svg()", {
+med("vl_scene_svg()", {
   vellum::vl_clear_render_cache()
-  vellum::scene_svg(keyed)
+  vellum::vl_scene_svg(keyed)
 })
-med("render() png", {
+med("vl_render() png", {
   vellum::vl_clear_render_cache()
-  vellum::render(keyed, tempfile(fileext = ".png"))
+  vellum::vl_render(keyed, tempfile(fileext = ".png"))
 })
 med("all three (what as_widget() does)", {
   vellum::vl_clear_render_cache()
-  vellum::scene_model(keyed)
-  vellum::scene_svg(keyed)
-  vellum::render(keyed, tempfile(fileext = ".png"))
+  vellum::vl_scene_model(keyed)
+  vellum::vl_scene_svg(keyed)
+  vellum::vl_render(keyed, tempfile(fileext = ".png"))
 })
 
 # --- 2. many viewports: where a resolve-bound cost would show up -------------
@@ -74,7 +74,7 @@ facet <- local({
   s <- vellum::vl_scene(8, 6, dpi = 100)
   for (i in seq_len(m)) {
     for (j in seq_len(m)) {
-      s <- vellum::push(
+      s <- vellum::vl_push(
         s,
         vellum::vl_viewport(
           x = (i - 0.5) / m,
@@ -86,11 +86,11 @@ facet <- local({
           xscale = c(0, i)
         )
       )
-      s <- vellum::draw(
+      s <- vellum::vl_draw(
         s,
-        vellum::rect_grob(gp = vellum::vl_gpar(fill = "grey92", col = NA))
+        vellum::vl_rect_grob(gp = vellum::vl_gpar(fill = "grey92", col = NA))
       )
-      s <- vellum::pop(s)
+      s <- vellum::vl_pop(s)
     }
   }
   s
@@ -102,26 +102,26 @@ cat(sprintf(
   m,
   format(m * m, big.mark = ",", scientific = FALSE)
 ))
-med("render() png", {
+med("vl_render() png", {
   vellum::vl_clear_render_cache()
-  vellum::render(facet, tempfile(fileext = ".png"))
+  vellum::vl_render(facet, tempfile(fileext = ".png"))
 })
-med("scene_model()", {
+med("vl_scene_model()", {
   vellum::vl_clear_render_cache()
-  vellum::scene_model(facet)
+  vellum::vl_scene_model(facet)
 })
 
 # Split R-side from Rust: `element_table()` is the whole Rust contribution to
-# `scene_model()`. The gap between the two is R.
+# `vl_scene_model()`. The gap between the two is R.
 vellum::vl_clear_render_cache()
 # jarl-ignore internal_function: the benchmark times the internal Rust boundary directly
 b <- vellum:::.scene_to_backend(facet)
 t_rust <- med("  of which Rust element_table()", b$element_table())
-t_all <- med("  full scene_model()", {
+t_all <- med("  full vl_scene_model()", {
   vellum::vl_clear_render_cache()
-  vellum::scene_model(facet)
+  vellum::vl_scene_model(facet)
 })
 cat(sprintf(
-  "\n  Rust share of scene_model(): %.1f%%  -- the rest is R-side S7\n",
+  "\n  Rust share of vl_scene_model(): %.1f%%  -- the rest is R-side S7\n",
   100 * t_rust / max(t_all, 1e-9)
 ))

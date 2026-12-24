@@ -3,11 +3,11 @@
 #' A `viewport` is a rectangular region that establishes its own coordinate
 #' systems (its `xscale`/`yscale` for `"native"` units), optionally rotated,
 #' clipped, and carrying inheritable graphical parameters. Push one onto a scene
-#' with [push()]. A viewport may define a row/column [grid_layout()]; child
+#' with [vl_push()]. A viewport may define a row/column [vl_grid_layout()]; child
 #' viewports are then placed into cells via `row`/`col`.
 #'
 #' The group effects (`mask`, `alpha`, `blend`, `blur`, `shadow`) apply the
-#' same way whether the viewport is pushed with [push()] or given as a single
+#' same way whether the viewport is pushed with [vl_push()] or given as a single
 #' grob's own `vp`.
 #'
 #' @param x,y Centre of the viewport ([vl_unit()] or numeric, in the parent).
@@ -17,13 +17,13 @@
 #'   `c(1, 1)` has no native extent; it resolves as `c(0, 1)`.
 #' @param angle Rotation in degrees, counter-clockwise about the centre.
 #' @param clip Clip drawing to this viewport: `TRUE`/`FALSE` for the viewport
-#'   rectangle, or a [polygon_grob()]/[path_grob()] (in this viewport's
+#'   rectangle, or a [vl_polygon_grob()]/[vl_path_grob()] (in this viewport's
 #'   coordinates) to clip to an arbitrary path.
 #' @param gp Inheritable graphical parameters, from [vl_gpar()].
-#' @param layout An optional [grid_layout()].
+#' @param layout An optional [vl_grid_layout()].
 #' @param row,col Cell (1-based) of the parent's layout to place into.
 #' @param rowspan,colspan Number of cells to span.
-#' @param mask An optional mask: a grob (or list of grobs), or an [as_mask()]
+#' @param mask An optional mask: a grob (or list of grobs), or a [vl_as_mask()]
 #'   result. The viewport's contents are rendered as an isolated layer and the
 #'   mask modulates their visibility.
 #' @param alpha Optional group opacity in `[0, 1]`. The viewport's contents are
@@ -46,11 +46,11 @@
 #' @param shadow Optional drop shadow from [vl_shadow()], cast by the viewport's
 #'   contents as one silhouette. A shadow with no offset is a glow. Same
 #'   per-backend behaviour as `blur`.
-#' @param name Optional name (for [edit_node()]).
+#' @param name Optional name (for [vl_edit_node()]).
 #' @param meta Optional free-form metadata for this viewport (any R object,
 #'   default `NULL`). Like a grob's `meta`, it never crosses to the rendering
 #'   backend --- it rides on the R scene and surfaces, for a *named* viewport, as
-#'   the `meta` column of `scene_model()`'s `panels` table. A host (e.g.
+#'   the `meta` column of `vl_scene_model()`'s `panels` table. A host (e.g.
 #'   `vellumwidget`) reads it; `vellum` neither inspects nor validates it. This is
 #'   the panel-level counterpart of the per-element grob `meta` channel, intended
 #'   for panel-scoped conventions such as axis/scale descriptors.
@@ -66,9 +66,9 @@
 #'   viewport's subtree as a cached sub-raster: on render it is rasterised once to
 #'   its own layer and, on later renders where the subtree is **unchanged**, the
 #'   cached pixels are composited instead of re-drawing the subtree. This makes
-#'   partial redraw cheap — highlight/hover ([edit_node()] one element and
+#'   partial redraw cheap — highlight/hover ([vl_edit_node()] one element and
 #'   re-render) or animation (one subtree changes, others static) re-rasterise
-#'   only what changed. Raster/[display()] only; SVG/PDF ignore it and render the
+#'   only what changed. Raster/[vl_display()] only; SVG/PDF ignore it and render the
 #'   subtree as vector (no fidelity loss). The subtree is drawn into its own
 #'   8-bit layer, so its pixels can differ from drawing it inline: by a channel
 #'   step or two at anti-aliased edges on an opaque page, and on a translucent
@@ -247,14 +247,14 @@ class_viewport <- S7::new_class(
 #'   renders with device aspect `w:h`. Default `FALSE` (tracks just fill the
 #'   parent). This is how a fixed-aspect panel (e.g. `coord_fixed()`, maps) is
 #'   built on top of vellum.
-#' @return `grid_layout()`: a layout object.
+#' @return `vl_grid_layout()`: a layout object.
 #' @export
-grid_layout <- function(
+vl_grid_layout <- function(
   widths = vl_unit(1, "null"),
   heights = vl_unit(1, "null"),
   respect = FALSE
 ) {
-  stopifnot(is_unit(widths), is_unit(heights))
+  stopifnot(vl_is_unit(widths), vl_is_unit(heights))
   if (length(respect) != 1L || is.na(respect) || !is.logical(respect)) {
     cli::cli_abort("{.arg respect} must be a single {.cls logical}.")
   }

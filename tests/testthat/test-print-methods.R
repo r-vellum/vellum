@@ -28,7 +28,7 @@ test_that("the S3 print methods are registered where dispatch looks", {
 
 test_that("the S3 print methods actually dispatch", {
   s <- vl_scene(4, 3) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       name = "panel",
       width = vl_unit(2, "in"),
       height = vl_unit(1, "in")
@@ -38,16 +38,16 @@ test_that("the S3 print methods actually dispatch", {
     paste(capture.output(print(x), type = "message"), collapse = "\n")
   }
 
-  expect_match(shown(why_size(s, "panel")), "why_size")
-  expect_match(shown(linear_gradient(c("red", "blue"))), "vellum_gradient")
-  expect_match(shown(radial_gradient(c("red", "blue"))), "vellum_gradient")
-  expect_match(shown(vl_pattern(rect_grob())), "vellum_pattern")
-  expect_match(shown(as_mask(rect_grob())), "vellum_mask")
+  expect_match(shown(vl_why_size(s, "panel")), "why_size")
+  expect_match(shown(vl_linear_gradient(c("red", "blue"))), "vellum_gradient")
+  expect_match(shown(vl_radial_gradient(c("red", "blue"))), "vellum_gradient")
+  expect_match(shown(vl_pattern(vl_rect_grob())), "vellum_pattern")
+  expect_match(shown(vl_as_mask(vl_rect_grob())), "vellum_mask")
 })
 
 test_that("the S7 print/plot methods on a scene still dispatch", {
   s <- vl_scene(1, 1, dpi = 50)
-  # display() no-ops without a device in a non-interactive session, so this
+  # vl_display() no-ops without a device in a non-interactive session, so this
   # asserts dispatch (the scene comes back invisibly), not the drawing.
   expect_identical(print(s), s)
   expect_identical(plot(s), s)

@@ -49,8 +49,8 @@ NULL
 
 #' Convert a scene to and from a plain list
 #'
-#' `as_scene_spec()` turns a rendered-ready scene into a plain nested list of R
-#' vectors, and `from_scene_spec()` rebuilds the scene from it. Together they
+#' `vl_as_scene_spec()` turns a rendered-ready scene into a plain nested list of R
+#' vectors, and `vl_from_scene_spec()` rebuilds the scene from it. Together they
 #' make a compiled scene a *value you can store or send*, rather than something
 #' that only exists inside the session that built it.
 #'
@@ -63,24 +63,24 @@ NULL
 #' grob type, so a grob added to vellum later serializes with no change here.
 #'
 #' @param scene A [vl_scene()], or anything with an [as_vellum_scene()] method.
-#' @param spec A list from `as_scene_spec()`.
-#' @return `as_scene_spec()`: a nested list, with a `version` element: `3`
-#'   when the scene has a turned [roundrect_grob()] (`rot`), which vellum
+#' @param spec A list from `vl_as_scene_spec()`.
+#' @return `vl_as_scene_spec()`: a nested list, with a `version` element: `3`
+#'   when the scene has a turned [vl_roundrect_grob()] (`rot`), which vellum
 #'   0.21.0 and earlier cannot read; `2` when it uses per-element style that
 #'   vellum 0.20.0 and earlier cannot read (any per-element `col`, `fill`,
-#'   `lwd`, `lty` or `alpha` but the `col` and `lwd` of [segments_grob()],
-#'   and a [text_grob()]'s per-label style) or an arrowhead `fill`
+#'   `lwd`, `lty` or `alpha` but the `col` and `lwd` of [vl_segments_grob()],
+#'   and a [vl_text_grob()]'s per-label style) or an arrowhead `fill`
 #'   ([vl_arrow()]); and `1` otherwise.
-#'   `from_scene_spec()`: a `vellum_scene`.
-#' @seealso [scene_write()], [scene_diff()], [scene_hash()]
+#'   `vl_from_scene_spec()`: a `vellum_scene`.
+#' @seealso [vl_scene_write()], [vl_scene_diff()], [vl_scene_hash()]
 #' @examples
 #' s <- vl_scene(3, 2) |>
-#'   draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato", col = NA)))
-#' spec <- as_scene_spec(s)
+#'   vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "tomato", col = NA)))
+#' spec <- vl_as_scene_spec(s)
 #' spec$version
-#' identical(as_scene_spec(from_scene_spec(spec)), spec)
+#' identical(vl_as_scene_spec(vl_from_scene_spec(spec)), spec)
 #' @export
-as_scene_spec <- function(scene) {
+vl_as_scene_spec <- function(scene) {
   scene <- as_vellum_scene(scene)
   root <- .spec_encode(.materialize(scene))
   list(
@@ -138,9 +138,9 @@ as_scene_spec <- function(scene) {
   any(vapply(x, .spec_has_turn, logical(1)))
 }
 
-#' @rdname as_scene_spec
+#' @rdname vl_as_scene_spec
 #' @export
-from_scene_spec <- function(spec) {
+vl_from_scene_spec <- function(spec) {
   if (!is.list(spec) || is.null(spec$version)) {
     cli::cli_abort(
       "{.arg spec} does not look like a scene spec (no {.field version})."
@@ -163,7 +163,7 @@ from_scene_spec <- function(spec) {
     bg = spec$bg
   )
   if (!is.null(spec$title) || !is.null(spec$desc)) {
-    s <- describe(s, title = spec$title, desc = spec$desc)
+    s <- vl_describe(s, title = spec$title, desc = spec$desc)
   }
   # Replace the (empty) built tree wholesale with the decoded one.
   .scene_with_root(s, .spec_decode(spec$root))
@@ -175,7 +175,7 @@ from_scene_spec <- function(spec) {
   if (is.null(x)) {
     return(NULL)
   }
-  if (is_unit(x)) {
+  if (vl_is_unit(x)) {
     d <- vctrs::vec_data(x)
     return(list(
       `_t` = "unit",
@@ -256,7 +256,7 @@ from_scene_spec <- function(spec) {
   # Integers and logicals round-trip through both formats as bare vectors, so
   # they are tagged only when they carry names or other attributes, which a bare
   # JSON array cannot hold. Leaving the plain ones bare keeps the spec (and
-  # therefore `scene_hash()`) of an attribute-free scene unchanged.
+  # therefore `vl_scene_hash()`) of an attribute-free scene unchanged.
   if (.spec_has_attrs(x) && (is.integer(x) || is.logical(x))) {
     return(.spec_atomic(if (is.integer(x)) "int" else "lgl", x))
   }
@@ -322,7 +322,7 @@ from_scene_spec <- function(spec) {
     ),
     list = {
       out <- lapply(x$items, .spec_decode)
-      # Restore names only if the original had them: a `md()` label's runs are
+      # Restore names only if the original had them: a `vl_md()` label's runs are
       # named lists, and unnaming them rebuilds a different object.
       if (isTRUE(unlist(x$named))) {
         names(out) <- as.character(unlist(x$names))
@@ -406,16 +406,16 @@ from_scene_spec <- function(spec) {
 #'
 #' @param scene A [vl_scene()], or anything with an [as_vellum_scene()] method.
 #' @param path File path. The extension picks the format (`.rds` or `.json`).
-#' @return `scene_write()`: `path`, invisibly. `scene_read()`: a `vellum_scene`.
-#' @seealso [as_scene_spec()], [scene_diff()], [scene_hash()]
+#' @return `vl_scene_write()`: `path`, invisibly. `vl_scene_read()`: a `vellum_scene`.
+#' @seealso [vl_as_scene_spec()], [vl_scene_diff()], [vl_scene_hash()]
 #' @examples
-#' s <- vl_scene(2, 2) |> draw(circle_grob(gp = vl_gpar(fill = "steelblue")))
+#' s <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(gp = vl_gpar(fill = "steelblue")))
 #' f <- tempfile(fileext = ".rds")
-#' scene_write(s, f)
-#' identical(as_scene_spec(scene_read(f)), as_scene_spec(s))
+#' vl_scene_write(s, f)
+#' identical(vl_as_scene_spec(vl_scene_read(f)), vl_as_scene_spec(s))
 #' @export
-scene_write <- function(scene, path) {
-  spec <- as_scene_spec(scene)
+vl_scene_write <- function(scene, path) {
+  spec <- vl_as_scene_spec(scene)
   switch(.spec_format(path), rds = saveRDS(spec, path), json = {
     .spec_need_jsonlite()
     # `auto_unbox = FALSE` deliberately: unboxing turns a length-1 `NA` into a
@@ -435,9 +435,9 @@ scene_write <- function(scene, path) {
   invisible(path)
 }
 
-#' @rdname scene_write
+#' @rdname vl_scene_write
 #' @export
-scene_read <- function(path) {
+vl_scene_read <- function(path) {
   if (!file.exists(path)) {
     cli::cli_abort("No such file: {.path {path}}.")
   }
@@ -449,7 +449,7 @@ scene_read <- function(path) {
       simplifyDataFrame = FALSE
     )
   })
-  from_scene_spec(spec)
+  vl_from_scene_spec(spec)
 }
 
 .spec_format <- function(path) {
@@ -482,15 +482,15 @@ scene_read <- function(path) {
 #'
 #' @param scene A [vl_scene()], or anything with an [as_vellum_scene()] method.
 #' @return A length-1 character hash.
-#' @seealso [scene_diff()] to see *what* changed, [as_scene_spec()].
+#' @seealso [vl_scene_diff()] to see *what* changed, [vl_as_scene_spec()].
 #' @examples
-#' a <- vl_scene(2, 2) |> draw(circle_grob(gp = vl_gpar(fill = "red")))
-#' b <- vl_scene(2, 2) |> draw(circle_grob(gp = vl_gpar(fill = "blue")))
-#' scene_hash(a) == scene_hash(a)
-#' scene_hash(a) == scene_hash(b)
+#' a <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(gp = vl_gpar(fill = "red")))
+#' b <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(gp = vl_gpar(fill = "blue")))
+#' vl_scene_hash(a) == vl_scene_hash(a)
+#' vl_scene_hash(a) == vl_scene_hash(b)
 #' @export
-scene_hash <- function(scene) {
-  spec <- as_scene_spec(scene)
+vl_scene_hash <- function(scene) {
+  spec <- vl_as_scene_spec(scene)
   # `serialize()` to a raw vector then md5 it: no dependency, and stable across
   # sessions for the plain lists and atomic vectors a spec is made of.
   con <- rawConnection(raw(0), "w")
@@ -521,15 +521,15 @@ scene_hash <- function(scene) {
 #' @return A data frame with columns `path` (where in the tree), `change`
 #'   (`"added"`, `"removed"`, or `"changed"`), and `detail`. Empty when the two
 #'   scenes are equivalent. Printing shows a readable summary.
-#' @seealso [scene_hash()] for a yes/no answer, [as_scene_spec()].
+#' @seealso [vl_scene_hash()] for a yes/no answer, [vl_as_scene_spec()].
 #' @examples
-#' a <- vl_scene(3, 2) |> draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "red")))
-#' b <- vl_scene(3, 2) |> draw(circle_grob(r = 0.4, gp = vl_gpar(fill = "blue")))
-#' scene_diff(a, b)
+#' a <- vl_scene(3, 2) |> vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "red")))
+#' b <- vl_scene(3, 2) |> vl_draw(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = "blue")))
+#' vl_scene_diff(a, b)
 #' @export
-scene_diff <- function(a, b, max_depth = 40L) {
-  sa <- as_scene_spec(a)
-  sb <- as_scene_spec(b)
+vl_scene_diff <- function(a, b, max_depth = 40L) {
+  sa <- vl_as_scene_spec(a)
+  sb <- vl_as_scene_spec(b)
   rows <- .diff_node(sa, sb, "", max_depth)
   out <- if (!length(rows)) {
     data.frame(
@@ -715,7 +715,7 @@ print.vellum_diff <- function(x, ...) {
 #' `vellum_content_fit`: `c(fixed_w, fixed_h, null_w, null_h)`, the fixed
 #' (absolute, mm) width and height of its frame and the weights of its
 #' aspect-locked `null` tracks (one null unit is the same size both ways, as
-#' under `grid_layout(respect = TRUE)`). vellumplot sets it on an aspect-locked
+#' under `vl_grid_layout(respect = TRUE)`). vellumplot sets it on an aspect-locked
 #' plot. The region keeps its centre; it is shrunk in one direction only.
 #'
 #' @param host The scene to place into.
@@ -723,7 +723,7 @@ print.vellum_diff <- function(x, ...) {
 #'   carried over — it becomes a region of the host, which owns those.
 #' @param x,y,width,height The region, in the host's current coordinates.
 #' @param name Optional name for the region's viewport, so the inset can later
-#'   be found with [node_names()] and edited with [edit_node()].
+#'   be found with [vl_node_names()] and edited with [vl_edit_node()].
 #' @param fit How the guest fills the region: `"auto"` (the default) fits a
 #'   guest that declares a fixed-aspect content box (see Details) inside the
 #'   region and fills the region with any other guest; `"fill"` always fills
@@ -734,15 +734,15 @@ print.vellum_diff <- function(x, ...) {
 #' @param ... Further arguments to [vl_viewport()] (`clip`, `angle`, `gp`,
 #'   `mask`, `blur`, `shadow`, ...).
 #' @return A `vellum_scene`.
-#' @seealso [vl_viewport()], [as_scene_spec()]
+#' @seealso [vl_viewport()], [vl_as_scene_spec()]
 #' @examples
 #' main <- vl_scene(4, 3) |>
-#'   draw(rect_grob(gp = vl_gpar(fill = "#eef2f6", col = NA)))
+#'   vl_draw(vl_rect_grob(gp = vl_gpar(fill = "#eef2f6", col = NA)))
 #' mini <- vl_scene(1, 1) |>
-#'   draw(circle_grob(r = 0.4, gp = vl_gpar(fill = "tomato", col = NA)))
-#' scene_inset(main, mini, x = 0.8, y = 0.75, width = 0.3, height = 0.35)
+#'   vl_draw(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = "tomato", col = NA)))
+#' vl_scene_inset(main, mini, x = 0.8, y = 0.75, width = 0.3, height = 0.35)
 #' @export
-scene_inset <- function(
+vl_scene_inset <- function(
   host,
   guest,
   x = 0.5,
@@ -766,7 +766,7 @@ scene_inset <- function(
     if (is.null(box) && identical(fit, "contain")) {
       cli::cli_abort(c(
         "{.code fit = \"contain\"} needs a guest with a fixed-aspect content box and a region of known size.",
-        i = "See the Details of {.fn scene_inset}, or use {.code fit = \"auto\"}."
+        i = "See the Details of {.fn vl_scene_inset}, or use {.code fit = \"auto\"}."
       ))
     }
     if (!is.null(box)) {
@@ -774,19 +774,19 @@ scene_inset <- function(
       height <- box$height
     }
   }
-  out <- push(
+  out <- vl_push(
     host,
     vl_viewport(x = x, y = y, width = width, height = height, name = name, ...)
   )
   # The guest's own root viewport is dropped: the region we just pushed takes
   # its place, which is exactly what "inset this scene here" means.
   for (k in kids) {
-    out <- draw(out, k)
+    out <- vl_draw(out, k)
   }
-  pop(out)
+  vl_pop(out)
 }
 
-# The region `scene_inset()` shrinks to for a guest that declares a fixed-aspect
+# The region `vl_scene_inset()` shrinks to for a guest that declares a fixed-aspect
 # content box (`attr(guest, "vellum_content_fit")`, see its Details), or NULL to
 # leave the region as given: no declaration, a region not at the host's top
 # level (its physical size is unknown here), or one too small for the frame.

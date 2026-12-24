@@ -14,7 +14,7 @@
 #'
 #' `as_vellum()` converts a grid grob tree — or a ggplot2 plot — into a
 #' [vl_scene()] by letting an offscreen grid device resolve all coordinates to
-#' absolute units, then emitting vellum grobs. `render_grid()` does that and
+#' absolute units, then emitting vellum grobs. `vl_render_grid()` does that and
 #' writes the result. This is the interop path (grid-based graphics rendered by
 #' vellum's deterministic backend); a native graphics device is future work.
 #'
@@ -29,12 +29,12 @@
 #' @param x A grid grob/gTree/gtable, or a ggplot object.
 #' @param width,height Page size in inches.
 #' @param dpi,bg As in [vl_scene()].
-#' @return `as_vellum()`: a `vellum_scene`. `render_grid()`: `path`, invisibly.
+#' @return `as_vellum()`: a `vellum_scene`. `vl_render_grid()`: `path`, invisibly.
 #' @examples
 #' \dontrun{
 #' library(ggplot2)
 #' p <- ggplot(mtcars, aes(wt, mpg)) + geom_point()
-#' render_grid(p, "plot.png", width = 6, height = 4)
+#' vl_render_grid(p, "plot.png", width = 6, height = 4)
 #' }
 #' @export
 as_vellum <- function(x, width = 7, height = 7, dpi = 96, bg = "white") {
@@ -55,23 +55,23 @@ as_vellum <- function(x, width = 7, height = 7, dpi = 96, bg = "white") {
     clip <- acc$clips[[i]]
     if (!identical(clip, open)) {
       if (!is.null(open)) {
-        s <- pop(s, 2)
+        s <- vl_pop(s, 2)
       }
       if (!is.null(clip)) {
         s <- .gv_push_clip(s, clip, width, height)
       }
       open <- clip
     }
-    s <- draw(s, acc$grobs[[i]])
+    s <- vl_draw(s, acc$grobs[[i]])
   }
   s
 }
 
 #' @rdname as_vellum
 #' @param path Output file (`.png`/`.svg`/`.pdf`).
-#' @param text Passed to [render()] (SVG text mode).
+#' @param text Passed to [vl_render()] (SVG text mode).
 #' @export
-render_grid <- function(
+vl_render_grid <- function(
   x,
   path,
   width = 7,
@@ -80,7 +80,7 @@ render_grid <- function(
   bg = "white",
   text = c("native", "outline")
 ) {
-  render(as_vellum(x, width, height, dpi, bg), path, text = match.arg(text))
+  vl_render(as_vellum(x, width, height, dpi, bg), path, text = match.arg(text))
 }
 
 # Coerce supported inputs to a grid grob.
@@ -351,11 +351,11 @@ render_grid <- function(
 
 # Clip what follows to `rect` (device inches): a clipping viewport over the
 # rectangle, and inside it a page-sized one that puts the page origin back, so
-# the page-absolute grobs keep their coordinates. `pop(s, 2)` closes both.
+# the page-absolute grobs keep their coordinates. `vl_pop(s, 2)` closes both.
 .gv_push_clip <- function(s, rect, width, height) {
   w <- rect[3] - rect[1]
   h <- rect[4] - rect[2]
-  s <- push(
+  s <- vl_push(
     s,
     vl_viewport(
       .in(rect[1] + w / 2),
@@ -365,7 +365,7 @@ render_grid <- function(
       clip = TRUE
     )
   )
-  push(
+  vl_push(
     s,
     vl_viewport(
       .in(width / 2 - rect[1]),
@@ -821,7 +821,7 @@ makeContent.vellum_font_probe <- function(x) {
         grid::deviceLoc(pat$x2, pat$y2, valueOnly = TRUE)
       )
     })
-    return(linear_gradient(
+    return(vl_linear_gradient(
       pat$colours,
       pat$stops,
       x1 = p[[1]]$x,
@@ -842,7 +842,7 @@ makeContent.vellum_font_probe <- function(x) {
       radius(pat$r2)
     )
   })
-  radial_gradient(
+  vl_radial_gradient(
     pat$colours,
     pat$stops,
     cx = p[[3]]$x,
@@ -944,7 +944,7 @@ makeContent.vellum_font_probe <- function(x) {
     ec <- .gv_elem_at(gp, per, idx, n)
     .gv_emit(
       acc,
-      rect_grob(
+      vl_rect_grob(
         .in(cx[idx]),
         .in(cy[idx]),
         .in(abs(w[idx])),
@@ -1001,7 +1001,7 @@ makeContent.vellum_font_probe <- function(x) {
   for (i in seq_len(n)) {
     .gv_emit(
       acc,
-      polygon_grob(
+      vl_polygon_grob(
         .in(corners[[i]]$x),
         .in(corners[[i]]$y),
         gp = .gv_gpar_at(gp, i)
@@ -1087,7 +1087,7 @@ makeContent.vellum_font_probe <- function(x) {
   )) {
     .gv_emit(
       acc,
-      segments_grob(
+      vl_segments_grob(
         .in(a$x[idx]),
         .in(a$y[idx]),
         .in(b$x[idx]),
@@ -1114,7 +1114,7 @@ makeContent.vellum_font_probe <- function(x) {
     if (length(k) >= 3L) {
       .gv_emit(
         acc,
-        polygon_grob(.in(loc$x[k]), .in(loc$y[k]), gp = .gv_gpar_at(gp, j))
+        vl_polygon_grob(.in(loc$x[k]), .in(loc$y[k]), gp = .gv_gpar_at(gp, j))
       )
     }
   }
@@ -1140,7 +1140,7 @@ makeContent.vellum_font_probe <- function(x) {
     if (length(k) >= 3L) {
       .gv_emit(
         acc,
-        path_grob(
+        vl_path_grob(
           .in(loc$x[k]),
           .in(loc$y[k]),
           path_id = id[k],
@@ -1181,7 +1181,7 @@ makeContent.vellum_font_probe <- function(x) {
     if (length(loc$x) >= 3L) {
       .gv_emit(
         acc,
-        polygon_grob(.in(loc$x), .in(loc$y), gp = .gv_gpar_at(gp, j))
+        vl_polygon_grob(.in(loc$x), .in(loc$y), gp = .gv_gpar_at(gp, j))
       )
     }
   }
@@ -1205,7 +1205,7 @@ makeContent.vellum_font_probe <- function(x) {
     ec <- .gv_elem_at(gp, per, idx, n)
     .gv_emit(
       acc,
-      circle_grob(
+      vl_circle_grob(
         .in(loc$x[idx]),
         .in(loc$y[idx]),
         .in(r[idx]),
@@ -1355,7 +1355,7 @@ makeContent.vellum_font_probe <- function(x) {
     if (ch == ".") {
       .gv_emit(
         acc,
-        points_grob(
+        vl_points_grob(
           .in(x),
           .in(y),
           .in(max(0.005 * cex, 0.5 / (acc$dpi %||% 72))),
@@ -1367,7 +1367,7 @@ makeContent.vellum_font_probe <- function(x) {
       )
     } else if (nzchar(ch)) {
       vgp@col <- col[1]
-      .gv_emit(acc, text_grob(ch, .in(x), .in(y), gp = vgp))
+      .gv_emit(acc, vl_text_grob(ch, .in(x), .in(y), gp = vgp))
     }
     return(invisible())
   }
@@ -1388,7 +1388,7 @@ makeContent.vellum_font_probe <- function(x) {
     if (is.null(tri)) {
       .gv_emit(
         acc,
-        points_grob(
+        vl_points_grob(
           .in(x),
           .in(y),
           size = .in(r * part$f),
@@ -1407,7 +1407,7 @@ makeContent.vellum_font_probe <- function(x) {
       vgp@fill <- pfill[k]
       .gv_emit(
         acc,
-        path_grob(
+        vl_path_grob(
           .in(x[k] + tri$x * r),
           .in(y[k] + tri$y * r),
           path_id = tri$id,
@@ -1500,7 +1500,7 @@ makeContent.vellum_font_probe <- function(x) {
   gp$fontsize <- fs
   rot <- (g$rot %||% 0) + .gv_angle()
   just <- .gv_just_names(g$just, g$hjust, g$vjust)
-  # text_grob() takes a size and a colour per label, so labels that differ
+  # vl_text_grob() takes a size and a colour per label, so labels that differ
   # only in those (ggplot2's geom_text() with a mapped size or colour) stay
   # one grob, and a size per label is shaped once per 1/64 pt.
   per <- character()
@@ -1516,7 +1516,7 @@ makeContent.vellum_font_probe <- function(x) {
   for (idx in .gv_groups(gp, n, per = per)) {
     .gv_emit(
       acc,
-      text_grob(
+      vl_text_grob(
         lab[idx],
         .in(loc$x[idx]),
         .in(loc$y[idx]),
@@ -1541,7 +1541,7 @@ makeContent.vellum_font_probe <- function(x) {
     c0 <- .gv_turned_centre(loc$x[1], loc$y[1], w[1], h[1], hv, angle)
     .gv_emit(
       acc,
-      raster_grob(
+      vl_raster_grob(
         g$raster,
         interpolate = isTRUE(g$interpolate),
         gp = .gv_to_gpar(gp),
@@ -1558,7 +1558,7 @@ makeContent.vellum_font_probe <- function(x) {
   }
   .gv_emit(
     acc,
-    raster_grob(
+    vl_raster_grob(
       g$raster,
       .in(loc$x[1] + (0.5 - hv[1]) * w[1]),
       .in(loc$y[1] + (0.5 - hv[2]) * h[1]),
@@ -1700,7 +1700,7 @@ makeContent.vellum_font_probe <- function(x) {
   for (j in seq_along(lines)) {
     .gv_emit(
       acc,
-      lines_grob(
+      vl_lines_grob(
         .in(lines[[j]]$x),
         .in(lines[[j]]$y),
         arrow = .gv_arrow(

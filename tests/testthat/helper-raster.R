@@ -1,9 +1,9 @@
-# Raster probes over `scene_raster()` output (channels x X x Y, 0-255). `x` is
+# Raster probes over `vl_scene_raster()` output (channels x X x Y, 0-255). `x` is
 # a scene or a raster already taken from one.
 
 # An X x Y mask, TRUE where any of `channels` is darker than `thresh`.
 ink_mask <- function(x, thresh = 200, channels = 1:3) {
-  r <- if (is.array(x)) x else scene_raster(x)
+  r <- if (is.array(x)) x else vl_scene_raster(x)
   m <- r[channels[1], , ] < thresh
   for (k in channels[-1]) {
     m <- m | r[k, , ] < thresh

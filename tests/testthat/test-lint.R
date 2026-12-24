@@ -6,14 +6,17 @@ rules_of <- function(x) sort(unique(x$rule))
 
 test_that("a clean scene lints clean", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "steelblue", col = NA))) |>
-    draw(text_grob("hello", y = 0.85, gp = vl_gpar(fontsize = 14)))
+    vl_draw(vl_circle_grob(
+      r = 0.3,
+      gp = vl_gpar(fill = "steelblue", col = NA)
+    )) |>
+    vl_draw(vl_text_grob("hello", y = 0.85, gp = vl_gpar(fontsize = 14)))
   expect_equal(nrow(vl_lint(s)), 0L)
 })
 
 test_that("offscreen catches a mark past the page edge", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 2.5,
       width = 0.2,
       height = 0.2,
@@ -24,17 +27,17 @@ test_that("offscreen catches a mark past the page edge", {
 
 test_that("clipped_away catches a mark outside its viewport's clip", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    push(vl_viewport(x = 0.25, width = 0.3, height = 0.3, clip = TRUE)) |>
+    vl_push(vl_viewport(x = 0.25, width = 0.3, height = 0.3, clip = TRUE)) |>
     # x = 2 npc of a viewport spanning 20..80 px puts it at ~140 px: still on a
     # 200 px page, but well outside the clip. (x = 4 would be off-page too, and
     # would be reported by `offscreen` instead.)
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 2,
       width = 0.2,
       height = 0.2,
       gp = vl_gpar(fill = "red")
     )) |>
-    pop()
+    vl_pop()
   found <- rules_of(vl_lint(s))
   expect_true("clipped_away" %in% found)
   # It is on the page, so it is not also reported as offscreen.
@@ -48,18 +51,18 @@ test_that("truncated catches a label partly cut off by its clip", {
   # much wider than it needs to be: the message names whichever boundary did the
   # cutting, and this fixture has to isolate the clip.
   s <- vl_scene(8, 2, dpi = 100) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       x = 0.5,
       y = 0.5,
       width = 0.15,
       height = 0.3,
       clip = TRUE
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "a long label that overflows its viewport",
       gp = vl_gpar(fontsize = 12)
     )) |>
-    pop()
+    vl_pop()
   b <- .scene_to_backend(s)
   n <- as.data.frame(b$lint_table())
   # State the precondition, so a font change that breaks the fixture says so.
@@ -77,7 +80,7 @@ test_that("truncated catches a label partly cut off by its clip", {
 
 test_that("truncated catches a mark hanging off the page, as a note", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.95,
       width = 0.4,
       height = 0.3,
@@ -94,9 +97,9 @@ test_that("truncated catches a mark hanging off the page, as a note", {
 test_that("truncated ignores boundary contact", {
   # A rect filling its own clipped viewport sits exactly on the boundary.
   flush <- vl_scene(4, 3, dpi = 96) |>
-    push(vl_viewport(width = 0.8, height = 0.8, clip = TRUE)) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey95", col = "grey40"))) |>
-    pop()
+    vl_push(vl_viewport(width = 0.8, height = 0.8, clip = TRUE)) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey95", col = "grey40"))) |>
+    vl_pop()
   expect_false("truncated" %in% rules_of(vl_lint(flush)))
 })
 
@@ -107,7 +110,12 @@ test_that("truncated ignores a sub-pixel overhang but not a real one", {
   # trusting this machine's descender to land where macOS put it.
   label <- function(y) {
     vl_scene(5, 3, dpi = 96) |>
-      draw(text_grob("x axis", x = 0.55, y = y, gp = vl_gpar(fontsize = 10)))
+      vl_draw(vl_text_grob(
+        "x axis",
+        x = 0.55,
+        y = y,
+        gp = vl_gpar(fontsize = 10)
+      ))
   }
   b <- .scene_to_backend(label(0.5))
   h <- b$dim()[2]
@@ -127,29 +135,29 @@ test_that("truncated treats a batched mark by its whole union box", {
   # A scatter spanning its panel always grazes the clip; that says nothing about
   # any individual point, so it must not fire.
   grazing <- vl_scene(4, 3, dpi = 96) |>
-    push(vl_viewport(width = 0.8, height = 0.8, clip = TRUE)) |>
-    draw(points_grob(
+    vl_push(vl_viewport(width = 0.8, height = 0.8, clip = TRUE)) |>
+    vl_draw(vl_points_grob(
       runif(200),
       runif(200),
       gp = vl_gpar(fill = "steelblue", col = NA)
     )) |>
-    pop()
+    vl_pop()
   expect_false("truncated" %in% rules_of(vl_lint(grazing)))
   # A batch drawn at the wrong scale loses most of its union box, and does.
   wrong <- vl_scene(3, 3, dpi = 96) |>
-    push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
-    draw(points_grob(
+    vl_push(vl_viewport(width = 0.5, height = 0.5, clip = TRUE)) |>
+    vl_draw(vl_points_grob(
       runif(200) * 4 - 1.5,
       runif(200),
       gp = vl_gpar(fill = "red", col = NA)
     )) |>
-    pop()
+    vl_pop()
   expect_true("truncated" %in% rules_of(vl_lint(wrong)))
 })
 
 test_that("subpixel catches an area mark thinner than a pixel", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = vl_unit(0.4, "pt"),
       height = 0.5,
       gp = vl_gpar(fill = "red")
@@ -163,26 +171,26 @@ test_that("subpixel catches an area mark thinner than a pixel", {
   # A horizontal segment has a zero-height box by construction -- its thickness
   # is `lwd`, not geometry -- so stroke-only kinds are left alone.
   line <- vl_scene(2, 2, dpi = 100) |>
-    draw(segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = "black")))
+    vl_draw(vl_segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = "black")))
   expect_false("subpixel" %in% rules_of(vl_lint(line)))
 })
 
 test_that("blank_label catches text with nothing in it", {
-  s <- vl_scene(2, 2, dpi = 100) |> draw(text_grob("   "))
+  s <- vl_scene(2, 2, dpi = 100) |> vl_draw(vl_text_grob("   "))
   expect_true("blank_label" %in% rules_of(vl_lint(s)))
-  ok <- vl_scene(2, 2, dpi = 100) |> draw(text_grob("hello"))
+  ok <- vl_scene(2, 2, dpi = 100) |> vl_draw(vl_text_grob("hello"))
   expect_false("blank_label" %in% rules_of(vl_lint(ok)))
 })
 
 test_that("duplicate_name catches an unaddressable node", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.2,
       height = 0.2,
       gp = vl_gpar(fill = "red"),
       name = "box"
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.3,
       height = 0.3,
       gp = vl_gpar(fill = "blue"),
@@ -196,21 +204,29 @@ test_that("duplicate_name catches an unaddressable node", {
   expect_match(dup$message[1], "2 nodes share this name")
   # Unnamed nodes are not duplicates of each other.
   anon <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(width = 0.2, height = 0.2, gp = vl_gpar(fill = "red"))) |>
-    draw(rect_grob(width = 0.3, height = 0.3, gp = vl_gpar(fill = "blue")))
+    vl_draw(vl_rect_grob(
+      width = 0.2,
+      height = 0.2,
+      gp = vl_gpar(fill = "red")
+    )) |>
+    vl_draw(vl_rect_grob(
+      width = 0.3,
+      height = 0.3,
+      gp = vl_gpar(fill = "blue")
+    ))
   expect_false("duplicate_name" %in% rules_of(vl_lint(anon)))
 })
 
 test_that("invisible catches elements nothing will paint", {
   none <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.5,
       height = 0.5,
       gp = vl_gpar(fill = NA, col = NA)
     ))
   expect_true("invisible" %in% rules_of(vl_lint(none)))
   zero <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.5,
       height = 0.5,
       gp = vl_gpar(fill = "red", alpha = 0)
@@ -221,7 +237,7 @@ test_that("invisible catches elements nothing will paint", {
 test_that("invisible catches a fill that is present but fully transparent", {
   # `has_fill` sees a fill; only the fill's own alpha says it paints nothing.
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.4,
       height = 0.4,
       gp = vl_gpar(fill = "#FF000000", col = NA)
@@ -231,7 +247,7 @@ test_that("invisible catches a fill that is present but fully transparent", {
 
 test_that("invisible_fill catches a mark filled in the background colour", {
   s <- white_scene(2, 2) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.4,
       height = 0.4,
       gp = vl_gpar(fill = "white", col = NA)
@@ -239,7 +255,7 @@ test_that("invisible_fill catches a mark filled in the background colour", {
   expect_true("invisible_fill" %in% rules_of(vl_lint(s)))
   # An outline saves it: white-on-white with a border is a normal thing to draw.
   outlined <- white_scene(2, 2) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.4,
       height = 0.4,
       gp = vl_gpar(fill = "white", col = "black")
@@ -247,7 +263,7 @@ test_that("invisible_fill catches a mark filled in the background colour", {
   expect_false("invisible_fill" %in% rules_of(vl_lint(outlined)))
   # On a dark page the same fill is perfectly visible.
   dark <- vl_scene(2, 2, dpi = 100, bg = "grey10") |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.4,
       height = 0.4,
       gp = vl_gpar(fill = "white", col = NA)
@@ -261,26 +277,29 @@ test_that("invisible_fill leaves a background rect alone", {
   # Every plot a grammar layer emits draws one, so this exemption is what keeps
   # the rule from firing on every plot in the world.
   page <- white_scene(4, 3, dpi = 96) |>
-    draw(rect_grob(gp = vl_gpar(fill = "white", col = NA), name = "page_bg"))
+    vl_draw(vl_rect_grob(
+      gp = vl_gpar(fill = "white", col = NA),
+      name = "page_bg"
+    ))
   expect_false("invisible_fill" %in% rules_of(vl_lint(page)))
   # The same goes for a panel backdrop filling its own viewport.
   panel <- white_scene(4, 3, dpi = 96) |>
-    push(vl_viewport(width = 0.8, height = 0.8)) |>
-    draw(rect_grob(
+    vl_push(vl_viewport(width = 0.8, height = 0.8)) |>
+    vl_draw(vl_rect_grob(
       gp = vl_gpar(fill = "white", col = NA),
       name = "panel_bg"
     )) |>
-    pop()
+    vl_pop()
   expect_false("invisible_fill" %in% rules_of(vl_lint(panel)))
   # A mark that merely sits inside the viewport is still reported.
   mark <- white_scene(4, 3, dpi = 96) |>
-    push(vl_viewport(width = 0.8, height = 0.8)) |>
-    draw(rect_grob(
+    vl_push(vl_viewport(width = 0.8, height = 0.8)) |>
+    vl_draw(vl_rect_grob(
       width = 0.3,
       height = 0.3,
       gp = vl_gpar(fill = "white", col = NA)
     )) |>
-    pop()
+    vl_pop()
   expect_true("invisible_fill" %in% rules_of(vl_lint(mark)))
 })
 
@@ -290,18 +309,18 @@ test_that("bleed ignores text overhanging its layout strip", {
   # escape was a title clearing its strip by 4-8 px and none was a mark, so
   # reporting text here means reporting every plot.
   strip <- vl_scene(6, 2, dpi = 96) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       x = 0.5,
       y = 0.5,
       width = 0.08,
       height = 0.2,
       clip = FALSE
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "a title wider than its strip",
       gp = vl_gpar(fontsize = 12)
     )) |>
-    pop()
+    vl_pop()
   b <- .scene_to_backend(strip)
   n <- as.data.frame(b$lint_table())
   # The fixture must actually escape, or it proves nothing.
@@ -310,37 +329,37 @@ test_that("bleed ignores text overhanging its layout strip", {
   expect_false("bleed" %in% rules_of(vl_lint(strip)))
   # A non-text mark escaping the same viewport is still reported.
   mark <- vl_scene(6, 2, dpi = 96) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       x = 0.5,
       y = 0.5,
       width = 0.08,
       height = 0.2,
       clip = FALSE
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 6,
       height = 0.5,
       gp = vl_gpar(fill = "red", col = NA)
     )) |>
-    pop()
+    vl_pop()
   expect_true("bleed" %in% rules_of(vl_lint(mark)))
 })
 
 test_that("hairline catches a stroke thinner than half a pixel", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(hseg(gp = vl_gpar(col = "black", lwd = 0.3)))
+    vl_draw(hseg(gp = vl_gpar(col = "black", lwd = 0.3)))
   found <- vl_lint(s)
   expect_true("hairline" %in% rules_of(found))
   expect_match(found$message[found$rule == "hairline"], "0.31 px")
   ok <- vl_scene(2, 2, dpi = 100) |>
-    draw(segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = "black")))
+    vl_draw(vl_segments_grob(0.1, 0.5, 0.9, 0.5, gp = vl_gpar(col = "black")))
   expect_false("hairline" %in% rules_of(vl_lint(ok)))
 })
 
 test_that("hairline reads per-element stroke widths", {
   segs <- function(lwd) {
     vl_scene(2, 2, dpi = 100) |>
-      draw(segments_grob(
+      vl_draw(vl_segments_grob(
         0.1,
         c(0.3, 0.7),
         0.9,
@@ -359,43 +378,43 @@ test_that("hairline reads per-element stroke widths", {
 
 test_that("bleed catches a mark escaping a viewport that does not clip", {
   s <- vl_scene(4, 3, dpi = 96) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       x = 0.5,
       y = 0.5,
       width = 0.4,
       height = 0.4,
       clip = FALSE
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 1.8,
       height = 0.5,
       gp = vl_gpar(fill = "green", col = NA)
     )) |>
-    pop()
+    vl_pop()
   found <- vl_lint(s)
   expect_true("bleed" %in% rules_of(found))
   expect_equal(found$severity[found$rule == "bleed"], "note")
   # Clip the same viewport and it is `truncated`'s business, not `bleed`'s.
   clipped <- vl_scene(4, 3, dpi = 96) |>
-    push(vl_viewport(
+    vl_push(vl_viewport(
       x = 0.5,
       y = 0.5,
       width = 0.4,
       height = 0.4,
       clip = TRUE
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 1.8,
       height = 0.5,
       gp = vl_gpar(fill = "green", col = NA)
     )) |>
-    pop()
+    vl_pop()
   found2 <- rules_of(vl_lint(clipped))
   expect_false("bleed" %in% found2)
   expect_true("truncated" %in% found2)
   # A mark in the root viewport cannot escape it -- that is the page.
   root <- vl_scene(4, 3, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.5,
       width = 0.9,
       height = 0.5,
@@ -408,7 +427,7 @@ test_that("the node table reports colours that survive the round trip", {
   # `0xRRGGBBAA` does not fit in a signed 32-bit integer once red reaches 128,
   # and packing it there silently ate the red channel of every light colour.
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.5,
       height = 0.5,
       gp = vl_gpar(fill = "#EEEEEE", col = "#FF8800")
@@ -421,10 +440,10 @@ test_that("the node table reports colours that survive the round trip", {
 
 test_that("the node table marks a non-solid fill as such", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.5,
       height = 0.5,
-      gp = vl_gpar(fill = linear_gradient(c("red", "blue")), col = NA)
+      gp = vl_gpar(fill = vl_linear_gradient(c("red", "blue")), col = NA)
     ))
   n <- as.data.frame(.scene_to_backend(s)$lint_table())
   # A gradient has no single colour, so `fill` must not pretend otherwise.
@@ -435,8 +454,12 @@ test_that("the node table marks a non-solid fill as such", {
 
 test_that("double_draw catches an identical mark drawn twice", {
   s <- vl_scene(3, 2, dpi = 100) |>
-    draw(rect_grob(width = 0.4, height = 0.4, gp = vl_gpar(fill = "red"))) |>
-    draw(rect_grob(width = 0.4, height = 0.4, gp = vl_gpar(fill = "red")))
+    vl_draw(vl_rect_grob(
+      width = 0.4,
+      height = 0.4,
+      gp = vl_gpar(fill = "red")
+    )) |>
+    vl_draw(vl_rect_grob(width = 0.4, height = 0.4, gp = vl_gpar(fill = "red")))
   found <- vl_lint(s)
   # Both nodes are reported: neither is the culprit on its own.
   expect_equal(sum(found$rule == "double_draw"), 2L)
@@ -446,12 +469,12 @@ test_that("double_draw leaves the fill-then-border idiom alone", {
   # Drawing the same box twice is legitimate when the two differ: a filled rect
   # and then the same rect with `fill = NA` to put its border on top.
   s <- vl_scene(3, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.4,
       height = 0.4,
       gp = vl_gpar(fill = "red", col = NA)
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.4,
       height = 0.4,
       gp = vl_gpar(fill = NA, col = "black")
@@ -461,13 +484,13 @@ test_that("double_draw leaves the fill-then-border idiom alone", {
 
 test_that("occluded catches a mark hidden behind a later one", {
   s <- vl_scene(3, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.3,
       height = 0.3,
       gp = vl_gpar(fill = "red"),
       name = "under"
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.9,
       height = 0.9,
       gp = vl_gpar(fill = "blue"),
@@ -482,13 +505,21 @@ test_that("occluded catches a mark hidden behind a later one", {
 test_that("occluded respects paint order and transparency", {
   # The same two rects the other way round: the small one is on top and visible.
   ordered <- vl_scene(3, 2, dpi = 100) |>
-    draw(rect_grob(width = 0.9, height = 0.9, gp = vl_gpar(fill = "blue"))) |>
-    draw(rect_grob(width = 0.3, height = 0.3, gp = vl_gpar(fill = "red")))
+    vl_draw(vl_rect_grob(
+      width = 0.9,
+      height = 0.9,
+      gp = vl_gpar(fill = "blue")
+    )) |>
+    vl_draw(vl_rect_grob(width = 0.3, height = 0.3, gp = vl_gpar(fill = "red")))
   expect_false("occluded" %in% rules_of(vl_lint(ordered)))
   # A see-through cover hides nothing.
   ghost <- vl_scene(3, 2, dpi = 100) |>
-    draw(rect_grob(width = 0.3, height = 0.3, gp = vl_gpar(fill = "red"))) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
+      width = 0.3,
+      height = 0.3,
+      gp = vl_gpar(fill = "red")
+    )) |>
+    vl_draw(vl_rect_grob(
       width = 0.9,
       height = 0.9,
       gp = vl_gpar(fill = "blue", alpha = 0.4)
@@ -500,33 +531,47 @@ test_that("occluded does not treat a circle's box as a cover", {
   # A circle fills about 79% of its bounding box, so containment in that box is
   # not containment in the circle -- reporting it would be wrong, not just noisy.
   s <- vl_scene(3, 2, dpi = 100) |>
-    draw(rect_grob(width = 0.05, height = 0.5, gp = vl_gpar(fill = "red"))) |>
-    draw(circle_grob(r = 0.4, gp = vl_gpar(fill = "blue")))
+    vl_draw(vl_rect_grob(
+      width = 0.05,
+      height = 0.5,
+      gp = vl_gpar(fill = "red")
+    )) |>
+    vl_draw(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = "blue")))
   expect_false("occluded" %in% rules_of(vl_lint(s)))
 })
 
 test_that("label_on_mark catches a label swallowing the point it names", {
   s <- white_scene(4, 3, dpi = 96) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       x = 0.4,
       y = 0.5,
       r = vl_unit(4, "pt"),
       gp = vl_gpar(fill = "steelblue", col = NA),
       name = "pt"
     )) |>
-    draw(text_grob("Berlin", x = 0.4, y = 0.5, gp = vl_gpar(fontsize = 10)))
+    vl_draw(vl_text_grob(
+      "Berlin",
+      x = 0.4,
+      y = 0.5,
+      gp = vl_gpar(fontsize = 10)
+    ))
   found <- vl_lint(s)
   expect_true("label_on_mark" %in% rules_of(found))
   expect_match(found$message[found$rule == "label_on_mark"], "vl_repel")
   # Offset clear of the marker, it is fine.
   ok <- white_scene(4, 3, dpi = 96) |>
-    draw(circle_grob(
+    vl_draw(vl_circle_grob(
       x = 0.4,
       y = 0.5,
       r = vl_unit(4, "pt"),
       gp = vl_gpar(fill = "steelblue", col = NA)
     )) |>
-    draw(text_grob("Berlin", x = 0.4, y = 0.58, gp = vl_gpar(fontsize = 10)))
+    vl_draw(vl_text_grob(
+      "Berlin",
+      x = 0.4,
+      y = 0.58,
+      gp = vl_gpar(fontsize = 10)
+    ))
   expect_false("label_on_mark" %in% rules_of(vl_lint(ok)))
 })
 
@@ -540,7 +585,7 @@ test_that("the cross-node rules stay quiet on an ordinary plot", {
   # findings" on one platform and fails on the next; here the nearest label is
   # more than a text height clear of every edge.
   s <- white_scene(5, 3.4, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.5,
       y = 0.5,
       width = 0.9,
@@ -548,7 +593,7 @@ test_that("the cross-node rules stay quiet on an ordinary plot", {
       gp = vl_gpar(fill = "grey96", col = NA),
       name = "panel"
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = xs,
       y = v / 28,
       width = 0.12,
@@ -556,19 +601,24 @@ test_that("the cross-node rules stay quiet on an ordinary plot", {
       gp = vl_gpar(fill = "steelblue", col = NA),
       name = "bars"
     )) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       as.character(v),
       x = xs,
       y = v / 14 + 0.05,
       gp = vl_gpar(fontsize = 10)
     )) |>
-    draw(text_grob("Counts", x = 0.5, y = 0.88, gp = vl_gpar(fontsize = 14)))
+    vl_draw(vl_text_grob(
+      "Counts",
+      x = 0.5,
+      y = 0.88,
+      gp = vl_gpar(fontsize = 14)
+    ))
   expect_equal(nrow(vl_lint(s)), 0L)
 })
 
 test_that("tiny_text catches illegible labels and respects the threshold", {
   s <- vl_scene(3, 2, dpi = 100) |>
-    draw(text_grob("small", gp = vl_gpar(fontsize = 2)))
+    vl_draw(vl_text_grob("small", gp = vl_gpar(fontsize = 2)))
   expect_true("tiny_text" %in% rules_of(vl_lint(s)))
   # Lower both floors below the rendered size and it stops firing.
   expect_false(
@@ -582,29 +632,39 @@ test_that("tiny_text catches illegible text at print resolution", {
   # 4 pt is unreadable on paper, but at 300 dpi it is 16.7 device px -- well
   # clear of the pixel floor, so only the point floor can see it.
   s <- vl_scene(3, 2, dpi = 300) |>
-    draw(text_grob("4pt caption", gp = vl_gpar(fontsize = 4)))
+    vl_draw(vl_text_grob("4pt caption", gp = vl_gpar(fontsize = 4)))
   found <- vl_lint(s)
   expect_true("tiny_text" %in% rules_of(found))
   expect_match(found$message[found$rule == "tiny_text"], "pt legibility floor")
   # The same label at a size that reads on paper is left alone.
   ok <- vl_scene(3, 2, dpi = 300) |>
-    draw(text_grob("9pt caption", gp = vl_gpar(fontsize = 9)))
+    vl_draw(vl_text_grob("9pt caption", gp = vl_gpar(fontsize = 9)))
   expect_false("tiny_text" %in% rules_of(vl_lint(ok)))
 })
 
 test_that("label_overlap catches colliding labels only when they collide", {
   clash <- vl_scene(3, 2, dpi = 100) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "aaaaaaaa",
       x = 0.5,
       y = 0.5,
       gp = vl_gpar(fontsize = 20)
     )) |>
-    draw(text_grob("bbbbbbbb", x = 0.52, y = 0.5, gp = vl_gpar(fontsize = 20)))
+    vl_draw(vl_text_grob(
+      "bbbbbbbb",
+      x = 0.52,
+      y = 0.5,
+      gp = vl_gpar(fontsize = 20)
+    ))
   expect_true("label_overlap" %in% rules_of(vl_lint(clash)))
   apart <- vl_scene(3, 2, dpi = 100) |>
-    draw(text_grob("aaa", x = 0.15, y = 0.2, gp = vl_gpar(fontsize = 10))) |>
-    draw(text_grob("bbb", x = 0.85, y = 0.8, gp = vl_gpar(fontsize = 10)))
+    vl_draw(vl_text_grob(
+      "aaa",
+      x = 0.15,
+      y = 0.2,
+      gp = vl_gpar(fontsize = 10)
+    )) |>
+    vl_draw(vl_text_grob("bbb", x = 0.85, y = 0.8, gp = vl_gpar(fontsize = 10)))
   expect_false("label_overlap" %in% rules_of(vl_lint(apart)))
 })
 
@@ -613,8 +673,8 @@ test_that("label_overlap compares inked glyphs, not line boxes", {
   # box: the boxes overlap by a few pixels, the letters are far apart.
   stacked <- function(gap) {
     vl_scene(3, 2, dpi = 100) |>
-      draw(text_grob("acme", y = 0.5, gp = vl_gpar(fontsize = 20))) |>
-      draw(text_grob("acme", y = 0.5 - gap, gp = vl_gpar(fontsize = 20)))
+      vl_draw(vl_text_grob("acme", y = 0.5, gp = vl_gpar(fontsize = 20))) |>
+      vl_draw(vl_text_grob("acme", y = 0.5 - gap, gp = vl_gpar(fontsize = 20)))
   }
   near <- stacked(0.11)
   lt <- as.data.frame(vellum:::.scene_to_backend(near)$lint_table())
@@ -631,7 +691,7 @@ test_that("label_overlap compares inked glyphs, not line boxes", {
 test_that("trailing white space does not widen a label's lint box", {
   box <- function(label) {
     s <- vl_scene(2, 1, dpi = 100) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         label,
         x = 0.1,
         just = "left",
@@ -650,7 +710,7 @@ test_that("trailing white space does not widen a right-to-left label's lint box"
   # Right-to-left text ends at its left, where its trailing white space sits.
   box <- function(label) {
     s <- vl_scene(2, 1, dpi = 100) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         label,
         x = 0.1,
         just = "left",
@@ -674,7 +734,7 @@ test_that("trailing white space does not widen a right-to-left label's lint box"
 # The device-px left and right of a label's lint box, set left-aligned.
 rtl_lint_box <- function(label) {
   s <- vl_scene(3, 1, dpi = 100) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       label,
       x = 0.1,
       just = "left",
@@ -731,7 +791,7 @@ test_that("each line of a label is boxed in its own direction", {
 test_that("a label set in a wide box is linted by the extent of its text", {
   # A title set across the page records the whole width; the words take a
   # third of it. A label under the empty part does not touch the title.
-  title <- text_grob(
+  title <- vl_text_grob(
     "Short title",
     x = 0,
     y = 0.9,
@@ -739,14 +799,14 @@ test_that("a label set in a wide box is linted by the extent of its text", {
     width = vl_unit(4, "in"),
     gp = vl_gpar(fontsize = 16)
   )
-  under <- text_grob(
+  under <- vl_text_grob(
     "35",
     x = 0.8,
     y = 0.9,
     just = c("left", "top"),
     gp = vl_gpar(fontsize = 10)
   )
-  s <- vl_scene(4, 2, dpi = 100) |> draw(title) |> draw(under)
+  s <- vl_scene(4, 2, dpi = 100) |> vl_draw(title) |> vl_draw(under)
   expect_false("label_overlap" %in% rules_of(vl_lint(s)))
   lt <- as.data.frame(vellum:::.scene_to_backend(s)$lint_table())
   box <- lt[lt$label == "Short title", ]
@@ -755,12 +815,12 @@ test_that("a label set in a wide box is linted by the extent of its text", {
   expect_lt(box$x0, 2)
   # the box keeps the line's height, as an unboxed label's does
   plain <- vl_scene(4, 2, dpi = 100) |>
-    draw(text_grob("Short title", gp = vl_gpar(fontsize = 16)))
+    vl_draw(vl_text_grob("Short title", gp = vl_gpar(fontsize = 16)))
   pl <- as.data.frame(vellum:::.scene_to_backend(plain)$lint_table())
   expect_equal(box$y1 - box$y0, pl$y1 - pl$y0, tolerance = 1e-6)
   # a turned label's box bounds its turned text
   turned <- vl_scene(4, 2, dpi = 100) |>
-    draw(text_grob("Short title", rot = 90, gp = vl_gpar(fontsize = 16)))
+    vl_draw(vl_text_grob("Short title", rot = 90, gp = vl_gpar(fontsize = 16)))
   tl <- as.data.frame(vellum:::.scene_to_backend(turned)$lint_table())
   expect_equal(tl$y1 - tl$y0, w, tolerance = 0.1)
 })
@@ -769,7 +829,7 @@ test_that("font_fallback catches a character no font on this machine can draw", 
   # System-dependent by nature -- that a glyph is missing *here* is the whole
   # point of the rule -- so ask the shaper first and skip where it resolves.
   s <- vl_scene(3, 1, dpi = 96) |>
-    draw(text_grob("\U0002A6B2 label"))
+    vl_draw(vl_text_grob("\U0002A6B2 label"))
   n <- as.data.frame(.scene_to_backend(s)$lint_table())
   skip_if(n$notdef[1] == 0L, "a font on this machine covers U+2A6B2")
   found <- vl_lint(s)
@@ -778,15 +838,15 @@ test_that("font_fallback catches a character no font on this machine can draw", 
   expect_equal(hit$severity, "warning")
   expect_match(hit$message, "tofu")
   # Ordinary text is left alone.
-  ok <- vl_scene(3, 1, dpi = 96) |> draw(text_grob("plain latin text"))
+  ok <- vl_scene(3, 1, dpi = 96) |> vl_draw(vl_text_grob("plain latin text"))
   expect_false("font_fallback" %in% rules_of(vl_lint(ok)))
 })
 
 test_that("the node table counts notdef glyphs per text node", {
   s <- vl_scene(3, 1, dpi = 96) |>
-    draw(text_grob("ok")) |>
-    draw(text_grob("\U0002A6B2 x", y = 0.2)) |>
-    draw(rect_grob(width = 0.1, height = 0.1))
+    vl_draw(vl_text_grob("ok")) |>
+    vl_draw(vl_text_grob("\U0002A6B2 x", y = 0.2)) |>
+    vl_draw(vl_rect_grob(width = 0.1, height = 0.1))
   n <- as.data.frame(.scene_to_backend(s)$lint_table())
   expect_equal(n$notdef[1], 0L)
   # Non-text nodes have no glyphs to be missing.
@@ -799,9 +859,9 @@ bars_of <- function(cols, w = 0.06) {
   s <- white_scene(6, 3, dpi = 96)
   xs <- seq(0.08, 0.92, length.out = length(cols))
   for (i in seq_along(cols)) {
-    s <- draw(
+    s <- vl_draw(
       s,
-      rect_grob(
+      vl_rect_grob(
         x = xs[i],
         y = 0.3,
         width = w,
@@ -826,7 +886,7 @@ test_that("cvd_collision catches a palette that collapses", {
 
 test_that("lint rules see the colours of a batch coloured per element", {
   s <- white_scene(4, 2, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = c(0.25, 0.75),
       y = 0.5,
       width = 0.4,
@@ -839,7 +899,7 @@ test_that("lint rules see the colours of a batch coloured per element", {
   expect_false("invisible" %in% rules_of(found))
   # the ggplot2 palette's red and green, both in one batch
   bars <- white_scene(6, 3, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = c(0.2, 0.5, 0.8),
       y = 0.3,
       width = 0.06,
@@ -856,7 +916,7 @@ test_that("lint rules see the colours of a batch coloured per element", {
 test_that("invisible reads per-element opacities", {
   dots <- function(alpha) {
     white_scene(2, 1, dpi = 96) |>
-      draw(circle_grob(
+      vl_draw(vl_circle_grob(
         c(0.25, 0.75),
         0.5,
         0.2,
@@ -872,8 +932,12 @@ test_that("invisible reads per-element opacities", {
 test_that("a batch with per-element opacities covers what is under it only where opaque", {
   covered <- function(alpha) {
     s <- white_scene(2, 2, dpi = 96) |>
-      draw(rect_grob(width = 0.2, height = 0.2, gp = vl_gpar(fill = "blue"))) |>
-      draw(rect_grob(
+      vl_draw(vl_rect_grob(
+        width = 0.2,
+        height = 0.2,
+        gp = vl_gpar(fill = "blue")
+      )) |>
+      vl_draw(vl_rect_grob(
         x = c(0.5, 0.5),
         width = 0.6,
         height = 0.6,
@@ -889,7 +953,7 @@ test_that("a batch with per-element opacities covers what is under it only where
 test_that("a batch is filled in the background colour only if every element is", {
   dots <- function(fill) {
     white_scene(2, 1, dpi = 96) |>
-      draw(circle_grob(
+      vl_draw(vl_circle_grob(
         c(0.25, 0.75),
         0.5,
         0.2,
@@ -906,7 +970,7 @@ test_that("a batch is filled in the background colour only if every element is",
 
 test_that("double_draw tells batches apart by their per-element colours", {
   bars <- function(fill) {
-    rect_grob(
+    vl_rect_grob(
       c(0.25, 0.75),
       0.5,
       0.3,
@@ -916,15 +980,15 @@ test_that("double_draw tells batches apart by their per-element colours", {
     )
   }
   s <- white_scene(2, 1, dpi = 96) |>
-    draw(bars(c("red", "blue"))) |>
-    draw(bars(c("red", "green")))
+    vl_draw(bars(c("red", "blue"))) |>
+    vl_draw(bars(c("red", "green")))
   expect_false("double_draw" %in% rules_of(vl_lint(s)))
-  s <- draw(s, bars(c("red", "green")))
+  s <- vl_draw(s, bars(c("red", "green")))
   expect_true("double_draw" %in% rules_of(vl_lint(s)))
 })
 
 test_that("a batch covers only where its elements are opaque", {
-  under <- circle_grob(
+  under <- vl_circle_grob(
     0.5,
     0.5,
     0.1,
@@ -932,7 +996,7 @@ test_that("a batch covers only where its elements are opaque", {
     name = "dot"
   )
   cover <- function(fill) {
-    rect_grob(
+    vl_rect_grob(
       c(0.5, 0.1),
       0.5,
       c(1, 0.1),
@@ -942,7 +1006,7 @@ test_that("a batch covers only where its elements are opaque", {
     )
   }
   occluded <- function(fill) {
-    s <- white_scene(2, 2, dpi = 96) |> draw(under) |> draw(cover(fill))
+    s <- white_scene(2, 2, dpi = 96) |> vl_draw(under) |> vl_draw(cover(fill))
     "occluded" %in% rules_of(vl_lint(s))
   }
   expect_false(occluded(c(NA, "red")))
@@ -950,8 +1014,8 @@ test_that("a batch covers only where its elements are opaque", {
   expect_true(occluded(c("blue", "red")))
   # a batch whose union box covers the dot, but no single element does
   s <- white_scene(2, 2, dpi = 96) |>
-    draw(under) |>
-    draw(rect_grob(
+    vl_draw(under) |>
+    vl_draw(vl_rect_grob(
       c(0.1, 0.9),
       c(0.1, 0.9),
       0.1,
@@ -1002,13 +1066,13 @@ test_that("cvd_collision ignores translucent and non-solid fills", {
   # A translucent fill's perceived colour is its composite with the backdrop,
   # which is not the value in the node table, so the rule must not guess.
   faded <- white_scene(6, 3, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.3,
       width = 0.2,
       height = 0.5,
       gp = vl_gpar(fill = "#F8766D80", col = NA)
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.7,
       width = 0.2,
       height = 0.5,
@@ -1017,13 +1081,13 @@ test_that("cvd_collision ignores translucent and non-solid fills", {
   expect_false("cvd_collision" %in% rules_of(vl_lint(faded)))
   # A gradient has no single colour either.
   grad <- white_scene(6, 3, dpi = 96) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.3,
       width = 0.2,
       height = 0.5,
-      gp = vl_gpar(fill = linear_gradient(c("#F8766D", "#00BA38")), col = NA)
+      gp = vl_gpar(fill = vl_linear_gradient(c("#F8766D", "#00BA38")), col = NA)
     )) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.7,
       width = 0.2,
       height = 0.5,
@@ -1032,7 +1096,7 @@ test_that("cvd_collision ignores translucent and non-solid fills", {
   expect_false("cvd_collision" %in% rules_of(vl_lint(grad)))
 })
 
-test_that("cvd simulation in the linter matches what render() draws", {
+test_that("cvd simulation in the linter matches what vl_render() draws", {
   # The linter must not carry a second, drifting copy of the CVD matrices.
   hex <- "#F8766D"
   packed <- {
@@ -1045,7 +1109,7 @@ test_that("cvd simulation in the linter matches what render() draws", {
   s <- vl_scene(1, 1, dpi = 32, bg = hex)
   px <- .scene_to_backend(s)$rgba()
   s2 <- vl_scene(1, 1, dpi = 32, bg = hex)
-  px2 <- scene_raster(s2, cvd = "deuteranopia")[1:4]
+  px2 <- vl_scene_raster(s2, cvd = "deuteranopia")[1:4]
   drawn <- px2[1] * 2^24 + px2[2] * 2^16 + px2[3] * 2^8 + 255
   expect_equal(rs_cvd_oklab(drawn, ""), lab, tolerance = 1e-6)
   expect_false(identical(px[1:4], px2))
@@ -1077,9 +1141,9 @@ test_that("the overlap sweep agrees with the all-pairs check it replaced", {
   y <- runif(n)
   s <- vl_scene(6, 4, dpi = 96)
   for (i in seq_len(n)) {
-    s <- draw(
+    s <- vl_draw(
       s,
-      text_grob(
+      vl_text_grob(
         sprintf("lbl%d", i),
         x = x[i],
         y = y[i],
@@ -1122,17 +1186,17 @@ test_that("the overlap sweep handles edges, padding and degenerate input", {
 
 test_that("low_contrast measures text against its actual backdrop", {
   faint <- white_scene(3, 2) |>
-    draw(text_grob("faint", gp = vl_gpar(col = "#EEEEEE", fontsize = 20)))
+    vl_draw(vl_text_grob("faint", gp = vl_gpar(col = "#EEEEEE", fontsize = 20)))
   expect_true("low_contrast" %in% rules_of(vl_lint(faint)))
   # Same colour, dark page: now it is perfectly readable.
   ok <- vl_scene(3, 2, dpi = 100, bg = "grey10") |>
-    draw(text_grob("faint", gp = vl_gpar(col = "#EEEEEE", fontsize = 20)))
+    vl_draw(vl_text_grob("faint", gp = vl_gpar(col = "#EEEEEE", fontsize = 20)))
   expect_false("low_contrast" %in% rules_of(vl_lint(ok)))
 })
 
 test_that("findings carry the grob name when there is one", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 3,
       width = 0.2,
       gp = vl_gpar(fill = "red"),
@@ -1145,14 +1209,14 @@ test_that("overplotted names the layer that is too dense", {
   set.seed(1)
   # 20000 points in a panel paints an average pixel ~38 times.
   dense <- vl_scene(4, 3, dpi = 96) |>
-    draw(points_grob(runif(20000), runif(20000), name = "cloud"))
+    vl_draw(vl_points_grob(runif(20000), runif(20000), name = "cloud"))
   found <- vl_lint(dense)
   hit <- found[found$rule == "overplotted", , drop = FALSE]
   expect_equal(hit$node, "cloud")
   expect_match(hit$message, "datashade")
   # A few thousand well-spread points sit around 4, and are left alone.
   ok <- vl_scene(4, 3, dpi = 96) |>
-    draw(points_grob(runif(2000), runif(2000)))
+    vl_draw(vl_points_grob(runif(2000), runif(2000)))
   expect_false("overplotted" %in% rules_of(vl_lint(ok)))
   # The threshold is the caller's to move.
   expect_true("overplotted" %in% rules_of(vl_lint(ok, max_overplot = 2)))
@@ -1170,7 +1234,7 @@ test_that("ctx$region reads a block of composited pixels", {
     "probe"
   )
   s <- white_scene() |>
-    draw(rect_grob(gp = vl_gpar(fill = "black", col = NA)))
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "black", col = NA)))
   vl_lint(s, rules = "probe")
   # 3 x 2 pixels, one row each, RGBA columns.
   expect_equal(dim(seen$block), c(6L, 4L))
@@ -1193,7 +1257,7 @@ test_that("ctx$elements gives the per-element view of a batch", {
     "probe"
   )
   s <- vl_scene(3, 2, dpi = 96) |>
-    draw(points_grob(c(0.2, 0.5, 0.8), c(0.5, 0.5, 0.5)))
+    vl_draw(vl_points_grob(c(0.2, 0.5, 0.8), c(0.5, 0.5, 0.5)))
   vl_lint(s, rules = "probe")
   # One node, three elements.
   expect_equal(nrow(seen$nodes), 1L)
@@ -1214,10 +1278,12 @@ test_that("a rule declaring kinds is skipped when the scene has none", {
     kinds = "hexagon"
   )
   vl_lint(
-    vl_scene(2, 2, dpi = 96) |> draw(rect_grob(width = 0.2, height = 0.2))
+    vl_scene(2, 2, dpi = 96) |> vl_draw(vl_rect_grob(width = 0.2, height = 0.2))
   )
   expect_false(ran)
-  vl_lint(vl_scene(2, 2, dpi = 96) |> draw(hexagon_grob(0.5, 0.5, r = 0.2)))
+  vl_lint(
+    vl_scene(2, 2, dpi = 96) |> vl_draw(vl_hexagon_grob(0.5, 0.5, r = 0.2))
+  )
   expect_true(ran)
 })
 
@@ -1232,7 +1298,7 @@ test_that("vl_lint_rules reports the rule metadata", {
 
 test_that("severity can be overridden per rule", {
   s <- vl_scene(3, 2, dpi = 100) |>
-    draw(text_grob("small", gp = vl_gpar(fontsize = 2)))
+    vl_draw(vl_text_grob("small", gp = vl_gpar(fontsize = 2)))
   expect_equal(
     unique(vl_lint(s)$severity[vl_lint(s)$rule == "tiny_text"]),
     "warning"
@@ -1248,7 +1314,7 @@ test_that("severity can be overridden per rule", {
 
 test_that("rules can be selected, and an unknown one errors", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(text_grob("x", x = 3, gp = vl_gpar(fontsize = 2)))
+    vl_draw(vl_text_grob("x", x = 3, gp = vl_gpar(fontsize = 2)))
   only <- vl_lint(s, rules = "tiny_text")
   expect_equal(rules_of(only), "tiny_text")
   expect_error(vl_lint(s, rules = "no_such_rule"), "Unknown lint rule")
@@ -1270,13 +1336,13 @@ test_that("a downstream package can register its own rule", {
   )
   expect_true("test_rule" %in% vl_lint_rules()$rule)
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(circle_grob(gp = vl_gpar(fill = "red")))
+    vl_draw(vl_circle_grob(gp = vl_gpar(fill = "red")))
   expect_true("test_rule" %in% rules_of(vl_lint(s)))
 })
 
 test_that("findings carry the node's device box", {
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 3,
       width = 0.2,
       height = 0.2,
@@ -1293,7 +1359,7 @@ test_that("findings carry the node's device box", {
 test_that("a rule that fails is reported, not fatal", {
   withr::defer(rm("boom", envir = .lint_rules))
   vl_lint_rule("boom", function(scene, nodes, ctx) stop("kaboom"), "explodes")
-  s <- vl_scene(2, 2, dpi = 100) |> draw(text_grob("x", x = 5))
+  s <- vl_scene(2, 2, dpi = 100) |> vl_draw(vl_text_grob("x", x = 5))
   found <- vl_lint(s)
   expect_true("rule_error" %in% found$rule)
   err <- found[found$rule == "rule_error", , drop = FALSE]
@@ -1337,8 +1403,8 @@ test_that("a rule can hand-build a finding without the geometry columns", {
 
 test_that("exclude drops findings for a node you have accepted", {
   s <- vl_scene(3, 2, dpi = 96) |>
-    draw(text_grob("off the edge", x = 1.6, y = 0.5, name = "stray")) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob("off the edge", x = 1.6, y = 0.5, name = "stray")) |>
+    vl_draw(vl_text_grob(
       "tiny",
       x = 0.5,
       y = 0.2,
@@ -1370,7 +1436,8 @@ test_that("exclude can name what a rule reported, not just a node", {
     },
     "reports on a scale, not a node"
   )
-  s <- vl_scene(2, 2, dpi = 96) |> draw(rect_grob(width = 0.2, height = 0.2))
+  s <- vl_scene(2, 2, dpi = 96) |>
+    vl_draw(vl_rect_grob(width = 0.2, height = 0.2))
   expect_equal(nrow(vl_lint(s, rules = "scale_rule")), 1L)
   expect_silent(vl_lint(s, rules = "scale_rule", exclude = "scale:color"))
   out <- vl_lint(s, rules = "scale_rule", exclude = "scale:color")
@@ -1381,21 +1448,21 @@ test_that("exclude can name what a rule reported, not just a node", {
 
 test_that("vl_lint_assert fails on findings and passes a clean scene", {
   s <- vl_scene(3, 2, dpi = 96) |>
-    draw(text_grob("off the edge", x = 1.6, y = 0.5, name = "stray"))
+    vl_draw(vl_text_grob("off the edge", x = 1.6, y = 0.5, name = "stray"))
   expect_error(vl_lint_assert(s), "lint finding")
   expect_error(vl_lint_assert(s), "offscreen")
   expect_warning(vl_lint_assert(s, on = "warn"), "lint finding")
   # Arguments pass through to `vl_lint()`, so a suppressed scene asserts clean.
   expect_silent(vl_lint_assert(s, exclude = "stray"))
   clean <- vl_scene(3, 2, dpi = 96) |>
-    draw(text_grob("fine", gp = vl_gpar(fontsize = 12)))
+    vl_draw(vl_text_grob("fine", gp = vl_gpar(fontsize = 12)))
   expect_equal(nrow(vl_lint_assert(clean)), 0L)
 })
 
 test_that("vl_lint_assert can be made to fail on notes too", {
   # A note-only scene: a mark cropped by the page edge.
   s <- vl_scene(2, 2, dpi = 100) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       x = 0.95,
       width = 0.4,
       height = 0.3,
@@ -1421,14 +1488,15 @@ test_that("vl_lint_assert survives a rule message containing braces", {
     },
     "braces"
   )
-  s <- vl_scene(2, 2, dpi = 96) |> draw(rect_grob(width = 0.2, height = 0.2))
+  s <- vl_scene(2, 2, dpi = 96) |>
+    vl_draw(vl_rect_grob(width = 0.2, height = 0.2))
   expect_error(vl_lint_assert(s, rules = "bracey"), "brace")
 })
 
 test_that("vl_lint_overlay boxes every finding that has geometry", {
   s <- vl_scene(3, 2, dpi = 96) |>
-    draw(text_grob("off the edge", x = 1.6, y = 0.5, name = "stray")) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob("off the edge", x = 1.6, y = 0.5, name = "stray")) |>
+    vl_draw(vl_text_grob(
       "tiny",
       x = 0.5,
       y = 0.2,
@@ -1436,23 +1504,23 @@ test_that("vl_lint_overlay boxes every finding that has geometry", {
       name = "small"
     ))
   ov <- vl_lint_overlay(s)
-  nms <- node_names(ov)
+  nms <- vl_node_names(ov)
   expect_equal(sum(grepl("^lint_box_", nms)), 2L)
   expect_equal(sum(grepl("^lint_label_", nms)), 2L)
   expect_false(any(grepl(
     "^lint_label_",
-    node_names(vl_lint_overlay(s, labels = FALSE))
+    vl_node_names(vl_lint_overlay(s, labels = FALSE))
   )))
   # It renders.
-  expect_gt(length(scene_png(ov)), 0L)
+  expect_gt(length(vl_scene_png(ov)), 0L)
 })
 
 test_that("vl_lint_overlay draws at page level, not inside a pushed viewport", {
   # A scene left inside a viewport would otherwise get the overlay in that
   # viewport's coordinates, while the boxes are in page npc.
   s <- vl_scene(3, 2, dpi = 96) |>
-    push(vl_viewport(x = 0.3, y = 0.3, width = 0.3, height = 0.3)) |>
-    draw(text_grob("tiny", gp = vl_gpar(fontsize = 2), name = "small"))
+    vl_push(vl_viewport(x = 0.3, y = 0.3, width = 0.3, height = 0.3)) |>
+    vl_draw(vl_text_grob("tiny", gp = vl_gpar(fontsize = 2), name = "small"))
   n <- as.data.frame(.scene_to_backend(vl_lint_overlay(s))$lint_table())
   mark <- n[n$name == "small", , drop = FALSE]
   box <- n[n$name == "lint_box_1", , drop = FALSE]
@@ -1465,7 +1533,7 @@ test_that("vl_lint_overlay draws at page level, not inside a pushed viewport", {
 test_that("vl_lint_overlay merges findings that share a box and skips geometry-free ones", {
   # One label that is both too small and too faint gets one box naming both.
   s <- white_scene(3, 2, dpi = 96) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "faint",
       gp = vl_gpar(fontsize = 4, col = "#F4F4F4"),
       name = "t"
@@ -1473,17 +1541,17 @@ test_that("vl_lint_overlay merges findings that share a box and skips geometry-f
   found <- vl_lint(s)
   expect_gt(length(unique(found$rule)), 1L)
   ov <- vl_lint_overlay(s)
-  expect_equal(sum(grepl("^lint_box_", node_names(ov))), 1L)
+  expect_equal(sum(grepl("^lint_box_", vl_node_names(ov))), 1L)
   # A finding with no geometry has nothing to point at.
   bare <- found[1, , drop = FALSE]
   bare[, c("x0", "y0", "x1", "y1")] <- NA_real_
-  expect_equal(node_names(vl_lint_overlay(s, bare)), "t")
+  expect_equal(vl_node_names(vl_lint_overlay(s, bare)), "t")
 })
 
 test_that("the print method summarises without erroring", {
   # cli writes through conditions rather than stdout, so capture that stream
   # instead of using expect_output.
-  s <- vl_scene(2, 2, dpi = 100) |> draw(text_grob("x", x = 5))
+  s <- vl_scene(2, 2, dpi = 100) |> vl_draw(vl_text_grob("x", x = 5))
   found <- vl_lint(s)
   out <- paste(capture.output(print(found), type = "message"), collapse = " ")
   expect_match(out, "offscreen")

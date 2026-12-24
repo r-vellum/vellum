@@ -3,14 +3,18 @@
 anim_keys <- function() {
   mk <- function(x, fill) {
     vl_scene(3, 2, bg = "white") |>
-      push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel")) |>
-      draw(circle_grob(
+      vl_push(vl_viewport(
+        xscale = c(0, 1),
+        yscale = c(0, 1),
+        name = "panel"
+      )) |>
+      vl_draw(vl_circle_grob(
         x = x,
         y = 0.5,
         r = vl_unit(5, "mm"),
         gp = vl_gpar(fill = fill, col = NA)
       )) |>
-      pop()
+      vl_pop()
   }
   list(mk(0.2, "steelblue"), mk(0.5, "tomato"), mk(0.8, "gold"))
 }
@@ -156,7 +160,9 @@ test_that("vl_render_animation refuses a non-finite fraction", {
 })
 
 test_that("vl_render_frame refuses keyframes of different pixel sizes", {
-  kf <- function(w) vl_scene(w, 1, dpi = 30, bg = "white") |> draw(rect_grob())
+  kf <- function(w) {
+    vl_scene(w, 1, dpi = 30, bg = "white") |> vl_draw(vl_rect_grob())
+  }
   png <- withr::local_tempfile(fileext = ".png")
   expect_error(
     vl_render_frame(list(kf(1), kf(2)), 1L, 0.5, png),
@@ -180,15 +186,19 @@ test_that("vl_render_frame refuses keyframes of different pixel sizes", {
 anim_scenes <- function() {
   mk <- function(x, r_mm, fill) {
     vl_scene(3, 2, bg = "white") |>
-      push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "panel")) |>
-      draw(circle_grob(
+      vl_push(vl_viewport(
+        xscale = c(0, 1),
+        yscale = c(0, 1),
+        name = "panel"
+      )) |>
+      vl_draw(vl_circle_grob(
         x = x,
         y = 0.5,
         r = vl_unit(r_mm, "mm"),
         gp = vl_gpar(fill = fill, col = NA),
         key = "c1"
       )) |>
-      pop()
+      vl_pop()
   }
   list(a = mk(0.25, 4, "#1f77b4"), b = mk(0.75, 12, "#e6ab02"))
 }
@@ -275,8 +285,8 @@ test_that("endpoints render identically to the keyframes themselves", {
   files <- sort(list.files(dir, pattern = "\\.png$", full.names = TRUE))
   # t = 0 is keyframe A, t = 1 is keyframe B, byte-for-byte on geometry (colour
   # is an endpoint so no interpolation happens).
-  expect_lte(max_channel_diff(png::readPNG(files[1]), scene_raster(s$a)), 2)
-  expect_lte(max_channel_diff(png::readPNG(files[2]), scene_raster(s$b)), 2)
+  expect_lte(max_channel_diff(png::readPNG(files[1]), vl_scene_raster(s$a)), 2)
+  expect_lte(max_channel_diff(png::readPNG(files[2]), vl_scene_raster(s$b)), 2)
 })
 
 test_that("render_animation writes a valid multi-frame APNG", {
@@ -391,15 +401,15 @@ test_that("keyed elements enter and exit (per-element fade)", {
   # `b` is matched (stays put). All steelblue on white (red channel 70 opaque).
   mk <- function(keys, xs) {
     white_scene(3, 2, dpi = 96) |>
-      push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "p")) |>
-      draw(points_grob(
+      vl_push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "p")) |>
+      vl_draw(vl_points_grob(
         x = xs,
         y = rep(0.5, length(xs)),
         size = vl_unit(6, "mm"),
         gp = vl_gpar(fill = "steelblue", col = NA),
         key = keys
       )) |>
-      pop()
+      vl_pop()
   }
   a <- mk(c("a", "b"), c(0.2, 0.5))
   b <- mk(c("b", "c"), c(0.5, 0.8))
@@ -441,9 +451,9 @@ test_that("viewport masks tween (a reveal wipe)", {
   # A full blue rect masked to the npc x-range [0, f]; the mask rect grows with f.
   mk <- function(f) {
     white_scene(3, 2, dpi = 96) |>
-      push(vl_viewport(
-        mask = as_mask(
-          rect_grob(
+      vl_push(vl_viewport(
+        mask = vl_as_mask(
+          vl_rect_grob(
             x = vl_unit(f / 2, "npc"),
             width = vl_unit(f, "npc"),
             gp = vl_gpar(fill = "white", col = NA)
@@ -451,8 +461,8 @@ test_that("viewport masks tween (a reveal wipe)", {
           type = "alpha"
         )
       )) |>
-      draw(rect_grob(gp = vl_gpar(fill = "steelblue", col = NA))) |>
-      pop()
+      vl_draw(vl_rect_grob(gp = vl_gpar(fill = "steelblue", col = NA))) |>
+      vl_pop()
   }
   dir <- withr::local_tempdir()
   render_animation(
@@ -601,15 +611,15 @@ test_that("alpha eases independently, and drives the enter/exit fade", {
   # midpoint and move only alpha -- the fade must follow it, not `frac`.
   mk <- function(keys, xs) {
     white_scene(3, 2, dpi = 96) |>
-      push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "p")) |>
-      draw(points_grob(
+      vl_push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1), name = "p")) |>
+      vl_draw(vl_points_grob(
         x = xs,
         y = rep(0.5, length(xs)),
         size = vl_unit(6, "mm"),
         gp = vl_gpar(fill = "steelblue", col = NA),
         key = keys
       )) |>
-      pop()
+      vl_pop()
   }
   s <- list(a = mk("a", 0.25), b = mk("b", 0.75))
   red_at <- function(png, xnpc) {
@@ -755,15 +765,15 @@ test_that("per-frame text replaces a keyed label's string on every frame", {
   # unkeyed text and the tweened circle are left alone.
   mk <- function(x, title) {
     vl_scene(3, 2, bg = "white") |>
-      draw(text_grob(title, y = 0.9, key = "vp:title")) |>
-      draw(text_grob("static", y = 0.1)) |>
-      draw(circle_grob(x = x, y = 0.5, r = 0.1, key = "c1"))
+      vl_draw(vl_text_grob(title, y = 0.9, key = "vp:title")) |>
+      vl_draw(vl_text_grob("static", y = 0.1)) |>
+      vl_draw(vl_circle_grob(x = x, y = 0.5, r = 0.1, key = "c1"))
   }
   kf <- list(mk(0.2, "t = 0"), mk(0.8, "t = 1"))
   fr <- seq(0, 1, length.out = 5)
   labels <- sprintf("t = %.2f", fr)
   variants <- lapply(labels, function(l) {
-    vl_scene(3, 2) |> draw(text_grob(l, key = "vp:title"))
+    vl_scene(3, 2) |> vl_draw(vl_text_grob(l, key = "vp:title"))
   })
   out <- animation_file(
     kf,
@@ -798,7 +808,7 @@ test_that("per-frame text replaces a keyed label's string on every frame", {
 
 test_that("per-frame text is validated", {
   s <- anim_scenes()
-  v <- list(vl_scene(3, 2) |> draw(text_grob("x", key = "k")))
+  v <- list(vl_scene(3, 2) |> vl_draw(vl_text_grob("x", key = "k")))
   dir <- withr::local_tempdir()
   go <- function(...) {
     vl_render_animation(
@@ -835,7 +845,7 @@ test_that("animated SVG frame windows leave no gap between frames", {
 test_that("animation PNGs declare the keyframes' resolution in a pHYs chunk", {
   keys <- lapply(c(0.2, 0.8), function(x) {
     vl_scene(2, 1, dpi = 150, bg = "white") |>
-      draw(circle_grob(x = x, r = 0.2))
+      vl_draw(vl_circle_grob(x = x, r = 0.2))
   })
   apng <- animation_file(keys, c(1L, 1L), c(0, 1), "apng", ext = "png")
   expect_identical(png_phys(apng), c(5906, 5906, 1))
@@ -905,12 +915,12 @@ option_keyframes <- function() {
   t <- seq(0, 1, length.out = n)
   mk <- function(shift) {
     vl_scene(3, 2, dpi = 72, bg = "white") |>
-      draw(lines_grob(
+      vl_draw(vl_lines_grob(
         t,
         0.5 + 0.3 * sin(300 * t) + shift,
         gp = vl_gpar(col = "black")
       )) |>
-      draw(text_grob(
+      vl_draw(vl_text_grob(
         rep("vellum", 400),
         x = rep(seq(0.05, 0.95, length.out = 20), 20),
         y = rep(seq(0.05, 0.95, length.out = 20), each = 20),

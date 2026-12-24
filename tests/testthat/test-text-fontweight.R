@@ -31,7 +31,7 @@ shaped_face <- function(family, weight) {
 }
 
 text_scene <- function(gp) {
-  vl_scene(2, 1) |> draw(text_grob("Hamburg", gp = gp))
+  vl_scene(2, 1) |> vl_draw(vl_text_grob("Hamburg", gp = gp))
 }
 
 test_that("fontweight validates and normalises names to numbers", {
@@ -40,7 +40,7 @@ test_that("fontweight validates and normalises names to numbers", {
   expect_identical(vl_gpar(fontweight = "semi-bold")@fontweight, 600L)
   expect_identical(vl_gpar(fontweight = "SemiBold")@fontweight, 600L)
   expect_identical(vl_gpar(fontweight = "light")@fontweight, 300L)
-  expect_identical(style(fontweight = "black")@fontweight, 900L)
+  expect_identical(vl_style(fontweight = "black")@fontweight, 900L)
   expect_error(vl_gpar(fontweight = 350), "steps of 100")
   expect_error(vl_gpar(fontweight = 350), class = "vellum_error_fontweight")
   expect_error(vl_gpar(fontweight = 1000), "steps of 100")
@@ -80,15 +80,18 @@ test_that("a bold markdown run is at least 700 over a weighted base", {
 test_that("unweighted text renders byte-identically", {
   # fontweight = NULL must not change the scene, its serialization or its SVG
   a <- text_scene(vl_gpar(fontsize = 14))
-  expect_false(grepl("@", scene_svg(a), fixed = TRUE))
-  spec <- paste(utils::capture.output(str(as_scene_spec(a))), collapse = "\n")
+  expect_false(grepl("@", vl_scene_svg(a), fixed = TRUE))
+  spec <- paste(
+    utils::capture.output(str(vl_as_scene_spec(a))),
+    collapse = "\n"
+  )
   expect_false(grepl("fontweight", spec, fixed = TRUE))
 })
 
 test_that("native SVG text carries the numeric weight", {
-  s <- scene_svg(text_scene(vl_gpar(fontweight = 300)))
+  s <- vl_scene_svg(text_scene(vl_gpar(fontweight = 300)))
   expect_match(s, 'font-weight="300"', fixed = TRUE)
-  s <- scene_svg(text_scene(vl_gpar(fontface = "bold")))
+  s <- vl_scene_svg(text_scene(vl_gpar(fontface = "bold")))
   expect_match(s, 'font-weight="bold"', fixed = TRUE)
 })
 
@@ -100,7 +103,7 @@ test_that("a weight resolves to that face file of a multi-weight family", {
   expect_false(identical(light, regular))
   # the glyphs the renderer draws come from the light face: its outlines
   # differ from the regular ones and match an explicit "light" weight
-  outline <- function(gp) scene_svg(text_scene(gp), text = "outline")
+  outline <- function(gp) vl_scene_svg(text_scene(gp), text = "outline")
   o_light <- outline(vl_gpar(fontfamily = fam, fontweight = 300))
   expect_false(identical(o_light, outline(vl_gpar(fontfamily = fam))))
   expect_identical(
@@ -123,11 +126,11 @@ test_that("a weight resolves to that face file of a multi-weight family", {
     vl_strwidth("Hamburg", family = fam, fontface = "bold")
   )
   # grobwidth of a weighted text grob uses the weight too
-  g_light <- text_grob(
+  g_light <- vl_text_grob(
     "Hamburg",
     gp = vl_gpar(fontfamily = fam, fontweight = 300)
   )
-  g_reg <- text_grob("Hamburg", gp = vl_gpar(fontfamily = fam))
+  g_reg <- vl_text_grob("Hamburg", gp = vl_gpar(fontfamily = fam))
   expect_lt(
     vellum:::.grob_extent(g_light)[1],
     vellum:::.grob_extent(g_reg)[1]
@@ -137,8 +140,8 @@ test_that("a weight resolves to that face file of a multi-weight family", {
 test_that("rich labels take the weight as their base", {
   fam <- multi_weight_family()
   skip_if(is.null(fam), "no family with light, regular and bold faces")
-  w_light <- vl_strwidth(md("Ham**burg**"), family = fam, fontweight = 300)
-  w_reg <- vl_strwidth(md("Ham**burg**"), family = fam)
+  w_light <- vl_strwidth(vl_md("Ham**burg**"), family = fam, fontweight = 300)
+  w_reg <- vl_strwidth(vl_md("Ham**burg**"), family = fam)
   expect_false(identical(w_light, w_reg))
 })
 

@@ -2,12 +2,12 @@
 % Please edit documentation in R/unit.R
 \name{vl_unit}
 \alias{vl_unit}
-\alias{is_unit}
+\alias{vl_is_unit}
 \title{Units of measurement}
 \usage{
 vl_unit(values, units = "npc", data = NULL)
 
-is_unit(x)
+vl_is_unit(x)
 }
 \arguments{
 \item{values}{Numeric vector of magnitudes.}
@@ -20,7 +20,7 @@ recycled to the length of \code{values} (it must have length 1 or that length),
 so each string unit measures its own label. Or a grob (or
 \code{list(grob = )}): \code{"grobwidth"} / \code{"grobheight"} measure it, and
 \code{"char"} / \code{"line"} take the font size, \code{cex} and \code{lineheight} of its own
-\code{gp} (the first element of a vector one). A \code{\link[=text_grob]{text_grob()}} with a font
+\code{gp} (the first element of a vector one). A \code{\link[=vl_text_grob]{vl_text_grob()}} with a font
 size per label sizes them by its base size: the first of a
 \code{gp$fontsize} vector, or a single \code{gp$fontsize} given alongside a
 \code{fontsize} per label, else the default 12 pt (also when that first size

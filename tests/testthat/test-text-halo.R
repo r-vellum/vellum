@@ -4,7 +4,10 @@
 
 halo_scene <- function(...) {
   vl_scene(3, 1, dpi = 100, bg = "steelblue") |>
-    draw(text_grob("Halo", gp = vl_gpar(fontsize = 30, col = "white", ...)))
+    vl_draw(vl_text_grob(
+      "Halo",
+      gp = vl_gpar(fontsize = 30, col = "white", ...)
+    ))
 }
 
 test_that("a halo changes the raster output, and its absence does not", {
@@ -19,7 +22,7 @@ test_that("a halo is drawn under the fill, not over it", {
   # still be white (the halo must not have painted over the fill), while pixels
   # just outside the glyph edge must be darker than the page.
   s <- vl_scene(3, 1, dpi = 100, bg = "#4682B4") |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       "H",
       x = 0.5,
       y = 0.5,
@@ -30,7 +33,7 @@ test_that("a halo is drawn under the fill, not over it", {
         halo_width = 3
       )
     ))
-  r <- scene_raster(s)
+  r <- vl_scene_raster(s)
   # The stem of a big centred "H" runs through the middle rows.
   mid <- r[,, dim(r)[3] %/% 2]
   # Somewhere on that row there must be near-white (fill) and near-black (halo).
@@ -54,13 +57,13 @@ test_that("halo needs both a colour and a positive width", {
 
 test_that("native SVG uses paint-order and outline SVG emits stroked paths", {
   s <- halo_scene(halo_col = "black", halo_width = 2)
-  native <- scene_svg(s)
+  native <- vl_scene_svg(s)
   expect_match(native, "paint-order=\"stroke fill\"")
   # `halo_width` is in points like `fontsize`, so it scales by dpi/72, and the
   # emitted stroke is doubled because a centred stroke hides half under the fill:
   # 2 pt at 100 dpi -> 2 * 100/72 * 2 = 5.5555... px.
   expect_match(native, "stroke-width=\"5.55")
-  outline <- scene_svg(s, text = "outline")
+  outline <- vl_scene_svg(s, text = "outline")
   expect_match(outline, "fill=\"none\" stroke=")
 })
 
@@ -86,12 +89,12 @@ test_that("a negative halo_width is rejected", {
   expect_error(vl_gpar(halo_width = -1), "halo_width")
 })
 
-test_that("halo works on rich md() labels and multi-line text", {
-  for (lab in list(md("**bold** halo"), "two\nlines")) {
+test_that("halo works on rich vl_md() labels and multi-line text", {
+  for (lab in list(vl_md("**bold** halo"), "two\nlines")) {
     vl_clear_render_cache()
     expect_no_error(render_file(
       vl_scene(3, 1.5, dpi = 100) |>
-        draw(text_grob(
+        vl_draw(vl_text_grob(
           lab,
           gp = vl_gpar(fontsize = 20, halo_col = "yellow", halo_width = 1.5)
         )),

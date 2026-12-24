@@ -1,17 +1,17 @@
 # SK1-SK6: hand-drawn ("sketch") rendering. The generator lives in
 # src/rust/src/sketch.rs; these tests exercise the R surface + wiring.
 
-test_that("sketch() validates its arguments", {
-  expect_error(sketch(roughness = -1), "roughness")
-  expect_error(sketch(fill_style = "scribble"))
-  s <- sketch()
+test_that("vl_sketch() validates its arguments", {
+  expect_error(vl_sketch(roughness = -1), "roughness")
+  expect_error(vl_sketch(fill_style = "scribble"))
+  s <- vl_sketch()
   expect_s3_class(s, "vellum_sketch")
 })
 
 test_that("a sketched rect renders and differs from crisp", {
   mk <- function(sk) {
     white_scene() |>
-      draw(rect_grob(
+      vl_draw(vl_rect_grob(
         width = 0.6,
         height = 0.6,
         gp = vl_gpar(fill = "steelblue", col = "black", lwd = 2),
@@ -19,53 +19,53 @@ test_that("a sketched rect renders and differs from crisp", {
       ))
   }
   crisp <- mk(NULL)
-  drawn <- mk(sketch(seed = 1))
+  drawn <- mk(vl_sketch(seed = 1))
   expect_gt(nonwhite(drawn, thresh = 255), 0)
   # the wobbly render differs from the crisp one
-  expect_false(identical(scene_raster(crisp), scene_raster(drawn)))
+  expect_false(identical(vl_scene_raster(crisp), vl_scene_raster(drawn)))
 })
 
 test_that("NULL sketch is byte-identical to a plain grob", {
   a <- white_scene() |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey50")))
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey50")))
   b <- white_scene() |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey50"), sketch = NULL))
-  expect_identical(scene_raster(a), scene_raster(b))
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey50"), sketch = NULL))
+  expect_identical(vl_scene_raster(a), vl_scene_raster(b))
 })
 
 test_that("sketch is deterministic given a seed", {
   mk <- function() {
     white_scene() |>
-      draw(circle_grob(
+      vl_draw(vl_circle_grob(
         r = 0.4,
         gp = vl_gpar(fill = "tomato", col = "black"),
-        sketch = sketch(seed = 42)
+        sketch = vl_sketch(seed = 42)
       ))
   }
-  expect_identical(scene_raster(mk()), scene_raster(mk()))
+  expect_identical(vl_scene_raster(mk()), vl_scene_raster(mk()))
 })
 
 test_that("different seeds give different output", {
   mk <- function(seed) {
     white_scene() |>
-      draw(polygon_grob(
+      vl_draw(vl_polygon_grob(
         c(0.2, 0.8, 0.5),
         c(0.2, 0.3, 0.9),
         gp = vl_gpar(fill = "gold", col = "black"),
-        sketch = sketch(seed = seed)
+        sketch = vl_sketch(seed = seed)
       ))
   }
-  expect_false(identical(scene_raster(mk(1)), scene_raster(mk(2))))
+  expect_false(identical(vl_scene_raster(mk(1)), vl_scene_raster(mk(2))))
 })
 
 test_that("all fill styles produce ink", {
   for (fs in c("solid", "hachure", "crosshatch", "zigzag", "dots")) {
     s <- white_scene() |>
-      draw(rect_grob(
+      vl_draw(vl_rect_grob(
         width = 0.8,
         height = 0.8,
         gp = vl_gpar(fill = "steelblue", col = "black"),
-        sketch = sketch(fill_style = fs, seed = 3)
+        sketch = vl_sketch(fill_style = fs, seed = 3)
       ))
     expect_gt(nonwhite(s, thresh = 255), 50) # some fill work reached the canvas
   }
@@ -73,48 +73,48 @@ test_that("all fill styles produce ink", {
 
 test_that("sketch works on every supported grob", {
   base <- function(g) {
-    s <- white_scene() |> draw(g)
+    s <- white_scene() |> vl_draw(g)
     expect_gt(nonwhite(s, thresh = 255), 0)
   }
-  base(rect_grob(
+  base(vl_rect_grob(
     width = 0.6,
     height = 0.6,
     gp = vl_gpar(fill = "steelblue", col = "black"),
-    sketch = sketch(seed = 1)
+    sketch = vl_sketch(seed = 1)
   ))
-  base(circle_grob(
+  base(vl_circle_grob(
     r = 0.4,
     gp = vl_gpar(fill = "tomato", col = "black"),
-    sketch = sketch(seed = 1)
+    sketch = vl_sketch(seed = 1)
   ))
-  base(polygon_grob(
+  base(vl_polygon_grob(
     c(0.2, 0.8, 0.5),
     c(0.2, 0.3, 0.9),
     gp = vl_gpar(fill = "gold", col = "black"),
-    sketch = sketch(seed = 1)
+    sketch = vl_sketch(seed = 1)
   ))
-  base(lines_grob(
+  base(vl_lines_grob(
     c(0.1, 0.5, 0.9),
     c(0.1, 0.8, 0.2),
     gp = vl_gpar(col = "seagreen", lwd = 2),
-    sketch = sketch(seed = 1)
+    sketch = vl_sketch(seed = 1)
   ))
-  base(path_grob(
+  base(vl_path_grob(
     c(0.2, 0.8, 0.8, 0.2),
     c(0.2, 0.2, 0.8, 0.8),
     gp = vl_gpar(fill = "plum", col = "black"),
-    sketch = sketch(seed = 1)
+    sketch = vl_sketch(seed = 1)
   ))
   # SK7-SK10:
-  base(segments_grob(
+  base(vl_segments_grob(
     c(0.1, 0.2),
     c(0.1, 0.9),
     c(0.9, 0.8),
     c(0.9, 0.1),
     gp = vl_gpar(col = "grey30", lwd = 2),
-    sketch = sketch(seed = 1)
+    sketch = vl_sketch(seed = 1)
   ))
-  base(sector_grob(
+  base(vl_sector_grob(
     x = 0.5,
     y = 0.5,
     r0 = 0,
@@ -123,23 +123,23 @@ test_that("sketch works on every supported grob", {
     theta1 = 4,
     fill = "tomato",
     gp = vl_gpar(col = "black"),
-    sketch = sketch(seed = 1)
+    sketch = vl_sketch(seed = 1)
   ))
-  base(roundrect_grob(
+  base(vl_roundrect_grob(
     width = 0.6,
     height = 0.5,
     r = 0.1,
     gp = vl_gpar(fill = "mediumpurple", col = "black"),
-    sketch = sketch(seed = 1)
+    sketch = vl_sketch(seed = 1)
   ))
   for (shp in c("square", "triangle", "diamond", "plus", "cross")) {
-    base(points_grob(
+    base(vl_points_grob(
       0.5,
       0.5,
       size = vl_unit(6, "mm"),
       shape = shp,
       gp = vl_gpar(fill = "seagreen", col = "black", lwd = 1.5),
-      sketch = sketch(seed = 1)
+      sketch = vl_sketch(seed = 1)
     ))
   }
 })
@@ -147,7 +147,7 @@ test_that("sketch works on every supported grob", {
 test_that("sketched gridlines wobble (segments != crisp)", {
   mk <- function(sk) {
     white_scene() |>
-      draw(segments_grob(
+      vl_draw(vl_segments_grob(
         x0 = rep(0.1, 3),
         y0 = c(0.2, 0.5, 0.8),
         x1 = rep(0.9, 3),
@@ -157,18 +157,18 @@ test_that("sketched gridlines wobble (segments != crisp)", {
       ))
   }
   expect_false(identical(
-    scene_raster(mk(NULL)),
-    scene_raster(mk(sketch(roughness = 2, seed = 1)))
+    vl_scene_raster(mk(NULL)),
+    vl_scene_raster(mk(vl_sketch(roughness = 2, seed = 1)))
   ))
 })
 
 test_that("sketch renders on all three backends", {
   scene <- white_scene(2, 2) |>
-    draw(rect_grob(
+    vl_draw(vl_rect_grob(
       width = 0.6,
       height = 0.6,
       gp = vl_gpar(fill = "steelblue", col = "black"),
-      sketch = sketch(fill_style = "hachure", seed = 7)
+      sketch = vl_sketch(fill_style = "hachure", seed = 7)
     ))
   expect_renders_everywhere(scene)
 })
@@ -178,13 +178,13 @@ test_that("a tiny hachure_gap is floored, not walked scanline-by-scanline", {
   # run ~extent/gap times (millions of span allocations for gap = 1e-6).
   el <- system.time({
     s <- white_scene() |>
-      draw(rect_grob(
+      vl_draw(vl_rect_grob(
         width = 0.8,
         height = 0.8,
         gp = vl_gpar(fill = "steelblue", col = "black"),
-        sketch = sketch(fill_style = "hachure", hachure_gap = 1e-6, seed = 1)
+        sketch = vl_sketch(fill_style = "hachure", hachure_gap = 1e-6, seed = 1)
       ))
-    r <- scene_raster(s)
+    r <- vl_scene_raster(s)
   })[["elapsed"]]
   expect_lt(el, 5)
   expect_gt(nonwhite(s, thresh = 255), 0) # the fill still renders
@@ -192,10 +192,10 @@ test_that("a tiny hachure_gap is floored, not walked scanline-by-scanline", {
 
 # Six vertical segments, red/thin on the left and blue/thick on the right, with
 # a shared grey `gp` the per-element style must override.
-sketched_styled_segments <- function(sk = sketch(seed = 1)) {
+sketched_styled_segments <- function(sk = vl_sketch(seed = 1)) {
   x <- seq(0.1, 0.9, length.out = 6)
   white_scene(4, 1) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x,
       0.2,
       x,
@@ -208,7 +208,7 @@ sketched_styled_segments <- function(sk = sketch(seed = 1)) {
 }
 
 test_that("sketched segments keep their per-element colour and width in PNG", {
-  r <- scene_raster(sketched_styled_segments())
+  r <- vl_scene_raster(sketched_styled_segments())
   # The raster is channel x column x row.
   half <- dim(r)[2] / 2
   left <- seq_len(half)
@@ -241,7 +241,7 @@ test_that("sketched and crisp segments take the same per-element styles", {
     paths <- regmatches(svg, gregexpr("<path [^>]*>", svg))[[1]]
     unique(sub('.*(stroke="[^"]+" stroke-width="[^"]+").*', "\\1", paths))
   }
-  expect_setequal(styles(sketch(seed = 1)), styles(NULL))
+  expect_setequal(styles(vl_sketch(seed = 1)), styles(NULL))
 })
 
 test_that("sketched segments keep their per-element colour and width in PDF and PowerPoint", {
@@ -260,16 +260,16 @@ test_that("sketched segments keep their per-element colour and width in PDF and 
 test_that("a sketched transparent segment still draws as a keyed hit target", {
   x <- seq(0.1, 0.9, length.out = 4)
   s <- white_scene(3, 1) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x,
       0.2,
       x,
       0.8,
       key = letters[1:4],
       gp = vl_gpar(col = "transparent", lwd = 3),
-      sketch = sketch(seed = 1)
+      sketch = vl_sketch(seed = 1)
     ))
-  expect_equal(scene_display_list(s)$n, 4)
+  expect_equal(vl_scene_display_list(s)$n, 4)
   svg <- svg_text(s)
   keys <- regmatches(svg, gregexpr('data-key="[a-d]"', svg))[[1]]
   expect_setequal(unique(keys), sprintf('data-key="%s"', letters[1:4]))
@@ -278,7 +278,7 @@ test_that("a sketched transparent segment still draws as a keyed hit target", {
 test_that("a sketched segment with an NA per-element colour is dropped", {
   x <- seq(0.1, 0.9, length.out = 4)
   s <- white_scene(3, 1) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x,
       0.2,
       x,
@@ -286,7 +286,7 @@ test_that("a sketched segment with an NA per-element colour is dropped", {
       col = c("red", NA, "red", NA),
       key = letters[1:4],
       gp = vl_gpar(col = "black", lwd = 3),
-      sketch = sketch(seed = 1)
+      sketch = vl_sketch(seed = 1)
     ))
   svg <- svg_text(s)
   keys <- unique(regmatches(svg, gregexpr('data-key="[a-d]"', svg))[[1]])
@@ -296,14 +296,14 @@ test_that("a sketched segment with an NA per-element colour is dropped", {
 test_that("a sketched per-element lwd draws when the shared lwd is 0", {
   x <- seq(0.1, 0.9, length.out = 3)
   s <- white_scene(3, 1) |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x,
       0.2,
       x,
       0.8,
       lwd = 3,
       gp = vl_gpar(col = "black", lwd = 0),
-      sketch = sketch(seed = 1)
+      sketch = vl_sketch(seed = 1)
     ))
   svg <- svg_text(s)
   paths <- regmatches(svg, gregexpr('<path [^>]*stroke="#000000"[^>]*>', svg))[[
