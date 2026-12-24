@@ -21,7 +21,7 @@ viewports, grobs, layout), and the foundation layer a grammar of
 graphics builds on. That grammar is
 [vellumplot](https://github.com/r-vellum/vellumplot).
 
-![](man/figures/README-hello.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-hello.png)
 
 ## Things a graphics engine usually cannot do
 
@@ -217,17 +217,17 @@ The same caption wrapped to a fixed measure and auto-fitted to three box
 heights, and a label set along a curve. None of this is expressible
 without measuring text up front.
 
-![](man/figures/README-typography.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-typography.png)
 
-![](man/figures/README-textpath.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-textpath.png)
 
 ### Labels that move themselves out of the way
 
 `vl_repel()` solves collisions over the *resolved* geometry, every panel
 at once, in one pass. Left: as authored. Right: repelled.
 
-<img src="man/figures/README-repel-before.png" width="49%" />
-<img src="man/figures/README-repel-after.png" width="49%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-repel-before.png" width="49%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-repel-after.png" width="49%" />
 
 ### Accessible by construction
 
@@ -235,9 +235,9 @@ A palette checked against colour-vision deficiency in the render, and
 the same categories re-encoded with hatch *geometry*, which stays crisp
 at any zoom and survives both print and greyscale.
 
-<img src="man/figures/README-a11y-colour.png" width="32%" />
-<img src="man/figures/README-a11y-cvd.png" width="32%" />
-<img src="man/figures/README-a11y-hatch.png" width="32%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-a11y-colour.png" width="32%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-a11y-cvd.png" width="32%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-a11y-hatch.png" width="32%" />
 
 *As authored · as a deuteranopic reader sees it · re-encoded with
 hatching.*
@@ -268,7 +268,7 @@ vl_scene(6, 2.1, bg = "white") |>
   vl_render("man/figures/README-paint.png")
 ```
 
-![](man/figures/README-paint.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-paint.png)
 
 ### A data scene with native coordinates
 
@@ -291,7 +291,7 @@ vl_scene(4.5, 3, bg = "white") |>
   vl_render("man/figures/README-scatter.png")
 ```
 
-![](man/figures/README-scatter.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-scatter.png)
 
 ### A million points with `vl_datashade()`
 
@@ -313,7 +313,7 @@ vl_scene(4.5, 3, bg = "white") |>
   vl_render("man/figures/README-datashade.png")
 ```
 
-![](man/figures/README-datashade.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-datashade.png)
 
 ### One scene, four formats
 

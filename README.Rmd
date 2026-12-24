@@ -45,7 +45,7 @@ vl_scene(width = 5, height = 2.4, bg = "white") |>
   vl_render("man/figures/README-hello.png")
 ```
 
-![](man/figures/README-hello.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-hello.png)
 
 ## Things a graphics engine usually cannot do
 
@@ -254,9 +254,9 @@ vl_render(
 )
 ```
 
-![](man/figures/README-typography.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-typography.png)
 
-![](man/figures/README-textpath.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-textpath.png)
 
 ### Labels that move themselves out of the way
 
@@ -282,8 +282,8 @@ vl_render(scatter(), "man/figures/README-repel-before.png")
 vl_render(vl_repel(scatter(), padding = 0.5), "man/figures/README-repel-after.png")
 ```
 
-<img src="man/figures/README-repel-before.png" width="49%" />
-<img src="man/figures/README-repel-after.png" width="49%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-repel-before.png" width="49%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-repel-after.png" width="49%" />
 
 ### Accessible by construction
 
@@ -309,9 +309,9 @@ vl_render(bars(lapply(seq_along(pal), function(i)
   "man/figures/README-a11y-hatch.png")
 ```
 
-<img src="man/figures/README-a11y-colour.png" width="32%" />
-<img src="man/figures/README-a11y-cvd.png" width="32%" />
-<img src="man/figures/README-a11y-hatch.png" width="32%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-a11y-colour.png" width="32%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-a11y-cvd.png" width="32%" />
+<img src="https://r-vellum.github.io/vellum/reference/figures/README-a11y-hatch.png" width="32%" />
 
 *As authored · as a deuteranopic reader sees it · re-encoded with hatching.*
 
@@ -341,7 +341,7 @@ vl_scene(6, 2.1, bg = "white") |>
   vl_render("man/figures/README-paint.png")
 ```
 
-![](man/figures/README-paint.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-paint.png)
 
 ### A data scene with native coordinates
 
@@ -363,7 +363,7 @@ vl_scene(4.5, 3, bg = "white") |>
   vl_render("man/figures/README-scatter.png")
 ```
 
-![](man/figures/README-scatter.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-scatter.png)
 
 ### A million points with `vl_datashade()`
 
@@ -384,7 +384,7 @@ vl_scene(4.5, 3, bg = "white") |>
   vl_render("man/figures/README-datashade.png")
 ```
 
-![](man/figures/README-datashade.png)
+![](https://r-vellum.github.io/vellum/reference/figures/README-datashade.png)
 
 ### One scene, four formats
 
