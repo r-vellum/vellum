@@ -450,6 +450,8 @@ extension.
   : Render a scene to PNG or PDF bytes
 - [`as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.md)
   : Coerce an object to a vellum scene
+- [`vl_render_scope()`](https://r-vellum.github.io/vellum/reference/vl_render_scope.md)
+  : Show render warnings once per render
 
 ## Animation
 
