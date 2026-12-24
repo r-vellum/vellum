@@ -113,7 +113,7 @@ vl_scene(5, 3.2, bg = "white") |>
 The panel rectangle is drawn in `"npc"` (it fills its viewport), while the points
 are placed in `"native"` units, so their positions follow the data scales. A
 single `vl_unit()` vector can even mix coordinate systems per axis. See
-`vignette("scene-and-paint")` for the full picture of units, viewports, and the
+[The scene graph and the paint model](https://r-vellum.github.io/vellum/articles/scene-and-paint.html) for the full picture of units, viewports, and the
 paint model.
 
 ## Rendering to a file
@@ -136,13 +136,13 @@ vl_render(s, "out.pptx") # editable PowerPoint shapes
 The same scene value renders to all four formats with consistent geometry, and
 raster, PDF and PowerPoint output is byte-stable, so it is reproducible and
 snapshot-testable. `vignette("output-formats")` compares the formats, and
-`vignette("powerpoint")` covers slides.
+[Editable PowerPoint output](https://r-vellum.github.io/vellum/articles/powerpoint.html) covers slides.
 
 `vl_render()` takes two arguments worth knowing about. `scale` renders at a
 multiple of the device pixels while keeping the same physical size — the retina
 idiom — so nothing about the layout or the relative size of text changes. `cvd`
 simulates a colour-vision deficiency, which is covered in
-`vignette("render-quality")`.
+[Render quality](https://r-vellum.github.io/vellum/articles/render-quality.html).
 
 ```{r}
 #| label: render-args
@@ -165,22 +165,26 @@ vl_scene_raster(s) # integer array: the pixels themselves
 
 ## Where to go next
 
-- `vignette("scene-and-paint")`: the scene graph, units and viewports, and the
+Two more guides ship with the package (`browseVignettes("vellum")`); the
+rest live on the [package website](https://r-vellum.github.io/vellum/articles/),
+where their figures do not count against the package's size.
+
+- [The scene graph and the paint model](https://r-vellum.github.io/vellum/articles/scene-and-paint.html): the scene graph, units and viewports, and the
   paint model (gradients, patterns, masks).
-- `vignette("retained-mode")`: read back per-element geometry with
+- [Asking a scene what it drew](https://r-vellum.github.io/vellum/articles/retained-mode.html): read back per-element geometry with
   `vl_scene_model()`, pick a node under a point with `vl_hit_test()`, and edit nodes by
   name.
-- `vignette("inspecting-scenes")`: `vl_lint()` to catch likely mistakes,
+- [Inspecting a scene](https://r-vellum.github.io/vellum/articles/inspecting-scenes.html): `vl_lint()` to catch likely mistakes,
   `vl_scene_stats()` for coverage and crowding, `vl_profile_render()` for where the
   time goes.
-- `vignette("render-quality")`: colour-vision simulation, crisp gridlines, and
+- [Render quality](https://r-vellum.github.io/vellum/articles/render-quality.html): colour-vision simulation, crisp gridlines, and
   group blur/shadow effects.
-- `vignette("typography")`: text in a box or on a path, halos, OpenType
+- [Typography](https://r-vellum.github.io/vellum/articles/typography.html): text in a box or on a path, halos, OpenType
   features, font weights, and math from TeX or plotmath notation.
-- `vignette("output-formats")`, `vignette("powerpoint")` and
-  `vignette("animation")`: choosing a format, editable slides, and keyframe
+- `vignette("output-formats")`, [Editable PowerPoint output](https://r-vellum.github.io/vellum/articles/powerpoint.html) and
+  [Keyframe animation](https://r-vellum.github.io/vellum/articles/animation.html): choosing a format, editable slides, and keyframe
   animation.
 - `vignette("coming-from-grid")`: a translation guide if you already know grid.
-- `vignette("grid-interop")`: render existing grid, ggplot2, and lattice output
+- [Rendering grid and ggplot2 through vellum](https://r-vellum.github.io/vellum/articles/grid-interop.html): render existing grid, ggplot2, and lattice output
   through the vellum backend.
 ```

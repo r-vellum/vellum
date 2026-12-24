@@ -1,10 +1,5 @@
 ---
 title: "Datashading: millions of points, honestly"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Datashading: millions of points, honestly}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}

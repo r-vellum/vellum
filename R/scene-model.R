@@ -1,7 +1,7 @@
 # Scene model: a serializable, per-element description of a rendered scene — the
 # host-agnostic contract an interactivity host (e.g. an htmlwidget) consumes to
 # map a hover/click on an SVG element back to its datum. See
-# `vignette("scene-contract")`. Pure interactivity metadata: a static
+# the scene contract article. Pure interactivity metadata: a static
 # render never calls this, and grobs without `key`/`meta` still appear (geometry
 # only), so nothing here changes what is drawn.
 
@@ -96,7 +96,9 @@
 #' elements; loops one row per element only when the grob is keyed; and paths,
 #' lines, polygons, rasters and text along a path one row per grob only when
 #' keyed.
-#' `vignette("scene-contract")` is the full contract.
+#' The [scene contract
+#' article](https://r-vellum.github.io/vellum/articles/scene-contract.html) is
+#' the full contract.
 #'
 #' @param scene A [vl_scene()] (or anything coercible via `as_vellum_scene()`).
 #' @param meta The form of the elements' `meta` column. `"records"` (the

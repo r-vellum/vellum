@@ -17,6 +17,7 @@
 ^pkgdown$
 ^docs$
 ^vignettes/figure$
+^vignettes/articles$
 ^[.]?air[.]toml$
 ^tools/byte-gate\.R$
 ^tools/wrappers\.sh$

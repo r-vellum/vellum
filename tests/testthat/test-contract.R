@@ -2,7 +2,7 @@
 # (widget); both bind to the shape of `vl_scene_model()` and the SVG attributes
 # `vl_scene_svg()` emits. These tests pin that contract so a change here fails
 # loudly (and forces a co-release) rather than silently breaking the layers
-# above. The authoritative prose is `vignettes/scene-contract.Rmd`.
+# above. The authoritative prose is `vignettes/articles/scene-contract.Rmd`.
 
 test_that("vl_scene_model() returns the documented element and panel columns", {
   sc <- vl_scene(2, 2, dpi = 100) |>

@@ -47,7 +47,7 @@ references system fonts, so it is only faithful on a machine that has them.
 `text = "outline"` fills the same glyph outlines the raster backend does, so it
 is identical everywhere and not selectable. There is no third option yet;
 embedding a subset font would give both, and is blocked on tooling
-(see `vignette("accessible-output")`).
+(see [Accessible output](https://r-vellum.github.io/vellum/articles/accessible-output.html)).
 
 **PDF embeds its fonts**, which is why it is the format to hand someone when
 fidelity matters more than editability.
@@ -59,7 +59,7 @@ it is written. The same applies to text and fonts as in SVG: `text = "native"`
 (the default) is editable and uses whatever fonts the viewer has, and
 `text = "outline"` gives glyph outlines that look the same everywhere. A `vl_tex()`
 or `vl_plotmath()` formula, inline math in a `vl_md()` label, haloed text and text on
-a path are outlines in either mode (the table in `vignette("powerpoint")` lists
+a path are outlines in either mode (the table in [Editable PowerPoint output](https://r-vellum.github.io/vellum/articles/powerpoint.html) lists
 every case). That article also covers placing scenes on slides.
 
 Geometry far off the page is cut to the page the same way on every backend, so
@@ -108,7 +108,7 @@ uncompressed; vellum warns above 5 MB rather than letting you find out later.
 has asked their system not to animate gets one frame, held, instead of nothing.
 That is the last frame when the schedule ends on the final keyframe (the
 complete picture of a reveal or a time series), and the first one otherwise.
-`vignette("animation")` covers building the keyframes and the schedule.
+[Keyframe animation](https://r-vellum.github.io/vellum/articles/animation.html) covers building the keyframes and the schedule.
 
 ## Documents and batches
 
@@ -149,12 +149,12 @@ Straightforward to add if a need appears.
 
 ## Where to go next
 
-- `vignette("accessible-output")`: tagged PDF, and why SVG cannot yet be both
+- [Accessible output](https://r-vellum.github.io/vellum/articles/accessible-output.html): tagged PDF, and why SVG cannot yet be both
   faithful and selectable.
-- `vignette("powerpoint")`: scenes and plots as editable PowerPoint shapes.
-- `vignette("animation")`: keyframes, schedules, and how marks are matched
+- [Editable PowerPoint output](https://r-vellum.github.io/vellum/articles/powerpoint.html): scenes and plots as editable PowerPoint shapes.
+- [Keyframe animation](https://r-vellum.github.io/vellum/articles/animation.html): keyframes, schedules, and how marks are matched
   between frames.
-- `vignette("scene-and-paint")`: the paint features whose degradation this table
+- [The scene graph and the paint model](https://r-vellum.github.io/vellum/articles/scene-and-paint.html): the paint features whose degradation this table
   summarises.
-- `vignette("scenes-as-values")`: rendering is not the only thing to do with a
+- [Scenes as values](https://r-vellum.github.io/vellum/articles/scenes-as-values.html): rendering is not the only thing to do with a
   finished scene.

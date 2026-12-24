@@ -1,10 +1,5 @@
 ---
 title: "Scenes as values: saving, comparing, composing"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Scenes as values: saving, comparing, composing}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}
@@ -179,6 +174,6 @@ What the engine owes that layer is the ability to nest scenes at all.
 
 ## Where to go next
 
-- `vignette("inspecting-scenes")`: `vl_lint()`, `vl_scene_stats()` and
+- [Inspecting a scene](inspecting-scenes.html): `vl_lint()`, `vl_scene_stats()` and
   `vl_profile_render()` — the other things a resolved scene can tell you.
-- `vignette("retained-mode")`: reading geometry back and editing nodes by name.
+- [Asking a scene what it drew](retained-mode.html): reading geometry back and editing nodes by name.

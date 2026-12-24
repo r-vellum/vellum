@@ -1,10 +1,5 @@
 ---
 title: "Keyframe animation in the engine"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Keyframe animation in the engine}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}
