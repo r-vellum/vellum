@@ -95,11 +95,21 @@ NULL
   eval(call, parent.frame(2L))
 }
 
+# Calls from other packages stay silent until vellumplot and vellumwidget move to the vl_ names.
+.deprecate_alias <- function(old, new) {
+  env <- parent.frame(2L)
+  top <- topenv(env)
+  if (isNamespace(top) && getNamespaceName(top) != "vellum") {
+    return(invisible())
+  }
+  lifecycle::deprecate_soft("0.24.0", old, new, user_env = env)
+}
+
 #' @rdname vellum-deprecated
 #' @usage NULL
 #' @export
 as_dml <- function(x, text = c("native", "outline"), resize = TRUE) {
-  lifecycle::deprecate_soft("0.24.0", "as_dml()", "vl_as_dml()")
+  .deprecate_alias("as_dml()", "vl_as_dml()")
   .forward_deprecated("vl_as_dml")
 }
 
@@ -107,7 +117,7 @@ as_dml <- function(x, text = c("native", "outline"), resize = TRUE) {
 #' @usage NULL
 #' @export
 as_mask <- function(grob, type = c("alpha", "luminance")) {
-  lifecycle::deprecate_soft("0.24.0", "as_mask()", "vl_as_mask()")
+  .deprecate_alias("as_mask()", "vl_as_mask()")
   .forward_deprecated("vl_as_mask")
 }
 
@@ -115,7 +125,7 @@ as_mask <- function(grob, type = c("alpha", "luminance")) {
 #' @usage NULL
 #' @export
 as_scene_spec <- function(scene) {
-  lifecycle::deprecate_soft("0.24.0", "as_scene_spec()", "vl_as_scene_spec()")
+  .deprecate_alias("as_scene_spec()", "vl_as_scene_spec()")
   .forward_deprecated("vl_as_scene_spec")
 }
 
@@ -135,7 +145,7 @@ bezier_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "bezier_grob()", "vl_bezier_grob()")
+  .deprecate_alias("bezier_grob()", "vl_bezier_grob()")
   .forward_deprecated("vl_bezier_grob")
 }
 
@@ -161,7 +171,7 @@ circle_grob <- function(
   alpha = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "circle_grob()", "vl_circle_grob()")
+  .deprecate_alias("circle_grob()", "vl_circle_grob()")
   .forward_deprecated("vl_circle_grob")
 }
 
@@ -180,7 +190,7 @@ contour_grob <- function(
   meta = NULL,
   default_units = "native"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "contour_grob()", "vl_contour_grob()")
+  .deprecate_alias("contour_grob()", "vl_contour_grob()")
   .forward_deprecated("vl_contour_grob")
 }
 
@@ -207,7 +217,7 @@ datashade <- function(
   id = NULL,
   role = NULL
 ) {
-  lifecycle::deprecate_soft("0.24.0", "datashade()", "vl_datashade()")
+  .deprecate_alias("datashade()", "vl_datashade()")
   .forward_deprecated("vl_datashade")
 }
 
@@ -278,7 +288,7 @@ datashade_segments <- function(
 #' @usage NULL
 #' @export
 describe <- function(scene, title, desc, id_prefix) {
-  lifecycle::deprecate_soft("0.24.0", "describe()", "vl_describe()")
+  .deprecate_alias("describe()", "vl_describe()")
   .forward_deprecated("vl_describe")
 }
 
@@ -286,7 +296,7 @@ describe <- function(scene, title, desc, id_prefix) {
 #' @usage NULL
 #' @export
 display <- function(scene, ..., compile = NULL) {
-  lifecycle::deprecate_soft("0.24.0", "display()", "vl_display()")
+  .deprecate_alias("display()", "vl_display()")
   .forward_deprecated("vl_display")
 }
 
@@ -294,7 +304,7 @@ display <- function(scene, ..., compile = NULL) {
 #' @usage NULL
 #' @export
 draw <- function(scene, grob) {
-  lifecycle::deprecate_soft("0.24.0", "draw()", "vl_draw()")
+  .deprecate_alias("draw()", "vl_draw()")
   .forward_deprecated("vl_draw")
 }
 
@@ -308,7 +318,7 @@ dynspread <- function(
   shape = c("circle", "square"),
   how = c("over", "add")
 ) {
-  lifecycle::deprecate_soft("0.24.0", "dynspread()", "vl_dynspread()")
+  .deprecate_alias("dynspread()", "vl_dynspread()")
   .forward_deprecated("vl_dynspread")
 }
 
@@ -316,7 +326,7 @@ dynspread <- function(
 #' @usage NULL
 #' @export
 edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
-  lifecycle::deprecate_soft("0.24.0", "edit_node()", "vl_edit_node()")
+  .deprecate_alias("edit_node()", "vl_edit_node()")
   .forward_deprecated("vl_edit_node")
 }
 
@@ -336,7 +346,7 @@ element_geometry <- function(scene) {
 #' @usage NULL
 #' @export
 font_check <- function(scene, pin, on_mismatch = c("warn", "error", "ignore")) {
-  lifecycle::deprecate_soft("0.24.0", "font_check()", "vl_font_check()")
+  .deprecate_alias("font_check()", "vl_font_check()")
   .forward_deprecated("vl_font_check")
 }
 
@@ -344,7 +354,7 @@ font_check <- function(scene, pin, on_mismatch = c("warn", "error", "ignore")) {
 #' @usage NULL
 #' @export
 font_pin <- function(scene) {
-  lifecycle::deprecate_soft("0.24.0", "font_pin()", "vl_font_pin()")
+  .deprecate_alias("font_pin()", "vl_font_pin()")
   .forward_deprecated("vl_font_pin")
 }
 
@@ -364,7 +374,7 @@ from_scene_spec <- function(spec) {
 #' @usage NULL
 #' @export
 get_node <- function(scene, name) {
-  lifecycle::deprecate_soft("0.24.0", "get_node()", "vl_get_node()")
+  .deprecate_alias("get_node()", "vl_get_node()")
   .forward_deprecated("vl_get_node")
 }
 
@@ -376,7 +386,7 @@ grid_layout <- function(
   heights = vl_unit(1, "null"),
   respect = FALSE
 ) {
-  lifecycle::deprecate_soft("0.24.0", "grid_layout()", "vl_grid_layout()")
+  .deprecate_alias("grid_layout()", "vl_grid_layout()")
   .forward_deprecated("vl_grid_layout")
 }
 
@@ -384,7 +394,7 @@ grid_layout <- function(
 #' @usage NULL
 #' @export
 grobheight <- function(grob, mult = 1) {
-  lifecycle::deprecate_soft("0.24.0", "grobheight()", "vl_grob_height()")
+  .deprecate_alias("grobheight()", "vl_grob_height()")
   .forward_deprecated("vl_grob_height")
 }
 
@@ -392,7 +402,7 @@ grobheight <- function(grob, mult = 1) {
 #' @usage NULL
 #' @export
 grobwidth <- function(grob, mult = 1) {
-  lifecycle::deprecate_soft("0.24.0", "grobwidth()", "vl_grob_width()")
+  .deprecate_alias("grobwidth()", "vl_grob_width()")
   .forward_deprecated("vl_grob_width")
 }
 
@@ -420,7 +430,7 @@ hexagon_grob <- function(
   alpha = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "hexagon_grob()", "vl_hexagon_grob()")
+  .deprecate_alias("hexagon_grob()", "vl_hexagon_grob()")
   .forward_deprecated("vl_hexagon_grob")
 }
 
@@ -428,7 +438,7 @@ hexagon_grob <- function(
 #' @usage NULL
 #' @export
 hit_test <- function(scene, x, y, units = c("npc", "px")) {
-  lifecycle::deprecate_soft("0.24.0", "hit_test()", "vl_hit_test()")
+  .deprecate_alias("hit_test()", "vl_hit_test()")
   .forward_deprecated("vl_hit_test")
 }
 
@@ -436,7 +446,7 @@ hit_test <- function(scene, x, y, units = c("npc", "px")) {
 #' @usage NULL
 #' @export
 is_unit <- function(x) {
-  lifecycle::deprecate_soft("0.24.0", "is_unit()", "vl_is_unit()")
+  .deprecate_alias("is_unit()", "vl_is_unit()")
   .forward_deprecated("vl_is_unit")
 }
 
@@ -483,7 +493,7 @@ lines_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "lines_grob()", "vl_lines_grob()")
+  .deprecate_alias("lines_grob()", "vl_lines_grob()")
   .forward_deprecated("vl_lines_grob")
 }
 
@@ -511,7 +521,7 @@ loop_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "loop_grob()", "vl_loop_grob()")
+  .deprecate_alias("loop_grob()", "vl_loop_grob()")
   .forward_deprecated("vl_loop_grob")
 }
 
@@ -519,7 +529,7 @@ loop_grob <- function(
 #' @usage NULL
 #' @export
 md <- function(text) {
-  lifecycle::deprecate_soft("0.24.0", "md()", "vl_md()")
+  .deprecate_alias("md()", "vl_md()")
   .forward_deprecated("vl_md")
 }
 
@@ -550,7 +560,7 @@ new_text_grob <- function(
   fontfamily = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "new_text_grob()", "new_vl_text_grob()")
+  .deprecate_alias("new_text_grob()", "new_vl_text_grob()")
   .forward_deprecated("new_vl_text_grob")
 }
 
@@ -558,7 +568,7 @@ new_text_grob <- function(
 #' @usage NULL
 #' @export
 node_names <- function(scene) {
-  lifecycle::deprecate_soft("0.24.0", "node_names()", "vl_node_names()")
+  .deprecate_alias("node_names()", "vl_node_names()")
   .forward_deprecated("vl_node_names")
 }
 
@@ -580,7 +590,7 @@ path_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "path_grob()", "vl_path_grob()")
+  .deprecate_alias("path_grob()", "vl_path_grob()")
   .forward_deprecated("vl_path_grob")
 }
 
@@ -588,7 +598,7 @@ path_grob <- function(
 #' @usage NULL
 #' @export
 pdf_pages <- function(scenes, path = NULL) {
-  lifecycle::deprecate_soft("0.24.0", "pdf_pages()", "vl_pdf_pages()")
+  .deprecate_alias("pdf_pages()", "vl_pdf_pages()")
   .forward_deprecated("vl_pdf_pages")
 }
 
@@ -596,7 +606,7 @@ pdf_pages <- function(scenes, path = NULL) {
 #' @usage NULL
 #' @export
 plotmath <- function(text, display = FALSE) {
-  lifecycle::deprecate_soft("0.24.0", "plotmath()", "vl_plotmath()")
+  .deprecate_alias("plotmath()", "vl_plotmath()")
   .forward_deprecated("vl_plotmath")
 }
 
@@ -623,7 +633,7 @@ points_grob <- function(
   alpha = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "points_grob()", "vl_points_grob()")
+  .deprecate_alias("points_grob()", "vl_points_grob()")
   .forward_deprecated("vl_points_grob")
 }
 
@@ -643,7 +653,7 @@ polygon_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "polygon_grob()", "vl_polygon_grob()")
+  .deprecate_alias("polygon_grob()", "vl_polygon_grob()")
   .forward_deprecated("vl_polygon_grob")
 }
 
@@ -651,7 +661,7 @@ polygon_grob <- function(
 #' @usage NULL
 #' @export
 pop <- function(scene, n = 1) {
-  lifecycle::deprecate_soft("0.24.0", "pop()", "vl_pop()")
+  .deprecate_alias("pop()", "vl_pop()")
   .forward_deprecated("vl_pop")
 }
 
@@ -664,7 +674,7 @@ pptx_pages <- function(
   text = c("native", "outline"),
   title = NULL
 ) {
-  lifecycle::deprecate_soft("0.24.0", "pptx_pages()", "vl_pptx_pages()")
+  .deprecate_alias("pptx_pages()", "vl_pptx_pages()")
   .forward_deprecated("vl_pptx_pages")
 }
 
@@ -672,7 +682,7 @@ pptx_pages <- function(
 #' @usage NULL
 #' @export
 profile_render <- function(scene, reps = 3) {
-  lifecycle::deprecate_soft("0.24.0", "profile_render()", "vl_profile_render()")
+  .deprecate_alias("profile_render()", "vl_profile_render()")
   .forward_deprecated("vl_profile_render")
 }
 
@@ -680,7 +690,7 @@ profile_render <- function(scene, reps = 3) {
 #' @usage NULL
 #' @export
 push <- function(scene, vp) {
-  lifecycle::deprecate_soft("0.24.0", "push()", "vl_push()")
+  .deprecate_alias("push()", "vl_push()")
   .forward_deprecated("vl_push")
 }
 
@@ -727,7 +737,7 @@ raster_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "raster_grob()", "vl_raster_grob()")
+  .deprecate_alias("raster_grob()", "vl_raster_grob()")
   .forward_deprecated("vl_raster_grob")
 }
 
@@ -754,7 +764,7 @@ rect_grob <- function(
   alpha = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "rect_grob()", "vl_rect_grob()")
+  .deprecate_alias("rect_grob()", "vl_rect_grob()")
   .forward_deprecated("vl_rect_grob")
 }
 
@@ -769,7 +779,7 @@ render <- function(
   scale = 1,
   cvd = "none"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "render()", "vl_render()")
+  .deprecate_alias("render()", "vl_render()")
   .forward_deprecated("vl_render")
 }
 
@@ -777,7 +787,7 @@ render <- function(
 #' @usage NULL
 #' @export
 render_all <- function(scenes, paths, workers = NULL, ...) {
-  lifecycle::deprecate_soft("0.24.0", "render_all()", "vl_render_all()")
+  .deprecate_alias("render_all()", "vl_render_all()")
   .forward_deprecated("vl_render_all")
 }
 
@@ -793,7 +803,7 @@ render_grid <- function(
   bg = "white",
   text = c("native", "outline")
 ) {
-  lifecycle::deprecate_soft("0.24.0", "render_grid()", "vl_render_grid()")
+  .deprecate_alias("render_grid()", "vl_render_grid()")
   .forward_deprecated("vl_render_grid")
 }
 
@@ -822,7 +832,7 @@ roundrect_grob <- function(
   default_units = "npc",
   rot = 0
 ) {
-  lifecycle::deprecate_soft("0.24.0", "roundrect_grob()", "vl_roundrect_grob()")
+  .deprecate_alias("roundrect_grob()", "vl_roundrect_grob()")
   .forward_deprecated("vl_roundrect_grob")
 }
 
@@ -830,7 +840,7 @@ roundrect_grob <- function(
 #' @usage NULL
 #' @export
 scene_diff <- function(a, b, max_depth = 40L) {
-  lifecycle::deprecate_soft("0.24.0", "scene_diff()", "vl_scene_diff()")
+  .deprecate_alias("scene_diff()", "vl_scene_diff()")
   .forward_deprecated("vl_scene_diff")
 }
 
@@ -857,7 +867,7 @@ scene_display_list <- function(
 #' @usage NULL
 #' @export
 scene_fonts <- function(scene) {
-  lifecycle::deprecate_soft("0.24.0", "scene_fonts()", "vl_scene_fonts()")
+  .deprecate_alias("scene_fonts()", "vl_scene_fonts()")
   .forward_deprecated("vl_scene_fonts")
 }
 
@@ -865,7 +875,7 @@ scene_fonts <- function(scene) {
 #' @usage NULL
 #' @export
 scene_hash <- function(scene) {
-  lifecycle::deprecate_soft("0.24.0", "scene_hash()", "vl_scene_hash()")
+  .deprecate_alias("scene_hash()", "vl_scene_hash()")
   .forward_deprecated("vl_scene_hash")
 }
 
@@ -883,7 +893,7 @@ scene_inset <- function(
   fit = c("auto", "fill", "contain"),
   ...
 ) {
-  lifecycle::deprecate_soft("0.24.0", "scene_inset()", "vl_scene_inset()")
+  .deprecate_alias("scene_inset()", "vl_scene_inset()")
   .forward_deprecated("vl_scene_inset")
 }
 
@@ -891,7 +901,7 @@ scene_inset <- function(
 #' @usage NULL
 #' @export
 scene_model <- function(scene, meta = c("records", "columns")) {
-  lifecycle::deprecate_soft("0.24.0", "scene_model()", "vl_scene_model()")
+  .deprecate_alias("scene_model()", "vl_scene_model()")
   .forward_deprecated("vl_scene_model")
 }
 
@@ -899,7 +909,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
 #' @usage NULL
 #' @export
 scene_pdf <- function(scene) {
-  lifecycle::deprecate_soft("0.24.0", "scene_pdf()", "vl_scene_pdf()")
+  .deprecate_alias("scene_pdf()", "vl_scene_pdf()")
   .forward_deprecated("vl_scene_pdf")
 }
 
@@ -921,7 +931,7 @@ scene_png <- function(
   panels = NULL,
   run = NULL
 ) {
-  lifecycle::deprecate_soft("0.24.0", "scene_png()", "vl_scene_png()")
+  .deprecate_alias("scene_png()", "vl_scene_png()")
   .forward_deprecated("vl_scene_png")
 }
 
@@ -929,7 +939,7 @@ scene_png <- function(
 #' @usage NULL
 #' @export
 scene_raster <- function(scene, cvd = "none") {
-  lifecycle::deprecate_soft("0.24.0", "scene_raster()", "vl_scene_raster()")
+  .deprecate_alias("scene_raster()", "vl_scene_raster()")
   .forward_deprecated("vl_scene_raster")
 }
 
@@ -937,7 +947,7 @@ scene_raster <- function(scene, cvd = "none") {
 #' @usage NULL
 #' @export
 scene_read <- function(path) {
-  lifecycle::deprecate_soft("0.24.0", "scene_read()", "vl_scene_read()")
+  .deprecate_alias("scene_read()", "vl_scene_read()")
   .forward_deprecated("vl_scene_read")
 }
 
@@ -945,7 +955,7 @@ scene_read <- function(path) {
 #' @usage NULL
 #' @export
 scene_stats <- function(scene) {
-  lifecycle::deprecate_soft("0.24.0", "scene_stats()", "vl_scene_stats()")
+  .deprecate_alias("scene_stats()", "vl_scene_stats()")
   .forward_deprecated("vl_scene_stats")
 }
 
@@ -966,7 +976,7 @@ scene_svg <- function(
   panels = NULL,
   run = NULL
 ) {
-  lifecycle::deprecate_soft("0.24.0", "scene_svg()", "vl_scene_svg()")
+  .deprecate_alias("scene_svg()", "vl_scene_svg()")
   .forward_deprecated("vl_scene_svg")
 }
 
@@ -974,7 +984,7 @@ scene_svg <- function(
 #' @usage NULL
 #' @export
 scene_write <- function(scene, path) {
-  lifecycle::deprecate_soft("0.24.0", "scene_write()", "vl_scene_write()")
+  .deprecate_alias("scene_write()", "vl_scene_write()")
   .forward_deprecated("vl_scene_write")
 }
 
@@ -1004,7 +1014,7 @@ sector_grob <- function(
   alpha = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "sector_grob()", "vl_sector_grob()")
+  .deprecate_alias("sector_grob()", "vl_sector_grob()")
   .forward_deprecated("vl_sector_grob")
 }
 
@@ -1034,7 +1044,7 @@ segments_grob <- function(
   alpha = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "segments_grob()", "vl_segments_grob()")
+  .deprecate_alias("segments_grob()", "vl_segments_grob()")
   .forward_deprecated("vl_segments_grob")
 }
 
@@ -1053,7 +1063,7 @@ sketch <- function(
   preserve_vertices = FALSE,
   seed = 1L
 ) {
-  lifecycle::deprecate_soft("0.24.0", "sketch()", "vl_sketch()")
+  .deprecate_alias("sketch()", "vl_sketch()")
   .forward_deprecated("vl_sketch")
 }
 
@@ -1075,7 +1085,7 @@ spline_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "spline_grob()", "vl_spline_grob()")
+  .deprecate_alias("spline_grob()", "vl_spline_grob()")
   .forward_deprecated("vl_spline_grob")
 }
 
@@ -1088,7 +1098,7 @@ spread <- function(
   shape = c("circle", "square"),
   how = c("over", "add")
 ) {
-  lifecycle::deprecate_soft("0.24.0", "spread()", "vl_spread()")
+  .deprecate_alias("spread()", "vl_spread()")
   .forward_deprecated("vl_spread")
 }
 
@@ -1104,7 +1114,7 @@ stroke_to_path <- function(
   lwd_profile = NULL,
   along = c("arclength", "vertex")
 ) {
-  lifecycle::deprecate_soft("0.24.0", "stroke_to_path()", "vl_stroke_to_path()")
+  .deprecate_alias("stroke_to_path()", "vl_stroke_to_path()")
   .forward_deprecated("vl_stroke_to_path")
 }
 
@@ -1134,7 +1144,7 @@ style <- function(
   fontweight = NULL,
   name = NULL
 ) {
-  lifecycle::deprecate_soft("0.24.0", "style()", "vl_style()")
+  .deprecate_alias("style()", "vl_style()")
   .forward_deprecated("vl_style")
 }
 
@@ -1157,7 +1167,7 @@ svg_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "svg_grob()", "vl_svg_grob()")
+  .deprecate_alias("svg_grob()", "vl_svg_grob()")
   .forward_deprecated("vl_svg_grob")
 }
 
@@ -1165,7 +1175,7 @@ svg_grob <- function(
 #' @usage NULL
 #' @export
 tex <- function(x, display = FALSE) {
-  lifecycle::deprecate_soft("0.24.0", "tex()", "vl_tex()")
+  .deprecate_alias("tex()", "vl_tex()")
   .forward_deprecated("vl_tex")
 }
 
@@ -1196,7 +1206,7 @@ text_grob <- function(
   fontfamily = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "text_grob()", "vl_text_grob()")
+  .deprecate_alias("text_grob()", "vl_text_grob()")
   .forward_deprecated("vl_text_grob")
 }
 
@@ -1218,7 +1228,7 @@ text_path_grob <- function(
   meta = NULL,
   default_units = "npc"
 ) {
-  lifecycle::deprecate_soft("0.24.0", "text_path_grob()", "vl_text_path_grob()")
+  .deprecate_alias("text_path_grob()", "vl_text_path_grob()")
   .forward_deprecated("vl_text_path_grob")
 }
 
@@ -1226,6 +1236,6 @@ text_path_grob <- function(
 #' @usage NULL
 #' @export
 why_size <- function(scene, name) {
-  lifecycle::deprecate_soft("0.24.0", "why_size()", "vl_why_size()")
+  .deprecate_alias("why_size()", "vl_why_size()")
   .forward_deprecated("vl_why_size")
 }

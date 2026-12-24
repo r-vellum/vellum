@@ -129,3 +129,18 @@ test_that("a deprecated alias keeps a missing argument missing", {
   # vl_describe() keeps the description when `desc` is missing.
   expect_identical(describe(s, title = "U")@desc, "D")
 })
+
+test_that("a deprecated alias warns when called from a script", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  expect_warning(
+    evalq(vellum::is_unit(1), new.env(parent = globalenv())),
+    class = "lifecycle_warning_deprecated"
+  )
+})
+
+test_that("a deprecated alias is silent when another package calls it", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  in_package <- new.env(parent = asNamespace("stats"))
+  expect_no_warning(evalq(vellum::is_unit(1), in_package))
+  expect_identical(evalq(vellum::is_unit(1), in_package), vl_is_unit(1))
+})
