@@ -49,7 +49,7 @@ the stroked region. Its \code{gp} starts from the source grob's stroke colour as
 a fill, so drawing it looks like the original line.
 }
 \description{
-Converts the \emph{stroke} of a line-like grob into a \code{path_grob} describing the
+Converts the \emph{stroke} of a line-like grob into a \code{vl_path_grob()} describing the
 region the stroke covers — the shape you would get by tracing round the drawn
 line. What was a one-pixel-wide path with a colour becomes an area with an
 interior, which is what you need in order to fill it with a gradient or a

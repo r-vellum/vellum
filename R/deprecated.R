@@ -4,7 +4,12 @@
 #' names do not mask those of other packages (`spread()` from tidyr,
 #' `render()` from rmarkdown) and follow one rule. The old names still work
 #' for one release: each takes the same arguments as its replacement,
-#' forwards them unchanged and signals a soft deprecation.
+#' forwards them unchanged and signals a soft deprecation when called from a
+#' script or the console; calls from other packages stay silent.
+#'
+#' `style` was the S7 class of reusable styles; it is now only a function that
+#' builds one. Use [vl_style] where you need the class itself, as in
+#' `S7::S7_inherits(x, vl_style)` or `S7::method(f, vl_style)`.
 #'
 #' | Old name | New name |
 #' |---|---|

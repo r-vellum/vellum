@@ -389,7 +389,7 @@ pub fn hexagon_path_xy(
 /// A sector's signed angular sweep, limited to one full turn. Anything past a
 /// turn retraces the same ring, and sampling a sweep of thousands of turns with a
 /// capped segment count joined points hundreds of radians apart: a star polygon
-/// whose outline (and so the recorded box `scene_model()` reports) bore no
+/// whose outline (and so the recorded box `vl_scene_model()` reports) bore no
 /// relation to the disc.
 pub fn clamp_sweep(dtheta: f64) -> f64 {
     let tau = std::f64::consts::TAU;

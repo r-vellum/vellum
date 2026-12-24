@@ -3,13 +3,13 @@
 \name{Scene}
 \alias{Scene}
 \title{A drawing scene held in the Rust backend. Internal: the public R API is the
-S7 layer (\code{vl_scene()}, grobs, \code{render()}), which compiles to this object.}
+S7 layer (\code{vl_scene()}, grobs, \code{vl_render()}), which compiles to this object.}
 \usage{
 Scene
 }
 \description{
 A drawing scene held in the Rust backend. Internal: the public R API is the
-S7 layer (\code{vl_scene()}, grobs, \code{render()}), which compiles to this object.
+S7 layer (\code{vl_scene()}, grobs, \code{vl_render()}), which compiles to this object.
 }
 \section{Methods}{
 
@@ -163,14 +163,14 @@ matches \code{texts}; the shared \code{col} becomes the fallback only when a gly
 colour is absent (it never is here, but keeps the gpar resolve consistent).
 
 \code{nrules}/\code{rules}/\code{rcol} optionally add filled rectangles per label (a
-\code{tex()} label's fraction bars and radical overbars): a rule count per
+\code{vl_tex()} label's fraction bars and radical overbars): a rule count per
 label, then \verb{x, y, w, h} in the glyph frame (px, y up from the box
 bottom) and an RGBA colour per rule. Empty vectors mean no rules.
 \code{gtext} optionally gives each label's per-glyph text for PDF
 extraction (empty: the label itself).
 
 \code{nspans}/\code{span_text}/\code{span_face}/\code{span_num} optionally give each label's
-styled runs (an \code{md()} label's spans), for backends that write native
+styled runs (a \code{vl_md()} label's spans), for backends that write native
 rich text (PowerPoint): a run count per label, then per run its text, its
 face string and three numbers -- size and baseline shift (points) and glyph
 count (\code{-1} marks a line break, whose size is the line pitch). Empty
@@ -241,7 +241,7 @@ the raster backend today; uniform with the SVG/PDF signatures).
 \subsection{Method \code{render_png_raw}}{
 Render the scene and return the PNG bytes rather than writing a file.
 \verb{list(bytes = <raw>, warnings = <character>)} -- warnings are returned
-rather than dropped so the caller can surface them exactly as \code{render()}
+rather than dropped so the caller can surface them exactly as \code{vl_render()}
 does. Shares the memoised pixmap with \code{render_png}. \code{layer} (0 all,
 1 unkeyed, 2 keyed) and \code{panels} (\code{NULL} or names) restrict the walk for
 the split render; a layer render bypasses the memo, and the keyed layer
@@ -282,7 +282,7 @@ background.
 \subsection{Method \code{display_list_raw}}{
 The marks-only display list: every keyed primitive, resolved to
 device px, as columnar base64 tables. Internal to vellumwidget; see
-\code{scene_display_list()}.
+\code{vl_scene_display_list()}.
 \code{panels} (\code{NULL} or names) restricts it to marks in those panels.
 \code{keys} (\code{NULL} or a character vector): the caller's key table;
 \code{record$key} then indexes it, and only the keys it lacks are listed.
@@ -307,7 +307,7 @@ if nothing was drawn. Used to measure a grob's extent (grobwidth/height).
 }
 
 \subsection{Method \code{resolved_geometry}}{
-Resolved per-viewport geometry for the debug overlay / \code{why_size()}. Runs
+Resolved per-viewport geometry for the debug overlay / \code{vl_why_size()}. Runs
 the layout pass and returns, per viewport (row = viewport id), its parent
 id, local pixel size, affine transform (\code{c(sx, ky, kx, sy, tx, ty)} mapping
 local px -> device px), solved layout track edges (local px, plus the
@@ -334,7 +334,7 @@ order -- the same order \code{rs_take_node_times()} reports.
 Exact distance from a device-px point to every keyed element, and the
 element's true geometry.
 
-\code{scene_model()} reports bounding boxes, which is the right thing for a
+\code{vl_scene_model()} reports bounding boxes, which is the right thing for a
 rectangular brush and misleading for anything diagonal or thin: a
 segment's bbox is the whole rectangle its endpoints span. This walks the
 same elements and reports the distance to their actual geometry, plus the
@@ -378,7 +378,7 @@ Per-element device-px bounding boxes for the batched mark nodes (the ones
 that can carry data keys): rects, circles, points/markers, hexagons,
 sectors, segments. Rows are emitted in paint order (the compiler's DFS),
 one per drawn element — the same order and count the R grammar enumerates,
-so \code{scene_model()} zips this with R-side semantics positionally (and
+so \code{vl_scene_model()} zips this with R-side semantics positionally (and
 cross-checks the \code{key} column). Columns: \code{key} ("" = none), enclosing
 \code{panel} ("" = none), and device-px bbox \verb{x0,y0,x1,y1} (y-down). Each box is
 the extent of the element's recorded outline, so a sector's box is its

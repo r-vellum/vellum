@@ -206,7 +206,7 @@ coordinates) to clip to an arbitrary path.}
 
 \item{rowspan, colspan}{Number of cells to span.}
 
-\item{mask}{An optional mask: a grob (or list of grobs), or an \code{\link[=vl_as_mask]{vl_as_mask()}}
+\item{mask}{An optional mask: a grob (or list of grobs), or a \code{\link[=vl_as_mask]{vl_as_mask()}}
 result. The viewport's contents are rendered as an isolated layer and the
 mask modulates their visibility.}
 

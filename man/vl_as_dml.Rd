@@ -59,7 +59,7 @@ vellum draws it when the font's descent is about 0.2 em, and lower by the
 excess for a deeper one (Avenir Next, Hoefler Text). Keynote follows the
 font's own metrics. PowerPoint itself has not been checked. Fonts are not
 embedded. \code{text = "outline"} writes glyph outlines instead: identical
-everywhere, but no longer editable as text. An \code{vl_md()} label is
+everywhere, but no longer editable as text. A \code{vl_md()} label is
 one text run per styled span (bold, italic, colour; a superscript or
 subscript as a raised or lowered run). \code{vl_tex()} labels, \code{vl_md()} labels with
 inline math, halos and text set on a path are always outlines, as in SVG.

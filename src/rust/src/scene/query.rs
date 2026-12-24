@@ -110,7 +110,7 @@ fn text_ink_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)> {
     box_local_bbox(node, parts, text_ink_local(node)?)
 }
 
-/// The ink box of a label's glyphs (and a `tex()` label's rules) in the frame
+/// The ink box of a label's glyphs (and a `vl_tex()` label's rules) in the frame
 /// of its recorded box: `u` from the box's left edge, `v` down from its top,
 /// in local px. `None` when the label draws no ink or is set along a path.
 fn text_ink_local(node: &Node) -> Option<(f64, f64, f64, f64)> {
@@ -289,7 +289,7 @@ fn build_clip_mask(w: u32, h: u32, chain: &[ClipShape]) -> Option<Mask> {
 /// Intersect the (aliased) hit-test clip mask with a clip region, cut to the
 /// page first when it reaches far past it, as the raster backend's own clip
 /// masks are: tiny-skia's mask fill cannot take such geometry, so an uncut
-/// far clip region would hide every element from `hit_test()`.
+/// far clip region would hide every element from `vl_hit_test()`.
 fn intersect_fit(m: &mut Mask, path: &tiny_skia::Path, rule: FillRule, t: Transform) {
     match crate::render::fit::fitted_fill(path, t, m.width(), m.height()) {
         Some((p, t)) => m.intersect_path(&p, rule, false, t),
@@ -300,7 +300,7 @@ fn intersect_fit(m: &mut Mask, path: &tiny_skia::Path, rule: FillRule, t: Transf
 /// Map a local-pixel axis-aligned bbox through a viewport's affine transform to a
 /// device-pixel bbox (the min/max of the four mapped corners; handles rotation).
 /// A short, stable name for a node kind, used by the linter and by
-/// `profile_render()`. Empty for structural markers (group/panel/subraster
+/// `vl_profile_render()`. Empty for structural markers (group/panel/subraster
 /// brackets), which draw nothing.
 /// `0xRRGGBBAA` as an f64. The lint table reports colours this way because the
 /// value does not fit in a signed 32-bit integer -- red >= 128 sets the sign bit
@@ -421,7 +421,7 @@ fn elem_key(node: &Node, i: usize) -> Option<&str> {
     }
 }
 
-/// The `kind` the pick table (`vl_nearest()`, `element_geometry()`) reports
+/// The `kind` the pick table (`vl_nearest()`, `vl_element_geometry()`) reports
 /// for a keyable node; empty for a node that is never picked.
 fn pick_kind(node: &Node) -> &'static str {
     match node {
@@ -1143,7 +1143,7 @@ impl Scene {
             }
             // Rows come from the node's structure, never from what happened to
             // be drawn: a batched mark has one row per element, always, and a
-            // single-shape mark one row when keyed. `scene_model()` zips these
+            // single-shape mark one row when keyed. `vl_scene_model()` zips these
             // against the R grob tree by position, so the count is the contract.
             // The box is the recorded geometry's; NA when the element drew
             // nothing (an `NA` position, a segment its caps consumed).

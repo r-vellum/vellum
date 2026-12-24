@@ -23,7 +23,7 @@
 #' @param layout An optional [vl_grid_layout()].
 #' @param row,col Cell (1-based) of the parent's layout to place into.
 #' @param rowspan,colspan Number of cells to span.
-#' @param mask An optional mask: a grob (or list of grobs), or an [vl_as_mask()]
+#' @param mask An optional mask: a grob (or list of grobs), or a [vl_as_mask()]
 #'   result. The viewport's contents are rendered as an isolated layer and the
 #'   mask modulates their visibility.
 #' @param alpha Optional group opacity in `[0, 1]`. The viewport's contents are

@@ -62,7 +62,7 @@ pub use subraster::{clear_subraster_cache, subraster_stats};
 mod tween;
 
 /// A drawing scene held in the Rust backend. Internal: the public R API is the
-/// S7 layer (`vl_scene()`, grobs, `render()`), which compiles to this object.
+/// S7 layer (`vl_scene()`, grobs, `vl_render()`), which compiles to this object.
 /// @keywords internal
 #[extendr]
 #[derive(Clone, Debug)]
@@ -86,7 +86,7 @@ pub struct Scene {
     /// Lazy full-page raster memo (see `cached_pixmap`). The R side keys a
     /// compiled `Scene` on an object-identity token plus the render options and
     /// reuses it across renders, so this memo makes a repeated rasterisation (a
-    /// `display()` redraw at the same size, an animation frame replayed) free.
+    /// `vl_display()` redraw at the same size, an animation frame replayed) free.
     /// The drawn content does not change after compilation, but the render
     /// options do: `set_render_opts` drops this memo (with `geom_cache` and
     /// `spatial_cache`) when the simplification tolerance or glyph-bitmap mode
@@ -455,7 +455,7 @@ impl Scene {
         page.finish();
         // Build the structure tree.
         //
-        // Two levels: the figure as a whole (carrying the scene's `describe()`
+        // Two levels: the figure as a whole (carrying the scene's `vl_describe()`
         // text), and one entry per named/roled mark inside it. Draw order IS
         // reading order for a graphic -- it is the order the author put the
         // marks in -- so the children go in unchanged.

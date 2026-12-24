@@ -6,7 +6,7 @@ NULL
 # A named subtree: its own viewport plus ordered children (grobs / gtrees).
 # `nid` is a per-subtree content-identity token (see `.new_scene_id`) used by the
 # repaint-boundary sub-raster cache: it is stamped at materialisation and
-# re-stamped for every node on an `vl_edit_node()` path, so an unchanged subtree keeps
+# re-stamped for every node on a `vl_edit_node()` path, so an unchanged subtree keeps
 # its `nid` across an edit (structural sharing) while a changed one gets a fresh
 # one. `NULL` -> the subtree is not sub-raster-cacheable.
 gtree <- S7::new_class(

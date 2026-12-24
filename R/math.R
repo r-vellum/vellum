@@ -1,6 +1,6 @@
 #' Math labels (a TeX subset)
 #'
-#' `vl_tex()` builds a label from TeX math notation, for use anywhere an [vl_md()]
+#' `vl_tex()` builds a label from TeX math notation, for use anywhere a [vl_md()]
 #' label goes: the `label` of [vl_text_grob()], [vl_strwidth()] and
 #' [vl_grob_width()], and the titles, guides and text marks of \pkg{vellumplot}.
 #' vellum typesets it itself (no LaTeX installation, no web engine), with the

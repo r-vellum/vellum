@@ -794,7 +794,7 @@ impl RasterBackend {
     /// 3e5 discs in one rasterizer sweep is ~2.7x slower than the sprite).
     /// So the sprite is kept for all uniform small-to-large markers;
     /// SPRITE_MAX_R only guards against absurd per-blit areas. For huge
-    /// overplotted clouds use datashade() instead.
+    /// overplotted clouds use vl_datashade() instead.
     #[allow(clippy::too_many_arguments)]
     fn sprite_circles(
         &mut self,
@@ -1139,7 +1139,7 @@ impl RenderBackend for RasterBackend {
                     None,
                 );
             }
-            // A tex() label's bars take the halo with its glyphs.
+            // A vl_tex() label's bars take the halo with its glyphs.
             for r in run.rules {
                 if let Some(p) = text_rule_path(run, r) {
                     stroke_fit(
@@ -1225,7 +1225,7 @@ impl RenderBackend for RasterBackend {
                 mask.as_deref(),
             );
         }
-        // Rules (a tex() label's fraction bars and radical overbars), in the
+        // Rules (a vl_tex() label's fraction bars and radical overbars), in the
         // label's own transform.
         for r in run.rules {
             if let Some(p) = text_rule_path(run, r) {

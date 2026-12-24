@@ -169,7 +169,7 @@ vl_roundrect_grob <- function(
 }
 
 #' @rdname grob
-#' @param arrow An [vl_arrow()] spec to draw heads on the line/segment ends, or
+#' @param arrow A [vl_arrow()] spec to draw heads on the line/segment ends, or
 #'   `NULL` for none.
 #' @param start_cap,end_cap Optional **absolute-length** [vl_unit()]s (`mm`/`cm`/
 #'   `in`/`pt`; a bare numeric is taken as `mm`) that shorten the drawn line
@@ -178,7 +178,7 @@ vl_roundrect_grob <- function(
 #'   no reliance on the native scale. For [vl_segments_grob()] the caps are
 #'   per-element (scalar or length-n, recycled like the coordinates); for
 #'   [vl_lines_grob()] a single (scalar) cap trims each end of the whole polyline.
-#'   `NULL` (default) leaves the endpoint untouched. When an [vl_arrow()] is also
+#'   `NULL` (default) leaves the endpoint untouched. When a [vl_arrow()] is also
 #'   present its head is placed at the *capped* end, so the tip lands on the
 #'   boundary (e.g. a node marker) rather than under it. This is what lets a
 #'   directed edge stop at a node's radius. See the acceptance notes in the
@@ -1118,7 +1118,7 @@ vl_hexagon_grob <- function(
 #' does the stroke style. `r0` must not exceed `r1`.
 #'
 #' Passing `r0 == r1` gives an **open arc** (stroke only). Combined with an
-#' absolute (`mm`) radius at a `"native"` centre and an [vl_arrow()], the radius is
+#' absolute (`mm`) radius at a `"native"` centre and a [vl_arrow()], the radius is
 #' resolved to a device length at render (like a marker `size`), so the arc tracks
 #' an mm size at any page size or dpi; the arrowhead sits tangent to the outer arc's
 #' end. (For node-link **self-loops**, prefer [vl_loop_grob()] — a teardrop, not a

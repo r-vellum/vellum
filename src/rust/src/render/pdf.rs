@@ -678,7 +678,7 @@ impl RenderBackend for PdfBackend<'_, '_> {
             .min(run.gsize.len())
             .min(run.gpath.len())
             .min(run.gface.len());
-        // Rules (a tex() label's bars) draw even when there are no glyphs
+        // Rules (a vl_tex() label's bars) draw even when there are no glyphs
         // (`\\overline{\\quad}`); with neither there is nothing to do. The
         // glyph loop below only indexes gy when n > 0.
         if run.rules.is_empty() && (n == 0 || run.label.is_empty()) {
@@ -699,7 +699,7 @@ impl RenderBackend for PdfBackend<'_, '_> {
             transform
         };
 
-        // The text glyphs map back to: a tex() label carries one character
+        // The text glyphs map back to: a vl_tex() label carries one character
         // per glyph separately from its label (the TeX source).
         let text: &str = if run.gtext.is_empty() {
             run.label
@@ -834,7 +834,7 @@ impl RenderBackend for PdfBackend<'_, '_> {
                 }
                 i = j;
             }
-            // A tex() label's fraction bars and radical overbars: stroked
+            // A vl_tex() label's fraction bars and radical overbars: stroked
             // with the halo on the halo pass, filled on the fill pass.
             for r in run.rules {
                 let Some(kp) = text_rule_path(run, r).as_ref().and_then(to_kpath) else {
@@ -1430,7 +1430,7 @@ mod tests {
         "/../../inst/fonts/STIXTwoMath-Regular.otf"
     );
 
-    /// A two-glyph label in the bundled STIX font (or `font`), with a tex()
+    /// A two-glyph label in the bundled STIX font (or `font`), with a vl_tex()
     /// style rule when `rule` is set, so both the glyph runs and the rules are
     /// exercised.
     struct Label {

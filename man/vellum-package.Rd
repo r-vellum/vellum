@@ -31,6 +31,7 @@ Authors:
 Other contributors:
 \itemize{
   \item The STIX Fonts Project Authors (STIX Two Math font, inst/fonts; see inst/COPYRIGHTS) [copyright holder]
+  \item Authors of the bundled Rust crates (src/rust/vendor.tar.xz; see inst/AUTHORS) [contributor, copyright holder]
 }
 
 }

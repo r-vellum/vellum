@@ -58,7 +58,7 @@ DrawingML has no clipping, so geometry that a clip would hide is cut away before
 it is written. The same applies to text and fonts as in SVG: `text = "native"`
 (the default) is editable and uses whatever fonts the viewer has, and
 `text = "outline"` gives glyph outlines that look the same everywhere. A `vl_tex()`
-or `vl_plotmath()` formula, inline math in an `vl_md()` label, haloed text and text on
+or `vl_plotmath()` formula, inline math in a `vl_md()` label, haloed text and text on
 a path are outlines in either mode (the table in `vignette("powerpoint")` lists
 every case). That article also covers placing scenes on slides.
 

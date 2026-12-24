@@ -420,7 +420,7 @@ stays round.}
 its anchor; a \code{\link[=vl_roundrect_grob]{vl_roundrect_grob()}} box turns about its centre, one angle or
 one per box, so a batch of turned label boxes is one grob.}
 
-\item{arrow}{An \code{\link[=vl_arrow]{vl_arrow()}} spec to draw heads on the line/segment ends, or
+\item{arrow}{A \code{\link[=vl_arrow]{vl_arrow()}} spec to draw heads on the line/segment ends, or
 \code{NULL} for none.}
 
 \item{start_cap, end_cap}{Optional \strong{absolute-length} \code{\link[=vl_unit]{vl_unit()}}s (\code{mm}/\code{cm}/
@@ -430,7 +430,7 @@ device space — so the gap is exact at any size, dpi, and aspect ratio, with
 no reliance on the native scale. For \code{\link[=vl_segments_grob]{vl_segments_grob()}} the caps are
 per-element (scalar or length-n, recycled like the coordinates); for
 \code{\link[=vl_lines_grob]{vl_lines_grob()}} a single (scalar) cap trims each end of the whole polyline.
-\code{NULL} (default) leaves the endpoint untouched. When an \code{\link[=vl_arrow]{vl_arrow()}} is also
+\code{NULL} (default) leaves the endpoint untouched. When a \code{\link[=vl_arrow]{vl_arrow()}} is also
 present its head is placed at the \emph{capped} end, so the tip lands on the
 boundary (e.g. a node marker) rather than under it. This is what lets a
 directed edge stop at a node's radius. See the acceptance notes in the
@@ -561,7 +561,7 @@ single call. \code{fill} (or a colour vector in \code{gp$fill}) recycles per sec
 does the stroke style. \code{r0} must not exceed \code{r1}.
 
 Passing \code{r0 == r1} gives an \strong{open arc} (stroke only). Combined with an
-absolute (\code{mm}) radius at a \code{"native"} centre and an \code{\link[=vl_arrow]{vl_arrow()}}, the radius is
+absolute (\code{mm}) radius at a \code{"native"} centre and a \code{\link[=vl_arrow]{vl_arrow()}}, the radius is
 resolved to a device length at render (like a marker \code{size}), so the arc tracks
 an mm size at any page size or dpi; the arrowhead sits tangent to the outer arc's
 end. (For node-link \strong{self-loops}, prefer \code{\link[=vl_loop_grob]{vl_loop_grob()}} — a teardrop, not a

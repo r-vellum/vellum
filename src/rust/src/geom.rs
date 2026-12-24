@@ -1,8 +1,8 @@
 //! One geometry source for every query, recorded from the render walk.
 //!
-//! The queries that answer "where is this mark" -- `element_geometry()`,
-//! `vl_nearest()` (the pick table), `hit_test()`, and the per-node and
-//! per-element boxes behind `scene_model()` and the linter -- all read one copy
+//! The queries that answer "where is this mark" -- `vl_element_geometry()`,
+//! `vl_nearest()` (the pick table), `vl_hit_test()`, and the per-node and
+//! per-element boxes behind `vl_scene_model()` and the linter -- all read one copy
 //! of the geometry, the renderer's. A hand-written geometry arm per node kind
 //! in each query would drift from it: ignore segment offsets and end caps, drop
 //! hexagons and sectors from picking, keep rotated text in an unrotated box.
@@ -362,7 +362,7 @@ fn closing_edge(px: f64, py: f64, r: &[(f64, f64)]) -> f64 {
 }
 
 /// The fill rule an element is hit-tested (and painted) under, for
-/// `element_geometry()`'s `rule` column: `"evenodd"` or `"nonzero"` for a
+/// `vl_element_geometry()`'s `rule` column: `"evenodd"` or `"nonzero"` for a
 /// filled shape, `None` for one with no interior (a stroke, a disc).
 pub fn parts_rule(parts: &[Part]) -> Option<&'static str> {
     let mut rule = None;
@@ -392,7 +392,7 @@ pub fn parts_cover(parts: &[Part], px: f64, py: f64, min_half: f64) -> bool {
     })
 }
 
-/// An element's vertex runs, one per ring/polyline, for `element_geometry()`.
+/// An element's vertex runs, one per ring/polyline, for `vl_element_geometry()`.
 /// A disc is its centre.
 pub fn parts_runs(parts: &[Part]) -> Vec<Vec<(f64, f64)>> {
     let mut out = Vec::new();

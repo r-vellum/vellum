@@ -755,7 +755,7 @@ impl RenderBackend for SvgBackend {
         }
         // A rich (per-glyph colour) label can't be a single `<text>` element, so it
         // always takes the outline path even when native text is otherwise preferred.
-        // Neither can a label with rules (a tex() label, even one with no glyphs).
+        // Neither can a label with rules (a vl_tex() label, even one with no glyphs).
         let rich = !run.gcolor.is_empty() || !run.rules.is_empty();
         // Glyph runs grouped into lines by a change of baseline. SVG `<text>`
         // ignores newlines outright, so a multi-line run emitted as one element
@@ -853,7 +853,7 @@ impl RenderBackend for SvgBackend {
                     transform_attr(place)
                 ));
             }
-            // A tex() label's fraction bars and radical overbars.
+            // A vl_tex() label's fraction bars and radical overbars.
             for r in run.rules {
                 if let Some(p) = text_rule_path(run, r) {
                     paths.push_str(&format!(

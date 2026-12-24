@@ -426,15 +426,15 @@ pub(super) struct TextNode {
     /// plain single-style path leaves this empty so its rendering is unchanged.
     /// A rich (multi-run) label fills it with one `Rgba` per glyph.
     pub(super) gcol: Vec<Rgba>,
-    /// Filled rectangles drawn with the label (a `tex()` label's fraction
+    /// Filled rectangles drawn with the label (a `vl_tex()` label's fraction
     /// bars and radical overbars), in the glyph frame. Empty for every
     /// other label.
     pub(super) rules: Vec<crate::render::TextRule>,
     /// Text for PDF extraction, one character per glyph, when it differs
-    /// from `label` (a `tex()` label keeps its TeX source in `label`
+    /// from `label` (a `vl_tex()` label keeps its TeX source in `label`
     /// for queries and lint). Empty means "use `label`".
     pub(super) gtext: String,
-    /// Styled runs of an `md()` label (see `TextSpan`), for backends that
+    /// Styled runs of a `vl_md()` label (see `TextSpan`), for backends that
     /// write native rich text. Empty for every other label.
     pub(super) spans: Vec<crate::render::TextSpan>,
     /// Optional halo (shadowtext): `(colour, width_px)`. The glyph outlines are
@@ -1089,7 +1089,7 @@ impl Node {
     }
 
     /// Whether this node carries an interactivity data key on any element: the
-    /// same notion as a non-NA `key` in `scene_model()$elements`, which is what
+    /// same notion as a non-NA `key` in `vl_scene_model()$elements`, which is what
     /// the widget counts to decide raster mode. Structural nodes and images are
     /// never keyed. A batch counts as keyed if any of its elements is.
     pub(super) fn is_keyed(&self) -> bool {

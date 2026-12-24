@@ -83,10 +83,13 @@ Every exported vellum function now starts with \code{vl_}, so that vellum's
 names do not mask those of other packages (\code{spread()} from tidyr,
 \code{render()} from rmarkdown) and follow one rule. The old names still work
 for one release: each takes the same arguments as its replacement,
-forwards them unchanged and signals a soft deprecation.
+forwards them unchanged and signals a soft deprecation when called from a
+script or the console; calls from other packages stay silent.
 }
 \details{
-\tabular{ll}{
+\code{style} was the S7 class of reusable styles; it is now only a function that
+builds one. Use \link{vl_style} where you need the class itself, as in
+\code{S7::S7_inherits(x, vl_style)} or \code{S7::method(f, vl_style)}.\tabular{ll}{
    Old name \tab New name \cr
    \code{as_dml()} \tab \code{\link[=vl_as_dml]{vl_as_dml()}} \cr
    \code{as_mask()} \tab \code{\link[=vl_as_mask]{vl_as_mask()}} \cr

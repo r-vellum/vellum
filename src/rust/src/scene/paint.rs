@@ -519,7 +519,7 @@ fn push_arrow_head(
 /// Assumes one glyph per character: the per-glyph label slice used for PDF
 /// `ToUnicode` and SVG `<text>` falls back to the whole label if shaping produced
 /// a different glyph count (ligatures, complex scripts), which is why
-/// `text_path_grob()` documents itself as Latin-oriented.
+/// `vl_text_path_grob()` documents itself as Latin-oriented.
 pub(super) fn draw_text_on_path<B: RenderBackend>(
     b: &mut B,
     run: &TextRun,
@@ -668,7 +668,7 @@ pub(super) fn draw_text_on_path<B: RenderBackend>(
                 } else {
                     &[]
                 },
-                // tex() labels can't be set on a path (text_path_grob takes
+                // vl_tex() labels can't be set on a path (vl_text_path_grob() takes
                 // plain strings), so a path run never has rules or gtext.
                 rules: &[],
                 gtext: "",

@@ -64,7 +64,7 @@
 #' excess for a deeper one (Avenir Next, Hoefler Text). Keynote follows the
 #' font's own metrics. PowerPoint itself has not been checked. Fonts are not
 #' embedded. `text = "outline"` writes glyph outlines instead: identical
-#' everywhere, but no longer editable as text. An `vl_md()` label is
+#' everywhere, but no longer editable as text. A `vl_md()` label is
 #' one text run per styled span (bold, italic, colour; a superscript or
 #' subscript as a raised or lowered run). `vl_tex()` labels, `vl_md()` labels with
 #' inline math, halos and text set on a path are always outlines, as in SVG.

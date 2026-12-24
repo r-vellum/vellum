@@ -1,6 +1,6 @@
 //! True-geometry hit-testing.
 //!
-//! `scene_model()` reports each element's *bounding box*, which is all a host
+//! `vl_scene_model()` reports each element's *bounding box*, which is all a host
 //! needs for a rectangular brush and is wrong for anything diagonal or thin. A
 //! segment's bbox is the whole rectangle spanned by its endpoints, so a
 //! bbox-distance "nearest" snaps to it from anywhere inside that rectangle —

@@ -327,8 +327,8 @@ lighter numbers above draw regular. Fonts added for the session with
 The weight sits beside `fontface` rather than replacing it. When set, it
 replaces the bold that `fontface` implies, and the italic part still applies,
 so `fontface = "italic", fontweight = 300` is light italic. Rich labels follow
-it too: an `vl_md()` or `vl_tex()` label is drawn at the weight, and a `**bold**` run
-inside an `vl_md()` label is drawn at least at 700.
+it too: a `vl_md()` or `vl_tex()` label is drawn at the weight, and a `**bold**` run
+inside a `vl_md()` label is drawn at least at 700.
 
 Measurement follows the weight, as it follows features. `vl_strwidth()` takes
 the same `fontweight`, and `vl_grob_width()` of a text grob uses the weight in its
@@ -346,7 +346,7 @@ do not change. In native SVG text the weight is written as `font-weight`.
 
 ## Math
 
-`vl_tex()` takes TeX math notation and gives a label that goes wherever an `vl_md()`
+`vl_tex()` takes TeX math notation and gives a label that goes wherever a `vl_md()`
 label goes. vellum typesets it itself, from the sizes and glyph variants in the
 font's OpenType MATH table, so it needs no LaTeX installation and draws the same
 formula in every output format. The bundled font is STIX Two Math;
@@ -369,7 +369,7 @@ track or a plot margin reserves the space the ink needs.
 
 ### Inline math in prose
 
-Inside an `vl_md()` label, `$...$` is inline math: the formula is typeset by the
+Inside a `vl_md()` label, `$...$` is inline math: the formula is typeset by the
 same engine and set on the line's baseline, in the colour and size of its
 span, while the words keep the label's font. A tall formula makes its line
 taller rather than overlapping the next.

@@ -1,8 +1,8 @@
-//! Native math typesetting for `tex()` labels.
+//! Native math typesetting for `vl_tex()` labels.
 //!
 //! A TeX-subset parser (`parse`), a reader for the OpenType `MATH` table
 //! (`table`), and a TeX-style layout over it (`layout`). The output is the
-//! same positioned-glyph form `md()` labels hand to `texts_rich`, plus a list
+//! same positioned-glyph form `vl_md()` labels hand to `texts_rich`, plus a list
 //! of rules (fraction bars, radical overbars), so every backend draws math
 //! with the glyph path it already has.
 //!

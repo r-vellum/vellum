@@ -4,7 +4,7 @@
 //! instead of a per-element bbox index.
 //!
 //! It is a private vellum <-> vellumwidget format, not a public one: see
-//! `scene_display_list()` in R for the field list. Geometry is what is painted,
+//! `vl_scene_display_list()` in R for the field list. Geometry is what is painted,
 //! after offsets, caps, sketch and transforms; paints are interned into a small
 //! table. What the list cannot reproduce exactly is still listed (so the widget
 //! can hit-test it) but flagged, and the widget keeps its bbox path for it:
@@ -115,7 +115,7 @@ pub struct Group {
 pub struct DisplayList {
     pub recs: Vec<Rec>,
     /// Points: centre, radius (device px), marker shape code (0 = circle; the
-    /// `points_grob()` codes otherwise).
+    /// `vl_points_grob()` codes otherwise).
     pub pt_cx: Vec<f32>,
     pub pt_cy: Vec<f32>,
     pub pt_r: Vec<f32>,

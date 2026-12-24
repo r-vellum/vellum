@@ -93,7 +93,7 @@ regmatches(x, gregexpr("<a:t>[^<]*</a:t>", x))[[1]]
 There are two groups, one for the whole scene and one for the viewport named
 `"panel"`, and no pictures. The shapes are the bars, the gridlines and the
 text boxes. The text is real text: the title, the bar labels and the region
-names are text runs PowerPoint can edit. The `**bold**` of an `vl_md()` label stays bold,
+names are text runs PowerPoint can edit. The `**bold**` of a `vl_md()` label stays bold,
 and each styled span of a rich label is a run of its own.
 
 ## Several slides

@@ -14,8 +14,8 @@
 //!
 //! Text is native (an editable `a:t` run in a box sized to vellum's measured
 //! extents, aligned from `hjust`/`vjust` so a substituted font grows away from
-//! the anchor). An `md()` label writes one run per styled span. Labels text
-//! runs cannot express -- `tex()` labels and math in `md()`, halos, text set on
+//! the anchor). A `vl_md()` label writes one run per styled span. Labels text
+//! runs cannot express -- `vl_tex()` labels and math in `vl_md()`, halos, text set on
 //! a path -- become glyph outlines, as in SVG.
 
 use super::*;

@@ -21,7 +21,7 @@ default is inline text style.}
 A \code{vellum_tex_label} (length-1 \code{x}) or a list of them.
 }
 \description{
-\code{vl_tex()} builds a label from TeX math notation, for use anywhere an \code{\link[=vl_md]{vl_md()}}
+\code{vl_tex()} builds a label from TeX math notation, for use anywhere a \code{\link[=vl_md]{vl_md()}}
 label goes: the \code{label} of \code{\link[=vl_text_grob]{vl_text_grob()}}, \code{\link[=vl_strwidth]{vl_strwidth()}} and
 \code{\link[=vl_grob_width]{vl_grob_width()}}, and the titles, guides and text marks of \pkg{vellumplot}.
 vellum typesets it itself (no LaTeX installation, no web engine), with the

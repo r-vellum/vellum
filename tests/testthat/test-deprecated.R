@@ -131,6 +131,8 @@ test_that("a deprecated alias keeps a missing argument missing", {
 })
 
 test_that("a deprecated alias warns when called from a script", {
+  # lifecycle's default shows a soft deprecation once per session, so an
+  # earlier call (here, or in another test) would hide it; force every one.
   withr::local_options(lifecycle_verbosity = "warning")
   expect_warning(
     evalq(vellum::is_unit(1), new.env(parent = globalenv())),
@@ -158,6 +160,13 @@ test_that("no deprecated alias warns when another package calls it", {
     alias <- getExportedValue("vellum", old)
     in_package$alias <- alias
     in_package$args <- if (length(formals(alias))) list("sentinel") else list()
-    expect_no_warning(evalq(do.call(alias, args), in_package), message = old)
+    warned <- tryCatch(
+      {
+        evalq(do.call(alias, args), in_package)
+        NULL
+      },
+      warning = conditionMessage
+    )
+    expect_null(warned, label = paste0(old, "()"))
   }
 })
