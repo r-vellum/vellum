@@ -5,7 +5,9 @@ Authors@R:
     c(
       person("David", "Schoch", , "david.schoch@cynkra.com", role = c("aut", "cre")),
       person("The STIX Fonts Project Authors", role = "cph",
-             comment = "STIX Two Math font, inst/fonts; see inst/COPYRIGHTS")
+             comment = "STIX Two Math font, inst/fonts; see inst/COPYRIGHTS"),
+      person("Authors of the bundled Rust crates", role = c("ctb", "cph"),
+             comment = "src/rust/vendor.tar.xz; see inst/AUTHORS")
     )
 Description: A grid-like low-level graphics system for R. Text metrics and
     layout are resolved without a graphics device, so one solved scene renders
@@ -14,7 +16,7 @@ Description: A grid-like low-level graphics system for R. Text metrics and
     data key and a resolved device-pixel box) or be queried by point. The
     scene graph, unit/layout engine, and rendering run in a Rust backend.
 License: MIT + file LICENSE
-Copyright: see file inst/COPYRIGHTS
+Copyright: see files inst/COPYRIGHTS, inst/AUTHORS and inst/LICENSE.note
 URL: https://github.com/r-vellum/vellum,
     https://r-vellum.github.io/vellum/,
     https://schochastics.r-universe.dev/vellum

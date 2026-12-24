@@ -50,10 +50,6 @@ impl Drop for NodeTimer {
 }
 
 impl Scene {
-    /// Rasterise the whole page once and memoise it; subsequent calls return the
-    /// stored pixmap (see the `raster_cache` field invariant). The raster backend
-    /// produces no degradation warnings, so none are surfaced here (unlike
-    /// `render_svg`/`render_pdf`, which build their own backend to keep warnings).
     /// The finished raster as it should be *output*: the cached pixmap, or a CVD
     /// simulation of it. The simulation is deliberately never stored -- the render
     /// cache is keyed without it, so caching a simulated pixmap would serve it back
@@ -78,17 +74,28 @@ impl Scene {
         ((self.opts.simplify_tol.to_bits() as u64) << 1) | self.want_bitmap_text() as u64
     }
 
-    pub(super) fn cached_pixmap(&self) -> extendr_api::Result<Ref<'_, Pixmap>> {
+    /// Rasterise the whole page once and memoise it; later calls return the
+    /// stored pixmap (see the `raster_cache` field invariant). The degradation
+    /// warnings come back only from the call that fills the memo: a hit returns
+    /// none, because the call that rasterised already surfaced them.
+    pub(super) fn raster_with_warnings(
+        &self,
+    ) -> extendr_api::Result<(Ref<'_, Pixmap>, Vec<String>)> {
+        let mut warnings = Vec::new();
         if self.raster_cache.borrow().is_none() {
             super::ffi::check_raster_area(self.w_px, self.h_px)?;
             let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
             b.set_bitmap_text(self.want_bitmap_text());
-            self.render_to(&mut b);
+            warnings = self.render_to(&mut b);
             *self.raster_cache.borrow_mut() = Some(b.into_pixmap());
         }
-        Ok(Ref::map(self.raster_cache.borrow(), |o| {
-            o.as_ref().unwrap()
-        }))
+        let pm = Ref::map(self.raster_cache.borrow(), |o| o.as_ref().unwrap());
+        Ok((pm, warnings))
+    }
+
+    /// The memoised page raster, for callers that do not report warnings.
+    pub(super) fn cached_pixmap(&self) -> extendr_api::Result<Ref<'_, Pixmap>> {
+        Ok(self.raster_with_warnings()?.0)
     }
 
     /// The geometry of every drawn element, recorded once from the render walk
@@ -367,7 +374,7 @@ impl Scene {
                     continue;
                 }
                 // Images carry no gpar; resolve geometry and draw directly.
-                Node::Image {
+                Node::Image(ImageNode {
                     rgba,
                     iw,
                     ih,
@@ -381,7 +388,7 @@ impl Scene {
                     hu,
                     interpolate,
                     key,
-                } => {
+                }) => {
                     if !layer.keeps(i, node, panel_stack.last().copied().unwrap_or_default()) {
                         continue;
                     }
@@ -458,34 +465,30 @@ impl Scene {
             match node {
                 // Segments with a per-element style stroke each segment with
                 // its own resolved pen.
-                Node::Segments { style, .. } if !style.is_empty() => {
-                    let pens = elem_gpars(style, node_gp, &rv.gp_acc, node.styled_len());
-                    draw_segments(b, node, &gp, &pens, vp, t, &clip)
+                Node::Segments(n) if !n.style.is_empty() => {
+                    let pens = elem_gpars(&n.style, node_gp, &rv.gp_acc, node.styled_len());
+                    draw_segments(b, n, &gp, &pens, vp, t, &clip)
                 }
                 // Any other batch with a per-element style draws in runs of one
                 // style.
                 _ if node.elem_style().is_some() => {
                     draw_styled(b, node, node_gp, &rv.gp_acc, vp, t, &clip)
                 }
-                Node::Rect { .. } => draw_rect(b, node, &gp, vp, t, &clip),
-                Node::RoundRect { .. } => draw_round_rect(b, node, &gp, vp, t, &clip),
-                Node::Lines { .. } => {
-                    draw_lines(b, node, &gp, vp, t, &clip, self.opts.simplify_tol)
-                }
-                Node::Polygon { .. } => {
-                    draw_polygon(b, node, &gp, vp, t, &clip, self.opts.simplify_tol)
-                }
-                Node::Circle { .. } => draw_circle(b, node, &gp, vp, t, &clip),
-                Node::Rects { .. } => draw_rects(b, node, &gp, vp, t, &clip),
-                Node::Circles { .. } => draw_circles(b, node, &gp, vp, t, &clip),
-                Node::Markers { .. } => draw_markers(b, node, &gp, vp, t, &clip),
-                Node::Hexagons { .. } => draw_hexagons(b, node, &gp, vp, t, &clip),
-                Node::Sectors { .. } => draw_sectors(b, node, &gp, vp, t, &clip),
-                Node::Text { .. } => draw_text(b, node, &gp, vp, t, &clip),
-                Node::Segments { .. } => draw_segments(b, node, &gp, &[], vp, t, &clip),
-                Node::Loop { .. } => draw_loop(b, node, &gp, vp, t, &clip),
-                Node::Path { .. } => draw_path(b, node, &gp, vp, t, &clip),
-                Node::Image { .. }
+                Node::Rect(n) => draw_rect(b, n, &gp, vp, t, &clip),
+                Node::RoundRect(n) => draw_round_rect(b, n, &gp, vp, t, &clip),
+                Node::Lines(n) => draw_lines(b, n, &gp, vp, t, &clip, self.opts.simplify_tol),
+                Node::Polygon(n) => draw_polygon(b, n, &gp, vp, t, &clip, self.opts.simplify_tol),
+                Node::Circle(n) => draw_circle(b, n, &gp, vp, t, &clip),
+                Node::Rects(n) => draw_rects(b, n, &gp, vp, t, &clip),
+                Node::Circles(n) => draw_circles(b, n, &gp, vp, t, &clip),
+                Node::Markers(n) => draw_markers(b, n, &gp, vp, t, &clip),
+                Node::Hexagons(n) => draw_hexagons(b, n, &gp, vp, t, &clip),
+                Node::Sectors(n) => draw_sectors(b, n, &gp, vp, t, &clip),
+                Node::Text(n) => draw_text(b, n, &gp, vp, t, &clip),
+                Node::Segments(n) => draw_segments(b, n, &gp, &[], vp, t, &clip),
+                Node::Loop(n) => draw_loop(b, n, &gp, vp, t, &clip),
+                Node::Path(n) => draw_path(b, n, &gp, vp, t, &clip),
+                Node::Image(_)
                 | Node::GroupStart { .. }
                 | Node::GroupEnd
                 | Node::SubrasterStart { .. }
