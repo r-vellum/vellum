@@ -16,6 +16,12 @@ jobs:
   cargo-test:
     name: cargo test
     runs-on: ubuntu-latest
+    env:
+      # Clippy runs on this pinned toolchain so that lints added in a new Rust
+      # release do not turn CI red without a code change. Bumping it is
+      # deliberate: do it in its own PR and fix the new lints there. cargo
+      # test stays on stable.
+      CLIPPY_TOOLCHAIN: "1.100.1"
 
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +31,6 @@ jobs:
           # v1 defaults RUSTFLAGS to "-D warnings"; warnings are checked in
           # R-CMD-check.yaml, so a new rustc lint does not fail the tests here.
           rustflags: ""
-          components: clippy
           cache-workspaces: "src/rust -> target"
 
       # extendr's build script asks R for its library path, and the test
@@ -52,8 +57,11 @@ jobs:
           export LD_LIBRARY_PATH="$(R RHOME)/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           cargo test --offline --locked
 
+      - name: Install the clippy toolchain
+        run: rustup toolchain install "$CLIPPY_TOOLCHAIN" --profile minimal --component clippy
+
       # Clippy warnings fail the job. A lint that does not fit a function is
       # allowed on that function with a comment saying why.
       - name: Run cargo clippy
         working-directory: src/rust
-        run: cargo clippy --offline --locked --all-targets -- -D warnings
+        run: cargo "+$CLIPPY_TOOLCHAIN" clippy --offline --locked --all-targets -- -D warnings
