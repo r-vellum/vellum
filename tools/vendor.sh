@@ -27,7 +27,9 @@ echo "== pruning files the build never reads from the vendored crates =="
 # READMEs stay: authors.R reads the former, and some crates include the latter
 # as their crate docs. Cargo verifies every file listed in a crate's
 # .cargo-checksum.json, so the file list is emptied; the "package" hash, which
-# ties the crate to Cargo.lock, is kept.
+# ties the crate to Cargo.lock, is kept. Without tests/ some crates' own unit
+# tests no longer build (fdeflate, weezl read fixtures from it); only vellum's
+# tests are ever run against the vendored tree.
 for crate in "$RUST_DIR"/vendor/*/; do
   rm -rf "$crate"tests "$crate"benches "$crate"examples "$crate"docs \
     "$crate".github "$crate".circleci "$crate".vim "$crate"scripts \
@@ -44,16 +46,21 @@ for crate in "$RUST_DIR"/vendor/*/; do
 done
 
 echo "== packing src/rust/vendor.tar.xz (top-level 'vendor/') =="
-# Sorted names and no macOS extended attributes keep the archive small and
-# free of headers that GNU tar warns about; xz -9e saves a further 5%.
-tar_flags=""
+# The archive is byte-reproducible, so re-running this script on an unchanged
+# Cargo.lock leaves vendor.tar.xz unchanged in git: sorted names, owner 0, a
+# fixed mtime, no macOS extended attributes (GNU tar also warns about those),
+# and single-threaded xz. xz -9e saves a further 5% over the default level.
 if tar --version 2>/dev/null | grep -q bsdtar; then
-  tar_flags="--no-xattrs --no-acls --no-fflags --no-mac-metadata"
+  tar_flags="--uid 0 --gid 0 --uname root --gname root --numeric-owner \
+    --no-xattrs --no-acls --no-fflags --no-mac-metadata"
+else
+  tar_flags="--owner=0 --group=0 --numeric-owner --format=gnu"
 fi
+find "$RUST_DIR/vendor" -exec env TZ=UTC touch -h -t 197001010000 {} +
 (cd "$RUST_DIR" && find vendor -type f | LC_ALL=C sort > vendor-files.txt)
 # shellcheck disable=SC2086
 COPYFILE_DISABLE=1 tar cf - $tar_flags -C "$RUST_DIR" -T "$RUST_DIR/vendor-files.txt" |
-  xz -9e > "$RUST_DIR/vendor.tar.xz"
+  xz -9e -T1 > "$RUST_DIR/vendor.tar.xz"
 rm -f "$RUST_DIR/vendor-files.txt"
 
 echo "== removing the working vendor dir (git-ignored; rebuilt on demand) =="
