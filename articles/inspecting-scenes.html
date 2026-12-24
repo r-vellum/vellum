@@ -411,13 +411,13 @@ unkeyed lines/polygons contribute to <code>ink</code> but not to
 <span><span class="fu"><a href="../reference/vl_profile_render.html">vl_profile_render</a></span><span class="op">(</span><span class="va">heavy</span>, reps <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Phases</span> (median of the timed reps):</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> build 0.001 s (constructing the R value)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> compile 0.012 s (R -&gt; Rust replay, incl. text shaping)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> raster 0.072 s (drawing)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> compile 0.015 s (R -&gt; Rust replay, incl. text shaping)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> raster 0.088 s (drawing)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Slowest marks</span> (raster time):</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> segments edges 2000 elem 0.0203 s 56.3%</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> circle points 20000 elem 0.0141 s 39.1%</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> text labels 200 elem 0.0017 s 4.7%</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> segments edges 2000 elem 0.0294 s 59.6%</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> circle points 20000 elem 0.0177 s 35.9%</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> text labels 200 elem 0.0022 s 4.5%</span></span></code></pre></div>
 <p><strong>Read the phase split first.</strong> A render is three
 phases: <em>build</em> (constructing the R value), <em>compile</em> (the
 R→Rust replay, including text shaping), and <em>raster</em> (drawing).
