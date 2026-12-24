@@ -399,6 +399,8 @@ pub(super) fn draw_var_stroke<B: RenderBackend>(
     }
 }
 
+// A sketched polyline's geometry, stroke and roughness settings.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_sketch_polyline<B: RenderBackend>(
     b: &mut B,
     x: &[f64],

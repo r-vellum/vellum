@@ -79,6 +79,8 @@ pub fn flatten_rings(path: &Path) -> Vec<Vec<(f32, f32)>> {
 ///
 /// `angle` is in degrees counter-clockwise on the page, `spacing` in device px.
 /// Spans are paired even-odd, the standard rule for hatching.
+// The negated comparison is meant: it is also true for NaN.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn hatch_path(path: &Path, angle: f64, spacing: f64) -> Option<Path> {
     if !(spacing > 0.0) {
         return None;
@@ -135,7 +137,7 @@ pub fn hatch_path(path: &Path, angle: f64, spacing: f64) -> Option<Path> {
         }
         if xs.len() >= 2 {
             xs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-            for pair in xs.chunks_exact(2) {
+            for pair in xs.as_chunks::<2>().0 {
                 let (a, b) = (inv((pair[0], y)), inv((pair[1], y)));
                 pb.move_to(a.0, a.1);
                 pb.line_to(b.0, b.1);
@@ -666,6 +668,8 @@ impl FarWin {
 
     /// Where the segment `p` -> `q` enters and leaves the window, as
     /// parameters strictly inside `(0, 1)` (Liang-Barsky).
+    // The negated comparison is meant: it is also true for NaN.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     fn crossings(&self, p: (f64, f64), q: (f64, f64)) -> [Option<f64>; 2] {
         let (dx, dy) = (q.0 - p.0, q.1 - p.1);
         let (mut t0, mut t1) = (0.0f64, 1.0f64);

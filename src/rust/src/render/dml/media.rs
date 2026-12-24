@@ -217,6 +217,8 @@ pub(super) fn upscale_nearest(rgba: &[u8], iw: u32, ih: u32, f: u32) -> Vec<u8> 
 }
 
 impl DmlBackend {
+    // An image's placement, size and pixels as the display list stores them.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn vec_image(
         &mut self,
         rgba: &[u8],

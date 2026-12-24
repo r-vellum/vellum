@@ -73,6 +73,8 @@ pub fn box_overlaps(boxes: &[f64], pad: f64) -> Vec<i32> {
 /// `boxes` is a flat `[x0, y0, x1, y1, ...]`; `region` is one such quadruple.
 /// Returns `[x0, y0, x1, y1]` in the same coordinates, or all-zero if the region
 /// is degenerate or entirely covered.
+// The negated comparison is meant: it is also true for NaN.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn largest_empty_rect(boxes: &[f64], region: [f64; 4], nx: usize, ny: usize) -> [f64; 4] {
     let (rx0, ry0, rx1, ry1) = (region[0], region[1], region[2], region[3]);
     let (rw, rh) = (rx1 - rx0, ry1 - ry0);
@@ -82,7 +84,7 @@ pub fn largest_empty_rect(boxes: &[f64], region: [f64; 4], nx: usize, ny: usize)
     let (cw, ch) = (rw / nx as f64, rh / ny as f64);
     // free[r][c]: no obstacle overlaps this cell.
     let mut free = vec![true; nx * ny];
-    for b in boxes.chunks_exact(4) {
+    for b in boxes.as_chunks::<4>().0 {
         let (bx0, by0, bx1, by1) = (
             b[0].min(b[2]),
             b[1].min(b[3]),
@@ -113,8 +115,8 @@ pub fn largest_empty_rect(boxes: &[f64], region: [f64; 4], nx: usize, ny: usize)
         }
         // Monotonic stack of (start column, height).
         let mut stack: Vec<(usize, usize)> = Vec::with_capacity(nx + 1);
-        for c in 0..=nx {
-            let h = if c == nx { 0 } else { heights[c] };
+        // A zero-height sentinel column past the end flushes the stack.
+        for (c, &h) in heights.iter().chain(std::iter::once(&0)).enumerate() {
             let mut start = c;
             while let Some(&(s, sh)) = stack.last() {
                 if sh <= h {
@@ -127,7 +129,7 @@ pub fn largest_empty_rect(boxes: &[f64], region: [f64; 4], nx: usize, ny: usize)
                 }
                 start = s;
             }
-            if stack.last().map_or(true, |&(_, sh)| sh < h) {
+            if stack.last().is_none_or(|&(_, sh)| sh < h) {
                 stack.push((start, h));
             }
         }
@@ -240,7 +242,7 @@ pub fn concave_hull(x: &[f64], y: &[f64], concavity: f64) -> Vec<usize> {
                     continue;
                 }
                 let d2 = seg_dist2(x[i], y[i], x[a], y[a], x[b], y[b]);
-                if best.map_or(true, |(bd, _)| d2 < bd) {
+                if best.is_none_or(|(bd, _)| d2 < bd) {
                     best = Some((d2, i));
                 }
             }

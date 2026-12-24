@@ -65,6 +65,8 @@ fn to_rings(x: &[f64], y: &[f64], nper: &[i32]) -> Vec<Vec<[f64; 2]>> {
 ///
 /// Returns `(x, y, nper)`: rings flattened the same way they arrived, so the
 /// result can go straight back into a path grob.
+// Both operands arrive from R as flat coordinate and ring-length vectors.
+#[allow(clippy::too_many_arguments)]
 pub fn path_op(
     ax: &[f64],
     ay: &[f64],

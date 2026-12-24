@@ -369,8 +369,7 @@ impl Parser {
         let mut sup: Option<Vec<Node>> = None;
         let mut primes = 0usize;
         let mut base = base;
-        loop {
-            let Some((pos, tok)) = self.peek() else { break };
+        while let Some((pos, tok)) = self.peek() {
             match tok {
                 Tok::Sup => {
                     self.next();

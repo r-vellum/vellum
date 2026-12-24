@@ -39,12 +39,16 @@ pub struct GlyphSprite {
 /// a render and, via the persistent cache below, across renders — is extracted
 /// and rasterised once. Each cache uses two-generation eviction (see `cache.rs`)
 /// so exceeding a cap ages half the entries instead of wiping everything.
+/// A glyph sprite's cache key: font path, face index, glyph id, size bits,
+/// packed colour and sub-pixel phase, as `FontCache::glyph_sprite` builds it.
+type SpriteKey = (String, u32, u32, u32, u32, u8, u8);
+
 pub struct FontCache {
     files: TwoGenCache<String, Option<Rc<Vec<u8>>>>,
     // `Rc<Path>` so a repeated glyph (the outline-fill fallback runs once per glyph
     // *instance*) bumps a refcount instead of deep-copying the path's two Vecs.
     outlines: TwoGenCache<(String, u32, u32, u32), Option<Rc<tiny_skia::Path>>>,
-    sprites: TwoGenCache<(String, u32, u32, u32, u32, u8, u8), Option<Rc<GlyphSprite>>>,
+    sprites: TwoGenCache<SpriteKey, Option<Rc<GlyphSprite>>>,
     /// The glyphs each face maps white-space characters to.
     spaces: TwoGenCache<(String, u32), Rc<Vec<u32>>>,
     sprite_hits: i64,
@@ -150,6 +154,8 @@ impl FontCache {
     /// sub-pixel phase `(phase_x/PHASE_X, phase_y/PHASE_Y)`. Memoised; `None` for
     /// a whitespace glyph (no outline) or an out-of-range sprite size (caller
     /// falls back to filling the outline). See [`GlyphSprite`].
+    // The parameters are the parts of the sprite cache key.
+    #[allow(clippy::too_many_arguments)]
     pub fn glyph_sprite(
         &mut self,
         font_path: &str,
@@ -183,6 +189,8 @@ impl FontCache {
         sprite
     }
 
+    // The parameters are the parts of the sprite cache key.
+    #[allow(clippy::too_many_arguments)]
     fn build_sprite(
         &mut self,
         font_path: &str,

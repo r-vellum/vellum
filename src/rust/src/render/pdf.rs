@@ -423,7 +423,6 @@ impl<'a, 'b> PdfBackend<'a, 'b> {
                     offset: stroke.phase,
                 })
             },
-            ..KStroke::default()
         }));
         self.surface.draw_path(&kp);
         self.pop_state(n);

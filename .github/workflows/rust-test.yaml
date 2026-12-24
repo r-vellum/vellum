@@ -1,6 +1,7 @@
-# Runs the crate's #[test] modules, which R CMD check never builds. The crates
-# come from the committed src/rust/vendor.tar.xz and cargo runs --offline, so
-# the job tests the same sources the package installs from.
+# Runs the crate's #[test] modules, which R CMD check never builds, and clippy
+# over the crate and its tests. The crates come from the committed
+# src/rust/vendor.tar.xz and cargo runs --offline, so the job checks the same
+# sources the package installs from.
 on:
   push:
     branches: [main]
@@ -24,6 +25,7 @@ jobs:
           # v1 defaults RUSTFLAGS to "-D warnings"; warnings are checked in
           # R-CMD-check.yaml, so a new rustc lint does not fail the tests here.
           rustflags: ""
+          components: clippy
           cache-workspaces: "src/rust -> target"
 
       # extendr's build script asks R for its library path, and the test
@@ -49,3 +51,9 @@ jobs:
         run: |
           export LD_LIBRARY_PATH="$(R RHOME)/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           cargo test --offline --locked
+
+      # Clippy warnings fail the job. A lint that does not fit a function is
+      # allowed on that function with a comment saying why.
+      - name: Run cargo clippy
+        working-directory: src/rust
+        run: cargo clippy --offline --locked --all-targets -- -D warnings

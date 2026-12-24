@@ -208,7 +208,9 @@ impl ElemStyle {
 
 /// A flat RGBA integer stream (`[r, g, b, a, r, g, b, a, ...]`) as colours.
 pub(super) fn rgba_quads(v: &[i32]) -> Vec<Rgba> {
-    v.chunks_exact(4)
+    v.as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| Rgba {
             r: c[0].clamp(0, 255) as u8,
             g: c[1].clamp(0, 255) as u8,

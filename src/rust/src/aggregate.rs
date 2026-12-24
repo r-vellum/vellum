@@ -112,6 +112,8 @@ impl GridBounds {
 // into the last column / top row rather than spilling out. See `vl_datashade()`.
 // (Plain `//` not `///`: keep this out of the generated R wrappers / Rd.)
 #[extendr]
+// An R entry point: one parameter per argument of the R caller.
+#[allow(clippy::too_many_arguments)]
 fn rs_aggregate_2d(
     x: &[f64],
     y: &[f64],
@@ -156,6 +158,8 @@ fn rs_aggregate_2d(
 // matrix with a single `matrix()` call. Binning/edge/skip rules match
 // `rs_aggregate_2d` exactly. See `datashade(category=)`.
 #[extendr]
+// An R entry point: one parameter per argument of the R caller.
+#[allow(clippy::too_many_arguments)]
 fn rs_aggregate_2d_cat(
     x: &[f64],
     y: &[f64],
@@ -238,6 +242,8 @@ fn rfpart(x: f64) -> f64 {
 // coordinates (cell `k`'s centre is at coordinate `k`; world->grid is therefore
 // `(world - origin) * scale - 0.5`). Coverage sums to ~`wt` per major-axis step,
 // so a line deposits ~`wt` per cell it spans and overlapping lines add.
+// The per-segment inner loop takes its endpoints and grid as plain scalars.
+#[allow(clippy::too_many_arguments)]
 fn wu_segment(
     grid: &mut [f64],
     nx: usize,
@@ -334,6 +340,8 @@ fn wu_segment(
 // removed). Without this a single segment reaching a far outlier under a tight
 // axis limit drives `wu_segment`'s major-axis loop for ~1e9 dropped cells.
 #[inline]
+// The per-segment inner loop takes its endpoints and grid as plain scalars.
+#[allow(clippy::too_many_arguments)]
 fn clip_to_rect(
     x0: f64,
     y0: f64,
@@ -416,6 +424,8 @@ fn accumulate_segment(
 // of any other length is ignored defensively. Non-finite endpoints are skipped.
 // Row-major, top-left origin, identical to `rs_aggregate_2d`. See `vl_datashade_segments()`.
 #[extendr]
+// An R entry point: one parameter per argument of the R caller.
+#[allow(clippy::too_many_arguments)]
 fn rs_aggregate_segments(
     x0: &[f64],
     y0: &[f64],
@@ -460,6 +470,8 @@ fn rs_aggregate_segments(
 // A segment's weight is the weight of its start vertex. Non-finite endpoints break
 // the line. Layout matches `rs_aggregate_2d`. See `vl_datashade_lines()`.
 #[extendr]
+// An R entry point: one parameter per argument of the R caller.
+#[allow(clippy::too_many_arguments)]
 fn rs_aggregate_lines(
     x: &[f64],
     y: &[f64],
@@ -516,6 +528,8 @@ fn rs_aggregate_lines(
 // kinds fall back to Clifford. Internal (used by inst/examples/attractors.R).
 #[extendr]
 #[allow(clippy::many_single_char_names)]
+// An R entry point: one parameter per argument of the R caller.
+#[allow(clippy::too_many_arguments)]
 fn rs_attractor(kind: &str, n: i32, a: f64, b: f64, c: f64, d: f64, x0: f64, y0: f64) -> Vec<f64> {
     let n = n.max(0) as usize;
     let mut out = vec![0.0f64; 2 * n];

@@ -303,7 +303,7 @@ pub fn parse(d: &str) -> SvgPath {
                 last_q = None;
             }
             b'C' | b'S' => {
-                let (c1, c2, end) = if cmd.to_ascii_uppercase() == b'C' {
+                let (c1, c2, end) = if cmd.eq_ignore_ascii_case(&b'C') {
                     let (Some(a), Some(b), Some(c), Some(d), Some(e), Some(f)) = (
                         lx.number(),
                         lx.number(),
@@ -339,7 +339,7 @@ pub fn parse(d: &str) -> SvgPath {
                 py = end.1;
             }
             b'Q' | b'T' => {
-                let (q, end) = if cmd.to_ascii_uppercase() == b'Q' {
+                let (q, end) = if cmd.eq_ignore_ascii_case(&b'Q') {
                     let (Some(a), Some(b), Some(c), Some(d)) =
                         (lx.number(), lx.number(), lx.number(), lx.number())
                     else {

@@ -268,6 +268,8 @@ impl DmlBackend {
     /// The fill XML for a paint (empty for no fill). Gradient and pattern
     /// geometry is in local px placed by `t`; DrawingML lays them out relative
     /// to the shape's box, `bb` (device px).
+    // The negated comparison is meant: it is also true for NaN.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     pub(super) fn fill_xml(
         &mut self,
         paint: &ResolvedPaint,
@@ -417,6 +419,8 @@ impl DmlBackend {
     /// 0..100%: the colour at every stop crossing (both sides of a hard stop),
     /// at both ends, minus stops a straight blend between their neighbours
     /// already reproduces.
+    // The negated comparison is meant: it is also true for NaN.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     pub(super) fn gradient_stops(
         &mut self,
         stops: &[Stop],

@@ -774,14 +774,7 @@ fn only_marker_shapes_are_merged() {
     // Two markers merge...
     for x in [10.0, 40.0] {
         b.set_element_key(None);
-        b.begin_marker(
-            1,
-            x as f64 + 5.0,
-            45.0,
-            5.0,
-            Transform::identity(),
-            &clip0(),
-        );
+        b.begin_marker(1, x + 5.0, 45.0, 5.0, Transform::identity(), &clip0());
         b.fill_path(
             &sq(x),
             Transform::identity(),
