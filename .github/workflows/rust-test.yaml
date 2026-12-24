@@ -42,6 +42,10 @@ jobs:
           mkdir -p .cargo
           cp vendor-config.toml .cargo/config.toml
 
+      # The test binaries load libR.so at run time, which is not on the
+      # loader's path.
       - name: Run cargo test
         working-directory: src/rust
-        run: cargo test --offline --locked
+        run: |
+          export LD_LIBRARY_PATH="$(R RHOME)/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          cargo test --offline --locked
