@@ -430,7 +430,6 @@ impl Scene {
     }
 
     #[allow(clippy::too_many_arguments)]
-    #[allow(clippy::too_many_arguments)]
     fn lines(
         &mut self,
         x: &[f64],
@@ -503,7 +502,6 @@ impl Scene {
         }));
     }
 
-    #[allow(clippy::too_many_arguments)]
     #[allow(clippy::too_many_arguments)]
     fn polygon(
         &mut self,
@@ -1036,7 +1034,6 @@ impl Scene {
 
     /// A general path. `nper` gives the number of points in each closed sub-path
     /// (so holes are sub-paths under the even-odd or winding rule).
-    #[allow(clippy::too_many_arguments)]
     #[allow(clippy::too_many_arguments)]
     fn path(
         &mut self,
