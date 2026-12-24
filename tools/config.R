@@ -63,16 +63,12 @@ cfg <- if (is_debug) "debug" else "release"
 # there may be use cases later where this can be adapted or expanded
 .target <- ifelse(is_wasm, paste0("--target=", webr_target), "")
 
-# add panic exports only for WASM builds. Under panic = "abort" a panic ends
-# the webR session, so the functions R calls raise their errors there without
-# panicking (`Fallible` in src/rust/src/lib.rs). Unwinding is left off because
-# it needs a Rust toolchain whose emscripten target uses the same
-# exception-handling model as the webR build.
-.panic_exports <- ifelse(
-  is_wasm,
-  "CARGO_PROFILE_DEV_PANIC=\"abort\" CARGO_PROFILE_RELEASE_PANIC=\"abort\" ",
-  ""
-)
+# A webR build unwinds panics like every other build, so `catch_unwind` turns
+# a panic in the renderer into an R error instead of ending the session. That
+# needs the Rust standard library and the webR build to use the same
+# exception-handling model: Rust (1.93 and later) unwinds on
+# wasm32-unknown-emscripten with wasm exceptions, and webR compiles and links
+# with `-fwasm-exceptions`.
 
 # read in the Makevars.in file checking
 is_windows <- .Platform[["OS.type"]] == "windows"
@@ -105,8 +101,7 @@ new_txt <- gsub("@CRAN_FLAGS@", .cran_flags, mv_txt) |>
   gsub("@PROFILE@", .profile, x = _) |>
   gsub("@CLEAN_TARGET@", .clean_targets, x = _) |>
   gsub("@LIBDIR@", .libdir, x = _) |>
-  gsub("@TARGET@", .target, x = _) |>
-  gsub("@PANIC_EXPORTS@", .panic_exports, x = _)
+  gsub("@TARGET@", .target, x = _)
 
 message("Writing `", mv_ofp, "`.")
 con <- file(mv_ofp, open = "wb")
