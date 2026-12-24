@@ -372,11 +372,12 @@ conditionMessage.vellum_render_error <- function(c) {
 # with the result. Neither element is a condition at the top level, which
 # clusterApplyLB() would raise at once for the whole batch.
 .render_collect <- function(scene, path, ...) {
-  warnings <- list()
+  seen <- new.env(parent = emptyenv())
+  seen$items <- list()
   collect <- function(w) {
     id <- .warn_id(w)
-    if (is.null(warnings[[id]])) {
-      warnings[[id]] <<- w
+    if (is.null(seen$items[[id]])) {
+      seen$items[[id]] <- w
     }
     invokeRestart("muffleWarning")
   }
@@ -390,7 +391,7 @@ conditionMessage.vellum_render_error <- function(c) {
     },
     error = identity
   )
-  list(error = error, warnings = unname(warnings))
+  list(error = error, warnings = unname(seen$items))
 }
 
 # Turn the workers' `.render_collect()` results into TRUE or a try-error per
