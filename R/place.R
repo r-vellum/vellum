@@ -71,9 +71,12 @@
 #' @param avoid Names of the grobs to treat as obstacles. `NULL` (default) takes
 #'   every node that is not a label.
 #' @param padding Clear space to keep around each label, in millimetres.
-#' @param max_shift The furthest a label may travel from its anchor, in
-#'   millimetres. Labels needing more are left at their best position and
-#'   reported as unresolved.
+#' @param max_shift The furthest a label may travel from its anchor to clear
+#'   a collision, in millimetres. Labels needing more are left at their best
+#'   position and reported as unresolved. A label reaching past the edge of
+#'   its clip region (a clipped panel) or of the page is moved in as far as
+#'   it needs, further than `max_shift` if it has to; one centred outside
+#'   that region is left where it is.
 #' @param max_iter Iteration cap for the relaxation.
 #' @param pull Strength of the spring back to the anchor, in `[0, 1]`. Higher
 #'   keeps labels closer to what they label; lower resolves crowding more
@@ -151,19 +154,26 @@ vl_place <- function(
   # scene it turned 3 off-page labels into 9.
   #
   # The bound is the label's own clip region intersected with the page, so a
-  # label inside a clipped panel is kept inside that panel. It is widened to
-  # include the label's anchor, which means a label the author deliberately
-  # placed off-page is left where they put it -- this constrains the *solver*,
-  # it does not reposition anything on its own.
+  # label inside a clipped panel is kept inside that panel, and one centred
+  # in that region but reaching past its edge (a label on a point near the
+  # border of the panel or page) is moved in until it fits, collision or
+  # not. A label centred outside the region was put there on purpose: its
+  # bound is widened to include its anchor, so it is left where the author
+  # put it.
   dim <- .scene_to_backend(scene)$dim()
   clip_lo_x <- pmax(0, lab$clip_x0)
   clip_lo_y <- pmax(0, lab$clip_y0)
   clip_hi_x <- pmin(dim[1], lab$clip_x1)
   clip_hi_y <- pmin(dim[2], lab$clip_y1)
-  lo_x <- pmin(clip_lo_x + hw, ax)
-  hi_x <- pmax(clip_hi_x - hw, ax)
-  lo_y <- pmin(clip_lo_y + hh, ay)
-  hi_y <- pmax(clip_hi_y - hh, ay)
+  inside <- ax >= clip_lo_x &
+    ax <= clip_hi_x &
+    ay >= clip_lo_y &
+    ay <= clip_hi_y
+  inside[is.na(inside)] <- FALSE
+  lo_x <- ifelse(inside, clip_lo_x + hw, pmin(clip_lo_x + hw, ax))
+  hi_x <- ifelse(inside, clip_hi_x - hw, pmax(clip_hi_x - hw, ax))
+  lo_y <- ifelse(inside, clip_lo_y + hh, pmin(clip_lo_y + hh, ay))
+  hi_y <- ifelse(inside, clip_hi_y - hh, pmax(clip_hi_y - hh, ay))
   # A region narrower than the label leaves nothing to choose; pin to the anchor.
   bad <- !is.finite(lo_x) | !is.finite(hi_x) | lo_x > hi_x
   lo_x[bad] <- ax[bad]
@@ -171,6 +181,10 @@ vl_place <- function(
   bad <- !is.finite(lo_y) | !is.finite(hi_y) | lo_y > hi_y
   lo_y[bad] <- ay[bad]
   hi_y[bad] <- ay[bad]
+  # Start inside the bound, so a label with nothing to collide with still
+  # comes in from the edge.
+  cx <- pmin(pmax(cx, lo_x), hi_x)
+  cy <- pmin(pmax(cy, lo_y), hi_y)
   in_bounds <- function(px, py, i) {
     px >= lo_x[i] & px <= hi_x[i] & py >= lo_y[i] & py <= hi_y[i]
   }
@@ -358,14 +372,14 @@ vl_place <- function(
   # ring of directions and radii around the anchor and take the nearest one that
   # is clear -- which is how dedicated label placers work, and what local
   # relaxation on its own reliably misses.
-  hits <- function(i, px, py) {
+  hits <- function(i, px, py, obstacles = TRUE) {
     others <- setdiff(seq_len(n), i)
     lab_hit <- length(others) > 0 &&
       any(
         abs(cx[others] - px) < (hw[others] + hw[i]) - 1e-9 &
           abs(cy[others] - py) < (hh[others] + hh[i]) - 1e-9
       )
-    j <- live[[i]]
+    j <- if (obstacles) live[[i]] else integer(0)
     obs_hit <- length(j) > 0 &&
       any(
         abs(ox[j] - px) < (ohw[j] + hw[i]) - 1e-9 &
@@ -374,28 +388,50 @@ vl_place <- function(
     lab_hit || obs_hit
   }
   ang <- seq(0, 2 * pi, length.out = 17)[-17]
-  for (i in seq_len(n)) {
-    if (!hits(i, cx[i], cy[i])) {
-      next
-    }
+  # The nearest candidate on the rings around label `i`'s anchor that is
+  # clear (of other labels and, with `obstacles`, of the marks too), or NULL.
+  # The rings centre on the anchor brought inside the bound, as a label at
+  # the border has to come in from it anyway.
+  hx <- pmin(pmax(ax, lo_x), hi_x)
+  hy <- pmin(pmax(ay, lo_y), hi_y)
+  ring <- function(i, obstacles) {
     # Radii from just-clear to the travel budget. Nearest-first, so a label
-    # never moves further than it has to.
-    for (rad in seq(max(hw[i], hh[i]) * 0.6, cap, length.out = 8)) {
-      px <- ax[i] + rad * cos(ang)
-      py <- ay[i] + rad * sin(ang)
+    # never moves further than it has to. A wide label clears a neighbour
+    # above or below it at about its height, so the rings start there.
+    for (rad in seq(min(hw[i], hh[i]), cap, length.out = 12)) {
+      px <- hx[i] + rad * cos(ang)
+      py <- hy[i] + rad * sin(ang)
       ok <- which(
         in_bounds(px, py, i) &
-          !vapply(seq_along(ang), function(k) hits(i, px[k], py[k]), logical(1))
+          !vapply(
+            seq_along(ang),
+            function(k) hits(i, px[k], py[k], obstacles),
+            logical(1)
+          )
       )
       if (length(ok)) {
         # Among the clear candidates at this radius, the one closest to where
         # relaxation had already pushed the label -- so the two passes agree
         # rather than fight.
         d <- (px[ok] - cx[i])^2 + (py[ok] - cy[i])^2
-        cx[i] <- px[ok][which.min(d)]
-        cy[i] <- py[ok][which.min(d)]
-        break
+        return(c(px[ok][which.min(d)], py[ok][which.min(d)]))
       }
+    }
+    NULL
+  }
+  for (i in seq_len(n)) {
+    if (!hits(i, cx[i], cy[i])) {
+      next
+    }
+    # Where no spot is clear of everything, one clear of the other labels
+    # still beats overprinting them: a label over a mark stays legible.
+    at <- ring(i, TRUE)
+    if (is.null(at) && hits(i, cx[i], cy[i], FALSE)) {
+      at <- ring(i, FALSE)
+    }
+    if (!is.null(at)) {
+      cx[i] <- at[1]
+      cy[i] <- at[2]
     }
   }
 
