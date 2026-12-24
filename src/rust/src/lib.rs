@@ -36,13 +36,14 @@ pub(crate) fn r_error(msg: impl Into<String>) -> Error {
 /// is raised.
 ///
 /// extendr turns a returned `Err` into a panic that its wrapper catches and
-/// raises as an R error. A webR build compiles with `panic = "abort"`, where
-/// that panic would abort the whole session. There the error is instead
-/// returned as an R condition of class `vellum_rust_error`, which the R wrapper
-/// raises (`.vl_raise()`; `document.rs` wraps every function returning
-/// `Fallible`). Raising it from Rust with `Rf_error` would longjmp past the
-/// extendr wrapper's frame, whose argument `Robj`s are still alive, so their
-/// protection would never be released.
+/// raises as an R error. On webR, where unwinding depends on the Rust
+/// toolchain and the webR build sharing one exception-handling model, an
+/// expected error does not rely on it: it is returned as an R condition of
+/// class `vellum_rust_error`, which the R wrapper raises (`.vl_raise()`;
+/// `document.rs` wraps every function returning `Fallible`). Raising it from
+/// Rust with `Rf_error` would longjmp past the extendr wrapper's frame, whose
+/// argument `Robj`s are still alive, so their protection would never be
+/// released.
 pub(crate) struct Fallible<T>(pub(crate) extendr_api::Result<T>);
 
 /// Run the body of an `#[extendr]` function that can fail.
@@ -723,8 +724,8 @@ mod tests {
         }
     }
 
-    // A bare `Result` from an exported function raises its error with a panic,
-    // which aborts a webR session; `Fallible` raises it as an R error there.
+    // A bare `Result` from an exported function raises its error with a panic;
+    // `Fallible` raises it on webR without unwinding.
     #[test]
     fn exported_functions_that_can_fail_return_fallible() {
         let mut files = Vec::new();

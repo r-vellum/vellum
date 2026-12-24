@@ -320,8 +320,9 @@ test_that("an animation write that fails mid-way raises an R error", {
 })
 
 test_that("a Rust error handed back as a value is raised, anything else passes through", {
-  # On webR a failing Rust function returns its error as a condition (a panic
-  # there would abort the session); every wrapper of such a function raises it.
+  # On webR a failing Rust function returns its error as a condition, so an
+  # expected error does not rely on unwinding; every wrapper of such a function
+  # raises it.
   cond <- structure(
     list(message = "cannot open 'x.png'", call = NULL),
     class = c("vellum_rust_error", "error", "condition")
