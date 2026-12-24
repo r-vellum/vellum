@@ -154,9 +154,11 @@
 #'
 #' Scopes nest: a scope opened inside another joins it, and the warnings show
 #' when the outermost one closes. vellum's own render functions ([vl_render()],
-#' [vl_scene_svg()], [vl_scene_png()], [vl_scene_raster()], [vl_pdf_pages()],
-#' [vl_render_all()], [vl_render_animation()], [vl_pptx_pages()],
-#' [vl_display()]) open one.
+#' [vl_scene_svg()], [vl_scene_png()], [vl_scene_pdf()], [vl_scene_raster()],
+#' [vl_pdf_pages()], [vl_render_all()], [vl_render_animation()],
+#' [vl_render_frame()], [vl_pptx_pages()], [vl_display()]) open one.
+#' [vl_render_all()] with `workers` brings the warnings its worker processes
+#' raise back into its scope.
 #'
 #' @param code Code that renders.
 #' @return The value of `code`.

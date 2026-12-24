@@ -209,8 +209,7 @@ vl_render_all <- function(scenes, paths, workers = NULL, ...) {
       parallel::mclapply(
         seq_len(n),
         function(i) {
-          vl_render(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
-          TRUE
+          .render_collect(as_vellum_scene(scenes[[i]]), paths[[i]], ...)
         },
         mc.cores = workers
       ),
@@ -220,6 +219,7 @@ vl_render_all <- function(scenes, paths, workers = NULL, ...) {
         }
       }
     )
+    res <- .worker_results(res)
     # mclapply() turns a worker's error into a try-error element and at most a
     # warning, so without this check a batch where every render failed would
     # still return its paths as if they had been written.
@@ -355,25 +355,65 @@ conditionMessage.vellum_render_error <- function(c) {
     # (a worker hands back a condition, not a try-error, which
     # clusterApplyLB() would raise at once for the whole batch)
     out <- parallel::clusterApplyLB(cl, tasks[ok], .render_task, ...)
-    res[ok] <- lapply(out, function(r) {
-      if (inherits(r, "condition")) {
-        structure(conditionMessage(r), class = "try-error", condition = r)
-      } else {
-        r
-      }
-    })
+    res[ok] <- .worker_results(out)
   }
   res
 }
 
 .render_task <- function(task, ...) {
-  tryCatch(
+  .render_collect(task$scene, task$path, ...)
+}
+
+# Render one scene in a worker and hand back what the parent needs:
+# `list(error, warnings)`, the error (or NULL) and the render warnings the
+# render raised. A worker's own warnings would otherwise be lost (a forked
+# child shares the parent's warning frames only as a copy, a socket worker
+# prints them to its own console), so they are muffled here and travel back
+# with the result. Neither element is a condition at the top level, which
+# clusterApplyLB() would raise at once for the whole batch.
+.render_collect <- function(scene, path, ...) {
+  warnings <- list()
+  collect <- function(w) {
+    id <- .warn_id(w)
+    if (is.null(warnings[[id]])) {
+      warnings[[id]] <<- w
+    }
+    invokeRestart("muffleWarning")
+  }
+  error <- tryCatch(
     {
-      vellum::vl_render(task$scene, task$path, ...)
-      TRUE
+      withCallingHandlers(
+        vl_render_scope(vl_render(scene, path, ...)),
+        vellum_render_warning = collect
+      )
+      NULL
     },
     error = identity
   )
+  list(error = error, warnings = unname(warnings))
+}
+
+# Turn the workers' `.render_collect()` results into TRUE or a try-error per
+# render, as `.stop_on_worker_error()` reads them, after raising the warnings
+# they carry into this session's render scope. A result that is already a
+# try-error (a forked worker that died in setup) or NULL (one killed
+# outright) stays as it is.
+.worker_results <- function(res) {
+  lapply(res, function(r) {
+    if (!is.list(r) || inherits(r, "try-error")) {
+      return(r)
+    }
+    .replay_warnings(r$warnings)
+    if (is.null(r$error)) {
+      TRUE
+    } else {
+      structure(
+        conditionMessage(r$error),
+        class = "try-error",
+        condition = r$error
+      )
+    }
+  })
 }
 
 # Raise the first failed worker's error, naming the path it was writing.

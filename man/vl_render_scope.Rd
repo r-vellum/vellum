@@ -27,9 +27,11 @@ render's own instead of once per session plus once in the render.
 \details{
 Scopes nest: a scope opened inside another joins it, and the warnings show
 when the outermost one closes. vellum's own render functions (\code{\link[=vl_render]{vl_render()}},
-\code{\link[=vl_scene_svg]{vl_scene_svg()}}, \code{\link[=vl_scene_png]{vl_scene_png()}}, \code{\link[=vl_scene_raster]{vl_scene_raster()}}, \code{\link[=vl_pdf_pages]{vl_pdf_pages()}},
-\code{\link[=vl_render_all]{vl_render_all()}}, \code{\link[=vl_render_animation]{vl_render_animation()}}, \code{\link[=vl_pptx_pages]{vl_pptx_pages()}},
-\code{\link[=vl_display]{vl_display()}}) open one.
+\code{\link[=vl_scene_svg]{vl_scene_svg()}}, \code{\link[=vl_scene_png]{vl_scene_png()}}, \code{\link[=vl_scene_pdf]{vl_scene_pdf()}}, \code{\link[=vl_scene_raster]{vl_scene_raster()}},
+\code{\link[=vl_pdf_pages]{vl_pdf_pages()}}, \code{\link[=vl_render_all]{vl_render_all()}}, \code{\link[=vl_render_animation]{vl_render_animation()}},
+\code{\link[=vl_render_frame]{vl_render_frame()}}, \code{\link[=vl_pptx_pages]{vl_pptx_pages()}}, \code{\link[=vl_display]{vl_display()}}) open one.
+\code{\link[=vl_render_all]{vl_render_all()}} with \code{workers} brings the warnings its worker processes
+raise back into its scope.
 }
 \examples{
 s <- vl_scene(2, 1) |> vl_draw(vl_text_grob("Hello"))
