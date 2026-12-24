@@ -36,9 +36,12 @@ every node that is not a label.}
 
 \item{padding}{Clear space to keep around each label, in millimetres.}
 
-\item{max_shift}{The furthest a label may travel from its anchor, in
-millimetres. Labels needing more are left at their best position and
-reported as unresolved.}
+\item{max_shift}{The furthest a label may travel from its anchor to clear
+a collision, in millimetres. Labels needing more are left at their best
+position and reported as unresolved. A label reaching past the edge of
+its clip region (a clipped panel) or of the page is moved in as far as
+it needs, further than \code{max_shift} if it has to; one centred outside
+that region is left where it is.}
 
 \item{max_iter}{Iteration cap for the relaxation.}
 

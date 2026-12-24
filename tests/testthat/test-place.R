@@ -97,13 +97,22 @@ test_that("two labels stacked exactly on each other come apart", {
 test_that("labels stay near their anchors", {
   s <- anchored(30)
   sol <- vl_place(s, max_shift = 6)
-  expect_true(all(sqrt(sol$dx^2 + sol$dy^2) <= 6 + 1e-6))
+  # labels that fit on the page where they are travel at most `max_shift`;
+  # one reaching past the page's edge comes in as far as it has to
+  d <- .scene_to_backend(s)$dim()
+  pad <- 1 / 25.4 * 96
+  fits <- sol$x0 >= pad &
+    sol$y0 >= pad &
+    sol$x1 <= d[1] - pad &
+    sol$y1 <= d[2] - pad
+  expect_gt(sum(fits), 20L)
+  expect_true(all(sqrt(sol$dx^2 + sol$dy^2)[fits] <= 6 + 1e-6))
   # And the shift really is bounded in the rendered output, not just on paper.
   moved <- label_boxes(vl_repel(s, max_shift = 6))
   orig <- label_boxes(s)
   px <- 6 / 25.4 * 96
-  expect_true(all(abs(moved$x0 - orig$x0) <= px + 1))
-  expect_true(all(abs(moved$y0 - orig$y0) <= px + 1))
+  expect_true(all(abs(moved$x0 - orig$x0)[fits] <= px + 1))
+  expect_true(all(abs(moved$y0 - orig$y0)[fits] <= px + 1))
 })
 
 test_that("node boxes are device coordinates, not viewport-local ones", {
@@ -273,6 +282,57 @@ test_that("repel never pushes a label off the page", {
   expect_lte(off(vl_repel(s)), off(s))
 })
 
+test_that("a label reaching past the page's edge is moved onto it", {
+  # A label on a point near the border, with nothing to collide with, still
+  # comes in until it fits, padding included.
+  s <- white_scene(3, 2, dpi = 96) |>
+    vl_draw(vl_text_grob(
+      c("a label near the right edge", "and one at the bottom"),
+      x = c(0.97, 0.3),
+      y = c(0.6, 0.01),
+      gp = vl_gpar(fontsize = 9),
+      name = "lab"
+    ))
+  d <- .scene_to_backend(s)$dim()
+  b <- label_boxes(s)
+  expect_true(b$x1[1] > d[1] && b$y1[2] > d[2])
+  sol <- vl_place(s)
+  expect_lt(sol$dx[1], 0)
+  expect_gt(sol$dy[2], 0)
+  moved <- label_boxes(vl_repel(s), pad = 1)
+  expect_true(all(moved$x0 >= -0.5 & moved$x1 <= d[1] + 0.5))
+  expect_true(all(moved$y0 >= -0.5 & moved$y1 <= d[2] + 0.5))
+  # a label set off the page on purpose (its centre outside) stays there
+  off <- white_scene(3, 2, dpi = 96) |>
+    vl_draw(vl_text_grob("away", x = 1.2, y = 0.5, name = "lab"))
+  expect_equal(vl_place(off)$dx, 0)
+})
+
+test_that("crowded labels at a border clear each other where they can", {
+  # Two long labels on points close together in a corner: the solver has no
+  # room to push them apart sideways, but one fits above the other.
+  s <- white_scene(4, 3, dpi = 96) |>
+    vl_draw(vl_points_grob(
+      c(0.9, 0.95),
+      c(0.03, 0.03),
+      gp = vl_gpar(fill = "black", col = NA),
+      name = "pts"
+    )) |>
+    vl_draw(vl_text_grob(
+      c("Cadillac Fleetwood", "Lincoln Continental"),
+      x = c(0.9, 0.95),
+      y = c(0.03, 0.03),
+      gp = vl_gpar(fontsize = 9),
+      name = "lab"
+    ))
+  expect_gt(overlap_pairs(s), 0L)
+  out <- vl_repel(s)
+  expect_identical(overlap_pairs(out), 0L)
+  d <- .scene_to_backend(s)$dim()
+  b <- label_boxes(out)
+  expect_true(all(b$x0 >= 0 & b$x1 <= d[1] & b$y0 >= 0 & b$y1 <= d[2]))
+})
+
 test_that("a panel background does not defeat the solver", {
   # The case that matters most: the default obstacle set is
   # "everything that is not a label", which on a real plot includes the panel
@@ -356,7 +416,7 @@ test_that("a title set in a wide box is an obstacle only where its words are", {
       ))
   }
   # under the empty part of the title's box: left where it is
-  beside <- vl_place(s(0.75), labels = "lab", avoid = "title")
+  beside <- vl_place(s(0.55), labels = "lab", avoid = "title")
   expect_equal(c(beside$dx, beside$dy), c(0, 0))
   expect_true(beside$resolved)
   # over the title's words: moved off them
