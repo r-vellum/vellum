@@ -21,8 +21,40 @@ rm -rf "$RUST_DIR/vendor"
 # version suffix), matching the committed tarball.
 cargo vendor --locked --manifest-path "$RUST_DIR/Cargo.toml" "$RUST_DIR/vendor" >/dev/null
 
+echo "== pruning files the build never reads from the vendored crates =="
+# CRAN caps a source tarball at 5 MB, and a crate's tests, benches, examples,
+# CI config and changelogs are a third of the vendored tree. Licence files and
+# READMEs stay: authors.R reads the former, and some crates include the latter
+# as their crate docs. Cargo verifies every file listed in a crate's
+# .cargo-checksum.json, so the file list is emptied; the "package" hash, which
+# ties the crate to Cargo.lock, is kept.
+for crate in "$RUST_DIR"/vendor/*/; do
+  rm -rf "$crate"tests "$crate"benches "$crate"examples "$crate"docs \
+    "$crate".github "$crate".circleci "$crate".vim "$crate"scripts \
+    "$crate"readme "$crate"debug_metadata "$crate".cargo
+  rm -f "$crate"Cargo.toml.orig "$crate"Cargo.lock "$crate"CHANGELOG* \
+    "$crate"RELEASES.md
+  checksum="$crate.cargo-checksum.json"
+  sed -E 's/"files":\{[^}]*\}/"files":{}/' "$checksum" > "$checksum.tmp"
+  grep -q '"files":{},"package":"[0-9a-f]*"}$' "$checksum.tmp" || {
+    echo "error: unexpected format in $checksum" >&2
+    exit 1
+  }
+  mv "$checksum.tmp" "$checksum"
+done
+
 echo "== packing src/rust/vendor.tar.xz (top-level 'vendor/') =="
-tar cJf "$RUST_DIR/vendor.tar.xz" -C "$RUST_DIR" vendor
+# Sorted names and no macOS extended attributes keep the archive small and
+# free of headers that GNU tar warns about; xz -9e saves a further 5%.
+tar_flags=""
+if tar --version 2>/dev/null | grep -q bsdtar; then
+  tar_flags="--no-xattrs --no-acls --no-fflags --no-mac-metadata"
+fi
+(cd "$RUST_DIR" && find vendor -type f | LC_ALL=C sort > vendor-files.txt)
+# shellcheck disable=SC2086
+COPYFILE_DISABLE=1 tar cf - $tar_flags -C "$RUST_DIR" -T "$RUST_DIR/vendor-files.txt" |
+  xz -9e > "$RUST_DIR/vendor.tar.xz"
+rm -f "$RUST_DIR/vendor-files.txt"
 
 echo "== removing the working vendor dir (git-ignored; rebuilt on demand) =="
 rm -rf "$RUST_DIR/vendor"
