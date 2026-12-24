@@ -76,19 +76,19 @@ impl Scene {
 
     /// Rasterise the whole page once and memoise it; later calls return the
     /// stored pixmap (see the `raster_cache` field invariant). The degradation
-    /// warnings come back only from the call that fills the memo: a hit returns
-    /// none, because the call that rasterised already surfaced them.
+    /// warnings the rasterisation raised are kept with the memo and come back
+    /// from every call, so each render that reads it reports them.
     pub(super) fn raster_with_warnings(
         &self,
     ) -> extendr_api::Result<(Ref<'_, Pixmap>, Vec<String>)> {
-        let mut warnings = Vec::new();
         if self.raster_cache.borrow().is_none() {
             super::ffi::check_raster_area(self.w_px, self.h_px)?;
             let mut b = RasterBackend::new(self.w_px, self.h_px, self.bg);
             b.set_bitmap_text(self.want_bitmap_text());
-            warnings = self.render_to(&mut b);
+            *self.raster_warnings.borrow_mut() = self.render_to(&mut b);
             *self.raster_cache.borrow_mut() = Some(b.into_pixmap());
         }
+        let warnings = self.raster_warnings.borrow().clone();
         let pm = Ref::map(self.raster_cache.borrow(), |o| o.as_ref().unwrap());
         Ok((pm, warnings))
     }

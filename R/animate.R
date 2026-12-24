@@ -208,6 +208,26 @@ vl_render_animation <- function(
   text_variants = NULL,
   text_frame = NULL
 ) {
+  # the warnings of everything this renders show once (`vl_render_scope()`)
+  if (!.in_render_scope()) {
+    return(vl_render_scope(
+      vl_render_animation(
+        keyframes,
+        seg,
+        frac,
+        path,
+        format,
+        fps,
+        gif_speed,
+        gif_dither,
+        frac_col,
+        frac_size,
+        frac_alpha,
+        text_variants,
+        text_frame
+      )
+    ))
+  }
   format <- .animation_format(format, path)
   if (!is.list(keyframes) || length(keyframes) < 2L) {
     cli::cli_abort("{.arg keyframes} must be a list of at least 2 scenes.")
@@ -587,6 +607,23 @@ vl_render_frame <- function(
   text = c("native", "outline"),
   scale = 1
 ) {
+  # the warnings of everything this renders show once (`vl_render_scope()`)
+  if (!.in_render_scope()) {
+    return(vl_render_scope(
+      vl_render_frame(
+        keyframes,
+        seg,
+        frac,
+        path,
+        frac_col,
+        frac_size,
+        frac_alpha,
+        text_variant,
+        text,
+        scale
+      )
+    ))
+  }
   text <- match.arg(text)
   if (!is.list(keyframes) || length(keyframes) < 2L) {
     cli::cli_abort("{.arg keyframes} must be a list of at least 2 scenes.")

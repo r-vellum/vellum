@@ -2198,6 +2198,7 @@ impl Scene {
             meta: Vec::new(),
             cur_meta: NodeMeta::default(),
             raster_cache: RefCell::new(None),
+            raster_warnings: RefCell::new(Vec::new()),
             geom_cache: RefCell::new(None),
             spatial_cache: RefCell::new(None),
             text_glyphs: 0,
@@ -2277,6 +2278,17 @@ mod tests {
         s.rgba().0.unwrap();
         assert!(s.render_png(&format!("{bad}.png")).0.is_err());
         assert!(s.raster_cache.try_borrow_mut().unwrap().is_some());
+    }
+
+    #[test]
+    fn every_read_of_the_raster_memo_returns_its_warnings() {
+        let s = scene(1.0, 1.0, 20.0);
+        assert!(s.raster_with_warnings().unwrap().1.is_empty());
+        // the warnings stay with the filled memo
+        *s.raster_warnings.borrow_mut() = vec!["degraded".to_string()];
+        for _ in 0..2 {
+            assert_eq!(s.raster_with_warnings().unwrap().1, vec!["degraded"]);
+        }
     }
 
     #[test]

@@ -84,12 +84,15 @@ NULL
   }
   key <- .render_key(cid, scene, opts)
   hit <- .render_cache_get(key)
+  # A hit skips the compile, so it raises the render warnings the compile
+  # raised, kept with the compiled backend.
   if (!is.null(hit)) {
-    return(hit)
+    .replay_warnings(hit$warnings)
+    return(hit$backend)
   }
-  s <- .compile_backend(scene, cid = cid, opts = opts)
-  .render_cache_put(key, s)
-  s
+  res <- .capture_warnings(.compile_backend(scene, cid = cid, opts = opts))
+  .render_cache_put(key, list(backend = res$value, warnings = res$warnings))
+  res$value
 }
 
 .compile_backend <- function(

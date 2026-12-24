@@ -2299,6 +2299,7 @@ fn frame_scene(
         meta,
         cur_meta: base.cur_meta.clone(),
         raster_cache: RefCell::new(None),
+        raster_warnings: RefCell::new(Vec::new()),
         geom_cache: RefCell::new(None),
         spatial_cache: RefCell::new(None),
         text_glyphs: base.text_glyphs,

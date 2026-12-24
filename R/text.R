@@ -2337,14 +2337,13 @@ vl_md <- function(text) {
 # in instead.
 .missing_family <- function(family) {
   .family_known[[family]] <- NULL
-  cli::cli_warn(
+  .render_warn(
     c(
       "Font family {.val {family}} is not installed.",
       i = "Text in it is drawn in the default font."
     ),
     class = "vellum_font_missing",
-    .frequency = "once",
-    .frequency_id = paste0("vellum_font_missing:", family)
+    id = paste0("vellum_font_missing:", family)
   )
   ""
 }
@@ -2373,15 +2372,14 @@ vl_md <- function(text) {
   if (ok) {
     return(family)
   }
-  cli::cli_warn(
+  .render_warn(
     c(
       "Font family {.val {family}} cannot be loaded.",
       i = "Its font file {.file {face$path}} does not open.",
       i = "Text in it is drawn in the default font."
     ),
     class = "vellum_font_missing",
-    .frequency = "once",
-    .frequency_id = paste0("vellum_font_missing:", family)
+    id = paste0("vellum_font_missing:", family)
   )
   ""
 }
