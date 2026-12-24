@@ -1,10 +1,5 @@
 ---
 title: "Inspecting a scene: linting, coverage, profiling"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Inspecting a scene: linting, coverage, profiling}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}
@@ -157,7 +152,7 @@ The threshold is calibrated so that the second call stays quiet: a rule that
 flags a CVD-safe palette is a rule you would switch off. Point it at other
 deficiencies with `cvd =`, where `"achromatopsia"` doubles as a greyscale-printer
 check, or switch it off with `cvd = "none"`. See
-`vignette("accessible-output")` for simulating the whole image.
+[Accessible output](accessible-output.html) for simulating the whole image.
 
 **`font_fallback` reports characters no font on *this machine* can draw.** They
 shape to glyph 0 and render as tofu boxes, and nothing about the label string
@@ -298,7 +293,7 @@ image, the CI run genuinely checks something the author's machine could not.
 
 ## Where to go next
 
-- `vignette("render-quality")`: colour-vision simulation, crisp gridlines, and
+- [Render quality](render-quality.html): colour-vision simulation, crisp gridlines, and
   group effects — the other half of "will this actually read".
-- `vignette("retained-mode")`: `vl_scene_model()`, `vl_hit_test()`, and editing nodes
+- [Asking a scene what it drew](retained-mode.html): `vl_scene_model()`, `vl_hit_test()`, and editing nodes
   by name.

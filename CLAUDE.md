@@ -63,7 +63,12 @@ Before step 1, check what the release will ship:
   larger tarball can go to GitHub and r-universe but not to CRAN. The largest
   parts are the vendored crates in `src/rust/vendor.tar.xz` (pruned by
   `tools/vendor.sh`; re-vendoring by hand undoes that) and the built
-  vignettes in `inst/doc`, whose images are embedded in the HTML.
+  vignettes in `inst/doc`, whose images are embedded in the HTML. Only the
+  light vignettes ship (`vignettes/*.Rmd`); guides with many or large figures
+  are website-only articles in `vignettes/articles/` (build-ignored, listed
+  as `articles/<name>` in `_pkgdown.yml`). Put a new figure-heavy guide there,
+  and link to articles from shipped vignettes and roxygen by URL, since
+  `vignette("<name>")` cannot find them in an installed package.
 
 1. `fledge::bump_version("minor")` (or `"patch"`, `"major"`) collects the PR
    titles since the last tag into a new NEWS section, sets the version and

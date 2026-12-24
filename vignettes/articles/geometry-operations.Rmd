@@ -1,10 +1,5 @@
 ---
 title: "Geometry operations: booleans, contours, imported paths"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Geometry operations: booleans, contours, imported paths}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}
@@ -171,7 +166,7 @@ missing data instead of being drawn through it.
 ### Over a datashaded base
 
 This is the idiom the aggregate-then-shade design was built for
-(`vignette("datashading")`): the grid is a fixed-size intermediate either way,
+([Datashading](datashading.html)): the grid is a fixed-size intermediate either way,
 so isolines over a density surface reuse work already done.
 
 ```{r}
@@ -292,9 +287,9 @@ vl_display(
 
 ## Where to go next
 
-- `vignette("placement")`: `vl_hull()` and `vl_buffer()`, the other geometry
+- [Placement](placement.html): `vl_hull()` and `vl_buffer()`, the other geometry
   producers — and the reason `vl_buffer()` leaves self-intersection alone, which
   is that repairing it is a `vl_path_op()` union.
-- `vignette("datashading")`: the aggregate grid the contours pair with.
-- `vignette("scene-and-paint")`: gradients, patterns and hatching, all of which
+- [Datashading](datashading.html): the aggregate grid the contours pair with.
+- [The scene graph and the paint model](scene-and-paint.html): gradients, patterns and hatching, all of which
   work on any path these produce.

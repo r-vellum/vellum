@@ -1,10 +1,5 @@
 ---
 title: "The scene graph and the paint model"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{The scene graph and the paint model}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}
@@ -30,7 +25,7 @@ A vellum scene is a tree. The root is the page created by `vl_scene()`; every
 `vl_push()` adds a `vl_viewport()` child and descends into it; every `vl_draw()` appends
 a grob at the current level; `vl_pop()` climbs back up. The tree is an immutable
 value that outlives its construction, which is what enables the queries in
-`vignette("retained-mode")`.
+[Asking a scene what it drew](retained-mode.html).
 
 Because it is a tree, viewports nest, and a child's geometry is expressed
 relative to its parent. That is the whole mechanism behind panels, insets, and
@@ -211,8 +206,8 @@ dpi — the same convention `fontsize` and the text halo use.
 colour. A categorical encoding that fails for a red/green-blind reader — which
 `vl_render(cvd = )` will show you and `vl_lint()` will flag — is fixed by encoding
 with texture *as well as* hue. Distinct angles (0, 45, 90, 135) read as distinct
-categories whatever happens to the colours. See `vignette("render-quality")` for
-the simulation, and `vignette("inspecting-scenes")` for the linter.
+categories whatever happens to the colours. See [Render quality](render-quality.html) for
+the simulation, and [Inspecting a scene](inspecting-scenes.html) for the linter.
 
 Hatching is expanded in the scene walk into stroked spans, computed by scanline
 crossing against the shape, so no backend needs a hatch primitive of its own and
@@ -467,6 +462,6 @@ real: paths under 1000 points are never touched, and stay byte-identical.
   vary along the line, so a line can carry a gradient; dense paths are simplified
   at render resolution automatically.
 
-Next, see `vignette("retained-mode")` for what a finished scene can tell you
+Next, see [Asking a scene what it drew](retained-mode.html) for what a finished scene can tell you
 about itself.
 ```

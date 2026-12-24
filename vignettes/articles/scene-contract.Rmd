@@ -1,10 +1,5 @@
 ---
 title: "The scene contract: what vellumplot and vellumwidget depend on"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{The scene contract: what vellumplot and vellumwidget depend on}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}
@@ -471,7 +466,7 @@ fixed coordinate ratio) can declare it with the attribute
 and height of its frame in mm and the weights of its aspect-locked `null`
 tracks. vellumplot sets it on an aspect-locked plot. `vl_scene_inset(fit = "auto")`
 reads it and shrinks the inset's region around the content, so its background
-and border hug the plot (see `vignette("scenes-as-values")`). The attribute,
+and border hug the plot (see [Scenes as values](scenes-as-values.html)). The attribute,
 like the display list, is part of the contract between the packages.
 
 ## Accessibility

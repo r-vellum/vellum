@@ -1,10 +1,5 @@
 ---
 title: "Editable PowerPoint output"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Editable PowerPoint output}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}
@@ -253,7 +248,7 @@ That is the text in PowerPoint's Alt Text pane. Through `officer::ph_with()`
 the group takes the placeholder's name instead of the title, and keeps the alt
 text. Per-mark `role` and `name`, which build a tagged PDF's structure tree,
 are not written to the slide; see
-`vignette("accessible-output")`.
+[Accessible output](accessible-output.html).
 
 ## Where to go next
 

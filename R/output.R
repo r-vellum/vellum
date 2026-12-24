@@ -9,8 +9,10 @@
 #' figure can sit between two portrait ones.
 #'
 #' Tagging follows each page's own metadata, exactly as it does for a
-#' single-page render (see `vignette("accessible-output")`): the pages are drawn
-#' by the same code, so a document cannot drift from a single-page file.
+#' single-page render (see the [accessible output
+#' article](https://r-vellum.github.io/vellum/articles/accessible-output.html)):
+#' the pages are drawn by the same code, so a document cannot drift from a
+#' single-page file.
 #'
 #' @param scenes A list of scenes (each a [vl_scene()] or anything with an
 #'   [as_vellum_scene()] method), one page each. A single object instead of a

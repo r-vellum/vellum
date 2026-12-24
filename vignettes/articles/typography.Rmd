@@ -1,10 +1,5 @@
 ---
 title: "Typography: layout, halos, weights and OpenType features"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Typography: layout, halos, weights and OpenType features}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}

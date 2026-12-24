@@ -79,36 +79,36 @@ articles:
 - title: Concepts
   navbar: Concepts
   contents:
-  - scene-and-paint
-  - typography
-  - render-quality
-  - retained-mode
-  - accessible-output
-  - placement
-  - geometry-operations
-  - datashading
+  - articles/scene-and-paint
+  - articles/typography
+  - articles/render-quality
+  - articles/retained-mode
+  - articles/accessible-output
+  - articles/placement
+  - articles/geometry-operations
+  - articles/datashading
 
 - title: Inspecting
   navbar: Inspecting
   contents:
-  - inspecting-scenes
-  - scenes-as-values
+  - articles/inspecting-scenes
+  - articles/scenes-as-values
 - title: Output
   navbar: Output
   contents:
   - output-formats
-  - powerpoint
-  - animation
+  - articles/powerpoint
+  - articles/animation
 
 - title: Interop
   navbar: Interop
   contents:
   - coming-from-grid
-  - grid-interop
+  - articles/grid-interop
 - title: The ecosystem contract
   navbar: Contract
   contents:
-  - scene-contract
+  - articles/scene-contract
 
 reference:
 - title: Building & rendering scenes
@@ -129,7 +129,7 @@ reference:
   desc: >
     Keyframe animation: tween between finished scenes on a schedule and encode
     the frames as GIF, APNG, animated SVG or PNG files, or draw one frame as a
-    still. See `vignette("animation")`.
+    still. See [Keyframe animation](../articles/animation.html).
   contents:
   - vl_render_animation
   - vl_render_frame
@@ -223,7 +223,7 @@ reference:
   desc: >
     Destinations for a finished scene beyond a single file: a multi-page PDF
     document, a batch rendered across cores, and editable PowerPoint slides,
-    written directly or through officer (see `vignette("powerpoint")`).
+    written directly or through officer (see [Editable PowerPoint output](../articles/powerpoint.html)).
   contents:
   - vl_pdf_pages
   - vl_render_all

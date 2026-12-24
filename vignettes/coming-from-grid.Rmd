@@ -54,7 +54,7 @@ rasterizer directly, so there is nothing to map them onto in grid:
 
 | field | what it does |
 |-------|--------------|
-| `halo_col` / `halo_width` | stroke the glyph outlines under the fill, so a label survives a busy background (see `vignette("typography")`) |
+| `halo_col` / `halo_width` | stroke the glyph outlines under the fill, so a label survives a busy background (see [Typography](https://r-vellum.github.io/vellum/articles/typography.html)) |
 | `features` | OpenType feature tags — tabular figures, small caps, ligature and kerning control |
 | `crisp` | snap axis-parallel strokes to the pixel grid, so gridlines are solid rather than two grey rows |
 | `antialias` | hard pixel edges, for pixel art and seamless heatmap cells |
@@ -171,7 +171,7 @@ step and no in-place mutation of a display list.
 
 The half with no grid counterpart is geometry read-back: `vl_hit_test()` picks the
 topmost node under a point, and `vl_scene_model()` returns every drawn element with
-its resolved device-pixel bounding box. See `vignette("retained-mode")` for what
+its resolved device-pixel bounding box. See [Asking a scene what it drew](https://r-vellum.github.io/vellum/articles/retained-mode.html) for what
 that enables.
 
 ### `vl_gpar` inherits, but there is no cascade
@@ -185,7 +185,7 @@ grammar-layer concern.
 
 Not necessarily. If you already have grid, ggplot2, or lattice output, you can
 render it *through* vellum's backend without porting anything, using
-`as_vellum()` and `vl_render_grid()`. See `vignette("grid-interop")`. Rewriting in
+`as_vellum()` and `vl_render_grid()`. See [Rendering grid and ggplot2 through vellum](https://r-vellum.github.io/vellum/articles/grid-interop.html). Rewriting in
 the native API is worth it when you want the retained-tree features (naming,
 editing, hit-testing) or deterministic multi-backend output.
 ```

@@ -1,10 +1,5 @@
 ---
 title: "Rendering grid and ggplot2 through vellum"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Rendering grid and ggplot2 through vellum}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}
@@ -116,7 +111,7 @@ to PNG, SVG, PDF, and PowerPoint from the same source).
 
 Build with the native `vl_scene()` API instead when you want what the retained
 scene graph offers: named and editable nodes, hit-testing, and a per-element
-`vl_scene_model()` (see `vignette("retained-mode")`). Interop reproduces
+`vl_scene_model()` (see [Asking a scene what it drew](retained-mode.html)). Interop reproduces
 the *pixels* of a grid scene, but a grammar built directly on vellum is what
 carries the per-element identity that interactivity needs.
 

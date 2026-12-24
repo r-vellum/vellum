@@ -1,10 +1,5 @@
 ---
 title: "Placement: repelling labels, finding room, outlining groups"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Placement: repelling labels, finding room, outlining groups}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r}
@@ -172,7 +167,7 @@ round(gap, 3)
 ```
 
 That composes neatly with width-constrained text
-(`vignette("typography")`): the region also comes back in millimetres, which is
+([Typography](typography.html)): the region also comes back in millimetres, which is
 exactly the absolute measure `vl_text_grob(width=)` wants — so an annotation can be
 fitted to the gap that was just found, rather than to a width guessed in
 advance.
@@ -261,10 +256,10 @@ union, which vellum does not have yet.
 
 ## Where to go next
 
-- `vignette("typography")`: the width-constrained text this pairs with.
-- `vignette("inspecting-scenes")`: `vl_lint()`, which reports these problems
+- [Typography](typography.html): the width-constrained text this pairs with.
+- [Inspecting a scene](inspecting-scenes.html): `vl_lint()`, which reports these problems
   rather than fixing them — `label_overlap` for labels that collide with each
   other, `label_on_mark` for a label swallowing the point it names, which is
   exactly the situation `vl_repel()` resolves.
-- `vignette("retained-mode")`: `vl_edit_node()`, the mechanism `vl_repel()` uses to
+- [Asking a scene what it drew](retained-mode.html): `vl_edit_node()`, the mechanism `vl_repel()` uses to
   return a modified scene.

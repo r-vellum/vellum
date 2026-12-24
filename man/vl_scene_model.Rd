@@ -53,7 +53,8 @@ yields a geometry table. Round rects and text emit a row only for keyed
 elements; loops one row per element only when the grob is keyed; and paths,
 lines, polygons, rasters and text along a path one row per grob only when
 keyed.
-\code{vignette("scene-contract")} is the full contract.
+The \href{https://r-vellum.github.io/vellum/articles/scene-contract.html}{scene contract article} is
+the full contract.
 }
 \seealso{
 \code{\link[=vl_scene_svg]{vl_scene_svg()}}

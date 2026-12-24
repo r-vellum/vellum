@@ -26,8 +26,9 @@ Pages may differ in size — each carries its own page box — so a landscape
 figure can sit between two portrait ones.
 
 Tagging follows each page's own metadata, exactly as it does for a
-single-page render (see \code{vignette("accessible-output")}): the pages are drawn
-by the same code, so a document cannot drift from a single-page file.
+single-page render (see the \href{https://r-vellum.github.io/vellum/articles/accessible-output.html}{accessible output article}):
+the pages are drawn by the same code, so a document cannot drift from a
+single-page file.
 }
 \examples{
 pages <- lapply(c("tomato", "steelblue", "seagreen"), function(col) {
