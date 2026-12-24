@@ -72,6 +72,33 @@ test_that("pdf_pages refuses an empty page list", {
   expect_error(vl_pdf_pages("not a list"), "non-empty")
 })
 
+test_that("as_vellum_pages keeps a list and makes one page of a scene", {
+  pages <- pages3()
+  expect_identical(as_vellum_pages(pages), pages)
+  expect_identical(as_vellum_pages(pages[[1]]), pages[1])
+})
+
+test_that("pdf_pages writes a single scene as a one-page document", {
+  b <- vl_pdf_pages(pages3()[[1]])
+  expect_identical(b, vl_pdf_pages(pages3()[1]))
+})
+
+test_that("pdf_pages and render_all expand an object through as_vellum_pages", {
+  # An object whose class splits it into several pages, as a faceted plot is.
+  local_mocked_s3_method(
+    "as_vellum_pages",
+    "vellum_test_book",
+    function(x, ...) x$pages
+  )
+  book <- structure(list(pages = pages3()), class = "vellum_test_book")
+  pdf <- vl_pdf_pages(book)
+  expect_gt(length(grepRaw("/Count 3", pdf, fixed = TRUE, all = FALSE)), 0L)
+  dir <- withr::local_tempdir()
+  paths <- file.path(dir, paste0("p", 1:3, ".png"))
+  vl_render_all(book, paths, workers = 1)
+  expect_true(all(file.exists(paths)))
+})
+
 # --- parallel batch rendering -------------------------------------------------
 
 batch <- function(n) {

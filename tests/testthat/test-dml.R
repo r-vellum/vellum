@@ -815,6 +815,21 @@ test_that("vl_pptx_pages() writes a deck officer can read", {
   expect_error(vl_pptx_pages(list()), "non-empty")
 })
 
+test_that("vl_pptx_pages() expands a single object through as_vellum_pages()", {
+  slide <- vl_scene(2, 1, dpi = 96)
+  expect_identical(vl_pptx_pages(slide), vl_pptx_pages(list(slide)))
+  local_mocked_s3_method(
+    "as_vellum_pages",
+    "vellum_test_book",
+    function(x, ...) x$pages
+  )
+  book <- structure(
+    list(pages = list(slide, slide)),
+    class = "vellum_test_book"
+  )
+  expect_identical(vl_pptx_pages(book), vl_pptx_pages(list(slide, slide)))
+})
+
 test_that("vl_pptx_pages() checks the title whether or not it writes a file", {
   slides <- list(vl_scene(2, 1, dpi = 96))
   f <- withr::local_tempfile(fileext = ".pptx")

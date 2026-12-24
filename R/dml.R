@@ -227,6 +227,9 @@ vl_pptx_pages <- function(
 ) {
   text <- match.arg(text)
   .check_string(title, "title")
+  if (is.object(scenes)) {
+    scenes <- as_vellum_pages(scenes)
+  }
   if (!is.list(scenes) || !length(scenes)) {
     cli::cli_abort("{.arg scenes} must be a non-empty list of scenes.")
   }

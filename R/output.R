@@ -13,7 +13,9 @@
 #' by the same code, so a document cannot drift from a single-page file.
 #'
 #' @param scenes A list of scenes (each a [vl_scene()] or anything with an
-#'   [as_vellum_scene()] method).
+#'   [as_vellum_scene()] method), one page each. A single object instead of a
+#'   list becomes the pages [as_vellum_pages()] makes of it: one for a scene,
+#'   one per facet for a faceted plot whose package defines a method.
 #' @param path Output file. `NULL` returns the bytes instead.
 #' @return `path` invisibly, or a raw vector when `path` is `NULL`.
 #' @seealso [vl_render()] for a single page.
@@ -27,6 +29,9 @@
 #' file.size(f) > 0
 #' @export
 vl_pdf_pages <- function(scenes, path = NULL) {
+  if (is.object(scenes)) {
+    scenes <- as_vellum_pages(scenes)
+  }
   if (!is.list(scenes) || !length(scenes)) {
     cli::cli_abort("{.arg scenes} must be a non-empty list of scenes.")
   }
@@ -38,6 +43,43 @@ vl_pdf_pages <- function(scenes, path = NULL) {
   }
   .emit_degrade_warnings(rs_pdf_pages(backends, path))
   invisible(path)
+}
+
+#' Split an object into pages
+#'
+#' The seam through which [vl_pdf_pages()] and [vl_render_all()] turn their
+#' input into pages. A plain list is already a list of pages and is returned as
+#' it is; any other object is one page, unless its package defines a method
+#' that splits it, as a grammar package may to put each facet of a plot on a
+#' page of its own.
+#'
+#' A method returns a list whose entries [as_vellum_scene()] accepts. It may
+#' return plots rather than scenes, so that [vl_render_all()] compiles each on
+#' its worker.
+#'
+#' @param x A list of pages, a [vl_scene()], or anything with an
+#'   [as_vellum_scene()] method.
+#' @param ... Passed on to methods.
+#' @return A list of pages, each a scene or an object [as_vellum_scene()]
+#'   accepts.
+#' @seealso [vl_pdf_pages()], [vl_render_all()]
+#' @examples
+#' sc <- vl_scene(3, 2, dpi = 96)
+#' length(as_vellum_pages(sc))
+#' length(as_vellum_pages(list(sc, sc)))
+#' @export
+as_vellum_pages <- function(x, ...) {
+  UseMethod("as_vellum_pages")
+}
+
+#' @export
+as_vellum_pages.default <- function(x, ...) {
+  list(as_vellum_scene(x))
+}
+
+#' @export
+as_vellum_pages.list <- function(x, ...) {
+  x
 }
 
 #' Render many scenes in parallel
@@ -62,7 +104,8 @@ vl_pdf_pages <- function(scenes, path = NULL) {
 #' other than the installed one (`devtools::load_all()`) renders in turn, with
 #' a message. On Windows the scenes render one after another.
 #'
-#' @param scenes A named or unnamed list of scenes.
+#' @param scenes A named or unnamed list of scenes. A single object instead
+#'   of a list becomes the pages [as_vellum_pages()] makes of it.
 #' @param paths Output paths, one per scene. The format of each comes from its
 #'   extension, exactly as in [vl_render()]. When `scenes` is named and `paths` is a
 #'   single directory, files are named after the list.
@@ -82,6 +125,9 @@ vl_pdf_pages <- function(scenes, path = NULL) {
 #' vl_render_all(scenes, file.path(tempdir(), c("a.png", "b.png")))
 #' @export
 vl_render_all <- function(scenes, paths, workers = NULL, ...) {
+  if (is.object(scenes)) {
+    scenes <- as_vellum_pages(scenes)
+  }
   if (!is.list(scenes) || !length(scenes)) {
     cli::cli_abort("{.arg scenes} must be a non-empty list of scenes.")
   }

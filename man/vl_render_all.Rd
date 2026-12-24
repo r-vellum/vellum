@@ -7,7 +7,8 @@
 vl_render_all(scenes, paths, workers = NULL, ...)
 }
 \arguments{
-\item{scenes}{A named or unnamed list of scenes.}
+\item{scenes}{A named or unnamed list of scenes. A single object instead
+of a list becomes the pages \code{\link[=as_vellum_pages]{as_vellum_pages()}} makes of it.}
 
 \item{paths}{Output paths, one per scene. The format of each comes from its
 extension, exactly as in \code{\link[=vl_render]{vl_render()}}. When \code{scenes} is named and \code{paths} is a
