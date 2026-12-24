@@ -96,6 +96,10 @@ pub struct Scene {
     /// what is drawn (`nodes`/`viewports`/`masks`, or an input to the walk)
     /// after compilation must clear this cache first.
     raster_cache: RefCell<Option<Pixmap>>,
+    /// The degradation warnings the rasterisation that filled `raster_cache`
+    /// raised, returned again with every later read of the memo, so each
+    /// render reports them.
+    raster_warnings: RefCell<Vec<String>>,
     /// Lazy memo of the recorded element geometry every query reads (see
     /// `recording` and `geom.rs`). Same invariant as `raster_cache`, and
     /// dropped with it by `emit_node`, so a scene drawn into after a query

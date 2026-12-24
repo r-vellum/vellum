@@ -225,6 +225,12 @@ vl_pptx_pages <- function(
   text = c("native", "outline"),
   title = NULL
 ) {
+  # the warnings of everything this renders show once (`vl_render_scope()`)
+  if (!.in_render_scope()) {
+    return(vl_render_scope(
+      vl_pptx_pages(scenes, path, text, title)
+    ))
+  }
   text <- match.arg(text)
   .check_string(title, "title")
   if (is.object(scenes)) {

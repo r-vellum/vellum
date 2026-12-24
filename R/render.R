@@ -40,6 +40,12 @@ vl_render <- function(
   scale = 1,
   cvd = "none"
 ) {
+  # the warnings of everything this renders show once (`vl_render_scope()`)
+  if (!.in_render_scope()) {
+    return(vl_render_scope(
+      vl_render(scene, path, text, debug, scale, cvd)
+    ))
+  }
   text <- match.arg(text)
   scene <- .apply_scale(as_vellum_scene(scene), scale)
   ext <- tolower(tools::file_ext(path))
@@ -150,6 +156,12 @@ vl_scene_svg <- function(
   panels = NULL,
   run = NULL
 ) {
+  # the warnings of everything this renders show once (`vl_render_scope()`)
+  if (!.in_render_scope()) {
+    return(vl_render_scope(
+      vl_scene_svg(scene, text, layer, panels, run)
+    ))
+  }
   text <- match.arg(text)
   layer <- match.arg(layer)
   panels <- .check_panels(panels)
@@ -288,6 +300,12 @@ vl_scene_pdf <- function(scene) {
   panels = NULL,
   run = 0L
 ) {
+  # the warnings of everything this renders show once (`vl_render_scope()`)
+  if (!.in_render_scope()) {
+    return(vl_render_scope(
+      .scene_bytes(scene, kind, scale, cvd, layer, panels, run)
+    ))
+  }
   scene <- .apply_scale(as_vellum_scene(scene), scale)
   cvd <- .check_cvd(cvd, format = kind)
   s <- .scene_to_backend(scene, cvd = cvd)
@@ -382,6 +400,12 @@ vl_scene_pdf <- function(scene) {
 #' @importFrom grDevices as.raster
 #' @export
 vl_scene_raster <- function(scene, cvd = "none") {
+  # the warnings of everything this renders show once (`vl_render_scope()`)
+  if (!.in_render_scope()) {
+    return(vl_render_scope(
+      vl_scene_raster(scene, cvd)
+    ))
+  }
   cvd <- .check_cvd(cvd)
   s <- .scene_to_backend(as_vellum_scene(scene), cvd = cvd)
   d <- s$dim()
@@ -471,7 +495,14 @@ vl_display <- function(scene, ..., compile = NULL) {
       cli::cli_abort("Supply {.arg scene} or {.arg compile}.")
     }
     scene <- NULL
-  } else {
+  }
+  # the warnings of the first draw show once (`vl_render_scope()`); a redraw
+  # on a resize shows none again
+  invisible(vl_render_scope(.display_scene(scene, compile)))
+}
+
+.display_scene <- function(scene, compile) {
+  if (!is.null(scene)) {
     scene <- as_vellum_scene(scene)
   }
   # Draw into the active device interactively (the pane auto-opens on first plot)
@@ -479,7 +510,7 @@ vl_display <- function(scene, ..., compile = NULL) {
   # chunk). Otherwise no-op, so sourced scripts / R CMD check don't spawn a stray
   # `Rplots.pdf`.
   if (!interactive() && grDevices::dev.cur() == 1L) {
-    return(invisible(scene))
+    return(scene)
   }
   cache <- NULL
   if (!is.null(compile)) {
@@ -492,7 +523,7 @@ vl_display <- function(scene, ..., compile = NULL) {
   }
   grid::grid.newpage()
   grid::grid.draw(.scene_grob(scene, compile, cache))
-  invisible(scene)
+  scene
 }
 
 # A grid grob that re-rasterizes the scene to the drawing region's *current* size
@@ -644,7 +675,8 @@ rm(print, plot)
 # single render pays only an O(1) key lookup, not an O(grobs) content hash on
 # every call. Two memos:
 #   * `.render_cache`  key = (cid, size, dpi, bg, a11y, render options; see
-#                      `.render_key()`)                  -> compiled Scene (LRU)
+#                      `.render_key()`)  -> compiled Scene and the render
+#                      warnings its compile raised (LRU)
 #   * `.mtl_cache`     key = cid                          -> materialised gtree
 # The materialise memo is device-independent, so a genuine resize (new size ->
 # compiled-Scene miss) still skips the build->gtree walk. Both are transparent (a

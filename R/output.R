@@ -31,6 +31,12 @@
 #' file.size(f) > 0
 #' @export
 vl_pdf_pages <- function(scenes, path = NULL) {
+  # the warnings of everything this renders show once (`vl_render_scope()`)
+  if (!.in_render_scope()) {
+    return(vl_render_scope(
+      vl_pdf_pages(scenes, path)
+    ))
+  }
   if (is.object(scenes)) {
     scenes <- as_vellum_pages(scenes)
   }
@@ -129,6 +135,12 @@ as_vellum_pages.list <- function(x, ...) {
 #' vl_render_all(scenes, file.path(tempdir(), c("a.png", "b.png")))
 #' @export
 vl_render_all <- function(scenes, paths, workers = NULL, ...) {
+  # the warnings of everything this renders show once (`vl_render_scope()`)
+  if (!.in_render_scope()) {
+    return(vl_render_scope(
+      vl_render_all(scenes, paths, workers, ...)
+    ))
+  }
   if (is.object(scenes)) {
     scenes <- as_vellum_pages(scenes)
   }

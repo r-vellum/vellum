@@ -261,17 +261,17 @@ S7::method(.label_compose, vellum_tex_label) <- function(
   c(depth = d, height = sh$h - d)
 }
 
-# Warn (once per session per font and set of characters) that the math font
-# lacks glyphs; they still draw, as the font's .notdef box.
+# Warn (once per render, or once per session outside one, per font and set of
+# characters) that the math font lacks glyphs; they still draw, as the font's
+# .notdef box.
 .tex_missing_warning <- function(chars, path) {
-  cli::cli_warn(
+  .render_warn(
     c(
       "The math font has no glyph for {.val {strsplit(chars, '')[[1]]}}.",
       i = "They are drawn as empty boxes; font: {.file {path}}."
     ),
     class = "vellum_tex_missing_glyph",
-    .frequency = "once",
-    .frequency_id = paste0("vellum_tex_missing:", path, ":", chars)
+    id = paste0("vellum_tex_missing:", path, ":", chars)
   )
 }
 

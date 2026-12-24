@@ -124,6 +124,7 @@ reference:
   - vl_scene_svg
   - vl_scene_png
   - as_vellum_scene
+  - vl_render_scope
 
 - title: Animation
   desc: >

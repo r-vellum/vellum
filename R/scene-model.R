@@ -701,7 +701,8 @@ vl_scene_model <- function(scene, meta = c("records", "columns")) {
   on.exit(.set_debug_reg(old), add = TRUE)
   cid <- .scene_cid(scene)
   opts <- .render_opts()
-  backend <- .compile_backend(scene, cid = cid, opts = opts)
+  res <- .capture_warnings(.compile_backend(scene, cid = cid, opts = opts))
+  backend <- res$value
   # A cache *hit* would skip the id<->name capture (`.push_vp` only records during a
   # compile), so we always compile here rather than reuse a cached backend. But
   # write the freshly compiled backend to the render cache, so the `vl_scene_svg()` /
@@ -709,7 +710,10 @@ vl_scene_model <- function(scene, meta = c("records", "columns")) {
   # compiling a second time. Mirrors the cache guard in `.scene_to_backend()`
   # (only with a scene id, and only when caching is enabled).
   if (!is.null(cid) && isTRUE(getOption("vellum.cache", TRUE))) {
-    .render_cache_put(.render_key(cid, scene, opts), backend)
+    .render_cache_put(
+      .render_key(cid, scene, opts),
+      list(backend = backend, warnings = res$warnings)
+    )
   }
   list(backend = backend, items = reg$items)
 }
