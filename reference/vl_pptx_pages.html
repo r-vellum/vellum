@@ -17,7 +17,7 @@ vl_as_dml() puts on an officer slide."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,7 +93,9 @@ slide per scene, without officer. The shapes are the same editable ones
 
 <dl><dt id="arg-scenes">scenes<a class="anchor" aria-label="anchor" href="#arg-scenes"></a></dt>
 <dd><p>A list of scenes (each a <code><a href="vl_scene.html">vl_scene()</a></code> or anything with an
-<code><a href="as_vellum_scene.html">as_vellum_scene()</a></code> method).</p></dd>
+<code><a href="as_vellum_scene.html">as_vellum_scene()</a></code> method), one page each. A single object instead of a
+list becomes the pages <code><a href="as_vellum_pages.html">as_vellum_pages()</a></code> makes of it: one for a scene,
+one per facet for a faceted plot whose package defines a method.</p></dd>
 
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>

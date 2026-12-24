@@ -211,6 +211,8 @@ written directly or through officer (see
   : Write several scenes as the pages of one PDF
 - [`vl_render_all()`](https://r-vellum.github.io/vellum/reference/vl_render_all.md)
   : Render many scenes in parallel
+- [`as_vellum_pages()`](https://r-vellum.github.io/vellum/reference/as_vellum_pages.md)
+  : Split an object into pages
 - [`vl_as_dml()`](https://r-vellum.github.io/vellum/reference/vl_as_dml.md)
   : Editable PowerPoint output via officer
 - [`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md)

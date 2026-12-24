@@ -18,7 +18,11 @@ vl_pdf_pages(scenes, path = NULL)
   [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
   or anything with an
   [`as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.md)
-  method).
+  method), one page each. A single object instead of a list becomes the
+  pages
+  [`as_vellum_pages()`](https://r-vellum.github.io/vellum/reference/as_vellum_pages.md)
+  makes of it: one for a scene, one per facet for a faceted plot whose
+  package defines a method.
 
 - path:
 

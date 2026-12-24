@@ -16,7 +16,10 @@ vl_render_all(scenes, paths, workers = NULL, ...)
 
 - scenes:
 
-  A named or unnamed list of scenes.
+  A named or unnamed list of scenes. A single object instead of a list
+  becomes the pages
+  [`as_vellum_pages()`](https://r-vellum.github.io/vellum/reference/as_vellum_pages.md)
+  makes of it.
 
 - paths:
 
