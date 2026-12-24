@@ -128,9 +128,12 @@ every node that is not a label.</p></dd>
 
 
 <dt id="arg-max-shift">max_shift<a class="anchor" aria-label="anchor" href="#arg-max-shift"></a></dt>
-<dd><p>The furthest a label may travel from its anchor, in
-millimetres. Labels needing more are left at their best position and
-reported as unresolved.</p></dd>
+<dd><p>The furthest a label may travel from its anchor to clear
+a collision, in millimetres. Labels needing more are left at their best
+position and reported as unresolved. A label reaching past the edge of
+its clip region (a clipped panel) or of the page is moved in as far as
+it needs, further than <code>max_shift</code> if it has to; one centred outside
+that region is left where it is.</p></dd>
 
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
@@ -190,13 +193,13 @@ moving many things apart.</p></div>
 <span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">vl_text_grob</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"item "</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                 gp <span class="op">=</span> <span class="fu"><a href="vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">9</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"lab"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">vl_place</span><span class="op">(</span><span class="va">s</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name index        x0        y0        x1        y1      dx       dy resolved</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  lab     1 108.99509  52.26934 147.54652  66.24850 1.48651 0.000000     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  lab     2 166.06393 249.92265 204.61536 263.90182 0.00000 0.000000     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  lab     3 -12.84347  72.58166  25.70796  86.56083 0.00000 0.000000     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  lab     4 164.27539 162.56338 202.82682 176.54255 0.00000 2.834301     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  lab     5 398.18077  44.57788 436.73220  58.55705 0.00000 0.000000     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  lab     6 144.09669  94.65708 182.64812 108.63625 0.00000 0.000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   name index        x0        y0        x1        y1       dx       dy resolved</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  lab     1 108.99509  52.26934 147.54652  66.24850 1.486510 0.000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  lab     2 166.06393 249.92265 204.61536 263.90182 0.000000 0.000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  lab     3 -12.84347  72.58166  25.70796  86.56083 4.398169 0.000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  lab     4 164.27539 162.56338 202.82682 176.54255 0.000000 2.834301     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  lab     5 398.18077  44.57788 436.73220  58.55705 0.000000 0.000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  lab     6 144.09669  94.65708 182.64812 108.63625 0.000000 0.000000     TRUE</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

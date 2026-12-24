@@ -54,9 +54,12 @@ vl_repel(
 
 - max_shift:
 
-  The furthest a label may travel from its anchor, in millimetres.
-  Labels needing more are left at their best position and reported as
-  unresolved.
+  The furthest a label may travel from its anchor to clear a collision,
+  in millimetres. Labels needing more are left at their best position
+  and reported as unresolved. A label reaching past the edge of its clip
+  region (a clipped panel) or of the page is moved in as far as it
+  needs, further than `max_shift` if it has to; one centred outside that
+  region is left where it is.
 
 - max_iter:
 
@@ -113,11 +116,11 @@ s <- vl_scene(5, 3, dpi = 96, bg = "white") |>
   vl_draw(vl_text_grob(paste0("item ", seq_len(n)), x = runif(n), y = runif(n),
                  gp = vl_gpar(fontsize = 9), name = "lab"))
 head(vl_place(s))
-#>   name index        x0        y0        x1        y1      dx       dy resolved
-#> 1  lab     1 108.99509  52.26934 147.54652  66.24850 1.48651 0.000000     TRUE
-#> 2  lab     2 166.06393 249.92265 204.61536 263.90182 0.00000 0.000000     TRUE
-#> 3  lab     3 -12.84347  72.58166  25.70796  86.56083 0.00000 0.000000     TRUE
-#> 4  lab     4 164.27539 162.56338 202.82682 176.54255 0.00000 2.834301     TRUE
-#> 5  lab     5 398.18077  44.57788 436.73220  58.55705 0.00000 0.000000     TRUE
-#> 6  lab     6 144.09669  94.65708 182.64812 108.63625 0.00000 0.000000     TRUE
+#>   name index        x0        y0        x1        y1       dx       dy resolved
+#> 1  lab     1 108.99509  52.26934 147.54652  66.24850 1.486510 0.000000     TRUE
+#> 2  lab     2 166.06393 249.92265 204.61536 263.90182 0.000000 0.000000     TRUE
+#> 3  lab     3 -12.84347  72.58166  25.70796  86.56083 4.398169 0.000000     TRUE
+#> 4  lab     4 164.27539 162.56338 202.82682 176.54255 0.000000 2.834301     TRUE
+#> 5  lab     5 398.18077  44.57788 436.73220  58.55705 0.000000 0.000000     TRUE
+#> 6  lab     6 144.09669  94.65708 182.64812 108.63625 0.000000 0.000000     TRUE
 ```
