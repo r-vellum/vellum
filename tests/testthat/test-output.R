@@ -150,6 +150,26 @@ test_that("a directory needs names", {
   expect_error(vl_render_all(unname(batch(3)), dir), "must be named")
 })
 
+test_that("a directory takes the names of the pages an object splits into", {
+  local_mocked_s3_method(
+    "as_vellum_pages",
+    "vellum_test_book",
+    function(x, ...) x$pages
+  )
+  book <- structure(list(pages = batch(2)), class = "vellum_test_book")
+  dir <- withr::local_tempdir()
+  vl_render_all(book, dir, workers = 1)
+  expect_true(all(file.exists(file.path(dir, c("fig1.png", "fig2.png")))))
+  one <- withr::local_tempdir()
+  vl_render_all(batch(1), one)
+  expect_true(file.exists(file.path(one, "fig1.png")))
+})
+
+test_that("a single unnamed scene and a directory ask for names", {
+  dir <- withr::local_tempdir()
+  expect_error(vl_render_all(batch(1)[[1]], dir), "must be named")
+})
+
 test_that("render_all validates its arguments", {
   expect_error(vl_render_all(list(), "x.png"), "non-empty")
   expect_error(

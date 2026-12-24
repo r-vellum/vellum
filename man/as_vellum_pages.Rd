@@ -17,16 +17,18 @@ A list of pages, each a scene or an object \code{\link[=as_vellum_scene]{as_vell
 accepts.
 }
 \description{
-The seam through which \code{\link[=vl_pdf_pages]{vl_pdf_pages()}} and \code{\link[=vl_render_all]{vl_render_all()}} turn their
-input into pages. A plain list is already a list of pages and is returned as
+The seam through which \code{\link[=vl_pdf_pages]{vl_pdf_pages()}}, \code{\link[=vl_pptx_pages]{vl_pptx_pages()}} and
+\code{\link[=vl_render_all]{vl_render_all()}} turn their input into pages. A plain list is already a list of pages and is returned as
 it is; any other object is one page, unless its package defines a method
 that splits it, as a grammar package may to put each facet of a plot on a
 page of its own.
 }
 \details{
 A method returns a list whose entries \code{\link[=as_vellum_scene]{as_vellum_scene()}} accepts. It may
-return plots rather than scenes, so that \code{\link[=vl_render_all]{vl_render_all()}} compiles each on
-its worker.
+return plots rather than scenes: where \code{\link[=vl_render_all]{vl_render_all()}} forks its workers
+(Linux and other Unix systems), each plot is then compiled on its worker;
+elsewhere every page is compiled in the calling session. Naming the pages
+lets \code{\link[=vl_render_all]{vl_render_all()}} write them to a directory, one file per name.
 }
 \examples{
 sc <- vl_scene(3, 2, dpi = 96)

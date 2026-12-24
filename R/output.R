@@ -47,15 +47,17 @@ vl_pdf_pages <- function(scenes, path = NULL) {
 
 #' Split an object into pages
 #'
-#' The seam through which [vl_pdf_pages()] and [vl_render_all()] turn their
-#' input into pages. A plain list is already a list of pages and is returned as
+#' The seam through which [vl_pdf_pages()], [vl_pptx_pages()] and
+#' [vl_render_all()] turn their input into pages. A plain list is already a list of pages and is returned as
 #' it is; any other object is one page, unless its package defines a method
 #' that splits it, as a grammar package may to put each facet of a plot on a
 #' page of its own.
 #'
 #' A method returns a list whose entries [as_vellum_scene()] accepts. It may
-#' return plots rather than scenes, so that [vl_render_all()] compiles each on
-#' its worker.
+#' return plots rather than scenes: where [vl_render_all()] forks its workers
+#' (Linux and other Unix systems), each plot is then compiled on its worker;
+#' elsewhere every page is compiled in the calling session. Naming the pages
+#' lets [vl_render_all()] write them to a directory, one file per name.
 #'
 #' @param x A list of pages, a [vl_scene()], or anything with an
 #'   [as_vellum_scene()] method.
@@ -132,8 +134,10 @@ vl_render_all <- function(scenes, paths, workers = NULL, ...) {
     cli::cli_abort("{.arg scenes} must be a non-empty list of scenes.")
   }
   # A single directory plus named scenes is the common case for "a report's
-  # worth of figures", and spelling out the paths for it is busywork.
-  if (length(paths) == 1L && length(scenes) > 1L && dir.exists(paths)) {
+  # worth of figures", and spelling out the paths for it is busywork. The
+  # names may come from the list or from the pages a single object splits
+  # into, so even one scene can go to a directory once it is named.
+  if (length(paths) == 1L && dir.exists(paths)) {
     nm <- names(scenes)
     if (is.null(nm) || !all(nzchar(nm))) {
       cli::cli_abort(c(
