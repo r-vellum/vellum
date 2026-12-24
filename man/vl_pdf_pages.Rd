@@ -8,7 +8,9 @@ vl_pdf_pages(scenes, path = NULL)
 }
 \arguments{
 \item{scenes}{A list of scenes (each a \code{\link[=vl_scene]{vl_scene()}} or anything with an
-\code{\link[=as_vellum_scene]{as_vellum_scene()}} method).}
+\code{\link[=as_vellum_scene]{as_vellum_scene()}} method), one page each. A single object instead of a
+list becomes the pages \code{\link[=as_vellum_pages]{as_vellum_pages()}} makes of it: one for a scene,
+one per facet for a faceted plot whose package defines a method.}
 
 \item{path}{Output file. \code{NULL} returns the bytes instead.}
 }

@@ -1,6 +1,6 @@
 Package: vellum
 Title: Low-Level Graphics with Device-Independent Layout and Queryable Scenes
-Version: 0.23.0.9000
+Version: 0.23.0.9001
 Authors@R: 
     c(
       person("David", "Schoch", , "david.schoch@cynkra.com", role = c("aut", "cre")),
@@ -29,7 +29,7 @@ Depends:
     R (>= 4.2)
 Suggests:
     jsonlite,
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.0),
     withr,
     ggplot2,
     knitr,

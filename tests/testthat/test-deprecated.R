@@ -76,7 +76,7 @@ deprecated_names <- c(
 
 test_that("every export starts with vl_ or is a deprecated alias of one", {
   ns <- getNamespaceExports("vellum")
-  kept <- c("as_vellum", "as_vellum_scene")
+  kept <- c("as_vellum", "as_vellum_pages", "as_vellum_scene")
   plain <- setdiff(ns, c(grep("^(new_)?vl_", ns, value = TRUE), kept))
   expect_setequal(plain, names(deprecated_names))
   expect_true(all(deprecated_names %in% ns))

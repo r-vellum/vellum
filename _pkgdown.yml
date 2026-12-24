@@ -227,6 +227,7 @@ reference:
   contents:
   - vl_pdf_pages
   - vl_render_all
+  - as_vellum_pages
   - vl_as_dml
   - vl_pptx_pages
 
