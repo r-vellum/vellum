@@ -116,10 +116,10 @@ format <em>degrades</em>.</p>
 <h2 id="still-pictures">Still pictures<a class="anchor" aria-label="anchor" href="#still-pictures"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene.html">render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.png"</span><span class="op">)</span>  <span class="co"># raster</span></span>
-<span><span class="fu"><a href="../reference/vl_scene.html">render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.svg"</span><span class="op">)</span>  <span class="co"># vector, web</span></span>
-<span><span class="fu"><a href="../reference/vl_scene.html">render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.pdf"</span><span class="op">)</span>  <span class="co"># vector, print</span></span>
-<span><span class="fu"><a href="../reference/vl_scene.html">render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.pptx"</span><span class="op">)</span> <span class="co"># editable shapes, slides</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.png"</span><span class="op">)</span>  <span class="co"># raster</span></span>
+<span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.svg"</span><span class="op">)</span>  <span class="co"># vector, web</span></span>
+<span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.pdf"</span><span class="op">)</span>  <span class="co"># vector, print</span></span>
+<span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.pptx"</span><span class="op">)</span> <span class="co"># editable shapes, slides</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="20%">
@@ -228,9 +228,9 @@ a clip would hide is cut away before it is written. The same applies to
 text and fonts as in SVG: <code>text = "native"</code> (the default) is
 editable and uses whatever fonts the viewer has, and
 <code>text = "outline"</code> gives glyph outlines that look the same
-everywhere. A <code><a href="../reference/tex.html">tex()</a></code> or <code><a href="../reference/plotmath.html">plotmath()</a></code> formula,
-inline math in an <code><a href="../reference/md.html">md()</a></code> label, haloed text and text on a
-path are outlines in either mode (the table in
+everywhere. A <code><a href="../reference/vl_tex.html">vl_tex()</a></code> or <code><a href="../reference/vl_plotmath.html">vl_plotmath()</a></code>
+formula, inline math in a <code><a href="../reference/vl_md.html">vl_md()</a></code> label, haloed text and
+text on a path are outlines in either mode (the table in
 <code><a href="../articles/powerpoint.html">vignette("powerpoint")</a></code> lists every case). That article also
 covers placing scenes on slides.</p>
 <p>Geometry far off the page is cut to the page the same way on every
@@ -347,18 +347,18 @@ schedule.</p>
 <h2 id="documents-and-batches">Documents and batches<a class="anchor" aria-label="anchor" href="#documents-and-batches"></a>
 </h2>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/pdf_pages.html">pdf_pages</a></span><span class="op">(</span><span class="va">list_of_scenes</span>, <span class="st">"report.pdf"</span><span class="op">)</span> <span class="co"># one document, many pages</span></span>
-<span><span class="fu"><a href="../reference/render_all.html">render_all</a></span><span class="op">(</span><span class="va">named_scenes</span>, <span class="st">"figures/"</span><span class="op">)</span>    <span class="co"># many files, across cores</span></span></code></pre></div>
-<p><code><a href="../reference/pdf_pages.html">pdf_pages()</a></code> writes a document rather than a page: a
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_pdf_pages.html">vl_pdf_pages</a></span><span class="op">(</span><span class="va">list_of_scenes</span>, <span class="st">"report.pdf"</span><span class="op">)</span> <span class="co"># one document, many pages</span></span>
+<span><span class="fu"><a href="../reference/vl_render_all.html">vl_render_all</a></span><span class="op">(</span><span class="va">named_scenes</span>, <span class="st">"figures/"</span><span class="op">)</span>    <span class="co"># many files, across cores</span></span></code></pre></div>
+<p><code><a href="../reference/vl_pdf_pages.html">vl_pdf_pages()</a></code> writes a document rather than a page: a
 report’s figures, one facet per page, an animation as a contact sheet.
 Pages may differ in size, and each page’s tagging survives — every
 tagged page becomes a top-level figure in the document’s structure
 tree.</p>
-<p><code><a href="../reference/render_all.html">render_all()</a></code> renders independent scenes across cores. It
-is embarrassingly parallel — one whole scene per worker, nothing shared
-— which is exactly why it exists while tiling a <em>single</em> raster
-across threads does not: that needs synchronised access to one pixmap, a
-complexity the narrow speed-up does not justify.</p>
+<p><code><a href="../reference/vl_render_all.html">vl_render_all()</a></code> renders independent scenes across cores.
+It is embarrassingly parallel — one whole scene per worker, nothing
+shared — which is exactly why it exists while tiling a <em>single</em>
+raster across threads does not: that needs synchronised access to one
+pixmap, a complexity the narrow speed-up does not justify.</p>
 <p>The saving is worth having when the scenes are substantial and there
 are several of them (about 3× on four report figures here). For a
 handful of small figures the overhead dominates;

@@ -6,7 +6,7 @@
 
 ### Features
 
-- [`display()`](https://r-vellum.github.io/vellum/reference/display.md)
+- [`display()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   takes a `compile` function that lays the scene out again for each size
   the device takes, so vellumplot lays a plot in RStudio’s or Positron’s
   Plots pane out afresh when the pane is resized
@@ -52,8 +52,8 @@
   ([\#223](https://github.com/r-vellum/vellum/issues/223)).
 
 - `text_grob(align =)` aligns the lines of a multi-line
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) label too
-  ([\#218](https://github.com/r-vellum/vellum/issues/218)).
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  label too ([\#218](https://github.com/r-vellum/vellum/issues/218)).
 
 #### Right-to-left text
 
@@ -92,7 +92,7 @@
   as vellum draws it
   ([\#195](https://github.com/r-vellum/vellum/issues/195)).
 
-- [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   takes `rot`, turning each box about its centre by its own angle
   ([\#206](https://github.com/r-vellum/vellum/issues/206)).
 
@@ -130,7 +130,7 @@
 
 #### Output
 
-- [`render_all()`](https://r-vellum.github.io/vellum/reference/render_all.md)
+- [`render_all()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   no longer crashes its workers on macOS, where it renders in turn by
   default and on socket workers when `workers` is given. An error while
   rendering in turn keeps the classes of the error that stopped it
@@ -157,13 +157,13 @@
 - After
   [`vl_clear_render_cache()`](https://r-vellum.github.io/vellum/reference/vl_clear_render_cache.md),
   a scene and the scenes
-  [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
+  [`edit_node()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   derived from it still reuse each other’s cached repaint boundaries
   ([\#201](https://github.com/r-vellum/vellum/issues/201)).
 
 #### Other fixes
 
-- [`sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`sector_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   reports `r0` \> `r1` for vector radii instead of failing while
   building its message
   ([\#203](https://github.com/r-vellum/vellum/issues/203)).
@@ -202,18 +202,18 @@
 
 ### Features
 
-- [`rect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-  [`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`rect_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`circle_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`points_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   take a `col` and `fill` per element and
-  [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`segments_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   a `gp$col` per segment, so
   [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
   draws a colour-mapped scatter as one grob
   ([\#169](https://github.com/r-vellum/vellum/issues/169)).
 
-- [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   takes `col`, `alpha`, `fontsize`, `fontface` and `fontfamily` per
   label ([\#182](https://github.com/r-vellum/vellum/issues/182)).
 
@@ -222,11 +222,11 @@
   ([\#186](https://github.com/r-vellum/vellum/issues/186)).
 
 - Every grob takes `key` and `meta`, and
-  [`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`path_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   groups rings by `path_id`, leaving `id` for the semantic id
   ([\#176](https://github.com/r-vellum/vellum/issues/176)).
 
-- [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
+- [`edit_node()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   checks values as the grob constructors do, takes `col` and `fill` per
   element and edits every match with `all = TRUE`
   ([\#148](https://github.com/r-vellum/vellum/issues/148),
@@ -234,7 +234,7 @@
 
 - [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
   and
-  [`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
+  [`describe()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   set the ids of a scene’s SVG with `id_prefix`
   ([\#145](https://github.com/r-vellum/vellum/issues/145)).
 
@@ -295,14 +295,14 @@ is now checked against grid’s own rendering
   [`palette()`](https://rdrr.io/r/grDevices/palette.html)
   ([\#153](https://github.com/r-vellum/vellum/issues/153)).
 
-- [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`segments_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   draws each arrowhead in its own segment’s `col` and `lwd`, also when
   sketched; raster outlines a default closed arrowhead along all three
   edges ([\#139](https://github.com/r-vellum/vellum/issues/139),
   [\#140](https://github.com/r-vellum/vellum/issues/140),
   [\#190](https://github.com/r-vellum/vellum/issues/190)).
 
-- [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   counts a list of rich labels one per label, and sizes `char` and
   `line` units by its `gp` font size
   ([\#185](https://github.com/r-vellum/vellum/issues/185)).
@@ -327,9 +327,9 @@ is now checked against grid’s own rendering
   ([\#141](https://github.com/r-vellum/vellum/issues/141),
   [\#142](https://github.com/r-vellum/vellum/issues/142)).
 
-- [`render_all()`](https://r-vellum.github.io/vellum/reference/render_all.md)
+- [`render_all()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   errors when a parallel render fails, and a failed
-  [`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+  [`render()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   or
   [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md)
   frees its memory and threads first
@@ -345,9 +345,9 @@ is now checked against grid’s own rendering
 
 - [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
   draws text with a size or colour per label as one
-  [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+  [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
   and
-  [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   shapes once per 1/64 pt instead of once per label, so
   `geom_text(aes(size = ))` compiles faster
   ([\#191](https://github.com/r-vellum/vellum/issues/191),
@@ -355,13 +355,13 @@ is now checked against grid’s own rendering
   [\#194](https://github.com/r-vellum/vellum/issues/194)).
 
 - Raster draws a large
-  [`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`points_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   or
-  [`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`circle_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   cloud with per-element colours from sprites, and
-  [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`segments_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   with a style per element render faster
   ([\#172](https://github.com/r-vellum/vellum/issues/172),
   [\#187](https://github.com/r-vellum/vellum/issues/187)).
@@ -370,7 +370,7 @@ is now checked against grid’s own rendering
   renders on at most `options(vellum.threads)` threads and holds less
   memory ([\#144](https://github.com/r-vellum/vellum/issues/144)).
 
-- [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md)
+- [`hit_test()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   answers from the render’s compiled scene instead of compiling it again
   ([\#175](https://github.com/r-vellum/vellum/issues/175)).
 
@@ -399,30 +399,30 @@ is now checked against grid’s own rendering
 
 - [`vl_strheight()`](https://r-vellum.github.io/vellum/reference/vl_strwidth.md)
   measures a multi-line string at the spacing it is drawn with, as
-  [`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  [`grobheight()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   does. A new `lineheight` argument sets the spacing, and a
   `"strheight"` unit passes the `lineheight` in its `data` on to it.
   Single lines, widths and
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) labels at
-  the default spacing are unchanged.
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  labels at the default spacing are unchanged.
 
 ### New features
 
 - PowerPoint output writes a layer of points as a few editable freeforms
   instead of one shape per point, keeping the stacking order.
-- [`md()`](https://r-vellum.github.io/vellum/reference/md.md) labels are
-  editable text in PowerPoint output, one run per styled span, with
-  raised and lowered runs for superscripts and subscripts. Labels with
-  inline math,
-  [`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) labels,
-  halos and `text = "outline"` stay outlines.
+- [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  labels are editable text in PowerPoint output, one run per styled
+  span, with raised and lowered runs for superscripts and subscripts.
+  Labels with inline math,
+  [`tex()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  labels, halos and `text = "outline"` stay outlines.
 
 ### Minor improvements and fixes
 
 - Multi-line plain, wrapped and
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) labels
-  draw and measure at their gp’s `lineheight` (default 1.2), in
-  [`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md),
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  labels draw and measure at their gp’s `lineheight` (default 1.2), in
+  [`grobheight()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
   `"line"` units and PowerPoint output too.
   [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
   output of multi-line ggplot2 and grid text changes accordingly, and an
@@ -435,15 +435,15 @@ is now checked against grid’s own rendering
   as when the same viewport is pushed around the grob; `cache` still
   needs a pushed viewport.
 - A leaf grob with a named viewport of its own can be drawn, and
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+  [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   attributes its elements to that viewport’s panel.
 - A text grob with its own viewport no longer leaves that viewport
   pushed for the grobs drawn after it.
-- [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+- [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   ignores viewports inside a
   [`vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.md)
   tile.
-- [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+- [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   keeps every panel when several viewports share a name: the new
   `instance` column of `panels` and `panel_instance` column of
   `elements` tell them apart.
@@ -454,11 +454,11 @@ is now checked against grid’s own rendering
   `hjust`.
 - PowerPoint output keeps vellum’s line spacing in labels with blank
   lines, trailing newlines or CRLF line breaks.
-- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/scene_display_list.md)
+- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   lists a hatched point marker of any shape as exact geometry, as it
   does a hatched circle.
 - The picking outline of
-  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   follows its drawn corners.
 - A numeric `fontweight` prefers a family’s normal-width faces, so
   `fontweight = 900` with Helvetica Neue draws Bold rather than
@@ -478,7 +478,7 @@ is now checked against grid’s own rendering
   images) is cut to the page before drawing, so its visible part appears
   in the right place in PNG, SVG, PDF and PowerPoint, and PNG no longer
   panics.
-- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/scene_display_list.md)
+- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   is smaller for huge arcs off the page.
 - A clip that cannot be represented (a non-finite box, an empty clip
   polygon) clips everything away on every backend.
@@ -500,8 +500,8 @@ is now checked against grid’s own rendering
   coming-from-grid articles cover font weights, split render layers,
   [`vl_brush()`](https://r-vellum.github.io/vellum/reference/vl_brush.md),
   `scene_inset(fit =)` and `default_units`.
-- [`?scene_display_list`](https://r-vellum.github.io/vellum/reference/scene_display_list.md),
-  [`?scene_svg`](https://r-vellum.github.io/vellum/reference/scene_svg.md)
+- [`?scene_display_list`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`?scene_svg`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and the scene-contract article explain how hatched fills are listed.
 
 ## vellum 0.18.0
@@ -516,11 +516,11 @@ is now checked against grid’s own rendering
   places a
   [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
   on a slide, and
-  [`as_dml()`](https://r-vellum.github.io/vellum/reference/as_dml.md)
+  [`as_dml()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   wraps anything
   [`as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.md)
   compiles for the same call. officer stays in Suggests.
-- [`as_dml()`](https://r-vellum.github.io/vellum/reference/as_dml.md)
+- [`as_dml()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and `ph_with()` take `resize` (`resize = FALSE` keeps the scene’s
   size) and `text = "outline"`; the scene’s title and description become
   the group’s name and alt text.
@@ -531,7 +531,7 @@ is now checked against grid’s own rendering
   blend modes and effects as pictures of the region they cover, with a
   warning.
 - `render(scene, "deck.pptx")` writes a PowerPoint file and
-  [`pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.md)
+  [`pptx_pages()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   a deck with one slide per scene, without officer. The files are
   reproducible byte for byte.
 
@@ -539,9 +539,9 @@ is now checked against grid’s own rendering
 
 - PDF output no longer aborts R on a point marker or circle with a
   missing or infinite size; every backend,
-  [`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+  [`element_geometry()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md)
+  [`hit_test()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   skip such elements.
 - A text size above 10,000 points is an error instead of a crash in
   textshaping.
@@ -552,11 +552,12 @@ is now checked against grid’s own rendering
 
 - `vl_gpar(fontweight =)` takes a numeric weight from 100 to 900 or a
   CSS name (`"light"`, `"semi-bold"`, …) and draws text,
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) and
-  [`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) labels
-  in that face of a multi-weight family.
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  and
+  [`tex()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  labels in that face of a multi-weight family.
 - Measurement (`vl_strwidth(fontweight =)`,
-  [`grobwidth()`](https://r-vellum.github.io/vellum/reference/grobwidth.md))
+  [`grobwidth()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md))
   follows the weight, and a `**bold**` run in a rich label is drawn at
   weight 700 or more.
 
@@ -564,32 +565,34 @@ is now checked against grid’s own rendering
 
 ### New features
 
-- [`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) typesets
-  math labels, such as `tex("E = mc^2")`, without a LaTeX installation,
-  wherever an
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) label
-  goes; `tex(display = TRUE)` sets display style. The bundled default
-  font is STIX Two Math; `options(vellum.math_font =)` picks another.
-- [`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) learns
-  `\over`, `\atop`, `\choose`, `\phantom`, `\textit`, `\textbf`,
+- [`tex()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  typesets math labels, such as `tex("E = mc^2")`, without a LaTeX
+  installation, wherever an
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  label goes; `tex(display = TRUE)` sets display style. The bundled
+  default font is STIX Two Math; `options(vellum.math_font =)` picks
+  another.
+- [`tex()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  learns `\over`, `\atop`, `\choose`, `\phantom`, `\textit`, `\textbf`,
   `\boldsymbol`, `\mathring` and related commands.
-- [`md()`](https://r-vellum.github.io/vellum/reference/md.md) labels
-  take inline math between `$` signs, following pandoc’s rules, so
-  prices such as `"costs $5 to $10"` stay prose; `\$` is a literal
+- [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  labels take inline math between `$` signs, following pandoc’s rules,
+  so prices such as `"costs $5 to $10"` stay prose; `\$` is a literal
   dollar.
-- [`plotmath()`](https://r-vellum.github.io/vellum/reference/plotmath.md)
+- [`plotmath()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   reads strings in R’s plotmath notation, and
-  [`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) accepts
-  unevaluated plotmath (`tex(quote(x[i]^2))`,
+  [`tex()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  accepts unevaluated plotmath (`tex(quote(x[i]^2))`,
   [`expression()`](https://rdrr.io/r/base/expression.html),
   [`bquote()`](https://rdrr.io/r/base/bquote.html)).
-- [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   accepts a list of rich labels, one per position, which may mix rich
   labels with plain strings.
 
 ### Minor improvements and fixes
 
-- Multi-line [`md()`](https://r-vellum.github.io/vellum/reference/md.md)
+- Multi-line
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   labels stay inside their box under a top or bottom `vjust`.
 - Rich labels with the same plain text but different styling no longer
   draw alike, and an empty `md("")` in a list works.
@@ -598,22 +601,23 @@ is now checked against grid’s own rendering
 
 ### New features
 
-- [`scene_inset()`](https://r-vellum.github.io/vellum/reference/scene_inset.md)
+- [`scene_inset()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `fit = c("auto", "fill", "contain")`: a guest with a
   fixed-aspect content box (the `vellum_content_fit` attribute) is
   fitted inside the region instead of framing empty bands.
 
 ### Minor improvements and fixes
 
-- [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+- [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   lists every named viewport that carries `meta` in `panels`, even when
   no element sits in it.
 - PDF output draws each run of an
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) label at
-  its own size, so superscripts and subscripts no longer overprint.
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  label at its own size, so superscripts and subscripts no longer
+  overprint.
 - A space before a styled run of an
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) label
-  keeps its width.
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  label keeps its width.
 
 ## vellum 0.14.0
 
@@ -677,7 +681,7 @@ is now checked against grid’s own rendering
 
 ### New features
 
-- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/scene_display_list.md)
+- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `precision` for compact, quantised coordinates; the default
   `"f32"` is unchanged.
 
@@ -695,9 +699,9 @@ is now checked against grid’s own rendering
 ### New features
 
 - A grob’s `meta` can be a data frame with one row per element, and
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+  [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `meta = c("records", "columns")`.
-- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/scene_display_list.md)
+- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `keys`, so a caller that already has the keys does not ship them
   twice.
 
@@ -715,7 +719,7 @@ is now checked against grid’s own rendering
 
 ### Minor improvements and fixes
 
-- [`scene_svg()`](https://r-vellum.github.io/vellum/reference/scene_svg.md)
+- [`scene_svg()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   keeps blend modes, group opacity, masks and effects inside named
   panels.
 
@@ -723,12 +727,12 @@ is now checked against grid’s own rendering
 
 ### New features
 
-- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/scene_display_list.md)
+- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `version = 2`, which lists gradient fills, path and rotated
   clips, and opacity groups exactly instead of flagging them.
-- [`scene_png()`](https://r-vellum.github.io/vellum/reference/scene_png.md)
+- [`scene_png()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`scene_svg()`](https://r-vellum.github.io/vellum/reference/scene_svg.md)
+  [`scene_svg()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gain `layer = "keyed_flagged"` and `run`, drawing only the flagged
   keyed marks, in paint-order runs.
 
@@ -745,20 +749,20 @@ is now checked against grid’s own rendering
 
 ### New features
 
-- [`scene_svg()`](https://r-vellum.github.io/vellum/reference/scene_svg.md)
+- [`scene_svg()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`scene_png()`](https://r-vellum.github.io/vellum/reference/scene_png.md)
+  [`scene_png()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gain `layer = c("all", "unkeyed", "keyed")` for a split render: the
   keyed marks on a transparent page laid over the rest reproduce the
   full render. `panels` restricts the mark layer.
 - `layer = "unkeyed_below"` and `layer = "unkeyed_above"` split the
   unkeyed layer by paint order, so annotations drawn over the marks stay
   on top.
-- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/scene_display_list.md)
+- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   (for vellumwidget) resolves every keyed mark to device-pixel geometry,
   a paint and its key, in compact columnar arrays. The format is private
   to vellumwidget and may change.
-- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/scene_display_list.md)
+- [`scene_display_list()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   lists keyed marks that paint nothing, with a pick-only flag (`16`), so
   they can be hit-tested in raster mode.
 
@@ -821,13 +825,13 @@ is now checked against grid’s own rendering
 - Every constructor,
   [`vl_viewport()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
   and
-  [`svg_grob()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.md)
+  [`svg_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   take `default_units`, as grid’s `default.units`.
-- [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md),
-  [`node_names()`](https://r-vellum.github.io/vellum/reference/node_names.md),
-  [`get_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
+- [`hit_test()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`node_names()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`get_node()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
+  [`edit_node()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   accept anything with an
   [`as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.md)
   method.
@@ -836,28 +840,28 @@ is now checked against grid’s own rendering
 
 ### Minor improvements and fixes
 
-- [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md)
+- [`hit_test()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   is much faster when called repeatedly on one scene, since the compiled
   pick backend is memoised (`options(vellum.cache = FALSE)` turns it
   off).
 - Bad inputs to
-  [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md),
+  [`hit_test()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
   [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md),
   [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
   [`vl_viewport()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md),
   [`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md),
   [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md),
-  [`sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-  [`loop_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-  [`draw()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+  [`sector_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`loop_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`draw()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and the constructors fail where they are passed, with an error naming
   the argument.
 - [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md)
   accepts a numeric `fontface` (grid’s `1:4`).
 - `text_grob(width =)` and `height =` take one length.
-- [`sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`sector_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`hexagon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`hexagon_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   take a per-element `gp$fill` vector.
 - Unary minus negates a compound unit’s offset.
 - `strwidth` and `strheight` units take a vector label.
@@ -866,11 +870,11 @@ is now checked against grid’s own rendering
   layout cells, mismatched animation frame sizes, huge sweeps, sketch
   fills and blur radii.
 - Raster renders over 2^28 pixels, and very large
-  [`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md),
+  [`datashade()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
   [`vl_empty_region()`](https://r-vellum.github.io/vellum/reference/vl_empty_region.md)
   and PNG image grids, error instead of exhausting memory.
 - PNG files read by
-  [`raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`raster_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   keep their colours when they use a palette or fewer than 8 bits per
   sample.
 - Long PNG lines no longer show a faint bead where their stroke runs
@@ -889,7 +893,7 @@ is now checked against grid’s own rendering
 
 - A point in a polygon’s hole no longer counts as a hit: containment
   follows the shape’s fill rule.
-  [`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+  [`element_geometry()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains a `rule` column.
 - `key` and `meta` of a batched grob must have length 1 or the element
   count, instead of being silently truncated or recycled.
@@ -903,15 +907,15 @@ is now checked against grid’s own rendering
   negative or infinite dash lengths are an error.
 - Thin, densely sampled lines no longer look stippled in PNG.
 - Pattern strokes and reflected patterns draw the same on every backend.
-- [`scene_write()`](https://r-vellum.github.io/vellum/reference/scene_write.md)
+- [`scene_write()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   keeps names and other attributes on a scene’s vectors, so named
   `features` and `meta` survive a round trip.
 - Keyed batched marks with a scalar `x` and a vector `y` no longer break
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md).
-- [`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md),
+  [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md).
+- [`element_geometry()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
   [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md),
-  [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md),
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+  [`hit_test()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and the linter all report what is drawn, including offset and capped
   segments, rotated text, hexagons and sectors.
 
@@ -921,18 +925,18 @@ is now checked against grid’s own rendering
 
 - `vl_gpar(features = c(liga = 0))` no longer errors.
 - A multi-label
-  [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   with keys no longer breaks
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md).
+  [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md).
 
 ## vellum 0.7.0
 
 ### New features
 
-- [`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`lines_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   takes `lwd_profile`, a per-vertex width multiplier for a stroke whose
   width varies along the line, resolved at render time.
-- [`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+- [`element_geometry()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains a `ring` column, so a multi-ring path’s boundaries can be
   recovered.
 
@@ -945,7 +949,7 @@ is now checked against grid’s own rendering
 
 ### New features
 
-- [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md)
+- [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `lwd_profile` and `along` for an outline whose width varies
   along the line, tapering to a point where the profile is 0.
 - [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md)
@@ -1003,13 +1007,13 @@ is now checked against grid’s own rendering
   frames no longer play in reverse.
 - A gradient or pattern `col` follows the outline of circles instead of
   collapsing to its first stop.
-- [`svg_grob()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.md)
+- [`svg_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `viewbox` to size an icon by its box rather than its ink, and
   reads a whole `<svg>` element given as `d` (needs xml2).
 
 ## vellum 0.6.6
 
-- [`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+- [`element_geometry()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
   [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
   report device pixels in viewports away from the page origin.
@@ -1026,19 +1030,19 @@ is now checked against grid’s own rendering
 
 ## vellum 0.6.4
 
-- [`grobwidth()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+- [`grobwidth()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  [`grobheight()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   of a
-  [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   with a `width` measure the wrapped and fitted label.
 
 ## vellum 0.6.3
 
 - A keyed
-  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   with several boxes keeps all its keys and no longer breaks
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md).
+  [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md).
 
 ## vellum 0.6.2
 
@@ -1061,17 +1065,17 @@ is now checked against grid’s own rendering
 
 ### New features
 
-- [`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-  [`polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-  [`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`lines_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`polygon_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`path_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gain `key` and `meta`, so every mark family can be addressed by an
   interactive host.
 - [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
   measures distance to the real geometry of a mark, and
-  [`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+  [`element_geometry()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   returns that geometry for hosts that compute distances themselves.
 - [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md)
   interpolates between compiled keyframe scenes and encodes a GIF, APNG
@@ -1081,27 +1085,27 @@ is now checked against grid’s own rendering
 - [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md)
   gives cleaner GIFs by default, with new `gif_speed` and `gif_dither`
   arguments.
-- [`pdf_pages()`](https://r-vellum.github.io/vellum/reference/pdf_pages.md)
+- [`pdf_pages()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   writes several scenes as the pages of one PDF.
-- [`render_all()`](https://r-vellum.github.io/vellum/reference/render_all.md)
+- [`render_all()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   renders many scenes in parallel.
 - Scenes marked up with `id`, `role` and `name` produce tagged PDF, with
   a `Figure` carrying the
-  [`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
+  [`describe()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   text.
-- [`scene_fonts()`](https://r-vellum.github.io/vellum/reference/scene_fonts.md),
-  [`font_pin()`](https://r-vellum.github.io/vellum/reference/font_pin.md)
+- [`scene_fonts()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`font_pin()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`font_check()`](https://r-vellum.github.io/vellum/reference/font_pin.md)
+  [`font_check()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   report and pin the fonts a scene’s text resolved to.
 - [`vl_path_op()`](https://r-vellum.github.io/vellum/reference/vl_path_op.md)
   computes union, intersection, difference and exclusive-or of closed
   paths.
 - [`vl_contour()`](https://r-vellum.github.io/vellum/reference/vl_contour.md)
   and
-  [`contour_grob()`](https://r-vellum.github.io/vellum/reference/vl_contour.md)
+  [`contour_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   compute contours from a grid as chained polylines.
-- [`svg_grob()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.md)
+- [`svg_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
   [`vl_svg_path()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.md)
   read SVG path data as scene geometry.
@@ -1118,46 +1122,46 @@ is now checked against grid’s own rendering
   compute convex and concave hulls and outward offsets of rings.
 - `element_table()` gains `name`, `kind` and a node index that joins it
   to `lint_table()`.
-- [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `width`, `align` and `fit` to wrap a label to an absolute width
   and shrink it to fit a box.
-- [`text_path_grob()`](https://r-vellum.github.io/vellum/reference/text_path_grob.md)
+- [`text_path_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   sets text along a curve.
-- [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`segments_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   takes one `col` and `lwd` per segment.
 - [`vl_hatch()`](https://r-vellum.github.io/vellum/reference/vl_hatch.md)
   fills shapes with ruled lines drawn as real geometry.
-- [`scene_write()`](https://r-vellum.github.io/vellum/reference/scene_write.md),
-  [`scene_read()`](https://r-vellum.github.io/vellum/reference/scene_write.md),
-  [`as_scene_spec()`](https://r-vellum.github.io/vellum/reference/as_scene_spec.md)
+- [`scene_write()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`scene_read()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`as_scene_spec()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`from_scene_spec()`](https://r-vellum.github.io/vellum/reference/as_scene_spec.md)
+  [`from_scene_spec()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   save and restore scenes;
-  [`scene_hash()`](https://r-vellum.github.io/vellum/reference/scene_hash.md)
+  [`scene_hash()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   fingerprints and
-  [`scene_diff()`](https://r-vellum.github.io/vellum/reference/scene_diff.md)
+  [`scene_diff()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   compares them.
-- [`scene_inset()`](https://r-vellum.github.io/vellum/reference/scene_inset.md)
+- [`scene_inset()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   places one scene inside a region of another.
 - `vl_gpar(col =)` takes a gradient to stroke with.
 - `vl_gpar(dash_phase =)` sets where a dash pattern starts.
 - Dense paths are simplified at render resolution, controlled by
   `options(vellum.simplify)`.
-- [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md)
+- [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   converts a stroke into the path it covers.
 - [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md)
   checks a scene for off-canvas, clipped, invisible, tiny, overlapping
   and low-contrast marks;
   [`vl_lint_rule()`](https://r-vellum.github.io/vellum/reference/vl_lint_rule.md)
   adds rules.
-- [`scene_stats()`](https://r-vellum.github.io/vellum/reference/scene_stats.md)
+- [`scene_stats()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   reports ink coverage, distinct colours and an overplotting index.
-- [`profile_render()`](https://r-vellum.github.io/vellum/reference/profile_render.md)
+- [`profile_render()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   attributes render time to marks and phases.
-- [`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
-  [`scene_png()`](https://r-vellum.github.io/vellum/reference/scene_png.md)
+- [`render()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`scene_png()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`scene_raster()`](https://r-vellum.github.io/vellum/reference/scene_raster.md)
+  [`scene_raster()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gain `cvd` to simulate colour-vision deficiency.
 - [`vl_viewport()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
   gains `blur` and `shadow`
@@ -1174,46 +1178,46 @@ is now checked against grid’s own rendering
 - `vl_gpar(cex =)` multiplies `fontsize`, as in grid.
 - [`vl_convert()`](https://r-vellum.github.io/vellum/reference/vl_convert.md)
   converts a unit to a number in another unit.
-- [`scene_png()`](https://r-vellum.github.io/vellum/reference/scene_png.md)
+- [`scene_png()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`scene_pdf()`](https://r-vellum.github.io/vellum/reference/scene_png.md)
+  [`scene_pdf()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   return the document as a raw vector.
 - `render(scale =)` and `scene_png(scale =)` render at a multiple of the
   device pixels at the same physical size.
-- [`raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`raster_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   reads a PNG file directly.
 
 ### Minor improvements and fixes
 
-- [`raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`raster_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   converts numeric RGB and RGBA arrays faster.
 - Text with many distinct labels,
-  [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
+  [`edit_node()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and conversions between the build tree and the scene tree are much
   faster.
 - [`vl_repel()`](https://r-vellum.github.io/vellum/reference/vl_place.md)
   ignores obstacles that wholly contain a label, such as a panel
   background, and no longer pushes labels off the page.
 - A halo no longer covers neighbouring glyphs in
-  [`text_path_grob()`](https://r-vellum.github.io/vellum/reference/text_path_grob.md).
-- [`render_all()`](https://r-vellum.github.io/vellum/reference/render_all.md)
+  [`text_path_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md).
+- [`render_all()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   respects `_R_CHECK_LIMIT_CORES_`.
 - A tagged multi-page PDF keeps every page’s structure.
-- [`draw()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+- [`draw()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   draws each grob of a list.
-- [`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`lines_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   rejects a multi-value `id`.
 - Multi-line text is justified correctly about its anchor, which changes
   the rendering of existing multi-line labels.
 - Multi-line text keeps its line breaks in SVG.
 - `gp$fill` reaches
-  [`hexagon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`hexagon_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+  [`sector_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
   so gradients, patterns and hatches work on them.
 - [`print()`](https://rdrr.io/r/base/print.html) works again on
   gradients, patterns, masks and
-  [`why_size()`](https://r-vellum.github.io/vellum/reference/why_size.md)
+  [`why_size()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   results.
 
 ### Documentation
@@ -1229,9 +1233,9 @@ is now checked against grid’s own rendering
 
 ## vellum 0.5.1
 
-- [`sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`sector_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`loop_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`loop_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   follow the counter-clockwise, y-up angle convention instead of drawing
   vertically mirrored
   ([\#14](https://github.com/r-vellum/vellum/issues/14)).
@@ -1250,28 +1254,28 @@ is now checked against grid’s own rendering
 
 ### Minor improvements and fixes
 
-- [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+- [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   no longer forces a second compile of the scene.
 
 ## vellum 0.4.0
 
 ### New features
 
-- [`datashade_lines()`](https://r-vellum.github.io/vellum/reference/datashade_lines.md)
+- [`datashade_lines()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`datashade_segments()`](https://r-vellum.github.io/vellum/reference/datashade_lines.md)
+  [`datashade_segments()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   datashade dense lines and segments.
-- [`spread()`](https://r-vellum.github.io/vellum/reference/spread.md)
+- [`spread()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`dynspread()`](https://r-vellum.github.io/vellum/reference/dynspread.md)
+  [`dynspread()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   dilate the pixels of a raster grob, also available as `spread =` on
   the `datashade*()` functions.
-- [`radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+- [`radial_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `fx`, `fy` and `fr` for a focal circle, as in grid’s
   [`radialGradient()`](https://rdrr.io/r/grid/patterns.html).
-- [`linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+- [`linear_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+  [`radial_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gain `interpolation = c("srgb", "oklab", "oklch")`.
 - `points_grob(shape =)` accepts `"triangle_down"` and `"star"`, and
   [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
@@ -1279,7 +1283,8 @@ is now checked against grid’s own rendering
 - [`vl_strwidth()`](https://r-vellum.github.io/vellum/reference/vl_strwidth.md)
   and
   [`vl_strheight()`](https://r-vellum.github.io/vellum/reference/vl_strwidth.md)
-  measure [`md()`](https://r-vellum.github.io/vellum/reference/md.md)
+  measure
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   labels.
 
 ### Minor improvements and fixes
@@ -1289,9 +1294,9 @@ is now checked against grid’s own rendering
 
 ## vellum 0.3.0
 
-- [`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+- [`datashade()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `category` to colour each cell by the categories it holds.
-- [`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+- [`datashade()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   gains `span` and `clip` to clamp the density range.
 
 ## vellum 0.2.0
@@ -1309,12 +1314,12 @@ is now checked against grid’s own rendering
 
 ### New features
 
-- [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+- [`text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   labels may contain newlines, and
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) is
-  vectorised and supports multi-line labels.
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  is vectorised and supports multi-line labels.
 - `vl_scene(title =, desc =)` and
-  [`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
+  [`describe()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   attach alt text to a scene, written to SVG and to tagged PDF.
 
 ### Minor improvements and fixes
@@ -1331,39 +1336,40 @@ is now checked against grid’s own rendering
 - First release: a low-level graphics framework in the spirit of grid,
   with the scene graph, units, layout and rendering in Rust.
 - [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
-  [`push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
-  [`draw()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
-  and [`pop()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
-  build an immutable scene, and
-  [`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
-  draws it to PNG, SVG or PDF.
-- [`display()`](https://r-vellum.github.io/vellum/reference/display.md)
-  draws a scene on the active graphics device;
-  [`scene_raster()`](https://r-vellum.github.io/vellum/reference/scene_raster.md)
+  [`push()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`draw()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`scene_svg()`](https://r-vellum.github.io/vellum/reference/scene_svg.md)
+  [`pop()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  build an immutable scene, and
+  [`render()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  draws it to PNG, SVG or PDF.
+- [`display()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  draws a scene on the active graphics device;
+  [`scene_raster()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  and
+  [`scene_svg()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   return it in memory.
 - Vectorised drawing primitives, a unit system, nested viewports with
   scales, rotation and path clipping, and a row and column layout
   solver.
 - Gradients, tiling patterns, masks, group opacity, reusable
-  [`style()`](https://r-vellum.github.io/vellum/reference/style.md)s and
-  hand-drawn
-  [`sketch()`](https://r-vellum.github.io/vellum/reference/sketch.md)
+  [`style()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)s
+  and hand-drawn
+  [`sketch()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   rendering on every backend.
 - Text shaping and measurement through textshaping and systemfonts, with
   rich labels via
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md).
-- [`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+  [`md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md).
+- [`datashade()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   aggregates millions of points into a density raster.
-- [`node_names()`](https://r-vellum.github.io/vellum/reference/node_names.md),
-  [`get_node()`](https://r-vellum.github.io/vellum/reference/node_names.md),
-  [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md),
-  [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md)
+- [`node_names()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`get_node()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`edit_node()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md),
+  [`hit_test()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   and
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+  [`scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   query and edit the retained scene.
 - [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
   and
-  [`render_grid()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
+  [`render_grid()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
   render grid grob trees, including ggplot2 and lattice plots.

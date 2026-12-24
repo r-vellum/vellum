@@ -23,12 +23,12 @@ number of vertices in each keyframe.
 
 state <- function(x, y, col, line_y, extra = FALSE) {
   s <- vl_scene(2, 1.2, dpi = 96, bg = "white") |>
-    draw(lines_grob(seq(0.05, 0.95, length.out = length(line_y)), line_y,
+    vl_draw(vl_lines_grob(seq(0.05, 0.95, length.out = length(line_y)), line_y,
                     gp = vl_gpar(col = "grey60", lwd = 2), key = "trend")) |>
-    draw(points_grob(x, y, size = vl_unit(4, "mm"), key = c("a", "b", "c"),
+    vl_draw(vl_points_grob(x, y, size = vl_unit(4, "mm"), key = c("a", "b", "c"),
                      gp = vl_gpar(fill = col, col = NA)))
   if (extra) {
-    s <- s |> draw(points_grob(0.35, 0.88, size = vl_unit(4, "mm"), key = "d",
+    s <- s |> vl_draw(vl_points_grob(0.35, 0.88, size = vl_unit(4, "mm"), key = "d",
                                gp = vl_gpar(fill = "#c0392b", col = NA)))
   }
   s
@@ -109,7 +109,7 @@ file.size(gif)
 
 The frames are rendered and encoded in parallel in the Rust backend. The
 format follows the extension of the path, as in
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md):
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md):
 `.gif`, `.png` (an animated PNG), `.svg` (an animated SVG), or an
 existing directory for one PNG file per frame. `format = "frames"`
 writes the frames into a directory that does not exist yet;
@@ -136,12 +136,12 @@ files <- vapply(fracs, function(f) {
 sheet <- vl_scene(6, 1.4, dpi = 96, bg = "grey92")
 for (i in seq_along(files)) {
   sheet <- sheet |>
-    draw(raster_grob(files[i], x = (i - 0.5) / 5, y = 0.55,
+    vl_draw(vl_raster_grob(files[i], x = (i - 0.5) / 5, y = 0.55,
                      width = vl_unit(1.1, "in"), height = vl_unit(0.66, "in"))) |>
-    draw(text_grob(sprintf("frac = %.2f", fracs[i]), x = (i - 0.5) / 5, y = 0.1,
+    vl_draw(vl_text_grob(sprintf("frac = %.2f", fracs[i]), x = (i - 0.5) / 5, y = 0.1,
                    gp = vl_gpar(fontsize = 8)))
 }
-display(sheet)
+vl_display(sheet)
 ```
 
 ![](animation_files/figure-html/frames-1.png)
@@ -180,7 +180,7 @@ put them.
 
 years <- 2001:2030
 variants <- lapply(years, function(y) {
-  vl_scene(2, 1.2, dpi = 96) |> draw(text_grob(as.character(y), key = "year"))
+  vl_scene(2, 1.2, dpi = 96) |> vl_draw(vl_text_grob(as.character(y), key = "year"))
 })
 vl_render_animation(keyframes, seg, frac, "a.gif",
                     text_variants = variants, text_frame = seq_along(seg))

@@ -10,7 +10,7 @@ gradient transforms with the grob just like its outline.
 ## Usage
 
 ``` r
-linear_gradient(
+vl_linear_gradient(
   colours,
   stops = NULL,
   x1 = 0,
@@ -22,7 +22,7 @@ linear_gradient(
   interpolation = "srgb"
 )
 
-radial_gradient(
+vl_radial_gradient(
   colours,
   stops = NULL,
   cx = 0.5,
@@ -111,16 +111,16 @@ the raster, SVG, and PDF backends.
 ## Examples
 
 ``` r
-linear_gradient(c("white", "navy"))
+vl_linear_gradient(c("white", "navy"))
 #> <vellum_gradient: linear> 2 stops, units = "npc"
-linear_gradient(c("blue", "yellow"), interpolation = "oklab")
+vl_linear_gradient(c("blue", "yellow"), interpolation = "oklab")
 #> <vellum_gradient: linear> 2 stops, units = "npc"
-linear_gradient(c("blue", "yellow"), interpolation = "oklch")
+vl_linear_gradient(c("blue", "yellow"), interpolation = "oklch")
 #> <vellum_gradient: linear> 2 stops, units = "npc"
-radial_gradient(c("yellow", "red"), cx = 0.5, cy = 0.5, r = 0.5)
+vl_radial_gradient(c("yellow", "red"), cx = 0.5, cy = 0.5, r = 0.5)
 #> <vellum_gradient: radial> 2 stops, units = "npc"
 # off-centre highlight (a lit sphere): focal point up and to the left
-radial_gradient(c("white", "navy"), cx = 0.5, cy = 0.5, r = 0.6,
+vl_radial_gradient(c("white", "navy"), cx = 0.5, cy = 0.5, r = 0.6,
                 fx = 0.35, fy = 0.65)
 #> <vellum_gradient: radial> 2 stops, units = "npc"
 ```

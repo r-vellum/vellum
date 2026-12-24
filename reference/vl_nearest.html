@@ -98,7 +98,7 @@ actual geometry, not to a bounding box."><meta property="og:image" content="http
 
 <dt id="arg-units">units<a class="anchor" aria-label="anchor" href="#arg-units"></a></dt>
 <dd><p><code>"npc"</code> (default, y up) or <code>"px"</code> (device pixels, y down) — the
-same convention as <code><a href="hit_test.html">hit_test()</a></code>.</p></dd>
+same convention as <code><a href="vl_hit_test.html">vl_hit_test()</a></code>.</p></dd>
 
 
 <dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
@@ -144,21 +144,21 @@ would put it. Distances are to a stroke's centre-line.</p>
 
 
 <p>A browser cannot call back into R on every mouse move. Use
-<code><a href="element_geometry.html">element_geometry()</a></code> instead: it returns the same true geometry once, and the
+<code><a href="vl_element_geometry.html">vl_element_geometry()</a></code> instead: it returns the same true geometry once, and the
 client computes distances locally. <code>vl_nearest()</code> is for hosts that <em>can</em> ask
 — a Shiny app, a test, a script.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="element_geometry.html">element_geometry()</a></code> for the geometry itself, <code><a href="scene_model.html">scene_model()</a></code> for
-bounding boxes, <code><a href="hit_test.html">hit_test()</a></code> for "which grob is under this pixel".</p></div>
+    <div class="dont-index"><p><code><a href="vl_element_geometry.html">vl_element_geometry()</a></code> for the geometry itself, <code><a href="vl_scene_model.html">vl_scene_model()</a></code> for
+bounding boxes, <code><a href="vl_hit_test.html">vl_hit_test()</a></code> for "which grob is under this pixel".</p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">3</span>, dpi <span class="op">=</span> <span class="fl">96</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">segments_grob</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span>, <span class="fl">0.9</span>, <span class="fl">0.9</span>, key <span class="op">=</span> <span class="st">"diagonal"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">points_grob</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">0.2</span>, key <span class="op">=</span> <span class="st">"corner"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">vl_segments_grob</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span>, <span class="fl">0.9</span>, <span class="fl">0.9</span>, key <span class="op">=</span> <span class="st">"diagonal"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">vl_points_grob</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">0.2</span>, key <span class="op">=</span> <span class="st">"corner"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Near the corner the diagonal's *bounding box* also contains this point,</span></span></span>
 <span class="r-in"><span><span class="co"># but its geometry is far away.</span></span></span>

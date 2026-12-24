@@ -6,12 +6,12 @@ of graphics *into* a vellum scene, and
 [vellumwidget](https://r-vellum.github.io/vellumwidget/) turns a
 rendered scene into an interactive HTML widget. Both bind to a narrow
 seam:
-[`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md),
-[`scene_svg()`](https://r-vellum.github.io/vellum/reference/scene_svg.md),
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md),
+[`vl_scene_svg()`](https://r-vellum.github.io/vellum/reference/vl_scene_svg.md),
 and the per-element metadata that rides on grobs. Above the
 SVG-comfortable element count a host switches to a rasterised base
 layer, and takes those pixels from
-[`scene_png()`](https://r-vellum.github.io/vellum/reference/scene_png.md)
+[`vl_scene_png()`](https://r-vellum.github.io/vellum/reference/vl_scene_png.md)
 (raw bytes, no temp file) — part of the same seam. Because the three
 packages are version-locked and co-released, a change to that seam can
 break the layers above it silently.
@@ -24,15 +24,15 @@ contract to hold to.
 
       vellumplot  ──compiles a plot to grobs carrying──▶  key / meta / id / role
                                                             │
-      vellum  ──renders──▶  scene_svg()   (data-key, data-vellum-*, role attrs)
-                            scene_model()  (per-element table: identity + bbox)
-                            scene_png()    (raw PNG bytes, for the raster-base mode)
+      vellum  ──renders──▶  vl_scene_svg()   (data-key, data-vellum-*, role attrs)
+                            vl_scene_model()  (per-element table: identity + bbox)
+                            vl_scene_png()    (raw PNG bytes, for the raster-base mode)
                                                             │
-      vellumwidget  ──reads scene_svg() + scene_model()──▶  hover / select / brush / link
+      vellumwidget  ──reads vl_scene_svg() + vl_scene_model()──▶  hover / select / brush / link
 
 Everything below the grammar is *pure metadata*: a static PNG/SVG render
 never calls
-[`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md),
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md),
 and a grob without a `key`/`meta` still draws exactly as before. Nothing
 here changes what is painted.
 
@@ -40,20 +40,20 @@ here changes what is painted.
 
 Eleven constructors take two optional identity arguments: the batched
 marks
-[`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`rect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`hexagon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+[`vl_points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_rect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_hexagon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 and
-[`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
 and the single-shape marks
-[`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+[`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 and
-[`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md).
+[`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md).
 
 - `key`: a character vector of **data keys**. This is the join key a
   host uses to tie an on-screen element back to a datum.
@@ -72,13 +72,13 @@ a single `meta` record.
 
 Every grob also takes `id` and `role` (a single value per grob) for
 semantic identity and accessibility. The remaining constructors
-([`bezier_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`spline_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`loop_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-[`svg_grob()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.md),
-[`text_path_grob()`](https://r-vellum.github.io/vellum/reference/text_path_grob.md),
-[`contour_grob()`](https://r-vellum.github.io/vellum/reference/vl_contour.md))
+([`vl_bezier_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_spline_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_loop_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_svg_grob()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.md),
+[`vl_text_path_grob()`](https://r-vellum.github.io/vellum/reference/vl_text_path_grob.md),
+[`vl_contour_grob()`](https://r-vellum.github.io/vellum/reference/vl_contour.md))
 take no `key` and never appear in the tables below.
 
 ### Coordinates: bare numbers are npc
@@ -92,14 +92,14 @@ either with `vl_unit(x, "native")` or `default_units = "native"`:
 ``` r
 
 panel <- vl_scene(3, 2, bg = "white") |>
-  push(vl_viewport(name = "panel", xscale = c(0, 10), yscale = c(0, 100))) |>
-  draw(points_grob(
+  vl_push(vl_viewport(name = "panel", xscale = c(0, 10), yscale = c(0, 100))) |>
+  vl_draw(vl_points_grob(
     x = c(2, 5, 8),
     y = c(20, 80, 50),
     default_units = "native",
     key = c("a", "b", "c")
   )) |>
-  pop()
+  vl_pop()
 panel
 ```
 
@@ -113,7 +113,7 @@ a bare point, hexagon or loop `size`, `foot`, `start_cap`, `end_cap` and
 ``` r
 
 s <- vl_scene(5, 3, bg = "white") |>
-  draw(points_grob(
+  vl_draw(vl_points_grob(
     x    = c(0.25, 0.5, 0.75),
     y    = c(0.4, 0.7, 0.4),
     size = vl_unit(6, "mm"),
@@ -133,17 +133,17 @@ s
 (Each batched grob carries one graphical style; the grammar layer above
 vellum emits one grob per style bucket, so a scatter with three colours
 is three
-[`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)s.
+[`vl_points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)s.
 The `key`/`meta` machinery is per element regardless.)
 
-## `scene_model()`: the per-element table
+## `vl_scene_model()`: the per-element table
 
-[`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
 walks the rendered scene and returns a list of **two data frames**.
 
 ``` r
 
-m <- scene_model(s)
+m <- vl_scene_model(s)
 names(m)
 #> [1] "elements" "panels"
 ```
@@ -194,7 +194,7 @@ The columns are the contract:
 | `w, h` | numeric | element size, `x1-x0, y1-y0` |
 | `meta` | list | the free-form per-element record (list-column; see below for the columnar form) |
 
-`scene_model(scene, meta = "columns")` returns the same table with
+`vl_scene_model(scene, meta = "columns")` returns the same table with
 `meta` as a **data-frame column** instead: one row per element and one
 column per field. A field is a plain vector when every element carrying
 it holds one atomic value of one type (`NA` for the elements without
@@ -204,7 +204,7 @@ no per-element record is ever built.
 
 ``` r
 
-scene_model(s, meta = "columns")$elements$meta
+vl_scene_model(s, meta = "columns")$elements$meta
 #>   tooltip
 #> 1   first
 #> 2  second
@@ -315,13 +315,13 @@ enforced by vellum.
 
 If you add a convention, add it here.
 
-## `element_geometry()`: the hit-test geometry
+## `vl_element_geometry()`: the hit-test geometry
 
-[`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
 gives boxes, which suit a rectangular brush and mislead for anything
 diagonal, thin or holed. A host that hit-tests on the client (a browser
 cannot call back into R on every mouse move) reads
-[`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+[`vl_element_geometry()`](https://r-vellum.github.io/vellum/reference/vl_element_geometry.md)
 once instead: the device-pixel geometry of every **keyed** element,
 recorded by the same walk that renders the scene, so a segment drawn
 with an `offset` or end caps is reported where it lands.
@@ -332,14 +332,14 @@ rules below reproduces it.
 ``` r
 
 holed <- vl_scene(4, 3, dpi = 100) |>
-  draw(path_grob(
+  vl_draw(vl_path_grob(
     x = c(0.1, 0.9, 0.9, 0.1, 0.4, 0.6, 0.6, 0.4),
     y = c(0.1, 0.1, 0.9, 0.9, 0.4, 0.4, 0.6, 0.6),
     path_id = rep(1:2, each = 4),
     rule = "evenodd",
     key = "donut"
   ))
-element_geometry(holed)
+vl_element_geometry(holed)
 #>     key kind vertex ring   x   y    rule
 #> 1 donut path      1    1  40 270 evenodd
 #> 2 donut path      2    1 360 270 evenodd
@@ -356,7 +356,7 @@ One row per vertex. The columns are the contract:
 | column | type | meaning |
 |----|----|----|
 | `key` | character | the element’s data key (repeated on each of its vertices) |
-| `kind` | character | `segment`, `line`, `polygon`, `path`, `hexagon`, `sector`, `point`, `rect`, `roundrect`, `text` (a [`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md) element reports as `point`) |
+| `kind` | character | `segment`, `line`, `polygon`, `path`, `hexagon`, `sector`, `point`, `rect`, `roundrect`, `text` (a [`vl_circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md) element reports as `point`) |
 | `vertex` | integer | 1-based within the element; restarts at 1 for the next element |
 | `ring` | integer | 1-based ring (or polyline) within the element |
 | `x, y` | numeric | device px, y down |
@@ -369,7 +369,7 @@ applies:
 - `segment` and `line` are open centre-lines: the distance is to the
   nearest edge, and an `NA` vertex is a break.
 - `point` is a single centre; its radius is half the smaller side of its
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+  [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
   box.
 - `rect` and `roundrect` are two opposite box corners, filled as
   `"nonzero"`.
@@ -381,15 +381,15 @@ applies:
   distance is to the nearest edge of any ring. Rings are never joined:
   each closes on itself.
 
-`rule` comes from the grob: `path_grob(rule = "evenodd")` reports
+`rule` comes from the grob: `vl_path_grob(rule = "evenodd")` reports
 `"evenodd"`, and `rule = "winding"` (the default) and every other filled
 kind report `"nonzero"`.
 [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
 and
-[`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md)
+[`vl_hit_test()`](https://r-vellum.github.io/vellum/reference/vl_hit_test.md)
 both decide containment by that rule, so a click in the hole of an
 even-odd path is outside it, and
-[`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md)
+[`vl_hit_test()`](https://r-vellum.github.io/vellum/reference/vl_hit_test.md)
 falls through to whatever is drawn beneath:
 
 ``` r
@@ -398,19 +398,19 @@ vl_nearest(holed, 0.5, 0.5)$dist # in the hole: outside, so a positive distance
 #> [1] 30
 vl_nearest(holed, 0.2, 0.5)$dist # in the ring: inside
 #> [1] 0
-is.null(hit_test(holed, 0.5, 0.5)) # nothing under the hole
+is.null(vl_hit_test(holed, 0.5, 0.5)) # nothing under the hole
 #> [1] TRUE
 ```
 
-## `scene_svg()`: the emitted attributes
+## `vl_scene_svg()`: the emitted attributes
 
-[`scene_svg()`](https://r-vellum.github.io/vellum/reference/scene_svg.md)
+[`vl_scene_svg()`](https://r-vellum.github.io/vellum/reference/vl_scene_svg.md)
 returns the same scene as an SVG string. Interactivity rides on SVG
 attributes; the raster and PDF backends ignore all of them.
 
 ``` r
 
-svg <- scene_svg(s)
+svg <- vl_scene_svg(s)
 # the data-key attributes on the three points:
 regmatches(svg, gregexpr('data-key="[^"]*"', svg))[[1]]
 #> [1] "data-key=\"a\"" "data-key=\"b\"" "data-key=\"c\""
@@ -420,7 +420,7 @@ Six attributes, each emitted only when its source is set:
 
 | attribute | source | scope | set from |
 |----|----|----|----|
-| `data-key` | grob `key` | per element | `points_grob(key=)` etc. (every constructor that takes `key`) |
+| `data-key` | grob `key` | per element | `vl_points_grob(key=)` etc. (every constructor that takes `key`) |
 | `data-vellum-id` | grob `id` | per grob/node | `*_grob(id=)` |
 | `data-vellum-name` | grob `name` | per grob/node | `*_grob(name=)` |
 | `role` | grob `role` | per grob/node | `*_grob(role=)` |
@@ -454,7 +454,7 @@ PNG, or drawn by the browser itself from a display list. Every layer is
 drawn on the same page, with the same transforms and clips, so the
 layers overlay pixel for pixel.
 
-### `layer =` in `scene_svg()` and `scene_png()`
+### `layer =` in `vl_scene_svg()` and `vl_scene_png()`
 
 | `layer` | draws |
 |----|----|
@@ -474,34 +474,34 @@ belongs to the top layer:
 ``` r
 
 split <- vl_scene(3, 1.8, dpi = 96, bg = "white") |>
-  push(vl_viewport(name = "panel", xscale = c(0, 10), yscale = c(0, 10))) |>
-  draw(rect_grob(gp = vl_gpar(fill = "grey93", col = NA))) |>
-  draw(points_grob(vl_unit(c(2, 5, 8), "native"), vl_unit(c(3, 6, 4), "native"),
+  vl_push(vl_viewport(name = "panel", xscale = c(0, 10), yscale = c(0, 10))) |>
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey93", col = NA))) |>
+  vl_draw(vl_points_grob(vl_unit(c(2, 5, 8), "native"), vl_unit(c(3, 6, 4), "native"),
                    size = vl_unit(6, "mm"), key = c("a", "b", "c"),
                    gp = vl_gpar(fill = "#2c6fa6", col = NA))) |>
-  draw(segments_grob(0, vl_unit(5, "native"), 1, vl_unit(5, "native"),
+  vl_draw(vl_segments_grob(0, vl_unit(5, "native"), 1, vl_unit(5, "native"),
                      gp = vl_gpar(col = "#c0392b", lwd = 2, lty = "dashed"))) |>
-  pop()
+  vl_pop()
 
 layers <- c("unkeyed_below", "keyed", "unkeyed_above", "all")
 files <- vapply(layers, function(l) {
   f <- tempfile(fileext = ".png")
-  writeBin(scene_png(split, layer = l), f)
+  writeBin(vl_scene_png(split, layer = l), f)
   f
 }, character(1))
 
 sheet <- vl_scene(6, 1.5, dpi = 96, bg = "white")
 for (i in seq_along(files)) {
   sheet <- sheet |>
-    draw(rect_grob(x = (i - 0.5) / 4, y = 0.6, width = vl_unit(1.2, "in"),
+    vl_draw(vl_rect_grob(x = (i - 0.5) / 4, y = 0.6, width = vl_unit(1.2, "in"),
                    height = vl_unit(0.72, "in"),
                    gp = vl_gpar(fill = "#ffe9e9", col = "grey70"))) |>
-    draw(raster_grob(files[i], x = (i - 0.5) / 4, y = 0.6,
+    vl_draw(vl_raster_grob(files[i], x = (i - 0.5) / 4, y = 0.6,
                      width = vl_unit(1.2, "in"), height = vl_unit(0.72, "in"))) |>
-    draw(text_grob(layers[i], x = (i - 0.5) / 4, y = 0.08,
+    vl_draw(vl_text_grob(layers[i], x = (i - 0.5) / 4, y = 0.08,
                    gp = vl_gpar(fontsize = 9)))
 }
-display(sheet)
+vl_display(sheet)
 ```
 
 ![](scene-contract_files/figure-html/split-1.png)
@@ -513,19 +513,19 @@ the layers stay exact complements.
 
 ### The display list
 
-[`scene_display_list()`](https://r-vellum.github.io/vellum/reference/scene_display_list.md)
+[`vl_scene_display_list()`](https://r-vellum.github.io/vellum/reference/vl_scene_display_list.md)
 resolves every keyed mark to device-pixel geometry, a paint and its key,
 packed as compact columns that a browser draws and hit-tests without
 parsing SVG. It is **internal but versioned**: it is a private vellum to
 vellumwidget payload, documented in
-[`?scene_display_list`](https://r-vellum.github.io/vellum/reference/scene_display_list.md)
+[`?scene_display_list`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
 but not a format to build on. Its fields may change in any release, in
 step with vellumwidget, and `version =` says which layout the reader
 gets. A reader that knows only version 1 must never be handed version 2.
 
 ``` r
 
-dl <- scene_display_list(split, version = 2, precision = "u16")
+dl <- vl_scene_display_list(split, version = 2, precision = "u16")
 dl$format
 #> [1] "vellum-display-list"
 unlist(dl[c("version", "n", "runs")])
@@ -551,20 +551,20 @@ A hatched point marker is listed that way too, as its shape rather than
 a point record. The list still carries the others, for hit-testing, but
 flags them, and groups them into numbered **runs**: stretches of flagged
 marks in paint order that no exactly drawn mark interrupts.
-`scene_png(layer = "keyed_flagged", run = k)` draws run `k` alone, so
+`vl_scene_png(layer = "keyed_flagged", run = k)` draws run `k` alone, so
 the host composites it at its place in paint order (`run_blend` gives
 the blend mode to composite with):
 
 ``` r
 
-dots <- circle_grob(r = 0.3, gp = vl_gpar(fill = "#2c6fa6", col = NA))
+dots <- vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "#2c6fa6", col = NA))
 flagged <- split |>
-  draw(rect_grob(x = 0.8, y = 0.75, width = 0.25, height = 0.3, key = "p",
+  vl_draw(vl_rect_grob(x = 0.8, y = 0.75, width = 0.25, height = 0.3, key = "p",
                  gp = vl_gpar(fill = vl_pattern(dots, width = 0.05, height = 0.08))))
-fl <- scene_display_list(flagged, version = 2)
+fl <- vl_scene_display_list(flagged, version = 2)
 fl$runs
 #> [1] 1
-length(scene_png(flagged, layer = "keyed_flagged", run = 1)) > 0
+length(vl_scene_png(flagged, layer = "keyed_flagged", run = 1)) > 0
 #> [1] TRUE
 ```
 
@@ -575,7 +575,7 @@ with a fixed coordinate ratio) can declare it with the attribute
 `vellum_content_fit`: `c(fixed_w, fixed_h, null_w, null_h)`, the fixed
 width and height of its frame in mm and the weights of its aspect-locked
 `null` tracks. vellumplot sets it on an aspect-locked plot.
-`scene_inset(fit = "auto")` reads it and shrinks the inset’s region
+`vl_scene_inset(fit = "auto")` reads it and shrinks the inset’s region
 around the content, so its background and border hug the plot (see
 [`vignette("scenes-as-values")`](https://r-vellum.github.io/vellum/articles/scenes-as-values.md)).
 The attribute, like the display list, is part of the contract between
@@ -584,8 +584,8 @@ the packages.
 ## Accessibility
 
 A scene carries an optional accessible **name** and **description**, set
-with `vl_scene(title=, desc=)` or `describe(scene, title=, desc=)`. When
-present:
+with `vl_scene(title=, desc=)` or `vl_describe(scene, title=, desc=)`.
+When present:
 
 - the **SVG** root becomes `<svg role="img" aria-labelledby="…">` with
   `<title>` and `<desc>` children (the reliable screen-reader pattern;
@@ -595,9 +595,9 @@ present:
 - the **PowerPoint** group holding the scene carries the description (or
   the title, when there is no description) as its alt text, and is named
   after the title when written by
-  [`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+  [`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
   or
-  [`pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.md)
+  [`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md)
   (through officer it takes the placeholder’s name).
 
 This is additive: with no title/desc the output is unchanged. The
@@ -615,11 +615,11 @@ These are the properties vellumplot and vellumwidget are entitled to
 rely on, and that vellum’s own tests (`tests/testthat/test-contract.R`)
 pin down:
 
-1.  **Paint order.** `scene_model()$elements` is in draw order, and the
-    SVG emits elements in the same order. A host can zip the SVG DOM and
-    the table positionally.
+1.  **Paint order.** `vl_scene_model()$elements` is in draw order, and
+    the SVG emits elements in the same order. A host can zip the SVG DOM
+    and the table positionally.
 2.  **Semantic/geometry agreement.**
-    [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+    [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
     builds the identity columns from the R grob tree and the geometry
     columns from the compiled backend, then asserts they enumerate the
     same elements: the element counts must match and the `key` column
@@ -641,7 +641,7 @@ vellumwidget:
 
 - the `elements`/`panels` column set or types,
 - the
-  [`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+  [`vl_element_geometry()`](https://r-vellum.github.io/vellum/reference/vl_element_geometry.md)
   column set, its `kind` and `rule` vocabularies, or the containment
   rule above,
 - the `mark` vocabulary,
@@ -651,9 +651,9 @@ vellumwidget:
 - the default reading of bare numbers (`default_units = "npc"`),
 - the SVG attribute names, or when they are emitted,
 - the `layer` values of
-  [`scene_svg()`](https://r-vellum.github.io/vellum/reference/scene_svg.md)
+  [`vl_scene_svg()`](https://r-vellum.github.io/vellum/reference/vl_scene_svg.md)
   /
-  [`scene_png()`](https://r-vellum.github.io/vellum/reference/scene_png.md),
+  [`vl_scene_png()`](https://r-vellum.github.io/vellum/reference/vl_scene_png.md),
   the display-list format (bump its `version`), or the
   `vellum_content_fit` attribute,
 - the reserved `meta` key vocabulary. \`\`\`

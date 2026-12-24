@@ -62,7 +62,7 @@ space that is in fact occupied.
 ``` r
 set.seed(1)
 s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-  draw(points_grob(runif(40) * 0.5, runif(40),
+  vl_draw(vl_points_grob(runif(40) * 0.5, runif(40),
                    gp = vl_gpar(fill = "steelblue", col = NA)))
 vl_empty_region(s)
 #>   x0   y0   x1   y1 

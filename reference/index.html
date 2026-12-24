@@ -73,7 +73,7 @@
     <div class="section level2">
       <h2 id="building-rendering-scenes">Building &amp; rendering scenes<a class="anchor" aria-label="anchor" href="#building-rendering-scenes"></a></h2>
 
-      <div class="section-desc"><p>Build a scene functionally with <code><a href="../reference/vl_scene.html">vl_scene()</a></code> and a pipeline of <code><a href="../reference/vl_scene.html">push()</a></code> / <code><a href="../reference/vl_scene.html">draw()</a></code> / <code><a href="../reference/vl_scene.html">pop()</a></code>, then render it. <code><a href="../reference/vl_scene.html">render()</a></code> picks the backend (PNG / SVG / PDF / PowerPoint) from the file extension.</p></div>
+      <div class="section-desc"><p>Build a scene functionally with <code><a href="../reference/vl_scene.html">vl_scene()</a></code> and a pipeline of <code><a href="../reference/vl_scene.html">vl_push()</a></code> / <code><a href="../reference/vl_scene.html">vl_draw()</a></code> / <code><a href="../reference/vl_scene.html">vl_pop()</a></code>, then render it. <code><a href="../reference/vl_scene.html">vl_render()</a></code> picks the backend (PNG / SVG / PDF / PowerPoint) from the file extension.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -82,42 +82,42 @@
 
       <dl><dt>
 
-          <code><a href="vl_scene.html">vl_scene()</a></code> <code><a href="vl_scene.html">push()</a></code> <code><a href="vl_scene.html">draw()</a></code> <code><a href="vl_scene.html">pop()</a></code> <code><a href="vl_scene.html">render()</a></code>
+          <code><a href="vl_scene.html">vl_scene()</a></code> <code><a href="vl_scene.html">vl_push()</a></code> <code><a href="vl_scene.html">vl_draw()</a></code> <code><a href="vl_scene.html">vl_pop()</a></code> <code><a href="vl_scene.html">vl_render()</a></code>
 
         </dt>
         <dd>Build and render a scene</dd>
 
         <dt>
 
-          <code><a href="describe.html">describe()</a></code>
+          <code><a href="vl_describe.html">vl_describe()</a></code>
 
         </dt>
         <dd>Set a scene's accessibility name and description</dd>
 
         <dt>
 
-          <code><a href="display.html">display()</a></code>
+          <code><a href="vl_display.html">vl_display()</a></code>
 
         </dt>
         <dd>Display a scene in the active graphics device</dd>
 
         <dt>
 
-          <code><a href="scene_raster.html">scene_raster()</a></code>
+          <code><a href="vl_scene_raster.html">vl_scene_raster()</a></code>
 
         </dt>
         <dd>Read a rendered scene back as pixels</dd>
 
         <dt>
 
-          <code><a href="scene_svg.html">scene_svg()</a></code>
+          <code><a href="vl_scene_svg.html">vl_scene_svg()</a></code>
 
         </dt>
         <dd>Render a scene to an SVG string</dd>
 
         <dt>
 
-          <code><a href="scene_png.html">scene_png()</a></code> <code><a href="scene_png.html">scene_pdf()</a></code>
+          <code><a href="vl_scene_png.html">vl_scene_png()</a></code> <code><a href="vl_scene_png.html">vl_scene_pdf()</a></code>
 
         </dt>
         <dd>Render a scene to PNG or PDF bytes</dd>
@@ -170,7 +170,7 @@
 
       <dl><dt>
 
-          <code><a href="grob.html">rect_grob()</a></code> <code><a href="grob.html">roundrect_grob()</a></code> <code><a href="grob.html">lines_grob()</a></code> <code><a href="grob.html">polygon_grob()</a></code> <code><a href="grob.html">bezier_grob()</a></code> <code><a href="grob.html">spline_grob()</a></code> <code><a href="grob.html">circle_grob()</a></code> <code><a href="grob.html">points_grob()</a></code> <code><a href="grob.html">hexagon_grob()</a></code> <code><a href="grob.html">sector_grob()</a></code> <code><a href="grob.html">loop_grob()</a></code> <code><a href="grob.html">segments_grob()</a></code> <code><a href="grob.html">path_grob()</a></code> <code><a href="grob.html">raster_grob()</a></code> <code><a href="grob.html">text_grob()</a></code>
+          <code><a href="grob.html">vl_rect_grob()</a></code> <code><a href="grob.html">vl_roundrect_grob()</a></code> <code><a href="grob.html">vl_lines_grob()</a></code> <code><a href="grob.html">vl_polygon_grob()</a></code> <code><a href="grob.html">vl_bezier_grob()</a></code> <code><a href="grob.html">vl_spline_grob()</a></code> <code><a href="grob.html">vl_circle_grob()</a></code> <code><a href="grob.html">vl_points_grob()</a></code> <code><a href="grob.html">vl_hexagon_grob()</a></code> <code><a href="grob.html">vl_sector_grob()</a></code> <code><a href="grob.html">vl_loop_grob()</a></code> <code><a href="grob.html">vl_segments_grob()</a></code> <code><a href="grob.html">vl_path_grob()</a></code> <code><a href="grob.html">vl_raster_grob()</a></code> <code><a href="grob.html">vl_text_grob()</a></code>
 
         </dt>
         <dd>Graphical objects (grobs)</dd>
@@ -184,7 +184,7 @@
 
         <dt>
 
-          <code><a href="stroke_to_path.html">stroke_to_path()</a></code>
+          <code><a href="vl_stroke_to_path.html">vl_stroke_to_path()</a></code>
 
         </dt>
         <dd>Freeze a stroke into a fillable outline</dd>
@@ -200,7 +200,7 @@
 
       <dl><dt>
 
-          <code><a href="vl_unit.html">vl_unit()</a></code> <code><a href="vl_unit.html">is_unit()</a></code>
+          <code><a href="vl_unit.html">vl_unit()</a></code> <code><a href="vl_unit.html">vl_is_unit()</a></code>
 
         </dt>
         <dd>Units of measurement</dd>
@@ -214,21 +214,21 @@
 
         <dt>
 
-          <code><a href="vl_viewport.html">vl_viewport()</a></code> <code><a href="vl_viewport.html">grid_layout()</a></code>
+          <code><a href="vl_viewport.html">vl_viewport()</a></code> <code><a href="vl_viewport.html">vl_grid_layout()</a></code>
 
         </dt>
         <dd>Viewports and layouts</dd>
 
         <dt>
 
-          <code><a href="grobwidth.html">grobwidth()</a></code> <code><a href="grobwidth.html">grobheight()</a></code>
+          <code><a href="vl_grob_width.html">vl_grob_width()</a></code> <code><a href="vl_grob_width.html">vl_grob_height()</a></code>
 
         </dt>
         <dd>Size a unit by a grob's extent</dd>
 
         <dt>
 
-          <code><a href="why_size.html">why_size()</a></code>
+          <code><a href="vl_why_size.html">vl_why_size()</a></code>
 
         </dt>
         <dd>Explain why a node has its resolved size</dd>
@@ -279,49 +279,49 @@
 
         <dt>
 
-          <code><a href="scene_stats.html">scene_stats()</a></code>
+          <code><a href="vl_scene_stats.html">vl_scene_stats()</a></code>
 
         </dt>
         <dd>Ink and overplotting statistics for a scene</dd>
 
         <dt>
 
-          <code><a href="profile_render.html">profile_render()</a></code>
+          <code><a href="vl_profile_render.html">vl_profile_render()</a></code>
 
         </dt>
         <dd>Where a scene spends its render time</dd>
 
         <dt>
 
-          <code><a href="as_scene_spec.html">as_scene_spec()</a></code> <code><a href="as_scene_spec.html">from_scene_spec()</a></code>
+          <code><a href="vl_as_scene_spec.html">vl_as_scene_spec()</a></code> <code><a href="vl_as_scene_spec.html">vl_from_scene_spec()</a></code>
 
         </dt>
         <dd>Convert a scene to and from a plain list</dd>
 
         <dt>
 
-          <code><a href="scene_write.html">scene_write()</a></code> <code><a href="scene_write.html">scene_read()</a></code>
+          <code><a href="vl_scene_write.html">vl_scene_write()</a></code> <code><a href="vl_scene_write.html">vl_scene_read()</a></code>
 
         </dt>
         <dd>Write and read a scene</dd>
 
         <dt>
 
-          <code><a href="scene_hash.html">scene_hash()</a></code>
+          <code><a href="vl_scene_hash.html">vl_scene_hash()</a></code>
 
         </dt>
         <dd>A content fingerprint for a scene</dd>
 
         <dt>
 
-          <code><a href="scene_diff.html">scene_diff()</a></code>
+          <code><a href="vl_scene_diff.html">vl_scene_diff()</a></code>
 
         </dt>
         <dd>What changed between two scenes</dd>
 
         <dt>
 
-          <code><a href="scene_inset.html">scene_inset()</a></code>
+          <code><a href="vl_scene_inset.html">vl_scene_inset()</a></code>
 
         </dt>
         <dd>Inset one scene inside another</dd>
@@ -344,14 +344,14 @@
 
         <dt>
 
-          <code><a href="style.html">style()</a></code>
+          <code><a href="vl_style.html">vl_style()</a></code>
 
         </dt>
         <dd>Reusable style classes</dd>
 
         <dt>
 
-          <code><a href="gradients.html">linear_gradient()</a></code> <code><a href="gradients.html">radial_gradient()</a></code>
+          <code><a href="gradients.html">vl_linear_gradient()</a></code> <code><a href="gradients.html">vl_radial_gradient()</a></code>
 
         </dt>
         <dd>Gradient fills</dd>
@@ -372,7 +372,7 @@
 
         <dt>
 
-          <code><a href="as_mask.html">as_mask()</a></code>
+          <code><a href="vl_as_mask.html">vl_as_mask()</a></code>
 
         </dt>
         <dd>Masks</dd>
@@ -386,14 +386,14 @@
 
         <dt>
 
-          <code><a href="sketch.html">sketch()</a></code>
+          <code><a href="vl_sketch.html">vl_sketch()</a></code>
 
         </dt>
         <dd>Hand-drawn ("sketch") rendering</dd>
       </dl></div><div class="section level2">
       <h2 id="text">Text<a class="anchor" aria-label="anchor" href="#text"></a></h2>
 
-      <div class="section-desc"><p>Device-independent shaping and measurement, font weights, Markdown-style rich labels, math typeset from TeX or plotmath notation (<code><a href="../reference/tex.html">tex()</a></code>, inline <code>$...$</code> in <code><a href="../reference/md.html">md()</a></code>, <code><a href="../reference/plotmath.html">plotmath()</a></code>), and layout: text wrapped to a box or set along a curve.</p></div>
+      <div class="section-desc"><p>Device-independent shaping and measurement, font weights, Markdown-style rich labels, math typeset from TeX or plotmath notation (<code><a href="../reference/vl_tex.html">vl_tex()</a></code>, inline <code>$...$</code> in <code><a href="../reference/vl_md.html">vl_md()</a></code>, <code><a href="../reference/vl_plotmath.html">vl_plotmath()</a></code>), and layout: text wrapped to a box or set along a curve.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -416,28 +416,28 @@
 
         <dt>
 
-          <code><a href="md.html">md()</a></code>
+          <code><a href="vl_md.html">vl_md()</a></code>
 
         </dt>
         <dd>Rich-text labels (markdown subset)</dd>
 
         <dt>
 
-          <code><a href="tex.html">tex()</a></code>
+          <code><a href="vl_tex.html">vl_tex()</a></code>
 
         </dt>
         <dd>Math labels (a TeX subset)</dd>
 
         <dt>
 
-          <code><a href="plotmath.html">plotmath()</a></code>
+          <code><a href="vl_plotmath.html">vl_plotmath()</a></code>
 
         </dt>
         <dd>Math labels from R's plotmath notation</dd>
 
         <dt>
 
-          <code><a href="text_path_grob.html">text_path_grob()</a></code>
+          <code><a href="vl_text_path_grob.html">vl_text_path_grob()</a></code>
 
         </dt>
         <dd>Text set along a path</dd>
@@ -497,14 +497,14 @@
 
         <dt>
 
-          <code><a href="vl_contour.html">vl_contour()</a></code> <code><a href="vl_contour.html">contour_grob()</a></code>
+          <code><a href="vl_contour.html">vl_contour()</a></code> <code><a href="vl_contour.html">vl_contour_grob()</a></code>
 
         </dt>
         <dd>Contour lines from a grid</dd>
 
         <dt>
 
-          <code><a href="vl_svg_path.html">vl_svg_path()</a></code> <code><a href="vl_svg_path.html">svg_grob()</a></code>
+          <code><a href="vl_svg_path.html">vl_svg_path()</a></code> <code><a href="vl_svg_path.html">vl_svg_grob()</a></code>
 
         </dt>
         <dd>SVG path data as scene geometry</dd>
@@ -520,28 +520,28 @@
 
       <dl><dt>
 
-          <code><a href="pdf_pages.html">pdf_pages()</a></code>
+          <code><a href="vl_pdf_pages.html">vl_pdf_pages()</a></code>
 
         </dt>
         <dd>Write several scenes as the pages of one PDF</dd>
 
         <dt>
 
-          <code><a href="render_all.html">render_all()</a></code>
+          <code><a href="vl_render_all.html">vl_render_all()</a></code>
 
         </dt>
         <dd>Render many scenes in parallel</dd>
 
         <dt>
 
-          <code><a href="as_dml.html">as_dml()</a></code>
+          <code><a href="vl_as_dml.html">vl_as_dml()</a></code>
 
         </dt>
         <dd>Editable PowerPoint output via officer</dd>
 
         <dt>
 
-          <code><a href="pptx_pages.html">pptx_pages()</a></code>
+          <code><a href="vl_pptx_pages.html">vl_pptx_pages()</a></code>
 
         </dt>
         <dd>Write several scenes as the slides of one PowerPoint file</dd>
@@ -557,14 +557,14 @@
 
       <dl><dt>
 
-          <code><a href="scene_fonts.html">scene_fonts()</a></code>
+          <code><a href="vl_scene_fonts.html">vl_scene_fonts()</a></code>
 
         </dt>
         <dd>Which fonts a scene actually used</dd>
 
         <dt>
 
-          <code><a href="font_pin.html">font_pin()</a></code> <code><a href="font_pin.html">font_check()</a></code>
+          <code><a href="vl_font_pin.html">vl_font_pin()</a></code> <code><a href="vl_font_pin.html">vl_font_check()</a></code>
 
         </dt>
         <dd>Pin a scene's fonts, and check them later</dd>
@@ -580,28 +580,28 @@
 
       <dl><dt>
 
-          <code><a href="datashade.html">datashade()</a></code>
+          <code><a href="vl_datashade.html">vl_datashade()</a></code>
 
         </dt>
         <dd>Aggregate-then-shade a large point cloud (datashader-style)</dd>
 
         <dt>
 
-          <code><a href="datashade_lines.html">datashade_lines()</a></code> <code><a href="datashade_lines.html">datashade_segments()</a></code>
+          <code><a href="vl_datashade_lines.html">vl_datashade_lines()</a></code> <code><a href="vl_datashade_lines.html">vl_datashade_segments()</a></code>
 
         </dt>
         <dd>Aggregate-then-shade dense lines and segments (datashader-style)</dd>
 
         <dt>
 
-          <code><a href="spread.html">spread()</a></code>
+          <code><a href="vl_spread.html">vl_spread()</a></code>
 
         </dt>
         <dd>Spread (dilate) the pixels of a raster grob</dd>
 
         <dt>
 
-          <code><a href="dynspread.html">dynspread()</a></code>
+          <code><a href="vl_dynspread.html">vl_dynspread()</a></code>
 
         </dt>
         <dd>Dynamically spread a raster grob to a target density</dd>
@@ -617,21 +617,21 @@
 
       <dl><dt>
 
-          <code><a href="node_names.html">node_names()</a></code> <code><a href="node_names.html">get_node()</a></code> <code><a href="node_names.html">edit_node()</a></code>
+          <code><a href="vl_node_names.html">vl_node_names()</a></code> <code><a href="vl_node_names.html">vl_get_node()</a></code> <code><a href="vl_node_names.html">vl_edit_node()</a></code>
 
         </dt>
         <dd>Inspect and edit a scene by node name</dd>
 
         <dt>
 
-          <code><a href="hit_test.html">hit_test()</a></code>
+          <code><a href="vl_hit_test.html">vl_hit_test()</a></code>
 
         </dt>
         <dd>Hit-test a scene</dd>
 
         <dt>
 
-          <code><a href="scene_model.html">scene_model()</a></code>
+          <code><a href="vl_scene_model.html">vl_scene_model()</a></code>
 
         </dt>
         <dd>A serializable, per-element model of a scene</dd>
@@ -652,7 +652,7 @@
 
         <dt>
 
-          <code><a href="element_geometry.html">element_geometry()</a></code>
+          <code><a href="vl_element_geometry.html">vl_element_geometry()</a></code>
 
         </dt>
         <dd>The true geometry of a scene's addressable elements</dd>
@@ -668,7 +668,7 @@
 
       <dl><dt>
 
-          <code><a href="as_vellum.html">as_vellum()</a></code> <code><a href="as_vellum.html">render_grid()</a></code>
+          <code><a href="as_vellum.html">as_vellum()</a></code> <code><a href="as_vellum.html">vl_render_grid()</a></code>
 
         </dt>
         <dd>Render grid graphics (ggplot2 / lattice / grid) through vellum</dd>

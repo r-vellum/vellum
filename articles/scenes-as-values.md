@@ -12,28 +12,28 @@ None of this needs a device, because none of it needs pixels.
 plot_of <- function(fill = "steelblue", r = 0.3) {
   set.seed(1)
   vl_scene(4, 3, dpi = 96, bg = "white") |>
-    push(vl_viewport(name = "panel", xscale = c(0, 1), yscale = c(0, 1))) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey96", col = "grey70"))) |>
-    draw(points_grob(runif(60), runif(60), gp = vl_gpar(fill = fill, col = NA))) |>
-    draw(circle_grob(r = r, name = "marker",
+    vl_push(vl_viewport(name = "panel", xscale = c(0, 1), yscale = c(0, 1))) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey96", col = "grey70"))) |>
+    vl_draw(vl_points_grob(runif(60), runif(60), gp = vl_gpar(fill = fill, col = NA))) |>
+    vl_draw(vl_circle_grob(r = r, name = "marker",
                      gp = vl_gpar(fill = NA, col = "grey20", lwd = 2))) |>
-    pop()
+    vl_pop()
 }
 ```
 
 ## Saving a scene
 
-[`scene_write()`](https://r-vellum.github.io/vellum/reference/scene_write.md)
+[`vl_scene_write()`](https://r-vellum.github.io/vellum/reference/vl_scene_write.md)
 and
-[`scene_read()`](https://r-vellum.github.io/vellum/reference/scene_write.md)
+[`vl_scene_read()`](https://r-vellum.github.io/vellum/reference/vl_scene_write.md)
 persist a built scene and rebuild it. `.rds` needs nothing; `.json` is a
 portable text format and needs jsonlite.
 
 ``` r
 
 f <- tempfile(fileext = ".rds")
-scene_write(plot_of(), f)
-identical(as_scene_spec(scene_read(f)), as_scene_spec(plot_of()))
+vl_scene_write(plot_of(), f)
+identical(vl_as_scene_spec(vl_scene_read(f)), vl_as_scene_spec(plot_of()))
 #> [1] TRUE
 ```
 
@@ -42,9 +42,9 @@ built it, sending one to a worker process to render, and keeping a
 reproducible intermediate between the code and the pixels.
 
 Underneath is
-[`as_scene_spec()`](https://r-vellum.github.io/vellum/reference/as_scene_spec.md),
+[`vl_as_scene_spec()`](https://r-vellum.github.io/vellum/reference/vl_as_scene_spec.md),
 which turns the scene into a plain nested list of R vectors, and
-[`from_scene_spec()`](https://r-vellum.github.io/vellum/reference/as_scene_spec.md),
+[`vl_from_scene_spec()`](https://r-vellum.github.io/vellum/reference/vl_as_scene_spec.md),
 which rebuilds it. The conversion is generic over the S7 property model
 rather than written per grob type, so a grob added to vellum later
 serializes with no change to the serializer.
@@ -66,8 +66,8 @@ is for.
 ``` r
 
 c(
-  same_content = scene_hash(plot_of()) == scene_hash(plot_of()),
-  changed_fill = scene_hash(plot_of()) == scene_hash(plot_of(fill = "tomato"))
+  same_content = vl_scene_hash(plot_of()) == vl_scene_hash(plot_of()),
+  changed_fill = vl_scene_hash(plot_of()) == vl_scene_hash(plot_of(fill = "tomato"))
 )
 #> same_content changed_fill 
 #>         TRUE        FALSE
@@ -80,14 +80,14 @@ figure.
 
 ## Comparing
 
-[`scene_hash()`](https://r-vellum.github.io/vellum/reference/scene_hash.md)
+[`vl_scene_hash()`](https://r-vellum.github.io/vellum/reference/vl_scene_hash.md)
 answers *whether* something changed.
-[`scene_diff()`](https://r-vellum.github.io/vellum/reference/scene_diff.md)
+[`vl_scene_diff()`](https://r-vellum.github.io/vellum/reference/vl_scene_diff.md)
 answers *what*:
 
 ``` r
 
-scene_diff(plot_of(), plot_of(fill = "tomato", r = 0.42))
+vl_scene_diff(plot_of(), plot_of(fill = "tomato", r = 0.42))
 #> 2 differences:
 #> • ~ root$children[1]$children[2]$gp$fill: steelblue -> tomato
 #> • ~ root$children[1]$children[3]$r: 0.3npc -> 0.42npc
@@ -102,7 +102,7 @@ structural diff compares what was *asked for*, and is unaffected.
 ``` r
 
 test_that("the refactor did not change the figure", {
-  expect_equal(nrow(scene_diff(reference_scene(), my_plot())), 0L)
+  expect_equal(nrow(vl_scene_diff(reference_scene(), my_plot())), 0L)
 })
 ```
 
@@ -110,21 +110,21 @@ test_that("the refactor did not change the figure", {
 
 Because a scene has a known resolved size, nesting one inside another is
 a graft rather than a re-render.
-[`scene_inset()`](https://r-vellum.github.io/vellum/reference/scene_inset.md)
+[`vl_scene_inset()`](https://r-vellum.github.io/vellum/reference/vl_scene_inset.md)
 splices the guest’s grobs under a viewport of the host:
 
 ``` r
 
 overview <- plot_of(fill = "grey65", r = 0.45)
 detail <- vl_scene(1, 1) |>
-  push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1))) |>
-  draw(rect_grob(gp = vl_gpar(fill = "white", col = "grey40"))) |>
-  draw(points_grob(runif(30) * 0.4 + 0.3, runif(30) * 0.4 + 0.3,
+  vl_push(vl_viewport(xscale = c(0, 1), yscale = c(0, 1))) |>
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "white", col = "grey40"))) |>
+  vl_draw(vl_points_grob(runif(30) * 0.4 + 0.3, runif(30) * 0.4 + 0.3,
                    gp = vl_gpar(fill = "tomato", col = NA))) |>
-  pop()
+  vl_pop()
 
-display(
-  scene_inset(overview, detail, x = 0.78, y = 0.76, width = 0.34, height = 0.4,
+vl_display(
+  vl_scene_inset(overview, detail, x = 0.78, y = 0.76, width = 0.34, height = 0.4,
               name = "inset", shadow = vl_shadow(dx = 2, dy = 2, blur = 3))
 )
 ```
@@ -133,9 +133,9 @@ display(
 
 The result is an ordinary scene. The inset is an addressable node, so it
 can be found with
-[`node_names()`](https://r-vellum.github.io/vellum/reference/node_names.md),
+[`vl_node_names()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md),
 edited with
-[`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md),
+[`vl_edit_node()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md),
 inset into something else, or serialized like anything else.
 
 Two things to know. The guest’s page size, background and dpi are *not*
@@ -159,18 +159,18 @@ guest that declares nothing.
 ``` r
 
 square <- vl_scene(1, 1) |>
-  draw(rect_grob(gp = vl_gpar(fill = "#eef2f6", col = "grey40"))) |>
-  draw(rect_grob(width = 0.6, height = 0.6, gp = vl_gpar(fill = "tomato", col = NA))) |>
-  draw(segments_grob(0, 0, 1, 1, gp = vl_gpar(col = "grey40")))
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "#eef2f6", col = "grey40"))) |>
+  vl_draw(vl_rect_grob(width = 0.6, height = 0.6, gp = vl_gpar(fill = "tomato", col = NA))) |>
+  vl_draw(vl_segments_grob(0, 0, 1, 1, gp = vl_gpar(col = "grey40")))
 attr(square, "vellum_content_fit") <- c(0, 0, 1, 1) # no frame, one square track
 
 page <- vl_scene(6, 2.2, dpi = 96, bg = "white") |>
-  draw(rect_grob(x = c(0.27, 0.73), width = 0.42, height = 0.8,
+  vl_draw(vl_rect_grob(x = c(0.27, 0.73), width = 0.42, height = 0.8,
                  gp = vl_gpar(fill = NA, col = "grey75", lty = "dashed")))
-display(
+vl_display(
   page |>
-    scene_inset(square, x = 0.27, width = 0.42, height = 0.8, fit = "fill") |>
-    scene_inset(square, x = 0.73, width = 0.42, height = 0.8, fit = "auto")
+    vl_scene_inset(square, x = 0.27, width = 0.42, height = 0.8, fit = "fill") |>
+    vl_scene_inset(square, x = 0.73, width = 0.42, height = 0.8, fit = "auto")
 )
 ```
 
@@ -193,9 +193,9 @@ ability to nest scenes at all.
 
 - [`vignette("inspecting-scenes")`](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md):
   [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md),
-  [`scene_stats()`](https://r-vellum.github.io/vellum/reference/scene_stats.md)
+  [`vl_scene_stats()`](https://r-vellum.github.io/vellum/reference/vl_scene_stats.md)
   and
-  [`profile_render()`](https://r-vellum.github.io/vellum/reference/profile_render.md)
+  [`vl_profile_render()`](https://r-vellum.github.io/vellum/reference/vl_profile_render.md)
   — the other things a resolved scene can tell you.
 - [`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md):
   reading geometry back and editing nodes by name.

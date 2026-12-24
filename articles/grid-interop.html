@@ -112,7 +112,7 @@
 <p>You do not have to rewrite existing graphics to draw them with
 vellum’s backend. <code><a href="../reference/as_vellum.html">as_vellum()</a></code> converts a grid grob tree, or
 a ggplot2 plot, into a <code><a href="../reference/vl_scene.html">vl_scene()</a></code>, and
-<code><a href="../reference/as_vellum.html">render_grid()</a></code> does that and writes the result to a file.
+<code><a href="../reference/as_vellum.html">vl_render_grid()</a></code> does that and writes the result to a file.
 This is the interop path: grid-based graphics rendered by vellum’s
 deterministic PNG / SVG / PDF backend.</p>
 <div class="section level2">
@@ -124,8 +124,8 @@ that machinery rather than reimplementing it. It spins up an offscreen
 grid device, lets grid resolve every coordinate to an absolute position,
 and then emits the corresponding vellum grobs. The output is a normal
 <code>vellum_scene</code>, so everything else in vellum (multi-backend
-<code><a href="../reference/vl_scene.html">render()</a></code>, <code><a href="../reference/scene_raster.html">scene_raster()</a></code>,
-<code><a href="../reference/display.html">display()</a></code>) applies.</p>
+<code><a href="../reference/vl_scene.html">vl_render()</a></code>, <code><a href="../reference/vl_scene_raster.html">vl_scene_raster()</a></code>,
+<code><a href="../reference/vl_display.html">vl_display()</a></code>) applies.</p>
 </div>
 <div class="section level2">
 <h2 id="a-grid-grob-tree">A grid grob tree<a class="anchor" aria-label="anchor" href="#a-grid-grob-tree"></a>
@@ -145,8 +145,8 @@ and then emits the corresponding vellum grobs. The output is a normal
 <p><code><a href="../reference/as_vellum.html">as_vellum()</a></code> returns a scene, which auto-prints
 (displays) here. Assign it and you can render it to any backend:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/as_vellum.html">render_grid</a></span><span class="op">(</span><span class="va">g</span>, <span class="st">"grid.png"</span>, width <span class="op">=</span> <span class="fl">5</span>, height <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/as_vellum.html">render_grid</a></span><span class="op">(</span><span class="va">g</span>, <span class="st">"grid.pdf"</span>, width <span class="op">=</span> <span class="fl">5</span>, height <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/as_vellum.html">vl_render_grid</a></span><span class="op">(</span><span class="va">g</span>, <span class="st">"grid.png"</span>, width <span class="op">=</span> <span class="fl">5</span>, height <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/as_vellum.html">vl_render_grid</a></span><span class="op">(</span><span class="va">g</span>, <span class="st">"grid.pdf"</span>, width <span class="op">=</span> <span class="fl">5</span>, height <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="a-ggplot2-plot">A ggplot2 plot<a class="anchor" aria-label="anchor" href="#a-ggplot2-plot"></a>
@@ -163,11 +163,11 @@ grobs, and <code><a href="../reference/as_vellum.html">as_vellum()</a></code> re
 <span></span>
 <span><span class="fu"><a href="../reference/as_vellum.html">as_vellum</a></span><span class="op">(</span><span class="va">p</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
 <p><img src="grid-interop_files/figure-html/ggplot-1.png" class="r-plt" alt="" width="576"></p>
-<p>To write it out, use <code><a href="../reference/as_vellum.html">render_grid()</a></code> with the format in
+<p>To write it out, use <code><a href="../reference/as_vellum.html">vl_render_grid()</a></code> with the format in
 the file extension:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/as_vellum.html">render_grid</a></span><span class="op">(</span><span class="va">p</span>, <span class="st">"mtcars.png"</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/as_vellum.html">render_grid</a></span><span class="op">(</span><span class="va">p</span>, <span class="st">"mtcars.svg"</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/as_vellum.html">vl_render_grid</a></span><span class="op">(</span><span class="va">p</span>, <span class="st">"mtcars.png"</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/as_vellum.html">vl_render_grid</a></span><span class="op">(</span><span class="va">p</span>, <span class="st">"mtcars.svg"</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
 <p>Gradient fills (<code><a href="https://rdrr.io/r/grid/patterns.html" class="external-link">grid::linearGradient()</a></code>,
 <code><a href="https://rdrr.io/r/grid/patterns.html" class="external-link">grid::radialGradient()</a></code>, as ggplot2 3.5 and later accept for
 <code>fill</code>) become vellum gradients over the same box. A gradient
@@ -193,14 +193,14 @@ one warning per grob class.</p>
 <div class="section level2">
 <h2 id="when-to-use-interop-versus-the-native-api">When to use interop versus the native API<a class="anchor" aria-label="anchor" href="#when-to-use-interop-versus-the-native-api"></a>
 </h2>
-<p>Reach for <code><a href="../reference/as_vellum.html">as_vellum()</a></code> / <code><a href="../reference/as_vellum.html">render_grid()</a></code> when
-you already have grid, ggplot2, or lattice output and want vellum’s
+<p>Reach for <code><a href="../reference/as_vellum.html">as_vellum()</a></code> / <code><a href="../reference/as_vellum.html">vl_render_grid()</a></code>
+when you already have grid, ggplot2, or lattice output and want vellum’s
 deterministic, multi-backend rendering (for example byte-stable PNGs for
 snapshot tests, or one plot emitted to PNG, SVG, PDF, and PowerPoint
 from the same source).</p>
 <p>Build with the native <code><a href="../reference/vl_scene.html">vl_scene()</a></code> API instead when you
 want what the retained scene graph offers: named and editable nodes,
-hit-testing, and a per-element <code><a href="../reference/scene_model.html">scene_model()</a></code> (see
+hit-testing, and a per-element <code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code> (see
 <code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code>). Interop reproduces the
 <em>pixels</em> of a grid scene, but a grammar built directly on vellum
 is what carries the per-element identity that interactivity needs.</p>

@@ -23,9 +23,9 @@ vl_path_op(
 - a, b:
 
   The operands: a
-  [`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+  [`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
   a
-  [`polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+  [`vl_polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
   or a list with `x`, `y` and optionally `nper` (points per ring).
 
 - op:
@@ -41,11 +41,12 @@ vl_path_op(
 - gp, name, vp, role:
 
   Passed to the returned
-  [`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md).
+  [`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md).
 
 ## Value
 
-A [`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+A
+[`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 with `rule = "winding"`. An empty result (a disjoint intersection, say)
 gives a grob with no points, which draws nothing.
 
@@ -67,8 +68,8 @@ be correct for a shape you did not mean.
 
 The **result** always uses the non-zero rule: holes come back wound
 opposite to their outer ring, which is how the returned
-[`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md) is
-set up.
+[`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+is set up.
 
 Operands must be in a single coordinate space — one unit, no offsets —
 since a boolean has to be computed somewhere, and mixed units have no
@@ -85,5 +86,5 @@ sq <- function(x0, y0, s = 0.4) {
 a <- sq(0.2, 0.3)
 b <- sq(0.45, 0.4)
 vl_scene(3, 2, dpi = 96, bg = "white") |>
-  draw(vl_path_op(a, b, "union", gp = vl_gpar(fill = "#DCE7F5", col = "steelblue")))
+  vl_draw(vl_path_op(a, b, "union", gp = vl_gpar(fill = "#DCE7F5", col = "steelblue")))
 ```

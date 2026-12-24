@@ -4,9 +4,9 @@ A `viewport` is a rectangular region that establishes its own coordinate
 systems (its `xscale`/`yscale` for `"native"` units), optionally
 rotated, clipped, and carrying inheritable graphical parameters. Push
 one onto a scene with
-[`push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md). A
-viewport may define a row/column `grid_layout()`; child viewports are
-then placed into cells via `row`/`col`.
+[`vl_push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md).
+A viewport may define a row/column `vl_grid_layout()`; child viewports
+are then placed into cells via `row`/`col`.
 
 ## Usage
 
@@ -38,7 +38,7 @@ vl_viewport(
   default_units = "npc"
 )
 
-grid_layout(
+vl_grid_layout(
   widths = vl_unit(1, "null"),
   heights = vl_unit(1, "null"),
   respect = FALSE
@@ -73,7 +73,7 @@ grid_layout(
 
   Clip drawing to this viewport: `TRUE`/`FALSE` for the viewport
   rectangle, or a
-  [`polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)/[`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`vl_polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)/[`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   (in this viewport's coordinates) to clip to an arbitrary path.
 
 - gp:
@@ -83,7 +83,7 @@ grid_layout(
 
 - layout:
 
-  An optional `grid_layout()`.
+  An optional `vl_grid_layout()`.
 
 - row, col:
 
@@ -95,8 +95,8 @@ grid_layout(
 
 - mask:
 
-  An optional mask: a grob (or list of grobs), or an
-  [`as_mask()`](https://r-vellum.github.io/vellum/reference/as_mask.md)
+  An optional mask: a grob (or list of grobs), or a
+  [`vl_as_mask()`](https://r-vellum.github.io/vellum/reference/vl_as_mask.md)
   result. The viewport's contents are rendered as an isolated layer and
   the mask modulates their visibility.
 
@@ -136,7 +136,7 @@ grid_layout(
 - name:
 
   Optional name (for
-  [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)).
+  [`vl_edit_node()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md)).
 
 - meta:
 
@@ -144,7 +144,7 @@ grid_layout(
   `NULL`). Like a grob's `meta`, it never crosses to the rendering
   backend — it rides on the R scene and surfaces, for a *named*
   viewport, as the `meta` column of
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)'s
+  [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)'s
   `panels` table. A host (e.g. `vellumwidget`) reads it; `vellum`
   neither inspects nor validates it. This is the panel-level counterpart
   of the per-element grob `meta` channel, intended for panel-scoped
@@ -168,10 +168,10 @@ grid_layout(
   once to its own layer and, on later renders where the subtree is
   **unchanged**, the cached pixels are composited instead of re-drawing
   the subtree. This makes partial redraw cheap — highlight/hover
-  ([`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
+  ([`vl_edit_node()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md)
   one element and re-render) or animation (one subtree changes, others
   static) re-rasterise only what changed.
-  Raster/[`display()`](https://r-vellum.github.io/vellum/reference/display.md)
+  Raster/[`vl_display()`](https://r-vellum.github.io/vellum/reference/vl_display.md)
   only; SVG/PDF ignore it and render the subtree as vector (no fidelity
   loss). The subtree is drawn into its own 8-bit layer, so its pixels
   can differ from drawing it inline: by a channel step or two at
@@ -214,14 +214,14 @@ grid_layout(
 
 A `viewport` object.
 
-`grid_layout()`: a layout object.
+`vl_grid_layout()`: a layout object.
 
 ## Details
 
 The group effects (`mask`, `alpha`, `blend`, `blur`, `shadow`) apply the
 same way whether the viewport is pushed with
-[`push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md) or
-given as a single grob's own `vp`.
+[`vl_push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+or given as a single grob's own `vp`.
 
 ## Examples
 

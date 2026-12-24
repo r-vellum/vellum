@@ -113,8 +113,8 @@ the viewport tree. A colour value sets it; <code>NA</code> means "no paint".</p>
 
 
 <dl><dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
-<dd><p>Stroke/text colour, or a gradient from <code><a href="gradients.html">linear_gradient()</a></code> /
-<code><a href="gradients.html">radial_gradient()</a></code> or a <code><a href="vl_pattern.html">vl_pattern()</a></code> to <strong>stroke with a gradient or
+<dd><p>Stroke/text colour, or a gradient from <code><a href="gradients.html">vl_linear_gradient()</a></code> /
+<code><a href="gradients.html">vl_radial_gradient()</a></code> or a <code><a href="vl_pattern.html">vl_pattern()</a></code> to <strong>stroke with a gradient or
 pattern</strong> — the same paint model as <code>fill</code>, applied to the stroked region
 instead of the enclosed one. A gradient here affects stroked paths; text
 and markers fall back to its first stop, since a glyph run has no path to
@@ -122,8 +122,8 @@ run a ramp along. A <code><a href="vl_hatch.html">vl_hatch()</a></code> is fill-
 
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
-<dd><p>Fill colour, or a gradient from <code><a href="gradients.html">linear_gradient()</a></code> /
-<code><a href="gradients.html">radial_gradient()</a></code>. A colour (for <code>col</code> or <code>fill</code>) may be a vector, which
+<dd><p>Fill colour, or a gradient from <code><a href="gradients.html">vl_linear_gradient()</a></code> /
+<code><a href="gradients.html">vl_radial_gradient()</a></code>. A colour (for <code>col</code> or <code>fill</code>) may be a vector, which
 the batched grobs take per element (see <strong>Per-element style</strong> in
 <a href="grob.html">grob</a>), but not an empty one: use <code>NA</code> for no paint or <code>NULL</code> to
 inherit.</p></dd>
@@ -177,7 +177,7 @@ first four. Anything else is an error.</p></dd>
 <dd><p>Multiplier applied to <code>fontsize</code> (grid semantics), so a theme can
 ask for a relative size without knowing the base one. <code>cex = 2</code> is exactly
 equivalent to doubling <code>fontsize</code>: it scales drawn text, <code>char</code>/<code>line</code>
-units, and <code><a href="grobwidth.html">grobwidth()</a></code>/<code><a href="grobwidth.html">grobheight()</a></code> measurement alike. <code>NULL</code> (the
+units, and <code><a href="vl_grob_width.html">vl_grob_width()</a></code>/<code><a href="vl_grob_width.html">vl_grob_height()</a></code> measurement alike. <code>NULL</code> (the
 default) means 1.</p></dd>
 
 
@@ -185,7 +185,7 @@ default) means 1.</p></dd>
 <dd><p>Line-height multiple: the distance between the baselines
 of a multi-line label's lines, as a multiple of the font size, as in grid.
 <code>NULL</code> (default) means 1.2; 0 draws the lines on top of each other, as
-grid does. A text grob's <code><a href="grobwidth.html">grobheight()</a></code> measures its lines
+grid does. A text grob's <code><a href="vl_grob_width.html">vl_grob_height()</a></code> measures its lines
 at the same spacing they are drawn at.</p></dd>
 
 

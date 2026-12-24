@@ -143,7 +143,7 @@ directory (created if needed) for <code>"frames"</code>.</p></dd>
 <dd><p><code>"gif"</code> (looping animated GIF), <code>"apng"</code> (animated PNG),
 <code>"svg"</code> (a single animated SVG), or <code>"frames"</code> (one <code>frameNNNNN.png</code> per
 frame into <code>path</code>). By default it follows the extension of <code>path</code>, as in
-<code><a href="vl_scene.html">render()</a></code>: <code>.gif</code>, <code>.png</code> or <code>.apng</code>, <code>.svg</code>, and an existing directory
+<code><a href="vl_scene.html">vl_render()</a></code>: <code>.gif</code>, <code>.png</code> or <code>.apng</code>, <code>.svg</code>, and an existing directory
 for <code>"frames"</code>. A <code>format</code> that contradicts the extension is an error.</p></dd>
 
 
@@ -185,7 +185,7 @@ while colour crossfades <code>linear</code>, say. See <em>Per-aesthetic easing</
 changes on every frame rather than only at keyframes (a title showing the
 current time, say). <code>text_variants</code> is a list of scenes (anything with an
 <code><a href="as_vellum_scene.html">as_vellum_scene()</a></code> method), each holding one or more <strong>keyed</strong> text grobs
-(<code>text_grob(key = )</code>); <code>text_frame</code> gives, per output frame, the 1-based
+(<code>vl_text_grob(key = )</code>); <code>text_frame</code> gives, per output frame, the 1-based
 index of the variant that frame uses, or <code>0</code> (or <code>NA</code>) for none. In a frame
 that uses a variant, every keyed text node of the tweened frame whose key
 matches one of the variant's text grobs takes that grob's string and glyph
@@ -219,7 +219,7 @@ scatter: about 3 s against 2 s for APNG at the default <code>gif_speed</code>, 1
     <h2 id="threads">Threads<a class="anchor" aria-label="anchor" href="#threads"></a></h2>
     <p>The frames are rasterised on <code>options(vellum.threads)</code> threads when that is
 set (a positive whole number, capped at the machine's cores). Otherwise the count follows the same rule as
-<code><a href="render_all.html">render_all()</a></code>: 2 under <code>R CMD check</code> (<code>_R_CHECK_LIMIT_CORES_</code>), else
+<code><a href="vl_render_all.html">vl_render_all()</a></code>: 2 under <code>R CMD check</code> (<code>_R_CHECK_LIMIT_CORES_</code>), else
 <code>options(mc.cores)</code>, else the physical cores. Each thread holds about two
 page-sized frames at a time, so fewer threads also means less memory on a
 large page. A <code>vl_viewport(cache = TRUE)</code> subtree also keeps its cached
@@ -297,14 +297,14 @@ exactly — the output is byte-identical to omitting them.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="vl_scene.html">render()</a></code>, <code><a href="as_vellum_scene.html">as_vellum_scene()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="vl_scene.html">vl_render()</a></code>, <code><a href="as_vellum_scene.html">as_vellum_scene()</a></code></p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
 <span class="r-in"><span><span class="va">grow</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.3</span>, <span class="fl">0.2</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">2</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="va">r</span>, gp <span class="op">=</span> <span class="fu"><a href="vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"tomato"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">2</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">vl_circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="va">r</span>, gp <span class="op">=</span> <span class="fu"><a href="vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"tomato"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># 15 frames per move (fraction 0 up to, not including, 1 -- the next move</span></span></span>
 <span class="r-in"><span><span class="co"># starts on that keyframe), then 10 frames held on the last keyframe.</span></span></span>

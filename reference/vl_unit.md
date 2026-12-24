@@ -10,7 +10,7 @@ and y axes (e.g. `x` in `"native"`, `y` in `"npc"`).
 ``` r
 vl_unit(values, units = "npc", data = NULL)
 
-is_unit(x)
+vl_is_unit(x)
 ```
 
 ## Arguments
@@ -32,7 +32,7 @@ is_unit(x)
   (or `list(grob = )`): `"grobwidth"` / `"grobheight"` measure it, and
   `"char"` / `"line"` take the font size, `cex` and `lineheight` of its
   own `gp` (the first element of a vector one). A
-  [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`vl_text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   with a font size per label sizes them by its base size: the first of a
   `gp$fontsize` vector, or a single `gp$fontsize` given alongside a
   `fontsize` per label, else the default 12 pt (also when that first

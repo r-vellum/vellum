@@ -4,9 +4,9 @@ The counterpart to grid's
 `convertWidth()`/`convertHeight()`/`convertX()`/ `convertY()`: resolve a
 [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
 vector to a plain number in some other unit.
-[`why_size()`](https://r-vellum.github.io/vellum/reference/why_size.md)
+[`vl_why_size()`](https://r-vellum.github.io/vellum/reference/vl_why_size.md)
 explains a *named node's* resolved size and
-[`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
 reports resolved boxes for *keyed elements*; this answers the remaining
 question — "how big is this particular unit, here?" — which a layer
 built on vellum needs whenever it has to size something itself.
@@ -80,8 +80,8 @@ length.
 
 ## See also
 
-[`why_size()`](https://r-vellum.github.io/vellum/reference/why_size.md),
-[`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md),
+[`vl_why_size()`](https://r-vellum.github.io/vellum/reference/vl_why_size.md),
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md),
 [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
 
 ## Examples
@@ -96,7 +96,7 @@ vl_convert(vl_unit(0.5, "npc"), "mm", s, axis = "y")
 #> [1] 38.1
 
 # A named viewport, and the length/position distinction on a shifted scale.
-s2 <- s |> push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
+s2 <- s |> vl_push(vl_viewport(width = 0.5, xscale = c(10, 20), name = "panel"))
 vl_convert(vl_unit(12, "native"), "mm", s2, name = "panel")
 #> [1] 60.96
 vl_convert(vl_unit(12, "native"), "mm", s2, name = "panel", what = "position")

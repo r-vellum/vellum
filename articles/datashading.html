@@ -114,13 +114,13 @@ working. Markers pile on top of markers, the file balloons, and a solid
 blob hides whatever structure the data had. Drawing the markers
 <em>faster</em> does not fix this, because the picture itself is wrong:
 overplotting throws away density.</p>
-<p><code><a href="../reference/datashade.html">datashade()</a></code> takes the approach <a href="https://datashader.org" class="external-link">datashader</a> made popular: do not draw
+<p><code><a href="../reference/vl_datashade.html">vl_datashade()</a></code> takes the approach <a href="https://datashader.org" class="external-link">datashader</a> made popular: do not draw
 markers at all. Bin the points into a canvas-sized grid in one pass,
 count how many land in each cell, and colour each cell by that count.
 The cost is decoupled from both the number of points and the amount of
 overplotting, and the result is honest about density.
-<code><a href="../reference/datashade.html">datashade()</a></code> returns a single <code><a href="../reference/grob.html">raster_grob()</a></code> you
-draw like anything else.</p>
+<code><a href="../reference/vl_datashade.html">vl_datashade()</a></code> returns a single
+<code><a href="../reference/grob.html">vl_raster_grob()</a></code> you draw like anything else.</p>
 <p>The examples here are strange attractors, the same gallery shipped in
 <code>system.file("examples/attractors.R", package = "vellum")</code>.
 They are a good stress test: a chaotic map iterated for millions of
@@ -152,7 +152,7 @@ this article is what happens <em>after</em> the cloud exists.</p>
 <div class="section level2">
 <h2 id="shading-in-one-call">Shading in one call<a class="anchor" aria-label="anchor" href="#shading-in-one-call"></a>
 </h2>
-<p>Hand the cloud to <code><a href="../reference/datashade.html">datashade()</a></code>. <code>width</code> and
+<p>Hand the cloud to <code><a href="../reference/vl_datashade.html">vl_datashade()</a></code>. <code>width</code> and
 <code>height</code> are the aggregation grid in cells, which is also the
 output raster in pixels, and <code>colors</code> is the low-to-high
 density ramp. A white first stop lets the sparse regions fade into the
@@ -161,7 +161,7 @@ page.</p>
 <code class="sourceCode R"><span><span class="va">blues</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#ffffff"</span>, <span class="st">"#c6dbef"</span>, <span class="st">"#6baed6"</span>, <span class="st">"#2171b5"</span>, <span class="st">"#08306b"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">5</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/datashade.html">datashade</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_datashade.html">vl_datashade</a></span><span class="op">(</span></span>
 <span>    <span class="va">pts</span><span class="op">$</span><span class="va">x</span>, <span class="va">pts</span><span class="op">$</span><span class="va">y</span>,</span>
 <span>    width <span class="op">=</span> <span class="fl">500</span>, height <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>    colors <span class="op">=</span> <span class="va">blues</span></span>
@@ -175,8 +175,8 @@ change to the picture’s size on disk: still one 500x500 raster.</p>
 <h2 id="why-aggregation-wins">Why aggregation wins<a class="anchor" aria-label="anchor" href="#why-aggregation-wins"></a>
 </h2>
 <p>The whole cost is one linear pass over the points to bin them, then a
-colour lookup per grid cell. Concretely, <code><a href="../reference/datashade.html">datashade()</a></code> calls
-an aggregation kernel that is the O(N) heart of the method:</p>
+colour lookup per grid cell. Concretely, <code><a href="../reference/vl_datashade.html">vl_datashade()</a></code>
+calls an aggregation kernel that is the O(N) heart of the method:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># jarl-ignore internal_function: the Rust kernel is internal; the vignette drives it directly</span></span>
 <span><span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu">vellum</span><span class="fu">:::</span><span class="fu">rs_aggregate_2d</span><span class="op">(</span></span>
@@ -211,18 +211,18 @@ across the whole range.</p>
 <code class="sourceCode R"><span><span class="va">ramp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#ffffff"</span>, <span class="st">"#08306b"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">how</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/datashade.html">datashade</a></span><span class="op">(</span><span class="va">pts</span><span class="op">$</span><span class="va">x</span>, <span class="va">pts</span><span class="op">$</span><span class="va">y</span>, width <span class="op">=</span> <span class="fl">300</span>, height <span class="op">=</span> <span class="fl">300</span>, colors <span class="op">=</span> <span class="va">ramp</span>, how <span class="op">=</span> <span class="va">how</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/vl_datashade.html">vl_datashade</a></span><span class="op">(</span><span class="va">pts</span><span class="op">$</span><span class="va">x</span>, <span class="va">pts</span><span class="op">$</span><span class="va">y</span>, width <span class="op">=</span> <span class="fl">300</span>, height <span class="op">=</span> <span class="fl">300</span>, colors <span class="op">=</span> <span class="va">ramp</span>, how <span class="op">=</span> <span class="va">how</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">6</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>layout <span class="op">=</span> <span class="fu"><a href="../reference/vl_viewport.html">grid_layout</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>layout <span class="op">=</span> <span class="fu"><a href="../reference/vl_viewport.html">vl_grid_layout</a></span><span class="op">(</span></span>
 <span>    widths <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="st">"null"</span><span class="op">)</span>,</span>
 <span>    heights <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="st">"null"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">panel</span><span class="op">(</span><span class="st">"linear"</span><span class="op">)</span><span class="op">)</span>  <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">panel</span><span class="op">(</span><span class="st">"log"</span><span class="op">)</span><span class="op">)</span>     <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">panel</span><span class="op">(</span><span class="st">"cbrt"</span><span class="op">)</span><span class="op">)</span>    <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">panel</span><span class="op">(</span><span class="st">"eq_hist"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">panel</span><span class="op">(</span><span class="st">"linear"</span><span class="op">)</span><span class="op">)</span>  <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">panel</span><span class="op">(</span><span class="st">"log"</span><span class="op">)</span><span class="op">)</span>     <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">panel</span><span class="op">(</span><span class="st">"cbrt"</span><span class="op">)</span><span class="op">)</span>    <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">panel</span><span class="op">(</span><span class="st">"eq_hist"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="datashading_files/figure-html/how-1.png" class="r-plt" alt="" width="600"></p>
 <p>Clockwise from top-left: <code>"linear"</code> (only the core
 survives), <code>"log"</code>, <code>"cbrt"</code>, and
@@ -234,7 +234,7 @@ rank distribution.</p>
 <div class="section level2">
 <h2 id="lining-up-with-data-axes">Lining up with data axes<a class="anchor" aria-label="anchor" href="#lining-up-with-data-axes"></a>
 </h2>
-<p><code><a href="../reference/datashade.html">datashade()</a></code> bins over <code>xlim</code> by
+<p><code><a href="../reference/vl_datashade.html">vl_datashade()</a></code> bins over <code>xlim</code> by
 <code>ylim</code> and returns a raster that fills its viewport
 (<code>npc</code> <code>0..1</code>). To place it against data axes,
 draw it inside a <code><a href="../reference/vl_viewport.html">vl_viewport()</a></code> whose <code>xscale</code> /
@@ -269,9 +269,9 @@ the two axes.</p>
 <h2 id="a-gallery">A gallery<a class="anchor" aria-label="anchor" href="#a-gallery"></a>
 </h2>
 <p>Because each shaded attractor is just a grob, a gallery is a layout
-of them. Push a <code><a href="../reference/vl_viewport.html">grid_layout()</a></code> of <code>"null"</code>
-(flexible) tracks and drop one <code><a href="../reference/datashade.html">datashade()</a></code> raster into each
-cell. Square cells (from the square window above) keep every map
+of them. Push a <code><a href="../reference/vl_viewport.html">vl_grid_layout()</a></code> of <code>"null"</code>
+(flexible) tracks and drop one <code><a href="../reference/vl_datashade.html">vl_datashade()</a></code> raster into
+each cell. Square cells (from the square window above) keep every map
 undistorted.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gallery</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -290,7 +290,7 @@ undistorted.</p>
 <span><span class="va">cell_px</span> <span class="op">&lt;-</span> <span class="fl">300</span></span>
 <span></span>
 <span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">6</span>, dpi <span class="op">=</span> <span class="fl">100</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>layout <span class="op">=</span> <span class="fu"><a href="../reference/vl_viewport.html">grid_layout</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>layout <span class="op">=</span> <span class="fu"><a href="../reference/vl_viewport.html">vl_grid_layout</a></span><span class="op">(</span></span>
 <span>    widths  <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">ncol</span><span class="op">)</span>, <span class="st">"null"</span><span class="op">)</span>,</span>
 <span>    heights <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">nrow</span><span class="op">)</span>, <span class="st">"null"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -299,7 +299,7 @@ undistorted.</p>
 <span>  <span class="va">a</span> <span class="op">&lt;-</span> <span class="va">gallery</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span></span>
 <span>  <span class="va">orbit</span> <span class="op">&lt;-</span> <span class="fu">attractor</span><span class="op">(</span><span class="va">a</span><span class="op">$</span><span class="va">kind</span>, <span class="va">a</span><span class="op">$</span><span class="va">p</span><span class="op">)</span></span>
 <span>  <span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/window.html" class="external-link">window</a></span><span class="op">(</span><span class="va">orbit</span><span class="op">$</span><span class="va">x</span>, <span class="va">orbit</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span>
-<span>  <span class="va">img</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/datashade.html">datashade</a></span><span class="op">(</span></span>
+<span>  <span class="va">img</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_datashade.html">vl_datashade</a></span><span class="op">(</span></span>
 <span>    <span class="va">orbit</span><span class="op">$</span><span class="va">x</span>, <span class="va">orbit</span><span class="op">$</span><span class="va">y</span>,</span>
 <span>    width <span class="op">=</span> <span class="va">cell_px</span>, height <span class="op">=</span> <span class="va">cell_px</span>,</span>
 <span>    xlim <span class="op">=</span> <span class="va">w</span><span class="op">$</span><span class="va">xlim</span>, ylim <span class="op">=</span> <span class="va">w</span><span class="op">$</span><span class="va">ylim</span>,</span>
@@ -307,7 +307,7 @@ undistorted.</p>
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">row</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="va">ncol</span> <span class="op">+</span> <span class="fl">1</span></span>
 <span>  <span class="va">col</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="va">ncol</span> <span class="op">+</span> <span class="fl">1</span></span>
-<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="va">s</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="va">row</span>, col <span class="op">=</span> <span class="va">col</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="va">s</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="va">row</span>, col <span class="op">=</span> <span class="va">col</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">s</span></span></code></pre></div>
@@ -328,7 +328,7 @@ vertices — draw them as vector paths and you get a solid band that hides
 where the traces actually concentrate. The same aggregate-then-shade
 idea applies: rasterise the lines into a grid where each cell
 accumulates the coverage of the lines crossing it, then colour by that
-density. <code><a href="../reference/datashade_lines.html">datashade_lines()</a></code> does this.</p>
+density. <code><a href="../reference/vl_datashade_lines.html">vl_datashade_lines()</a></code> does this.</p>
 <p>It takes a connected polyline. Pass <code>group</code> to pack many
 series into one call — the line breaks wherever the group id changes (an
 <code>NA</code> coordinate breaks it too), so a whole panel of traces is
@@ -345,8 +345,8 @@ a single call and a single raster.</p>
 <span><span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">k</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">m</span><span class="op">)</span>          <span class="co"># which series each vertex belongs to</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">4</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">t</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/datashade_lines.html">datashade_lines</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">t</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_datashade_lines.html">vl_datashade_lines</a></span><span class="op">(</span></span>
 <span>    <span class="va">t</span>, <span class="va">y</span>, group <span class="op">=</span> <span class="va">grp</span>,</span>
 <span>    width <span class="op">=</span> <span class="fl">600</span>, height <span class="op">=</span> <span class="fl">400</span>,</span>
 <span>    colors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#ffffff"</span>, <span class="st">"#fdd0a2"</span>, <span class="st">"#fd8d3c"</span>, <span class="st">"#d94801"</span>, <span class="st">"#7f2704"</span><span class="op">)</span>,</span>
@@ -363,7 +363,7 @@ saturating to a single flat colour.</p>
 <div class="section level2">
 <h2 id="segments-network-edges">Segments: network edges<a class="anchor" aria-label="anchor" href="#segments-network-edges"></a>
 </h2>
-<p><code><a href="../reference/datashade_lines.html">datashade_segments()</a></code> is the same engine for
+<p><code><a href="../reference/vl_datashade_lines.html">vl_datashade_segments()</a></code> is the same engine for
 <em>independent</em> segments — each element is one
 <code>(x0, y0) -&gt; (x1, y1)</code> line, not a connected path. The
 motivating case is the edges of a large graph: a hairball of tens of
@@ -381,8 +381,8 @@ regions of the layout the edges actually run through.</p>
 <span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="va">n_nodes</span>, <span class="va">n_edges</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">4</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">nx</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">ny</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/datashade_lines.html">datashade_segments</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">nx</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">ny</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_datashade_lines.html">vl_datashade_segments</a></span><span class="op">(</span></span>
 <span>    <span class="va">nx</span><span class="op">[</span><span class="va">a</span><span class="op">]</span>, <span class="va">ny</span><span class="op">[</span><span class="va">a</span><span class="op">]</span>, <span class="va">nx</span><span class="op">[</span><span class="va">b</span><span class="op">]</span>, <span class="va">ny</span><span class="op">[</span><span class="va">b</span><span class="op">]</span>,</span>
 <span>    width <span class="op">=</span> <span class="fl">600</span>, height <span class="op">=</span> <span class="fl">400</span>,</span>
 <span>    colors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#ffffff"</span>, <span class="st">"#c6dbef"</span>, <span class="st">"#6baed6"</span>, <span class="st">"#2171b5"</span>, <span class="st">"#08306b"</span><span class="op">)</span>,</span>
@@ -398,63 +398,63 @@ a plain crossing count.</p>
 </h2>
 <p>Aggregated lines are often a single pixel wide, and a lone pixel
 disappears when the image is shown small or over a busy background.
-<code><a href="../reference/spread.html">spread()</a></code> dilates each non-empty pixel over a small
+<code><a href="../reference/vl_spread.html">vl_spread()</a></code> dilates each non-empty pixel over a small
 neighbourhood — the aggregation is untouched, the marks just get a
-little bolder. <code><a href="../reference/dynspread.html">dynspread()</a></code> chooses the radius automatically
-from how dense the image already is (dense regions spread less), which
-is what the <code>spread = "auto"</code> shortcut on the
+little bolder. <code><a href="../reference/vl_dynspread.html">vl_dynspread()</a></code> chooses the radius
+automatically from how dense the image already is (dense regions spread
+less), which is what the <code>spread = "auto"</code> shortcut on the
 <code>datashade_*</code> functions calls.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sparse</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/datashade_lines.html">datashade_segments</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">sparse</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_datashade_lines.html">vl_datashade_segments</a></span><span class="op">(</span></span>
 <span>  <span class="va">nx</span><span class="op">[</span><span class="va">a</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">1500</span><span class="op">]</span>, <span class="va">ny</span><span class="op">[</span><span class="va">a</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">1500</span><span class="op">]</span>, <span class="va">nx</span><span class="op">[</span><span class="va">b</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">1500</span><span class="op">]</span>, <span class="va">ny</span><span class="op">[</span><span class="va">b</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">1500</span><span class="op">]</span>,</span>
 <span>  width <span class="op">=</span> <span class="fl">300</span>, height <span class="op">=</span> <span class="fl">300</span>, colors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#ffffff"</span>, <span class="st">"#08306b"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">3</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>layout <span class="op">=</span> <span class="fu"><a href="../reference/vl_viewport.html">grid_layout</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>layout <span class="op">=</span> <span class="fu"><a href="../reference/vl_viewport.html">vl_grid_layout</a></span><span class="op">(</span></span>
 <span>    widths <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="st">"null"</span><span class="op">)</span>,</span>
 <span>    heights <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1</span>, <span class="st">"null"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="va">sparse</span><span class="op">)</span>            <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/dynspread.html">dynspread</a></span><span class="op">(</span><span class="va">sparse</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="va">sparse</span><span class="op">)</span>            <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>row <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_dynspread.html">vl_dynspread</a></span><span class="op">(</span><span class="va">sparse</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="datashading_files/figure-html/spread-1.png" class="r-plt" alt="" width="600"></p>
 <p>Left, the raw one-pixel edges; right, the same raster after
-<code><a href="../reference/dynspread.html">dynspread()</a></code>. Pass <code>spread = 2</code> (a fixed radius)
-or <code>spread = "auto"</code> (dynspread) straight to
-<code><a href="../reference/datashade_lines.html">datashade_lines()</a></code> / <code><a href="../reference/datashade_lines.html">datashade_segments()</a></code> to
-fold this into the shading call.</p>
+<code><a href="../reference/vl_dynspread.html">vl_dynspread()</a></code>. Pass <code>spread = 2</code> (a fixed
+radius) or <code>spread = "auto"</code> (dynspread) straight to
+<code><a href="../reference/vl_datashade_lines.html">vl_datashade_lines()</a></code> / <code><a href="../reference/vl_datashade_lines.html">vl_datashade_segments()</a></code>
+to fold this into the shading call.</p>
 </div>
 <div class="section level2">
 <h2 id="recap">Recap<a class="anchor" aria-label="anchor" href="#recap"></a>
 </h2>
 <ul>
 <li>
-<code><a href="../reference/datashade.html">datashade()</a></code> bins a point cloud into a grid and colours
-cells by density, so cost tracks the grid size, not the point count, and
-overplotting becomes signal rather than noise.</li>
+<code><a href="../reference/vl_datashade.html">vl_datashade()</a></code> bins a point cloud into a grid and
+colours cells by density, so cost tracks the grid size, not the point
+count, and overplotting becomes signal rather than noise.</li>
 <li>
-<code><a href="../reference/datashade_lines.html">datashade_lines()</a></code> and <code><a href="../reference/datashade_lines.html">datashade_segments()</a></code>
-do the same for dense timeseries and network edges: an anti-aliased line
-rasteriser accumulates coverage per cell, so overlapping lines add
-rather than saturate.</li>
+<code><a href="../reference/vl_datashade_lines.html">vl_datashade_lines()</a></code> and
+<code><a href="../reference/vl_datashade_lines.html">vl_datashade_segments()</a></code> do the same for dense timeseries
+and network edges: an anti-aliased line rasteriser accumulates coverage
+per cell, so overlapping lines add rather than saturate.</li>
 <li>
 <code>how = "eq_hist"</code> keeps structure visible across orders
 of magnitude; <code>"log"</code>, <code>"cbrt"</code>, and
 <code>"linear"</code> are simpler alternatives.</li>
 <li>
-<code><a href="../reference/spread.html">spread()</a></code> / <code><a href="../reference/dynspread.html">dynspread()</a></code> (or
+<code><a href="../reference/vl_spread.html">vl_spread()</a></code> / <code><a href="../reference/vl_dynspread.html">vl_dynspread()</a></code> (or
 <code>spread =</code> on the <code>datashade_*</code> calls) dilate thin
 rasterised marks so single-pixel lines stay visible.</li>
-<li>The result is one <code><a href="../reference/grob.html">raster_grob()</a></code>. Draw it inside a
+<li>The result is one <code><a href="../reference/grob.html">vl_raster_grob()</a></code>. Draw it inside a
 viewport whose scales match <code>xlim</code> / <code>ylim</code> to
-align it with axes, or tile many of them in a <code><a href="../reference/vl_viewport.html">grid_layout()</a></code>
-for a gallery.</li>
+align it with axes, or tile many of them in a
+<code><a href="../reference/vl_viewport.html">vl_grid_layout()</a></code> for a gallery.</li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="in-a-grammar">In a grammar<a class="anchor" aria-label="anchor" href="#in-a-grammar"></a>
 </h2>
-<p><code><a href="../reference/datashade.html">datashade()</a></code> is the low-level engine: you supply the
+<p><code><a href="../reference/vl_datashade.html">vl_datashade()</a></code> is the low-level engine: you supply the
 coordinates, the limits, and the ramp. A grammar layer on top can wire
 all of that up from a plot spec. <a href="https://r-vellum.github.io/vellumplot/">vellumplot</a> exposes it
 as <code>mark_datashade()</code>, which bins straight from a data frame

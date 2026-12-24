@@ -89,7 +89,7 @@ axes (e.g. <code>x</code> in <code>"native"</code>, <code>y</code> in <code>"npc
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">vl_unit</span><span class="op">(</span><span class="va">values</span>, units <span class="op">=</span> <span class="st">"npc"</span>, data <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">is_unit</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">vl_is_unit</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -111,7 +111,7 @@ recycled to the length of <code>values</code> (it must have length 1 or that len
 so each string unit measures its own label. Or a grob (or
 <code>list(grob = )</code>): <code>"grobwidth"</code> / <code>"grobheight"</code> measure it, and
 <code>"char"</code> / <code>"line"</code> take the font size, <code>cex</code> and <code>lineheight</code> of its own
-<code>gp</code> (the first element of a vector one). A <code><a href="grob.html">text_grob()</a></code> with a font
+<code>gp</code> (the first element of a vector one). A <code><a href="grob.html">vl_text_grob()</a></code> with a font
 size per label sizes them by its base size: the first of a
 <code>gp$fontsize</code> vector, or a single <code>gp$fontsize</code> given alongside a
 <code>fontsize</code> per label, else the default 12 pt (also when that first size

@@ -6,11 +6,11 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Graphical objects (grobs) — grob"><meta name="description" content="Grobs are immutable value objects describing something to draw. Build them
-with the constructors below, add them to a scene with draw(), and render
-with render(). Coordinates accept a vl_unit() vector or a bare numeric
+with the constructors below, add them to a scene with vl_draw(), and render
+with vl_render(). Coordinates accept a vl_unit() vector or a bare numeric
 (interpreted in the default_units)."><meta property="og:description" content="Grobs are immutable value objects describing something to draw. Build them
-with the constructors below, add them to a scene with draw(), and render
-with render(). Coordinates accept a vl_unit() vector or a bare numeric
+with the constructors below, add them to a scene with vl_draw(), and render
+with vl_render(). Coordinates accept a vl_unit() vector or a bare numeric
 (interpreted in the default_units)."><meta property="og:image" content="https://r-vellum.github.io/vellum/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -80,14 +80,14 @@ with render(). Coordinates accept a vl_unit() vector or a bare numeric
 
     <div class="ref-description section level2">
     <p>Grobs are immutable value objects describing something to draw. Build them
-with the constructors below, add them to a scene with <code><a href="vl_scene.html">draw()</a></code>, and render
-with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <code><a href="vl_unit.html">vl_unit()</a></code> vector or a bare numeric
+with the constructors below, add them to a scene with <code><a href="vl_scene.html">vl_draw()</a></code>, and render
+with <code><a href="vl_scene.html">vl_render()</a></code>. Coordinates accept a <code><a href="vl_unit.html">vl_unit()</a></code> vector or a bare numeric
 (interpreted in the <code>default_units</code>).</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">rect_grob</span><span class="op">(</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">vl_rect_grob</span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  y <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  width <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -108,7 +108,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">roundrect_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_roundrect_grob</span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  y <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  width <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -131,7 +131,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  rot <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">lines_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_lines_grob</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
 <span>  arrow <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -150,7 +150,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">polygon_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_polygon_grob</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
 <span>  sketch <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -164,7 +164,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">bezier_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_bezier_grob</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">60</span>,</span>
@@ -178,7 +178,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">spline_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_spline_grob</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
 <span>  shape <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -194,7 +194,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">circle_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_circle_grob</span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  y <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  r <span class="op">=</span> <span class="fl">0.25</span>,</span>
@@ -214,7 +214,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">points_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_points_grob</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
 <span>  size <span class="op">=</span> <span class="fu"><a href="vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">2</span>, <span class="st">"mm"</span><span class="op">)</span>,</span>
@@ -235,7 +235,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">hexagon_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_hexagon_grob</span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  y <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  size <span class="op">=</span> <span class="fu"><a href="vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">2</span>, <span class="st">"mm"</span><span class="op">)</span>,</span>
@@ -257,7 +257,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">sector_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_sector_grob</span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  y <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  r0 <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -281,7 +281,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">loop_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_loop_grob</span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  y <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  size <span class="op">=</span> <span class="fu"><a href="vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">4</span>, <span class="st">"mm"</span><span class="op">)</span>,</span>
@@ -303,7 +303,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">segments_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_segments_grob</span><span class="op">(</span></span>
 <span>  <span class="va">x0</span>,</span>
 <span>  <span class="va">y0</span>,</span>
 <span>  <span class="va">x1</span>,</span>
@@ -327,7 +327,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">path_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_path_grob</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
 <span>  path_id <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -343,7 +343,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">raster_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_raster_grob</span><span class="op">(</span></span>
 <span>  <span class="va">image</span>,</span>
 <span>  x <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  y <span class="op">=</span> <span class="fl">0.5</span>,</span>
@@ -360,7 +360,7 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">text_grob</span><span class="op">(</span></span>
+<span><span class="fu">vl_text_grob</span><span class="op">(</span></span>
 <span>  <span class="va">label</span>,</span>
 <span>  x <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  y <span class="op">=</span> <span class="fl">0.5</span>,</span>
@@ -397,17 +397,17 @@ with <code><a href="vl_scene.html">render()</a></code>. Coordinates accept a <co
 <dt id="arg-width-height">width, height<a class="anchor" aria-label="anchor" href="#arg-width-height"></a></dt>
 <dd><p>Grob size (<code><a href="vl_unit.html">vl_unit()</a></code> or numeric, read in
 <code>default_units</code>), recycled like <code>x</code>/<code>y</code>.
-For most grobs the drawn rectangle size. For <code>hexagon_grob()</code>, the optional
+For most grobs the drawn rectangle size. For <code>vl_hexagon_grob()</code>, the optional
 per-hexagon <strong>full</strong> corner-to-corner extent along x/y: when both are given
 they override <code>size</code> (resolved per-axis, so a hexagon can be <em>non-regular</em>
 and tile a non-square lattice — e.g. <code>"native"</code> units tile in data space
 regardless of device aspect); a <em>regular</em> flat hexagon is
 <code>height == width * sqrt(3) / 2</code>; leave both <code>NULL</code> to use circumradius
-<code>size</code>; must be given together. For <code>loop_grob()</code>, <code>width</code> is instead a
+<code>size</code>; must be given together. For <code>vl_loop_grob()</code>, <code>width</code> is instead a
 dimensionless lateral petal scale in <code>(0, 1]</code> (recycled per loop): <code>1</code>
 (default) is the full teardrop, smaller narrows the petal's <strong>waist</strong>
 without shortening it (the igraph "narrowing" factor).</p>
-<p>For <code>text_grob()</code> these mean something different: <code>width</code> is an
+<p>For <code>vl_text_grob()</code> these mean something different: <code>width</code> is an
 <strong>absolute</strong> wrapping measure (<code>mm</code>/<code>cm</code>/<code>in</code>/<code>pt</code>), and giving it breaks
 the label into lines that fit, making the drawn block a box of exactly that
 width — so <code>just</code> anchors the box rather than the longest line. <code>height</code> is
@@ -417,7 +417,7 @@ happens when the grob is built, and a viewport has no size in
 
 
 <dt id="arg-sketch">sketch<a class="anchor" aria-label="anchor" href="#arg-sketch"></a></dt>
-<dd><p>Optional <code><a href="sketch.html">sketch()</a></code> spec for a hand-drawn look; <code>NULL</code> = crisp.</p></dd>
+<dd><p>Optional <code><a href="vl_sketch.html">vl_sketch()</a></code> spec for a hand-drawn look; <code>NULL</code> = crisp.</p></dd>
 
 
 <dt id="arg-gp">gp<a class="anchor" aria-label="anchor" href="#arg-gp"></a></dt>
@@ -425,7 +425,7 @@ happens when the grob is built, and a viewport has no size in
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
-<dd><p>Optional name (for <code><a href="node_names.html">edit_node()</a></code>).</p></dd>
+<dd><p>Optional name (for <code><a href="vl_node_names.html">vl_edit_node()</a></code>).</p></dd>
 
 
 <dt id="arg-vp">vp<a class="anchor" aria-label="anchor" href="#arg-vp"></a></dt>
@@ -449,7 +449,7 @@ accessibility (ignored by the raster and PDF backends).</p></dd>
 loops, text labels), recycled to the element count like <code>fill</code>, and one
 for a grob that draws one shape (lines, polygons, paths, Béziers, splines,
 rasters, text along a path). Every grob takes one. Emitted by the SVG
-backend as <code>data-key</code> on each element and surfaced by <code><a href="scene_model.html">scene_model()</a></code>,
+backend as <code>data-key</code> on each element and surfaced by <code><a href="vl_scene_model.html">vl_scene_model()</a></code>,
 <code><a href="vl_nearest.html">vl_nearest()</a></code> and <code><a href="vl_brush.html">vl_brush()</a></code> — the join key a host uses to map an
 interaction back to a datum — and the identity an animation pairs marks
 by. <code>NULL</code> (default) emits nothing (a static render is unchanged).
@@ -464,19 +464,19 @@ field values, or a data frame with one row per element and one column per
 field (columnar, cheaper for many elements; row <code>i</code> stands for the record
 of its values, a <code>NULL</code> list-column entry leaving its field out). It never
 reaches the backend (nothing drawn changes); it rides on the scene and is
-returned by <code><a href="scene_model.html">scene_model()</a></code>. <code>NULL</code> (default) = none.</p></dd>
+returned by <code><a href="vl_scene_model.html">vl_scene_model()</a></code>. <code>NULL</code> (default) = none.</p></dd>
 
 
 <dt id="arg-col-lwd-lty-alpha">col, lwd, lty, alpha<a class="anchor" aria-label="anchor" href="#arg-col-lwd-lty-alpha"></a></dt>
 <dd><p>Stroke colour, line width, line type and opacity
 of each element of a batched mark (see <strong>Per-element style</strong>): one value,
 or one per element. <code>NULL</code> (default) uses the value in <code>gp</code>. For
-<code>text_grob()</code>, <code>col</code> and <code>alpha</code> are each label's colour and opacity. An <code>lty</code>
+<code>vl_text_grob()</code>, <code>col</code> and <code>alpha</code> are each label's colour and opacity. An <code>lty</code>
 given per element holds one line type per entry: a character vector of
 names or hex strings, a vector of integer codes, or a list, which can
 also hold a numeric vector of dash lengths.</p>
-<p>On <code>segments_grob()</code> and <code>loop_grob()</code> these are the whole style (they
-have no fill), and on <code>segments_grob()</code> an explicit value strokes each
+<p>On <code>vl_segments_grob()</code> and <code>vl_loop_grob()</code> these are the whole style (they
+have no fill), and on <code>vl_segments_grob()</code> an explicit value strokes each
 segment on its own even when it is one value. Reach for them instead of
 building one grob per segment: varying width or colour that way costs an
 R-side grob each, which is the dominant expense on scenes made of many
@@ -484,7 +484,7 @@ small marks. No backend can stroke segments differently in a single call,
 so the saving is in R, not in the output size.</p>
 <p>These vary the width <em>per element</em>, so the width steps between segments
 and the joins show. For width varying smoothly <em>along</em> one line, with no
-joins to give it away, see <code>lwd_profile</code> in <code><a href="stroke_to_path.html">stroke_to_path()</a></code>.</p></dd>
+joins to give it away, see <code>lwd_profile</code> in <code><a href="vl_stroke_to_path.html">vl_stroke_to_path()</a></code>.</p></dd>
 
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
@@ -501,7 +501,7 @@ and size arguments (<code>x</code>, <code>y</code>, <code>width</code>, <code>he
 constructor; pass <code>"native"</code> to read bare numbers on the viewport's
 <code>xscale</code>/<code>yscale</code>, or an absolute unit such as <code>"mm"</code>. A <code><a href="vl_unit.html">vl_unit()</a></code> keeps
 its own unit. Arguments with a physical default of their own ignore it: a
-bare <code>size</code> on <code>points_grob()</code>, <code>hexagon_grob()</code> and <code>loop_grob()</code>, and
+bare <code>size</code> on <code>vl_points_grob()</code>, <code>vl_hexagon_grob()</code> and <code>vl_loop_grob()</code>, and
 <code>foot</code>, <code>start_cap</code>, <code>end_cap</code> and <code>offset</code>, stay <code>"mm"</code>; an arrow
 <code>length</code> stays <code>"in"</code>. See <strong>Units</strong> below for how a relative length
 resolves.</p></dd>
@@ -515,12 +515,12 @@ stays round.</p></dd>
 
 <dt id="arg-rot">rot<a class="anchor" aria-label="anchor" href="#arg-rot"></a></dt>
 <dd><p>Rotation in degrees, counter-clockwise. A text label turns about
-its anchor; a <code>roundrect_grob()</code> box turns about its centre, one angle or
+its anchor; a <code>vl_roundrect_grob()</code> box turns about its centre, one angle or
 one per box, so a batch of turned label boxes is one grob.</p></dd>
 
 
 <dt id="arg-arrow">arrow<a class="anchor" aria-label="anchor" href="#arg-arrow"></a></dt>
-<dd><p>An <code><a href="vl_arrow.html">vl_arrow()</a></code> spec to draw heads on the line/segment ends, or
+<dd><p>A <code><a href="vl_arrow.html">vl_arrow()</a></code> spec to draw heads on the line/segment ends, or
 <code>NULL</code> for none.</p></dd>
 
 
@@ -529,10 +529,10 @@ one per box, so a batch of turned label boxes is one grob.</p></dd>
 <code>in</code>/<code>pt</code>; a bare numeric is taken as <code>mm</code>) that shorten the drawn line
 inward from its start/end by that physical amount, resolved <strong>at render</strong> in
 device space — so the gap is exact at any size, dpi, and aspect ratio, with
-no reliance on the native scale. For <code>segments_grob()</code> the caps are
+no reliance on the native scale. For <code>vl_segments_grob()</code> the caps are
 per-element (scalar or length-n, recycled like the coordinates); for
-<code>lines_grob()</code> a single (scalar) cap trims each end of the whole polyline.
-<code>NULL</code> (default) leaves the endpoint untouched. When an <code><a href="vl_arrow.html">vl_arrow()</a></code> is also
+<code>vl_lines_grob()</code> a single (scalar) cap trims each end of the whole polyline.
+<code>NULL</code> (default) leaves the endpoint untouched. When a <code><a href="vl_arrow.html">vl_arrow()</a></code> is also
 present its head is placed at the <em>capped</em> end, so the tip lands on the
 boundary (e.g. a node marker) rather than under it. This is what lets a
 directed edge stop at a node's radius. See the acceptance notes in the
@@ -545,22 +545,22 @@ nothing; a zero-length segment is skipped).</p></dd>
 numeric is <code>mm</code>) that shifts the line <strong>perpendicular</strong> to its own direction by
 that physical amount, resolved <strong>at render</strong> in device space. The sign picks
 the side (<code>+</code> left of the direction of travel, <code>−</code> right). For
-<code>segments_grob()</code> it is per-element (scalar or length-n) — passing a vector
+<code>vl_segments_grob()</code> it is per-element (scalar or length-n) — passing a vector
 spreads parallel/reciprocal edges by a fixed physical spacing that tracks mm
-node sizes at any figure size; for <code>lines_grob()</code> a single (scalar) offset
+node sizes at any figure size; for <code>vl_lines_grob()</code> a single (scalar) offset
 rigidly translates the whole polyline along the perpendicular of its overall
 direction. Applied <strong>before</strong> <code>start_cap</code>/<code>end_cap</code> and the arrowhead (offset,
 then cap, then head). <code>NULL</code>/<code>0</code> (default) leaves the geometry untouched.</p></dd>
 
 
 <dt id="arg-lwd-profile">lwd_profile<a class="anchor" aria-label="anchor" href="#arg-lwd-profile"></a></dt>
-<dd><p>For <code>lines_grob()</code>, an optional numeric vector of <strong>one
+<dd><p>For <code>vl_lines_grob()</code>, an optional numeric vector of <strong>one
 width multiplier per vertex</strong>, turning the polyline into a variable-width
 stroke that tapers smoothly between vertices. Each value scales the resolved
 <code>lwd</code>, so <code>c(1, 2, 0)</code> runs from the nominal width, through double, to a
 point. Resolved <strong>at render</strong>, inside the grob's viewport, so the taper is
 correct at any figure size and moves with a panel that is laid out later –
-which is the difference from <code><a href="stroke_to_path.html">stroke_to_path()</a></code>, whose outline is baked at a
+which is the difference from <code><a href="vl_stroke_to_path.html">vl_stroke_to_path()</a></code>, whose outline is baked at a
 page size you supply. <code>NULL</code> (default) draws an ordinary uniform stroke, and
 is byte-for-byte the output you got before this argument existed.</p>
 <p>A varying-width stroke is generated as an outline and <strong>filled</strong> (no backend
@@ -570,7 +570,7 @@ the ribbon while <code>lty</code> and dashing do not apply, and each ribbon is u
 geometry, so it opts out of the batching fast paths – fine for the low
 element counts this is meant for, not for a million points. Cannot be
 combined with <code>sketch</code>. For a profile spread by <strong>arc length</strong> rather than
-per vertex, see <code><a href="stroke_to_path.html">stroke_to_path()</a></code>'s <code>along</code> argument.</p></dd>
+per vertex, see <code><a href="vl_stroke_to_path.html">vl_stroke_to_path()</a></code>'s <code>along</code> argument.</p></dd>
 
 
 <dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
@@ -632,7 +632,7 @@ read in <code>default_units</code>).</p></dd>
 
 
 <dt id="arg-path-id">path_id<a class="anchor" aria-label="anchor" href="#arg-path-id"></a></dt>
-<dd><p><strong><code>path_grob()</code> only</strong>: groups points (one value per point)
+<dd><p><strong><code>vl_path_grob()</code> only</strong>: groups points (one value per point)
 into closed sub-paths, as <code>id</code> does in grid's <code><a href="https://rdrr.io/r/grid/grid.path.html" class="external-link">grid::pathGrob()</a></code>: all
 points sharing a <code>path_id</code> form one sub-path (so a hole is a separate
 <code>path_id</code>), in first-appearance order. <code>NULL</code> makes a single sub-path. Before it existed,
@@ -659,7 +659,7 @@ keeps hard pixel edges.</p></dd>
 
 
 <dt id="arg-label">label<a class="anchor" aria-label="anchor" href="#arg-label"></a></dt>
-<dd><p>Character string(s) to draw, a rich label (<code><a href="md.html">md()</a></code>, <code><a href="tex.html">tex()</a></code>),
+<dd><p>Character string(s) to draw, a rich label (<code><a href="vl_md.html">vl_md()</a></code>, <code><a href="vl_tex.html">vl_tex()</a></code>),
 or a list of labels, one per position. A list may mix rich labels with
 plain strings, which are drawn literally (no markup is read).</p></dd>
 
@@ -685,7 +685,7 @@ instead. Requires <code>width</code>, and one font for every label.</p></dd>
 
 
 <dt id="arg-fontsize-fontface-fontfamily">fontsize, fontface, fontfamily<a class="anchor" aria-label="anchor" href="#arg-fontsize-fontface-fontfamily"></a></dt>
-<dd><p><strong><code>text_grob()</code> only</strong>: each label's
+<dd><p><strong><code>vl_text_grob()</code> only</strong>: each label's
 font size (points), face and family (see <strong>Per-element style</strong>): one
 value, or one per label. <code>NULL</code> (default) uses the value in <code>gp</code>.</p></dd>
 
@@ -696,16 +696,16 @@ value, or one per label. <code>NULL</code> (default) uses the value in <code>gp<
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>sector_grob()</code> draws a batch of annular sectors (pie / donut / rose wedges) in a
+    <p><code>vl_sector_grob()</code> draws a batch of annular sectors (pie / donut / rose wedges) in a
 single call. <code>fill</code> (or a colour vector in <code>gp$fill</code>) recycles per sector, as
 does the stroke style. <code>r0</code> must not exceed <code>r1</code>.</p>
 <p>Passing <code>r0 == r1</code> gives an <strong>open arc</strong> (stroke only). Combined with an
-absolute (<code>mm</code>) radius at a <code>"native"</code> centre and an <code><a href="vl_arrow.html">vl_arrow()</a></code>, the radius is
+absolute (<code>mm</code>) radius at a <code>"native"</code> centre and a <code><a href="vl_arrow.html">vl_arrow()</a></code>, the radius is
 resolved to a device length at render (like a marker <code>size</code>), so the arc tracks
 an mm size at any page size or dpi; the arrowhead sits tangent to the outer arc's
-end. (For node-link <strong>self-loops</strong>, prefer <code>loop_grob()</code> — a teardrop, not a
+end. (For node-link <strong>self-loops</strong>, prefer <code>vl_loop_grob()</code> — a teardrop, not a
 ring.)</p>
-<p><code>loop_grob()</code> draws <strong>self-loops</strong> for node-link diagrams as an igraph-style cubic
+<p><code>vl_loop_grob()</code> draws <strong>self-loops</strong> for node-link diagrams as an igraph-style cubic
 <strong>Bézier teardrop</strong>: it leaves the vertex <code>(x, y)</code> (a <code>"native"</code> anchor), bulges
 out to <code>size</code> along <code>angle</code>, and returns, with an optional <code><a href="vl_arrow.html">vl_arrow()</a></code> head tangent
 to the curve at the returning foot. <code>size</code> and <code>foot</code> are absolute and resolved to
@@ -723,8 +723,8 @@ marks on a viewport's <code>xscale</code>/<code>yscale</code>, pass <code>defaul
 wrap the values in <code>vl_unit(x, "native")</code>. A <code><a href="vl_unit.html">vl_unit()</a></code> always keeps its
 own unit, so one grob can mix units per element.</p>
 <p>A few arguments are absolute by nature and keep their own default whatever
-<code>default_units</code> says: a bare <code>size</code> on <code>points_grob()</code>, <code>hexagon_grob()</code> and
-<code>loop_grob()</code>, and <code>foot</code>, <code>start_cap</code>, <code>end_cap</code> and <code>offset</code>, are
+<code>default_units</code> says: a bare <code>size</code> on <code>vl_points_grob()</code>, <code>vl_hexagon_grob()</code> and
+<code>vl_loop_grob()</code>, and <code>foot</code>, <code>start_cap</code>, <code>end_cap</code> and <code>offset</code>, are
 millimetres; an arrow's <code>length</code> is inches.</p>
 <p>How a relative <strong>length</strong> resolves depends on what it measures:</p><ul><li><p>A <code>width</code> resolves against the viewport's width and a <code>height</code> against
 its height (rects, rasters, viewports, and the <code>width</code>/<code>height</code> of a
@@ -740,9 +740,9 @@ scale.</p></li>
     <h2 id="per-element-style">Per-element style<a class="anchor" aria-label="anchor" href="#per-element-style"></a></h2>
 
 
-<p>The batched marks, <code>rect_grob()</code>, <code>roundrect_grob()</code>, <code>circle_grob()</code>,
-<code>points_grob()</code>, <code>hexagon_grob()</code>, <code>sector_grob()</code>, <code>segments_grob()</code> and
-<code>loop_grob()</code>, take <code>col</code>, <code>fill</code>, <code>lwd</code>, <code>lty</code> and <code>alpha</code> per element
+<p>The batched marks, <code>vl_rect_grob()</code>, <code>vl_roundrect_grob()</code>, <code>vl_circle_grob()</code>,
+<code>vl_points_grob()</code>, <code>vl_hexagon_grob()</code>, <code>vl_sector_grob()</code>, <code>vl_segments_grob()</code> and
+<code>vl_loop_grob()</code>, take <code>col</code>, <code>fill</code>, <code>lwd</code>, <code>lty</code> and <code>alpha</code> per element
 (segments and loops have no <code>fill</code>). Each is one value or one per element,
 recycled to the element count, and comes from the argument of that name or,
 when that is <code>NULL</code>, from <code>gp</code>: a colour, width or opacity vector in <code>gp</code>, or
@@ -756,7 +756,7 @@ overlapping elements stack as they are listed. An element's <code>alpha</code>
 multiplies the alpha of the viewports above it, as <code>gp$alpha</code> does. A
 missing value (<code>NA</code>) draws nothing for a colour, a width or a line type, and
 keeps the opacity of the enclosing viewports for <code>alpha</code>.</p>
-<p><code>text_grob()</code> takes <code>col</code>, <code>alpha</code>, <code>fontsize</code>, <code>fontface</code> and
+<p><code>vl_text_grob()</code> takes <code>col</code>, <code>alpha</code>, <code>fontsize</code>, <code>fontface</code> and
 <code>fontfamily</code> per label under the same rules: an argument of that name or a
 vector in <code>gp</code>, of length 1 or one per label. A label with a missing
 <code>fontsize</code> or <code>col</code> draws nothing. A <code>gp$fontsize</code> per label is scaled by
@@ -766,7 +766,7 @@ picks one size for every label, so it needs one font. A <code>"char"</code> or
 size: the first of a <code>gp$fontsize</code> vector, as grid does, or a single
 <code>gp$fontsize</code> given with per-label <code>fontsize</code>, else the default 12 pt; a
 missing one also falls back to 12 pt. A list of labels counts one element per
-label; a single <code><a href="md.html">md()</a></code> or <code><a href="tex.html">tex()</a></code> label is drawn at every position. Labels
+label; a single <code><a href="vl_md.html">vl_md()</a></code> or <code><a href="vl_tex.html">vl_tex()</a></code> label is drawn at every position. Labels
 with a size per label are shaped at their size rounded to 1/64 pt and scaled
 to it, so a continuous size per label costs one shaping pass per 1/64 pt
 rather than one per label. Each glyph keeps its exact size. Its position

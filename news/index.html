@@ -79,7 +79,7 @@
 <div class="section level3">
 <h3 id="features-0-23-0">Features<a class="anchor" aria-label="anchor" href="#features-0-23-0"></a></h3>
 <ul><li>
-<code><a href="../reference/display.html">display()</a></code> takes a <code>compile</code> function that lays the scene out again for each size the device takes, so vellumplot lays a plot in RStudio’s or Positron’s Plots pane out afresh when the pane is resized (<a href="https://github.com/r-vellum/vellum/issues/219" class="external-link">#219</a>).</li>
+<code><a href="../reference/vellum-deprecated.html">display()</a></code> takes a <code>compile</code> function that lays the scene out again for each size the device takes, so vellumplot lays a plot in RStudio’s or Positron’s Plots pane out afresh when the pane is resized (<a href="https://github.com/r-vellum/vellum/issues/219" class="external-link">#219</a>).</li>
 </ul></div>
 <div class="section level3">
 <h3 id="performance-0-23-0">Performance<a class="anchor" aria-label="anchor" href="#performance-0-23-0"></a></h3>
@@ -97,7 +97,7 @@
 <ul><li><p>SVG text in a named font family falls back to that font’s generic family (serif, sans-serif or monospace) where the viewer lacks the font (<a href="https://github.com/r-vellum/vellum/issues/228" class="external-link">#228</a>).</p></li>
 <li><p>SVG text in a font family that is not installed names the default font it was drawn in, not the missing family (<a href="https://github.com/r-vellum/vellum/issues/221" class="external-link">#221</a>).</p></li>
 <li><p>SVG text writes the lines of right- or centre-aligned multi-line text with <code>text-anchor</code> <code>end</code> or <code>middle</code>, so they stay aligned in a browser’s fallback font (<a href="https://github.com/r-vellum/vellum/issues/220" class="external-link">#220</a>), and keeps right-aligned lines flush when a line ends in white space (<a href="https://github.com/r-vellum/vellum/issues/223" class="external-link">#223</a>).</p></li>
-<li><p><code>text_grob(align =)</code> aligns the lines of a multi-line <code><a href="../reference/md.html">md()</a></code> label too (<a href="https://github.com/r-vellum/vellum/issues/218" class="external-link">#218</a>).</p></li>
+<li><p><code>text_grob(align =)</code> aligns the lines of a multi-line <code><a href="../reference/vellum-deprecated.html">md()</a></code> label too (<a href="https://github.com/r-vellum/vellum/issues/218" class="external-link">#218</a>).</p></li>
 </ul></div>
 <div class="section level4">
 <h4 id="right-to-left-text-0-23-0">Right-to-left text<a class="anchor" aria-label="anchor" href="#right-to-left-text-0-23-0"></a></h4>
@@ -116,7 +116,7 @@
 <div class="section level3">
 <h3 id="features-0-22-0">Features<a class="anchor" aria-label="anchor" href="#features-0-22-0"></a></h3>
 <ul><li><p><code><a href="../reference/vl_font_metrics.html">vl_font_metrics()</a></code> reports a font’s ascent, descent, line height, cap height and x-height as vellum draws it (<a href="https://github.com/r-vellum/vellum/issues/195" class="external-link">#195</a>).</p></li>
-<li><p><code><a href="../reference/grob.html">roundrect_grob()</a></code> takes <code>rot</code>, turning each box about its centre by its own angle (<a href="https://github.com/r-vellum/vellum/issues/206" class="external-link">#206</a>).</p></li>
+<li><p><code><a href="../reference/vellum-deprecated.html">roundrect_grob()</a></code> takes <code>rot</code>, turning each box about its centre by its own angle (<a href="https://github.com/r-vellum/vellum/issues/206" class="external-link">#206</a>).</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-0-22-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-22-0"></a></h3>
@@ -133,15 +133,15 @@
 </ul></div>
 <div class="section level4">
 <h4 id="output-0-22-0">Output<a class="anchor" aria-label="anchor" href="#output-0-22-0"></a></h4>
-<ul><li><p><code><a href="../reference/render_all.html">render_all()</a></code> no longer crashes its workers on macOS, where it renders in turn by default and on socket workers when <code>workers</code> is given. An error while rendering in turn keeps the classes of the error that stopped it (<a href="https://github.com/r-vellum/vellum/issues/207" class="external-link">#207</a>, <a href="https://github.com/r-vellum/vellum/issues/215" class="external-link">#215</a>).</p></li>
+<ul><li><p><code><a href="../reference/vellum-deprecated.html">render_all()</a></code> no longer crashes its workers on macOS, where it renders in turn by default and on socket workers when <code>workers</code> is given. An error while rendering in turn keeps the classes of the error that stopped it (<a href="https://github.com/r-vellum/vellum/issues/207" class="external-link">#207</a>, <a href="https://github.com/r-vellum/vellum/issues/215" class="external-link">#215</a>).</p></li>
 <li><p><code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> and <code><a href="../reference/vl_render_frame.html">vl_render_frame()</a></code> blend a viewport’s <code>gp</code> between keyframes, as they do a grob’s (<a href="https://github.com/r-vellum/vellum/issues/200" class="external-link">#200</a>).</p></li>
 <li><p><code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> raises an error when the last bytes of a GIF cannot be written, instead of leaving a truncated file (<a href="https://github.com/r-vellum/vellum/issues/197" class="external-link">#197</a>).</p></li>
 <li><p>PowerPoint output raises the “raster too large” error, as PNG output does, when a mask, blend mode, effect, group opacity or a raster under a path clip would need a raster over the pixel cap (<a href="https://github.com/r-vellum/vellum/issues/198" class="external-link">#198</a>, <a href="https://github.com/r-vellum/vellum/issues/202" class="external-link">#202</a>).</p></li>
-<li><p>After <code><a href="../reference/vl_clear_render_cache.html">vl_clear_render_cache()</a></code>, a scene and the scenes <code><a href="../reference/node_names.html">edit_node()</a></code> derived from it still reuse each other’s cached repaint boundaries (<a href="https://github.com/r-vellum/vellum/issues/201" class="external-link">#201</a>).</p></li>
+<li><p>After <code><a href="../reference/vl_clear_render_cache.html">vl_clear_render_cache()</a></code>, a scene and the scenes <code><a href="../reference/vellum-deprecated.html">edit_node()</a></code> derived from it still reuse each other’s cached repaint boundaries (<a href="https://github.com/r-vellum/vellum/issues/201" class="external-link">#201</a>).</p></li>
 </ul></div>
 <div class="section level4">
 <h4 id="other-fixes-0-22-0">Other fixes<a class="anchor" aria-label="anchor" href="#other-fixes-0-22-0"></a></h4>
-<ul><li><p><code><a href="../reference/grob.html">sector_grob()</a></code> reports <code>r0</code> &gt; <code>r1</code> for vector radii instead of failing while building its message (<a href="https://github.com/r-vellum/vellum/issues/203" class="external-link">#203</a>).</p></li>
+<ul><li><p><code><a href="../reference/vellum-deprecated.html">sector_grob()</a></code> reports <code>r0</code> &gt; <code>r1</code> for vector radii instead of failing while building its message (<a href="https://github.com/r-vellum/vellum/issues/203" class="external-link">#203</a>).</p></li>
 <li><p>On webR, an error from vellum’s Rust code raises an R error instead of aborting the session (<a href="https://github.com/r-vellum/vellum/issues/196" class="external-link">#196</a>).</p></li>
 </ul></div>
 </div>
@@ -164,12 +164,12 @@
 </ul></div>
 <div class="section level3">
 <h3 id="features-0-21-0">Features<a class="anchor" aria-label="anchor" href="#features-0-21-0"></a></h3>
-<ul><li><p><code><a href="../reference/grob.html">rect_grob()</a></code>, <code><a href="../reference/grob.html">circle_grob()</a></code> and <code><a href="../reference/grob.html">points_grob()</a></code> take a <code>col</code> and <code>fill</code> per element and <code><a href="../reference/grob.html">segments_grob()</a></code> a <code>gp$col</code> per segment, so <code><a href="../reference/as_vellum.html">as_vellum()</a></code> draws a colour-mapped scatter as one grob (<a href="https://github.com/r-vellum/vellum/issues/169" class="external-link">#169</a>).</p></li>
-<li><p><code><a href="../reference/grob.html">text_grob()</a></code> takes <code>col</code>, <code>alpha</code>, <code>fontsize</code>, <code>fontface</code> and <code>fontfamily</code> per label (<a href="https://github.com/r-vellum/vellum/issues/182" class="external-link">#182</a>).</p></li>
+<ul><li><p><code><a href="../reference/vellum-deprecated.html">rect_grob()</a></code>, <code><a href="../reference/vellum-deprecated.html">circle_grob()</a></code> and <code><a href="../reference/vellum-deprecated.html">points_grob()</a></code> take a <code>col</code> and <code>fill</code> per element and <code><a href="../reference/vellum-deprecated.html">segments_grob()</a></code> a <code>gp$col</code> per segment, so <code><a href="../reference/as_vellum.html">as_vellum()</a></code> draws a colour-mapped scatter as one grob (<a href="https://github.com/r-vellum/vellum/issues/169" class="external-link">#169</a>).</p></li>
+<li><p><code><a href="../reference/vellum-deprecated.html">text_grob()</a></code> takes <code>col</code>, <code>alpha</code>, <code>fontsize</code>, <code>fontface</code> and <code>fontfamily</code> per label (<a href="https://github.com/r-vellum/vellum/issues/182" class="external-link">#182</a>).</p></li>
 <li><p><code><a href="../reference/vl_arrow.html">vl_arrow()</a></code> takes a <code>fill</code> for closed heads, one colour or one per element (<a href="https://github.com/r-vellum/vellum/issues/186" class="external-link">#186</a>).</p></li>
-<li><p>Every grob takes <code>key</code> and <code>meta</code>, and <code><a href="../reference/grob.html">path_grob()</a></code> groups rings by <code>path_id</code>, leaving <code>id</code> for the semantic id (<a href="https://github.com/r-vellum/vellum/issues/176" class="external-link">#176</a>).</p></li>
-<li><p><code><a href="../reference/node_names.html">edit_node()</a></code> checks values as the grob constructors do, takes <code>col</code> and <code>fill</code> per element and edits every match with <code>all = TRUE</code> (<a href="https://github.com/r-vellum/vellum/issues/148" class="external-link">#148</a>, <a href="https://github.com/r-vellum/vellum/issues/171" class="external-link">#171</a>).</p></li>
-<li><p><code><a href="../reference/vl_scene.html">vl_scene()</a></code> and <code><a href="../reference/describe.html">describe()</a></code> set the ids of a scene’s SVG with <code>id_prefix</code> (<a href="https://github.com/r-vellum/vellum/issues/145" class="external-link">#145</a>).</p></li>
+<li><p>Every grob takes <code>key</code> and <code>meta</code>, and <code><a href="../reference/vellum-deprecated.html">path_grob()</a></code> groups rings by <code>path_id</code>, leaving <code>id</code> for the semantic id (<a href="https://github.com/r-vellum/vellum/issues/176" class="external-link">#176</a>).</p></li>
+<li><p><code><a href="../reference/vellum-deprecated.html">edit_node()</a></code> checks values as the grob constructors do, takes <code>col</code> and <code>fill</code> per element and edits every match with <code>all = TRUE</code> (<a href="https://github.com/r-vellum/vellum/issues/148" class="external-link">#148</a>, <a href="https://github.com/r-vellum/vellum/issues/171" class="external-link">#171</a>).</p></li>
+<li><p><code><a href="../reference/vl_scene.html">vl_scene()</a></code> and <code><a href="../reference/vellum-deprecated.html">describe()</a></code> set the ids of a scene’s SVG with <code>id_prefix</code> (<a href="https://github.com/r-vellum/vellum/issues/145" class="external-link">#145</a>).</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-0-21-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-21-0"></a></h3>
@@ -192,22 +192,22 @@
 <div class="section level4">
 <h4 id="other-fixes-0-21-0">Other fixes<a class="anchor" aria-label="anchor" href="#other-fixes-0-21-0"></a></h4>
 <ul><li><p>A colour given as a palette index follows the current <code><a href="https://rdrr.io/r/grDevices/palette.html" class="external-link">palette()</a></code> (<a href="https://github.com/r-vellum/vellum/issues/153" class="external-link">#153</a>).</p></li>
-<li><p><code><a href="../reference/grob.html">segments_grob()</a></code> draws each arrowhead in its own segment’s <code>col</code> and <code>lwd</code>, also when sketched; raster outlines a default closed arrowhead along all three edges (<a href="https://github.com/r-vellum/vellum/issues/139" class="external-link">#139</a>, <a href="https://github.com/r-vellum/vellum/issues/140" class="external-link">#140</a>, <a href="https://github.com/r-vellum/vellum/issues/190" class="external-link">#190</a>).</p></li>
-<li><p><code><a href="../reference/grob.html">text_grob()</a></code> counts a list of rich labels one per label, and sizes <code>char</code> and <code>line</code> units by its <code>gp</code> font size (<a href="https://github.com/r-vellum/vellum/issues/185" class="external-link">#185</a>).</p></li>
+<li><p><code><a href="../reference/vellum-deprecated.html">segments_grob()</a></code> draws each arrowhead in its own segment’s <code>col</code> and <code>lwd</code>, also when sketched; raster outlines a default closed arrowhead along all three edges (<a href="https://github.com/r-vellum/vellum/issues/139" class="external-link">#139</a>, <a href="https://github.com/r-vellum/vellum/issues/140" class="external-link">#140</a>, <a href="https://github.com/r-vellum/vellum/issues/190" class="external-link">#190</a>).</p></li>
+<li><p><code><a href="../reference/vellum-deprecated.html">text_grob()</a></code> counts a list of rich labels one per label, and sizes <code>char</code> and <code>line</code> units by its <code>gp</code> font size (<a href="https://github.com/r-vellum/vellum/issues/185" class="external-link">#185</a>).</p></li>
 <li><p><code><a href="../reference/vl_lint.html">vl_lint()</a></code> judges <code>alpha</code>, <code>lwd</code>, <code>invisible_fill</code>, <code>double_draw</code> and <code>occluded</code> per element, and a scene spec with per-element style asks older vellum to upgrade (<a href="https://github.com/r-vellum/vellum/issues/171" class="external-link">#171</a>, <a href="https://github.com/r-vellum/vellum/issues/178" class="external-link">#178</a>).</p></li>
 <li><p>SVG and PDF output draw a viewport mask as vector geometry instead of a page-sized image (<a href="https://github.com/r-vellum/vellum/issues/152" class="external-link">#152</a>).</p></li>
 <li><p>PNG output records the scene’s dpi, so Word, PowerPoint and LaTeX place a figure at its physical size (<a href="https://github.com/r-vellum/vellum/issues/143" class="external-link">#143</a>).</p></li>
 <li><p>Animations follow <code>options(vellum.simplify)</code> and <code>options(vellum.glyph_bitmap)</code>, and redraw the content of a <code>vl_viewport(cache = TRUE)</code> subtree in every frame (<a href="https://github.com/r-vellum/vellum/issues/141" class="external-link">#141</a>, <a href="https://github.com/r-vellum/vellum/issues/142" class="external-link">#142</a>).</p></li>
-<li><p><code><a href="../reference/render_all.html">render_all()</a></code> errors when a parallel render fails, and a failed <code><a href="../reference/vl_scene.html">render()</a></code> or <code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> frees its memory and threads first (<a href="https://github.com/r-vellum/vellum/issues/146" class="external-link">#146</a>, <a href="https://github.com/r-vellum/vellum/issues/151" class="external-link">#151</a>).</p></li>
+<li><p><code><a href="../reference/vellum-deprecated.html">render_all()</a></code> errors when a parallel render fails, and a failed <code><a href="../reference/vellum-deprecated.html">render()</a></code> or <code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> frees its memory and threads first (<a href="https://github.com/r-vellum/vellum/issues/146" class="external-link">#146</a>, <a href="https://github.com/r-vellum/vellum/issues/151" class="external-link">#151</a>).</p></li>
 <li><p>vellum builds on 64-bit Windows with current Rust, and installing it compiles its Rust dependencies once (<a href="https://github.com/r-vellum/vellum/issues/150" class="external-link">#150</a>, <a href="https://github.com/r-vellum/vellum/issues/154" class="external-link">#154</a>).</p></li>
 </ul></div>
 </div>
 <div class="section level3">
 <h3 id="performance-0-21-0">Performance<a class="anchor" aria-label="anchor" href="#performance-0-21-0"></a></h3>
-<ul><li><p><code><a href="../reference/as_vellum.html">as_vellum()</a></code> draws text with a size or colour per label as one <code><a href="../reference/grob.html">text_grob()</a></code>, and <code><a href="../reference/grob.html">text_grob()</a></code> shapes once per 1/64 pt instead of once per label, so <code>geom_text(aes(size = ))</code> compiles faster (<a href="https://github.com/r-vellum/vellum/issues/191" class="external-link">#191</a>, <a href="https://github.com/r-vellum/vellum/issues/193" class="external-link">#193</a>, <a href="https://github.com/r-vellum/vellum/issues/194" class="external-link">#194</a>).</p></li>
-<li><p>Raster draws a large <code><a href="../reference/grob.html">points_grob()</a></code> or <code><a href="../reference/grob.html">circle_grob()</a></code> cloud with per-element colours from sprites, and <code><a href="../reference/grob.html">segments_grob()</a></code> and <code><a href="../reference/grob.html">roundrect_grob()</a></code> with a style per element render faster (<a href="https://github.com/r-vellum/vellum/issues/172" class="external-link">#172</a>, <a href="https://github.com/r-vellum/vellum/issues/187" class="external-link">#187</a>).</p></li>
+<ul><li><p><code><a href="../reference/as_vellum.html">as_vellum()</a></code> draws text with a size or colour per label as one <code><a href="../reference/vellum-deprecated.html">text_grob()</a></code>, and <code><a href="../reference/vellum-deprecated.html">text_grob()</a></code> shapes once per 1/64 pt instead of once per label, so <code>geom_text(aes(size = ))</code> compiles faster (<a href="https://github.com/r-vellum/vellum/issues/191" class="external-link">#191</a>, <a href="https://github.com/r-vellum/vellum/issues/193" class="external-link">#193</a>, <a href="https://github.com/r-vellum/vellum/issues/194" class="external-link">#194</a>).</p></li>
+<li><p>Raster draws a large <code><a href="../reference/vellum-deprecated.html">points_grob()</a></code> or <code><a href="../reference/vellum-deprecated.html">circle_grob()</a></code> cloud with per-element colours from sprites, and <code><a href="../reference/vellum-deprecated.html">segments_grob()</a></code> and <code><a href="../reference/vellum-deprecated.html">roundrect_grob()</a></code> with a style per element render faster (<a href="https://github.com/r-vellum/vellum/issues/172" class="external-link">#172</a>, <a href="https://github.com/r-vellum/vellum/issues/187" class="external-link">#187</a>).</p></li>
 <li><p><code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> renders on at most <code>options(vellum.threads)</code> threads and holds less memory (<a href="https://github.com/r-vellum/vellum/issues/144" class="external-link">#144</a>).</p></li>
-<li><p><code><a href="../reference/hit_test.html">hit_test()</a></code> answers from the render’s compiled scene instead of compiling it again (<a href="https://github.com/r-vellum/vellum/issues/175" class="external-link">#175</a>).</p></li>
+<li><p><code><a href="../reference/vellum-deprecated.html">hit_test()</a></code> answers from the render’s compiled scene instead of compiling it again (<a href="https://github.com/r-vellum/vellum/issues/175" class="external-link">#175</a>).</p></li>
 <li><p><code><a href="../reference/vl_lint.html">vl_lint()</a></code> is fast again on large batches with per-element colours (<a href="https://github.com/r-vellum/vellum/issues/180" class="external-link">#180</a>).</p></li>
 <li><p>vellum’s memo of parsed colours is capped, and <code><a href="../reference/vl_clear_render_cache.html">vl_clear_render_cache()</a></code> empties it (<a href="https://github.com/r-vellum/vellum/issues/149" class="external-link">#149</a>).</p></li>
 </ul></div>
@@ -225,33 +225,33 @@
 <div class="section level3">
 <h3 id="breaking-changes-0-19-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-19-0"></a></h3>
 <ul><li>
-<code><a href="../reference/vl_strwidth.html">vl_strheight()</a></code> measures a multi-line string at the spacing it is drawn with, as <code><a href="../reference/grobwidth.html">grobheight()</a></code> does. A new <code>lineheight</code> argument sets the spacing, and a <code>"strheight"</code> unit passes the <code>lineheight</code> in its <code>data</code> on to it. Single lines, widths and <code><a href="../reference/md.html">md()</a></code> labels at the default spacing are unchanged.</li>
+<code><a href="../reference/vl_strwidth.html">vl_strheight()</a></code> measures a multi-line string at the spacing it is drawn with, as <code><a href="../reference/vellum-deprecated.html">grobheight()</a></code> does. A new <code>lineheight</code> argument sets the spacing, and a <code>"strheight"</code> unit passes the <code>lineheight</code> in its <code>data</code> on to it. Single lines, widths and <code><a href="../reference/vellum-deprecated.html">md()</a></code> labels at the default spacing are unchanged.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="new-features-0-19-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-19-0"></a></h3>
 <ul><li>PowerPoint output writes a layer of points as a few editable freeforms instead of one shape per point, keeping the stacking order.</li>
 <li>
-<code><a href="../reference/md.html">md()</a></code> labels are editable text in PowerPoint output, one run per styled span, with raised and lowered runs for superscripts and subscripts. Labels with inline math, <code><a href="../reference/tex.html">tex()</a></code> labels, halos and <code>text = "outline"</code> stay outlines.</li>
+<code><a href="../reference/vellum-deprecated.html">md()</a></code> labels are editable text in PowerPoint output, one run per styled span, with raised and lowered runs for superscripts and subscripts. Labels with inline math, <code><a href="../reference/vellum-deprecated.html">tex()</a></code> labels, halos and <code>text = "outline"</code> stay outlines.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-19-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-19-0"></a></h3>
-<ul><li>Multi-line plain, wrapped and <code><a href="../reference/md.html">md()</a></code> labels draw and measure at their gp’s <code>lineheight</code> (default 1.2), in <code><a href="../reference/grobwidth.html">grobheight()</a></code>, <code>"line"</code> units and PowerPoint output too. <code><a href="../reference/as_vellum.html">as_vellum()</a></code> output of multi-line ggplot2 and grid text changes accordingly, and an invalid <code>lineheight</code> is an error.</li>
+<ul><li>Multi-line plain, wrapped and <code><a href="../reference/vellum-deprecated.html">md()</a></code> labels draw and measure at their gp’s <code>lineheight</code> (default 1.2), in <code><a href="../reference/vellum-deprecated.html">grobheight()</a></code>, <code>"line"</code> units and PowerPoint output too. <code><a href="../reference/as_vellum.html">as_vellum()</a></code> output of multi-line ggplot2 and grid text changes accordingly, and an invalid <code>lineheight</code> is an error.</li>
 <li>
 <code>"char"</code> and <code>"line"</code> units resolved against a grob use the font size and <code>cex</code> of the grob’s own <code>gp</code>; a font size inherited from an enclosing viewport is not seen.</li>
 <li>Labels longer than 10,000 bytes compile.</li>
 <li>A grob’s own viewport keeps its mask, opacity, blend, blur and shadow, as when the same viewport is pushed around the grob; <code>cache</code> still needs a pushed viewport.</li>
-<li>A leaf grob with a named viewport of its own can be drawn, and <code><a href="../reference/scene_model.html">scene_model()</a></code> attributes its elements to that viewport’s panel.</li>
+<li>A leaf grob with a named viewport of its own can be drawn, and <code><a href="../reference/vellum-deprecated.html">scene_model()</a></code> attributes its elements to that viewport’s panel.</li>
 <li>A text grob with its own viewport no longer leaves that viewport pushed for the grobs drawn after it.</li>
 <li>
-<code><a href="../reference/scene_model.html">scene_model()</a></code> ignores viewports inside a <code><a href="../reference/vl_pattern.html">vl_pattern()</a></code> tile.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_model()</a></code> ignores viewports inside a <code><a href="../reference/vl_pattern.html">vl_pattern()</a></code> tile.</li>
 <li>
-<code><a href="../reference/scene_model.html">scene_model()</a></code> keeps every panel when several viewports share a name: the new <code>instance</code> column of <code>panels</code> and <code>panel_instance</code> column of <code>elements</code> tell them apart.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_model()</a></code> keeps every panel when several viewports share a name: the new <code>instance</code> column of <code>panels</code> and <code>panel_instance</code> column of <code>elements</code> tell them apart.</li>
 <li>PowerPoint text boxes are anchored at their bottom edge, so labels sit within a couple of pixels of vellum’s placement in LibreOffice and Keynote for most fonts (PowerPoint itself is unchecked).</li>
 <li>The paragraph alignment of a multi-line PowerPoint label follows its <code>hjust</code>.</li>
 <li>PowerPoint output keeps vellum’s line spacing in labels with blank lines, trailing newlines or CRLF line breaks.</li>
 <li>
-<code><a href="../reference/scene_display_list.html">scene_display_list()</a></code> lists a hatched point marker of any shape as exact geometry, as it does a hatched circle.</li>
-<li>The picking outline of <code><a href="../reference/grob.html">roundrect_grob()</a></code> follows its drawn corners.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_display_list()</a></code> lists a hatched point marker of any shape as exact geometry, as it does a hatched circle.</li>
+<li>The picking outline of <code><a href="../reference/vellum-deprecated.html">roundrect_grob()</a></code> follows its drawn corners.</li>
 <li>A numeric <code>fontweight</code> prefers a family’s normal-width faces, so <code>fontweight = 900</code> with Helvetica Neue draws Bold rather than Condensed Black.</li>
 <li>
 <code><a href="../reference/vl_pattern.html">vl_pattern()</a></code> accepts <code><a href="../reference/vl_unit.html">vl_unit()</a></code> cell sizes and positions, and errors clearly on a combination that cannot work.</li>
@@ -259,7 +259,7 @@
 <li>Geometry far from the origin keeps its precision: viewport placement is composed in double precision, and far markers, sectors, circles, rects and hexagons are built in double precision.</li>
 <li>Geometry reaching far past the page (shapes, strokes, clips and raster images) is cut to the page before drawing, so its visible part appears in the right place in PNG, SVG, PDF and PowerPoint, and PNG no longer panics.</li>
 <li>
-<code><a href="../reference/scene_display_list.html">scene_display_list()</a></code> is smaller for huge arcs off the page.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_display_list()</a></code> is smaller for huge arcs off the page.</li>
 <li>A clip that cannot be represented (a non-finite box, an empty clip polygon) clips everything away on every backend.</li>
 <li>Known issue: on macOS the variable font Skia can crash R inside textshaping once <code><a href="https://systemfonts.r-lib.org/reference/system_fonts.html" class="external-link">systemfonts::system_fonts()</a></code> has run, as a numeric <code>fontweight</code> does. Avoid Skia until this is fixed upstream.</li>
 </ul></div>
@@ -268,7 +268,7 @@
 <ul><li>New articles “Editable PowerPoint output” (<code><a href="../articles/powerpoint.html">vignette("powerpoint")</a></code>) and “Keyframe animation in the engine” (<code><a href="../articles/animation.html">vignette("animation")</a></code>), and a new Animation section in the reference.</li>
 <li>The output-formats matrix gains a PowerPoint column, and the typography, scene-contract, retained-mode, scenes-as-values and coming-from-grid articles cover font weights, split render layers, <code><a href="../reference/vl_brush.html">vl_brush()</a></code>, <code>scene_inset(fit =)</code> and <code>default_units</code>.</li>
 <li>
-<code><a href="../reference/scene_display_list.html">?scene_display_list</a></code>, <code><a href="../reference/scene_svg.html">?scene_svg</a></code> and the scene-contract article explain how hatched fills are listed.</li>
+<code><a href="../reference/vellum-deprecated.html">?scene_display_list</a></code>, <code><a href="../reference/vellum-deprecated.html">?scene_svg</a></code> and the scene-contract article explain how hatched fills are listed.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -277,17 +277,17 @@
 <h3 id="new-features-0-18-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-18-0"></a></h3>
 <ul><li>A DrawingML backend writes a scene as editable PowerPoint shapes: paths as freeforms, rectangles and circles as presets, rasters as pictures, text as native text runs sized to vellum’s measurement, and panels as named groups.</li>
 <li>
-<code><a href="https://davidgohel.github.io/officer/reference/ph_with.html" class="external-link">officer::ph_with()</a></code> places a <code><a href="../reference/vl_scene.html">vl_scene()</a></code> on a slide, and <code><a href="../reference/as_dml.html">as_dml()</a></code> wraps anything <code><a href="../reference/as_vellum_scene.html">as_vellum_scene()</a></code> compiles for the same call. officer stays in Suggests.</li>
+<code><a href="https://davidgohel.github.io/officer/reference/ph_with.html" class="external-link">officer::ph_with()</a></code> places a <code><a href="../reference/vl_scene.html">vl_scene()</a></code> on a slide, and <code><a href="../reference/vellum-deprecated.html">as_dml()</a></code> wraps anything <code><a href="../reference/as_vellum_scene.html">as_vellum_scene()</a></code> compiles for the same call. officer stays in Suggests.</li>
 <li>
-<code><a href="../reference/as_dml.html">as_dml()</a></code> and <code>ph_with()</code> take <code>resize</code> (<code>resize = FALSE</code> keeps the scene’s size) and <code>text = "outline"</code>; the scene’s title and description become the group’s name and alt text.</li>
+<code><a href="../reference/vellum-deprecated.html">as_dml()</a></code> and <code>ph_with()</code> take <code>resize</code> (<code>resize = FALSE</code> keeps the scene’s size) and <code>text = "outline"</code>; the scene’s title and description become the group’s name and alt text.</li>
 <li>PowerPoint output honours clipping by cutting geometry to the clip region in advance; native text crossing a clip edge is drawn whole, with a warning.</li>
 <li>PowerPoint output draws gradients and patterns natively, and masks, blend modes and effects as pictures of the region they cover, with a warning.</li>
 <li>
-<code>render(scene, "deck.pptx")</code> writes a PowerPoint file and <code><a href="../reference/pptx_pages.html">pptx_pages()</a></code> a deck with one slide per scene, without officer. The files are reproducible byte for byte.</li>
+<code>render(scene, "deck.pptx")</code> writes a PowerPoint file and <code><a href="../reference/vellum-deprecated.html">pptx_pages()</a></code> a deck with one slide per scene, without officer. The files are reproducible byte for byte.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-18-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-18-0"></a></h3>
-<ul><li>PDF output no longer aborts R on a point marker or circle with a missing or infinite size; every backend, <code><a href="../reference/element_geometry.html">element_geometry()</a></code> and <code><a href="../reference/hit_test.html">hit_test()</a></code> skip such elements.</li>
+<ul><li>PDF output no longer aborts R on a point marker or circle with a missing or infinite size; every backend, <code><a href="../reference/vellum-deprecated.html">element_geometry()</a></code> and <code><a href="../reference/vellum-deprecated.html">hit_test()</a></code> skip such elements.</li>
 <li>A text size above 10,000 points is an error instead of a crash in textshaping.</li>
 </ul></div>
 </div>
@@ -296,8 +296,8 @@
 <div class="section level3">
 <h3 id="new-features-0-17-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-17-0"></a></h3>
 <ul><li>
-<code>vl_gpar(fontweight =)</code> takes a numeric weight from 100 to 900 or a CSS name (<code>"light"</code>, <code>"semi-bold"</code>, …) and draws text, <code><a href="../reference/md.html">md()</a></code> and <code><a href="../reference/tex.html">tex()</a></code> labels in that face of a multi-weight family.</li>
-<li>Measurement (<code>vl_strwidth(fontweight =)</code>, <code><a href="../reference/grobwidth.html">grobwidth()</a></code>) follows the weight, and a <code>**bold**</code> run in a rich label is drawn at weight 700 or more.</li>
+<code>vl_gpar(fontweight =)</code> takes a numeric weight from 100 to 900 or a CSS name (<code>"light"</code>, <code>"semi-bold"</code>, …) and draws text, <code><a href="../reference/vellum-deprecated.html">md()</a></code> and <code><a href="../reference/vellum-deprecated.html">tex()</a></code> labels in that face of a multi-weight family.</li>
+<li>Measurement (<code>vl_strwidth(fontweight =)</code>, <code><a href="../reference/vellum-deprecated.html">grobwidth()</a></code>) follows the weight, and a <code>**bold**</code> run in a rich label is drawn at weight 700 or more.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -305,19 +305,19 @@
 <div class="section level3">
 <h3 id="new-features-0-16-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-16-0"></a></h3>
 <ul><li>
-<code><a href="../reference/tex.html">tex()</a></code> typesets math labels, such as <code>tex("E = mc^2")</code>, without a LaTeX installation, wherever an <code><a href="../reference/md.html">md()</a></code> label goes; <code>tex(display = TRUE)</code> sets display style. The bundled default font is STIX Two Math; <code>options(vellum.math_font =)</code> picks another.</li>
+<code><a href="../reference/vellum-deprecated.html">tex()</a></code> typesets math labels, such as <code>tex("E = mc^2")</code>, without a LaTeX installation, wherever an <code><a href="../reference/vellum-deprecated.html">md()</a></code> label goes; <code>tex(display = TRUE)</code> sets display style. The bundled default font is STIX Two Math; <code>options(vellum.math_font =)</code> picks another.</li>
 <li>
-<code><a href="../reference/tex.html">tex()</a></code> learns <code>\over</code>, <code>\atop</code>, <code>\choose</code>, <code>\phantom</code>, <code>\textit</code>, <code>\textbf</code>, <code>\boldsymbol</code>, <code>\mathring</code> and related commands.</li>
+<code><a href="../reference/vellum-deprecated.html">tex()</a></code> learns <code>\over</code>, <code>\atop</code>, <code>\choose</code>, <code>\phantom</code>, <code>\textit</code>, <code>\textbf</code>, <code>\boldsymbol</code>, <code>\mathring</code> and related commands.</li>
 <li>
-<code><a href="../reference/md.html">md()</a></code> labels take inline math between <code>$</code> signs, following pandoc’s rules, so prices such as <code>"costs $5 to $10"</code> stay prose; <code>\$</code> is a literal dollar.</li>
+<code><a href="../reference/vellum-deprecated.html">md()</a></code> labels take inline math between <code>$</code> signs, following pandoc’s rules, so prices such as <code>"costs $5 to $10"</code> stay prose; <code>\$</code> is a literal dollar.</li>
 <li>
-<code><a href="../reference/plotmath.html">plotmath()</a></code> reads strings in R’s plotmath notation, and <code><a href="../reference/tex.html">tex()</a></code> accepts unevaluated plotmath (<code>tex(quote(x[i]^2))</code>, <code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code>, <code><a href="https://rdrr.io/r/base/bquote.html" class="external-link">bquote()</a></code>).</li>
+<code><a href="../reference/vellum-deprecated.html">plotmath()</a></code> reads strings in R’s plotmath notation, and <code><a href="../reference/vellum-deprecated.html">tex()</a></code> accepts unevaluated plotmath (<code>tex(quote(x[i]^2))</code>, <code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code>, <code><a href="https://rdrr.io/r/base/bquote.html" class="external-link">bquote()</a></code>).</li>
 <li>
-<code><a href="../reference/grob.html">text_grob()</a></code> accepts a list of rich labels, one per position, which may mix rich labels with plain strings.</li>
+<code><a href="../reference/vellum-deprecated.html">text_grob()</a></code> accepts a list of rich labels, one per position, which may mix rich labels with plain strings.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-16-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-16-0"></a></h3>
-<ul><li>Multi-line <code><a href="../reference/md.html">md()</a></code> labels stay inside their box under a top or bottom <code>vjust</code>.</li>
+<ul><li>Multi-line <code><a href="../reference/vellum-deprecated.html">md()</a></code> labels stay inside their box under a top or bottom <code>vjust</code>.</li>
 <li>Rich labels with the same plain text but different styling no longer draw alike, and an empty <code>md("")</code> in a list works.</li>
 </ul></div>
 </div>
@@ -326,14 +326,14 @@
 <div class="section level3">
 <h3 id="new-features-0-15-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-15-0"></a></h3>
 <ul><li>
-<code><a href="../reference/scene_inset.html">scene_inset()</a></code> gains <code>fit = c("auto", "fill", "contain")</code>: a guest with a fixed-aspect content box (the <code>vellum_content_fit</code> attribute) is fitted inside the region instead of framing empty bands.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_inset()</a></code> gains <code>fit = c("auto", "fill", "contain")</code>: a guest with a fixed-aspect content box (the <code>vellum_content_fit</code> attribute) is fitted inside the region instead of framing empty bands.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-15-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-15-0"></a></h3>
 <ul><li>
-<code><a href="../reference/scene_model.html">scene_model()</a></code> lists every named viewport that carries <code>meta</code> in <code>panels</code>, even when no element sits in it.</li>
-<li>PDF output draws each run of an <code><a href="../reference/md.html">md()</a></code> label at its own size, so superscripts and subscripts no longer overprint.</li>
-<li>A space before a styled run of an <code><a href="../reference/md.html">md()</a></code> label keeps its width.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_model()</a></code> lists every named viewport that carries <code>meta</code> in <code>panels</code>, even when no element sits in it.</li>
+<li>PDF output draws each run of an <code><a href="../reference/vellum-deprecated.html">md()</a></code> label at its own size, so superscripts and subscripts no longer overprint.</li>
+<li>A space before a styled run of an <code><a href="../reference/vellum-deprecated.html">md()</a></code> label keeps its width.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -379,7 +379,7 @@
 <div class="section level3">
 <h3 id="new-features-0-13-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-13-0"></a></h3>
 <ul><li>
-<code><a href="../reference/scene_display_list.html">scene_display_list()</a></code> gains <code>precision</code> for compact, quantised coordinates; the default <code>"f32"</code> is unchanged.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_display_list()</a></code> gains <code>precision</code> for compact, quantised coordinates; the default <code>"f32"</code> is unchanged.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-13-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-13-0"></a></h3>
@@ -392,9 +392,9 @@
 <h2 class="pkg-version" data-toc-text="0.12.0" id="vellum-0120">vellum 0.12.0<a class="anchor" aria-label="anchor" href="#vellum-0120"></a></h2>
 <div class="section level3">
 <h3 id="new-features-0-12-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-12-0"></a></h3>
-<ul><li>A grob’s <code>meta</code> can be a data frame with one row per element, and <code><a href="../reference/scene_model.html">scene_model()</a></code> gains <code>meta = c("records", "columns")</code>.</li>
+<ul><li>A grob’s <code>meta</code> can be a data frame with one row per element, and <code><a href="../reference/vellum-deprecated.html">scene_model()</a></code> gains <code>meta = c("records", "columns")</code>.</li>
 <li>
-<code><a href="../reference/scene_display_list.html">scene_display_list()</a></code> gains <code>keys</code>, so a caller that already has the keys does not ship them twice.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_display_list()</a></code> gains <code>keys</code>, so a caller that already has the keys does not ship them twice.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-12-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-12-0"></a></h3>
@@ -411,7 +411,7 @@
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-11-1">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-11-1"></a></h3>
 <ul><li>
-<code><a href="../reference/scene_svg.html">scene_svg()</a></code> keeps blend modes, group opacity, masks and effects inside named panels.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_svg()</a></code> keeps blend modes, group opacity, masks and effects inside named panels.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -419,9 +419,9 @@
 <div class="section level3">
 <h3 id="new-features-0-11-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-11-0"></a></h3>
 <ul><li>
-<code><a href="../reference/scene_display_list.html">scene_display_list()</a></code> gains <code>version = 2</code>, which lists gradient fills, path and rotated clips, and opacity groups exactly instead of flagging them.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_display_list()</a></code> gains <code>version = 2</code>, which lists gradient fills, path and rotated clips, and opacity groups exactly instead of flagging them.</li>
 <li>
-<code><a href="../reference/scene_png.html">scene_png()</a></code> and <code><a href="../reference/scene_svg.html">scene_svg()</a></code> gain <code>layer = "keyed_flagged"</code> and <code>run</code>, drawing only the flagged keyed marks, in paint-order runs.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_png()</a></code> and <code><a href="../reference/vellum-deprecated.html">scene_svg()</a></code> gain <code>layer = "keyed_flagged"</code> and <code>run</code>, drawing only the flagged keyed marks, in paint-order runs.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -437,13 +437,13 @@
 <div class="section level3">
 <h3 id="new-features-0-10-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-10-0"></a></h3>
 <ul><li>
-<code><a href="../reference/scene_svg.html">scene_svg()</a></code> and <code><a href="../reference/scene_png.html">scene_png()</a></code> gain <code>layer = c("all", "unkeyed", "keyed")</code> for a split render: the keyed marks on a transparent page laid over the rest reproduce the full render. <code>panels</code> restricts the mark layer.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_svg()</a></code> and <code><a href="../reference/vellum-deprecated.html">scene_png()</a></code> gain <code>layer = c("all", "unkeyed", "keyed")</code> for a split render: the keyed marks on a transparent page laid over the rest reproduce the full render. <code>panels</code> restricts the mark layer.</li>
 <li>
 <code>layer = "unkeyed_below"</code> and <code>layer = "unkeyed_above"</code> split the unkeyed layer by paint order, so annotations drawn over the marks stay on top.</li>
 <li>
-<code><a href="../reference/scene_display_list.html">scene_display_list()</a></code> (for vellumwidget) resolves every keyed mark to device-pixel geometry, a paint and its key, in compact columnar arrays. The format is private to vellumwidget and may change.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_display_list()</a></code> (for vellumwidget) resolves every keyed mark to device-pixel geometry, a paint and its key, in compact columnar arrays. The format is private to vellumwidget and may change.</li>
 <li>
-<code><a href="../reference/scene_display_list.html">scene_display_list()</a></code> lists keyed marks that paint nothing, with a pick-only flag (<code>16</code>), so they can be hit-tested in raster mode.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_display_list()</a></code> lists keyed marks that paint nothing, with a pick-only flag (<code>16</code>), so they can be hit-tested in raster mode.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-10-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-10-0"></a></h3>
@@ -483,29 +483,29 @@
 </ul></div>
 <div class="section level3">
 <h3 id="new-features-0-8-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-8-0"></a></h3>
-<ul><li>Every constructor, <code><a href="../reference/vl_viewport.html">vl_viewport()</a></code> and <code><a href="../reference/vl_svg_path.html">svg_grob()</a></code> take <code>default_units</code>, as grid’s <code>default.units</code>.</li>
+<ul><li>Every constructor, <code><a href="../reference/vl_viewport.html">vl_viewport()</a></code> and <code><a href="../reference/vellum-deprecated.html">svg_grob()</a></code> take <code>default_units</code>, as grid’s <code>default.units</code>.</li>
 <li>
-<code><a href="../reference/hit_test.html">hit_test()</a></code>, <code><a href="../reference/node_names.html">node_names()</a></code>, <code><a href="../reference/node_names.html">get_node()</a></code> and <code><a href="../reference/node_names.html">edit_node()</a></code> accept anything with an <code><a href="../reference/as_vellum_scene.html">as_vellum_scene()</a></code> method.</li>
+<code><a href="../reference/vellum-deprecated.html">hit_test()</a></code>, <code><a href="../reference/vellum-deprecated.html">node_names()</a></code>, <code><a href="../reference/vellum-deprecated.html">get_node()</a></code> and <code><a href="../reference/vellum-deprecated.html">edit_node()</a></code> accept anything with an <code><a href="../reference/as_vellum_scene.html">as_vellum_scene()</a></code> method.</li>
 <li>
 <code><a href="../reference/vl_path_op.html">vl_path_op()</a></code> returns its result in the operands’ unit.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-8-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-8-0"></a></h3>
 <ul><li>
-<code><a href="../reference/hit_test.html">hit_test()</a></code> is much faster when called repeatedly on one scene, since the compiled pick backend is memoised (<code>options(vellum.cache = FALSE)</code> turns it off).</li>
-<li>Bad inputs to <code><a href="../reference/hit_test.html">hit_test()</a></code>, <code><a href="../reference/vl_nearest.html">vl_nearest()</a></code>, <code><a href="../reference/vl_scene.html">vl_scene()</a></code>, <code><a href="../reference/vl_viewport.html">vl_viewport()</a></code>, <code><a href="../reference/vl_arrow.html">vl_arrow()</a></code>, <code><a href="../reference/vl_gpar.html">vl_gpar()</a></code>, <code><a href="../reference/grob.html">sector_grob()</a></code>, <code><a href="../reference/grob.html">loop_grob()</a></code>, <code><a href="../reference/vl_scene.html">draw()</a></code> and the constructors fail where they are passed, with an error naming the argument.</li>
+<code><a href="../reference/vellum-deprecated.html">hit_test()</a></code> is much faster when called repeatedly on one scene, since the compiled pick backend is memoised (<code>options(vellum.cache = FALSE)</code> turns it off).</li>
+<li>Bad inputs to <code><a href="../reference/vellum-deprecated.html">hit_test()</a></code>, <code><a href="../reference/vl_nearest.html">vl_nearest()</a></code>, <code><a href="../reference/vl_scene.html">vl_scene()</a></code>, <code><a href="../reference/vl_viewport.html">vl_viewport()</a></code>, <code><a href="../reference/vl_arrow.html">vl_arrow()</a></code>, <code><a href="../reference/vl_gpar.html">vl_gpar()</a></code>, <code><a href="../reference/vellum-deprecated.html">sector_grob()</a></code>, <code><a href="../reference/vellum-deprecated.html">loop_grob()</a></code>, <code><a href="../reference/vellum-deprecated.html">draw()</a></code> and the constructors fail where they are passed, with an error naming the argument.</li>
 <li>
 <code><a href="../reference/vl_gpar.html">vl_gpar()</a></code> accepts a numeric <code>fontface</code> (grid’s <code>1:4</code>).</li>
 <li>
 <code>text_grob(width =)</code> and <code>height =</code> take one length.</li>
 <li>
-<code><a href="../reference/grob.html">sector_grob()</a></code> and <code><a href="../reference/grob.html">hexagon_grob()</a></code> take a per-element <code>gp$fill</code> vector.</li>
+<code><a href="../reference/vellum-deprecated.html">sector_grob()</a></code> and <code><a href="../reference/vellum-deprecated.html">hexagon_grob()</a></code> take a per-element <code>gp$fill</code> vector.</li>
 <li>Unary minus negates a compound unit’s offset.</li>
 <li>
 <code>strwidth</code> and <code>strheight</code> units take a vector label.</li>
 <li>Inputs that crashed or hung the renderer now draw or fail with a clear error: sketched sectors with paint fills, hexagon tweens, out-of-range layout cells, mismatched animation frame sizes, huge sweeps, sketch fills and blur radii.</li>
-<li>Raster renders over 2^28 pixels, and very large <code><a href="../reference/datashade.html">datashade()</a></code>, <code><a href="../reference/vl_empty_region.html">vl_empty_region()</a></code> and PNG image grids, error instead of exhausting memory.</li>
-<li>PNG files read by <code><a href="../reference/grob.html">raster_grob()</a></code> keep their colours when they use a palette or fewer than 8 bits per sample.</li>
+<li>Raster renders over 2^28 pixels, and very large <code><a href="../reference/vellum-deprecated.html">datashade()</a></code>, <code><a href="../reference/vl_empty_region.html">vl_empty_region()</a></code> and PNG image grids, error instead of exhausting memory.</li>
+<li>PNG files read by <code><a href="../reference/vellum-deprecated.html">raster_grob()</a></code> keep their colours when they use a palette or fewer than 8 bits per sample.</li>
 <li>Long PNG lines no longer show a faint bead where their stroke runs meet.</li>
 <li>The PDF warning for a pattern it cannot render says whether it was a fill or a stroke.</li>
 </ul></div>
@@ -519,7 +519,7 @@
 <h2 class="pkg-version" data-toc-text="0.7.2" id="vellum-072">vellum 0.7.2<a class="anchor" aria-label="anchor" href="#vellum-072"></a></h2>
 <div class="section level3">
 <h3 id="breaking-changes-0-7-2">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-7-2"></a></h3>
-<ul><li>A point in a polygon’s hole no longer counts as a hit: containment follows the shape’s fill rule. <code><a href="../reference/element_geometry.html">element_geometry()</a></code> gains a <code>rule</code> column.</li>
+<ul><li>A point in a polygon’s hole no longer counts as a hit: containment follows the shape’s fill rule. <code><a href="../reference/vellum-deprecated.html">element_geometry()</a></code> gains a <code>rule</code> column.</li>
 <li>
 <code>key</code> and <code>meta</code> of a batched grob must have length 1 or the element count, instead of being silently truncated or recycled.</li>
 <li>
@@ -531,10 +531,10 @@
 <li>Thin, densely sampled lines no longer look stippled in PNG.</li>
 <li>Pattern strokes and reflected patterns draw the same on every backend.</li>
 <li>
-<code><a href="../reference/scene_write.html">scene_write()</a></code> keeps names and other attributes on a scene’s vectors, so named <code>features</code> and <code>meta</code> survive a round trip.</li>
-<li>Keyed batched marks with a scalar <code>x</code> and a vector <code>y</code> no longer break <code><a href="../reference/scene_model.html">scene_model()</a></code>.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_write()</a></code> keeps names and other attributes on a scene’s vectors, so named <code>features</code> and <code>meta</code> survive a round trip.</li>
+<li>Keyed batched marks with a scalar <code>x</code> and a vector <code>y</code> no longer break <code><a href="../reference/vellum-deprecated.html">scene_model()</a></code>.</li>
 <li>
-<code><a href="../reference/element_geometry.html">element_geometry()</a></code>, <code><a href="../reference/vl_nearest.html">vl_nearest()</a></code>, <code><a href="../reference/hit_test.html">hit_test()</a></code>, <code><a href="../reference/scene_model.html">scene_model()</a></code> and the linter all report what is drawn, including offset and capped segments, rotated text, hexagons and sectors.</li>
+<code><a href="../reference/vellum-deprecated.html">element_geometry()</a></code>, <code><a href="../reference/vl_nearest.html">vl_nearest()</a></code>, <code><a href="../reference/vellum-deprecated.html">hit_test()</a></code>, <code><a href="../reference/vellum-deprecated.html">scene_model()</a></code> and the linter all report what is drawn, including offset and capped segments, rotated text, hexagons and sectors.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -543,7 +543,7 @@
 <h3 id="minor-improvements-and-fixes-0-7-1">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-7-1"></a></h3>
 <ul><li>
 <code>vl_gpar(features = c(liga = 0))</code> no longer errors.</li>
-<li>A multi-label <code><a href="../reference/grob.html">text_grob()</a></code> with keys no longer breaks <code><a href="../reference/scene_model.html">scene_model()</a></code>.</li>
+<li>A multi-label <code><a href="../reference/vellum-deprecated.html">text_grob()</a></code> with keys no longer breaks <code><a href="../reference/vellum-deprecated.html">scene_model()</a></code>.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -551,9 +551,9 @@
 <div class="section level3">
 <h3 id="new-features-0-7-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-7-0"></a></h3>
 <ul><li>
-<code><a href="../reference/grob.html">lines_grob()</a></code> takes <code>lwd_profile</code>, a per-vertex width multiplier for a stroke whose width varies along the line, resolved at render time.</li>
+<code><a href="../reference/vellum-deprecated.html">lines_grob()</a></code> takes <code>lwd_profile</code>, a per-vertex width multiplier for a stroke whose width varies along the line, resolved at render time.</li>
 <li>
-<code><a href="../reference/element_geometry.html">element_geometry()</a></code> gains a <code>ring</code> column, so a multi-ring path’s boundaries can be recovered.</li>
+<code><a href="../reference/vellum-deprecated.html">element_geometry()</a></code> gains a <code>ring</code> column, so a multi-ring path’s boundaries can be recovered.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-7-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-7-0"></a></h3>
@@ -565,7 +565,7 @@
 <div class="section level3">
 <h3 id="new-features-0-6-9">New features<a class="anchor" aria-label="anchor" href="#new-features-0-6-9"></a></h3>
 <ul><li>
-<code><a href="../reference/stroke_to_path.html">stroke_to_path()</a></code> gains <code>lwd_profile</code> and <code>along</code> for an outline whose width varies along the line, tapering to a point where the profile is 0.</li>
+<code><a href="../reference/vellum-deprecated.html">stroke_to_path()</a></code> gains <code>lwd_profile</code> and <code>along</code> for an outline whose width varies along the line, tapering to a point where the profile is 0.</li>
 <li>
 <code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> gains <code>frac_col</code>, <code>frac_size</code> and <code>frac_alpha</code>, so colour, size and opacity can follow their own easing.</li>
 </ul></div>
@@ -614,12 +614,12 @@
 <ul><li>Animated SVGs no longer go blank after the first frame, and their frames no longer play in reverse.</li>
 <li>A gradient or pattern <code>col</code> follows the outline of circles instead of collapsing to its first stop.</li>
 <li>
-<code><a href="../reference/vl_svg_path.html">svg_grob()</a></code> gains <code>viewbox</code> to size an icon by its box rather than its ink, and reads a whole <code>&lt;svg&gt;</code> element given as <code>d</code> (needs xml2).</li>
+<code><a href="../reference/vellum-deprecated.html">svg_grob()</a></code> gains <code>viewbox</code> to size an icon by its box rather than its ink, and reads a whole <code>&lt;svg&gt;</code> element given as <code>d</code> (needs xml2).</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.6" id="vellum-066">vellum 0.6.6<a class="anchor" aria-label="anchor" href="#vellum-066"></a></h2>
 <ul><li>
-<code><a href="../reference/element_geometry.html">element_geometry()</a></code> and <code><a href="../reference/vl_nearest.html">vl_nearest()</a></code> report device pixels in viewports away from the page origin.</li>
+<code><a href="../reference/vellum-deprecated.html">element_geometry()</a></code> and <code><a href="../reference/vl_nearest.html">vl_nearest()</a></code> report device pixels in viewports away from the page origin.</li>
 <li>
 <code><a href="../articles/placement.html">vignette("placement")</a></code> places labels before drawing leader lines, so the leaders point the right way.</li>
 </ul></div>
@@ -632,11 +632,11 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.4" id="vellum-064">vellum 0.6.4<a class="anchor" aria-label="anchor" href="#vellum-064"></a></h2>
 <ul><li>
-<code><a href="../reference/grobwidth.html">grobwidth()</a></code> and <code><a href="../reference/grobwidth.html">grobheight()</a></code> of a <code><a href="../reference/grob.html">text_grob()</a></code> with a <code>width</code> measure the wrapped and fitted label.</li>
+<code><a href="../reference/vellum-deprecated.html">grobwidth()</a></code> and <code><a href="../reference/vellum-deprecated.html">grobheight()</a></code> of a <code><a href="../reference/vellum-deprecated.html">text_grob()</a></code> with a <code>width</code> measure the wrapped and fitted label.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.3" id="vellum-063">vellum 0.6.3<a class="anchor" aria-label="anchor" href="#vellum-063"></a></h2>
-<ul><li>A keyed <code><a href="../reference/grob.html">roundrect_grob()</a></code> with several boxes keeps all its keys and no longer breaks <code><a href="../reference/scene_model.html">scene_model()</a></code>.</li>
+<ul><li>A keyed <code><a href="../reference/vellum-deprecated.html">roundrect_grob()</a></code> with several boxes keeps all its keys and no longer breaks <code><a href="../reference/vellum-deprecated.html">scene_model()</a></code>.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.2" id="vellum-062">vellum 0.6.2<a class="anchor" aria-label="anchor" href="#vellum-062"></a></h2>
@@ -655,9 +655,9 @@
 <div class="section level3">
 <h3 id="new-features-0-6-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-6-0"></a></h3>
 <ul><li>
-<code><a href="../reference/grob.html">lines_grob()</a></code>, <code><a href="../reference/grob.html">polygon_grob()</a></code>, <code><a href="../reference/grob.html">path_grob()</a></code>, <code><a href="../reference/grob.html">roundrect_grob()</a></code> and <code><a href="../reference/grob.html">text_grob()</a></code> gain <code>key</code> and <code>meta</code>, so every mark family can be addressed by an interactive host.</li>
+<code><a href="../reference/vellum-deprecated.html">lines_grob()</a></code>, <code><a href="../reference/vellum-deprecated.html">polygon_grob()</a></code>, <code><a href="../reference/vellum-deprecated.html">path_grob()</a></code>, <code><a href="../reference/vellum-deprecated.html">roundrect_grob()</a></code> and <code><a href="../reference/vellum-deprecated.html">text_grob()</a></code> gain <code>key</code> and <code>meta</code>, so every mark family can be addressed by an interactive host.</li>
 <li>
-<code><a href="../reference/vl_nearest.html">vl_nearest()</a></code> measures distance to the real geometry of a mark, and <code><a href="../reference/element_geometry.html">element_geometry()</a></code> returns that geometry for hosts that compute distances themselves.</li>
+<code><a href="../reference/vl_nearest.html">vl_nearest()</a></code> measures distance to the real geometry of a mark, and <code><a href="../reference/vellum-deprecated.html">element_geometry()</a></code> returns that geometry for hosts that compute distances themselves.</li>
 <li>
 <code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> interpolates between compiled keyframe scenes and encodes a GIF, APNG or PNG frames in one parallel pass.</li>
 <li>
@@ -665,18 +665,18 @@
 <li>
 <code><a href="../reference/vl_render_animation.html">vl_render_animation()</a></code> gives cleaner GIFs by default, with new <code>gif_speed</code> and <code>gif_dither</code> arguments.</li>
 <li>
-<code><a href="../reference/pdf_pages.html">pdf_pages()</a></code> writes several scenes as the pages of one PDF.</li>
+<code><a href="../reference/vellum-deprecated.html">pdf_pages()</a></code> writes several scenes as the pages of one PDF.</li>
 <li>
-<code><a href="../reference/render_all.html">render_all()</a></code> renders many scenes in parallel.</li>
-<li>Scenes marked up with <code>id</code>, <code>role</code> and <code>name</code> produce tagged PDF, with a <code>Figure</code> carrying the <code><a href="../reference/describe.html">describe()</a></code> text.</li>
+<code><a href="../reference/vellum-deprecated.html">render_all()</a></code> renders many scenes in parallel.</li>
+<li>Scenes marked up with <code>id</code>, <code>role</code> and <code>name</code> produce tagged PDF, with a <code>Figure</code> carrying the <code><a href="../reference/vellum-deprecated.html">describe()</a></code> text.</li>
 <li>
-<code><a href="../reference/scene_fonts.html">scene_fonts()</a></code>, <code><a href="../reference/font_pin.html">font_pin()</a></code> and <code><a href="../reference/font_pin.html">font_check()</a></code> report and pin the fonts a scene’s text resolved to.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_fonts()</a></code>, <code><a href="../reference/vellum-deprecated.html">font_pin()</a></code> and <code><a href="../reference/vellum-deprecated.html">font_check()</a></code> report and pin the fonts a scene’s text resolved to.</li>
 <li>
 <code><a href="../reference/vl_path_op.html">vl_path_op()</a></code> computes union, intersection, difference and exclusive-or of closed paths.</li>
 <li>
-<code><a href="../reference/vl_contour.html">vl_contour()</a></code> and <code><a href="../reference/vl_contour.html">contour_grob()</a></code> compute contours from a grid as chained polylines.</li>
+<code><a href="../reference/vl_contour.html">vl_contour()</a></code> and <code><a href="../reference/vellum-deprecated.html">contour_grob()</a></code> compute contours from a grid as chained polylines.</li>
 <li>
-<code><a href="../reference/vl_svg_path.html">svg_grob()</a></code> and <code><a href="../reference/vl_svg_path.html">vl_svg_path()</a></code> read SVG path data as scene geometry.</li>
+<code><a href="../reference/vellum-deprecated.html">svg_grob()</a></code> and <code><a href="../reference/vl_svg_path.html">vl_svg_path()</a></code> read SVG path data as scene geometry.</li>
 <li>
 <code><a href="../reference/vl_place.html">vl_place()</a></code> and <code><a href="../reference/vl_place.html">vl_repel()</a></code> solve label collisions over a scene’s resolved geometry and report labels they cannot place.</li>
 <li>
@@ -686,32 +686,32 @@
 <li>
 <code>element_table()</code> gains <code>name</code>, <code>kind</code> and a node index that joins it to <code>lint_table()</code>.</li>
 <li>
-<code><a href="../reference/grob.html">text_grob()</a></code> gains <code>width</code>, <code>align</code> and <code>fit</code> to wrap a label to an absolute width and shrink it to fit a box.</li>
+<code><a href="../reference/vellum-deprecated.html">text_grob()</a></code> gains <code>width</code>, <code>align</code> and <code>fit</code> to wrap a label to an absolute width and shrink it to fit a box.</li>
 <li>
-<code><a href="../reference/text_path_grob.html">text_path_grob()</a></code> sets text along a curve.</li>
+<code><a href="../reference/vellum-deprecated.html">text_path_grob()</a></code> sets text along a curve.</li>
 <li>
-<code><a href="../reference/grob.html">segments_grob()</a></code> takes one <code>col</code> and <code>lwd</code> per segment.</li>
+<code><a href="../reference/vellum-deprecated.html">segments_grob()</a></code> takes one <code>col</code> and <code>lwd</code> per segment.</li>
 <li>
 <code><a href="../reference/vl_hatch.html">vl_hatch()</a></code> fills shapes with ruled lines drawn as real geometry.</li>
 <li>
-<code><a href="../reference/scene_write.html">scene_write()</a></code>, <code><a href="../reference/scene_write.html">scene_read()</a></code>, <code><a href="../reference/as_scene_spec.html">as_scene_spec()</a></code> and <code><a href="../reference/as_scene_spec.html">from_scene_spec()</a></code> save and restore scenes; <code><a href="../reference/scene_hash.html">scene_hash()</a></code> fingerprints and <code><a href="../reference/scene_diff.html">scene_diff()</a></code> compares them.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_write()</a></code>, <code><a href="../reference/vellum-deprecated.html">scene_read()</a></code>, <code><a href="../reference/vellum-deprecated.html">as_scene_spec()</a></code> and <code><a href="../reference/vellum-deprecated.html">from_scene_spec()</a></code> save and restore scenes; <code><a href="../reference/vellum-deprecated.html">scene_hash()</a></code> fingerprints and <code><a href="../reference/vellum-deprecated.html">scene_diff()</a></code> compares them.</li>
 <li>
-<code><a href="../reference/scene_inset.html">scene_inset()</a></code> places one scene inside a region of another.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_inset()</a></code> places one scene inside a region of another.</li>
 <li>
 <code>vl_gpar(col =)</code> takes a gradient to stroke with.</li>
 <li>
 <code>vl_gpar(dash_phase =)</code> sets where a dash pattern starts.</li>
 <li>Dense paths are simplified at render resolution, controlled by <code>options(vellum.simplify)</code>.</li>
 <li>
-<code><a href="../reference/stroke_to_path.html">stroke_to_path()</a></code> converts a stroke into the path it covers.</li>
+<code><a href="../reference/vellum-deprecated.html">stroke_to_path()</a></code> converts a stroke into the path it covers.</li>
 <li>
 <code><a href="../reference/vl_lint.html">vl_lint()</a></code> checks a scene for off-canvas, clipped, invisible, tiny, overlapping and low-contrast marks; <code><a href="../reference/vl_lint_rule.html">vl_lint_rule()</a></code> adds rules.</li>
 <li>
-<code><a href="../reference/scene_stats.html">scene_stats()</a></code> reports ink coverage, distinct colours and an overplotting index.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_stats()</a></code> reports ink coverage, distinct colours and an overplotting index.</li>
 <li>
-<code><a href="../reference/profile_render.html">profile_render()</a></code> attributes render time to marks and phases.</li>
+<code><a href="../reference/vellum-deprecated.html">profile_render()</a></code> attributes render time to marks and phases.</li>
 <li>
-<code><a href="../reference/vl_scene.html">render()</a></code>, <code><a href="../reference/scene_png.html">scene_png()</a></code> and <code><a href="../reference/scene_raster.html">scene_raster()</a></code> gain <code>cvd</code> to simulate colour-vision deficiency.</li>
+<code><a href="../reference/vellum-deprecated.html">render()</a></code>, <code><a href="../reference/vellum-deprecated.html">scene_png()</a></code> and <code><a href="../reference/vellum-deprecated.html">scene_raster()</a></code> gain <code>cvd</code> to simulate colour-vision deficiency.</li>
 <li>
 <code><a href="../reference/vl_viewport.html">vl_viewport()</a></code> gains <code>blur</code> and <code>shadow</code> (<code><a href="../reference/vl_shadow.html">vl_shadow()</a></code>) group effects.</li>
 <li>
@@ -725,33 +725,33 @@
 <li>
 <code><a href="../reference/vl_convert.html">vl_convert()</a></code> converts a unit to a number in another unit.</li>
 <li>
-<code><a href="../reference/scene_png.html">scene_png()</a></code> and <code><a href="../reference/scene_png.html">scene_pdf()</a></code> return the document as a raw vector.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_png()</a></code> and <code><a href="../reference/vellum-deprecated.html">scene_pdf()</a></code> return the document as a raw vector.</li>
 <li>
 <code>render(scale =)</code> and <code>scene_png(scale =)</code> render at a multiple of the device pixels at the same physical size.</li>
 <li>
-<code><a href="../reference/grob.html">raster_grob()</a></code> reads a PNG file directly.</li>
+<code><a href="../reference/vellum-deprecated.html">raster_grob()</a></code> reads a PNG file directly.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-6-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-6-0"></a></h3>
 <ul><li>
-<code><a href="../reference/grob.html">raster_grob()</a></code> converts numeric RGB and RGBA arrays faster.</li>
-<li>Text with many distinct labels, <code><a href="../reference/node_names.html">edit_node()</a></code> and conversions between the build tree and the scene tree are much faster.</li>
+<code><a href="../reference/vellum-deprecated.html">raster_grob()</a></code> converts numeric RGB and RGBA arrays faster.</li>
+<li>Text with many distinct labels, <code><a href="../reference/vellum-deprecated.html">edit_node()</a></code> and conversions between the build tree and the scene tree are much faster.</li>
 <li>
 <code><a href="../reference/vl_place.html">vl_repel()</a></code> ignores obstacles that wholly contain a label, such as a panel background, and no longer pushes labels off the page.</li>
-<li>A halo no longer covers neighbouring glyphs in <code><a href="../reference/text_path_grob.html">text_path_grob()</a></code>.</li>
+<li>A halo no longer covers neighbouring glyphs in <code><a href="../reference/vellum-deprecated.html">text_path_grob()</a></code>.</li>
 <li>
-<code><a href="../reference/render_all.html">render_all()</a></code> respects <code>_R_CHECK_LIMIT_CORES_</code>.</li>
+<code><a href="../reference/vellum-deprecated.html">render_all()</a></code> respects <code>_R_CHECK_LIMIT_CORES_</code>.</li>
 <li>A tagged multi-page PDF keeps every page’s structure.</li>
 <li>
-<code><a href="../reference/vl_scene.html">draw()</a></code> draws each grob of a list.</li>
+<code><a href="../reference/vellum-deprecated.html">draw()</a></code> draws each grob of a list.</li>
 <li>
-<code><a href="../reference/grob.html">lines_grob()</a></code> rejects a multi-value <code>id</code>.</li>
+<code><a href="../reference/vellum-deprecated.html">lines_grob()</a></code> rejects a multi-value <code>id</code>.</li>
 <li>Multi-line text is justified correctly about its anchor, which changes the rendering of existing multi-line labels.</li>
 <li>Multi-line text keeps its line breaks in SVG.</li>
 <li>
-<code>gp$fill</code> reaches <code><a href="../reference/grob.html">hexagon_grob()</a></code> and <code><a href="../reference/grob.html">sector_grob()</a></code>, so gradients, patterns and hatches work on them.</li>
+<code>gp$fill</code> reaches <code><a href="../reference/vellum-deprecated.html">hexagon_grob()</a></code> and <code><a href="../reference/vellum-deprecated.html">sector_grob()</a></code>, so gradients, patterns and hatches work on them.</li>
 <li>
-<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> works again on gradients, patterns, masks and <code><a href="../reference/why_size.html">why_size()</a></code> results.</li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> works again on gradients, patterns, masks and <code><a href="../reference/vellum-deprecated.html">why_size()</a></code> results.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="documentation-0-6-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-6-0"></a></h3>
@@ -763,7 +763,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.1" id="vellum-051">vellum 0.5.1<a class="anchor" aria-label="anchor" href="#vellum-051"></a></h2>
 <ul><li>
-<code><a href="../reference/grob.html">sector_grob()</a></code> and <code><a href="../reference/grob.html">loop_grob()</a></code> follow the counter-clockwise, y-up angle convention instead of drawing vertically mirrored (<a href="https://github.com/r-vellum/vellum/issues/14" class="external-link">#14</a>).</li>
+<code><a href="../reference/vellum-deprecated.html">sector_grob()</a></code> and <code><a href="../reference/vellum-deprecated.html">loop_grob()</a></code> follow the counter-clockwise, y-up angle convention instead of drawing vertically mirrored (<a href="https://github.com/r-vellum/vellum/issues/14" class="external-link">#14</a>).</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.0" id="vellum-050">vellum 0.5.0<a class="anchor" aria-label="anchor" href="#vellum-050"></a></h2>
@@ -779,7 +779,7 @@
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-5-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-5-0"></a></h3>
 <ul><li>
-<code><a href="../reference/scene_model.html">scene_model()</a></code> no longer forces a second compile of the scene.</li>
+<code><a href="../reference/vellum-deprecated.html">scene_model()</a></code> no longer forces a second compile of the scene.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -787,17 +787,17 @@
 <div class="section level3">
 <h3 id="new-features-0-4-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-4-0"></a></h3>
 <ul><li>
-<code><a href="../reference/datashade_lines.html">datashade_lines()</a></code> and <code><a href="../reference/datashade_lines.html">datashade_segments()</a></code> datashade dense lines and segments.</li>
+<code><a href="../reference/vellum-deprecated.html">datashade_lines()</a></code> and <code><a href="../reference/vellum-deprecated.html">datashade_segments()</a></code> datashade dense lines and segments.</li>
 <li>
-<code><a href="../reference/spread.html">spread()</a></code> and <code><a href="../reference/dynspread.html">dynspread()</a></code> dilate the pixels of a raster grob, also available as <code>spread =</code> on the <code>datashade*()</code> functions.</li>
+<code><a href="../reference/vellum-deprecated.html">spread()</a></code> and <code><a href="../reference/vellum-deprecated.html">dynspread()</a></code> dilate the pixels of a raster grob, also available as <code>spread =</code> on the <code>datashade*()</code> functions.</li>
 <li>
-<code><a href="../reference/gradients.html">radial_gradient()</a></code> gains <code>fx</code>, <code>fy</code> and <code>fr</code> for a focal circle, as in grid’s <code><a href="https://rdrr.io/r/grid/patterns.html" class="external-link">radialGradient()</a></code>.</li>
+<code><a href="../reference/vellum-deprecated.html">radial_gradient()</a></code> gains <code>fx</code>, <code>fy</code> and <code>fr</code> for a focal circle, as in grid’s <code><a href="https://rdrr.io/r/grid/patterns.html" class="external-link">radialGradient()</a></code>.</li>
 <li>
-<code><a href="../reference/gradients.html">linear_gradient()</a></code> and <code><a href="../reference/gradients.html">radial_gradient()</a></code> gain <code>interpolation = c("srgb", "oklab", "oklch")</code>.</li>
+<code><a href="../reference/vellum-deprecated.html">linear_gradient()</a></code> and <code><a href="../reference/vellum-deprecated.html">radial_gradient()</a></code> gain <code>interpolation = c("srgb", "oklab", "oklch")</code>.</li>
 <li>
 <code>points_grob(shape =)</code> accepts <code>"triangle_down"</code> and <code>"star"</code>, and <code><a href="../reference/as_vellum.html">as_vellum()</a></code> maps <code>pch</code> 6, 25 and 8 to them.</li>
 <li>
-<code><a href="../reference/vl_strwidth.html">vl_strwidth()</a></code> and <code><a href="../reference/vl_strwidth.html">vl_strheight()</a></code> measure <code><a href="../reference/md.html">md()</a></code> labels.</li>
+<code><a href="../reference/vl_strwidth.html">vl_strwidth()</a></code> and <code><a href="../reference/vl_strwidth.html">vl_strheight()</a></code> measure <code><a href="../reference/vellum-deprecated.html">md()</a></code> labels.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-4-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-4-0"></a></h3>
@@ -808,9 +808,9 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="vellum-030">vellum 0.3.0<a class="anchor" aria-label="anchor" href="#vellum-030"></a></h2>
 <ul><li>
-<code><a href="../reference/datashade.html">datashade()</a></code> gains <code>category</code> to colour each cell by the categories it holds.</li>
+<code><a href="../reference/vellum-deprecated.html">datashade()</a></code> gains <code>category</code> to colour each cell by the categories it holds.</li>
 <li>
-<code><a href="../reference/datashade.html">datashade()</a></code> gains <code>span</code> and <code>clip</code> to clamp the density range.</li>
+<code><a href="../reference/vellum-deprecated.html">datashade()</a></code> gains <code>span</code> and <code>clip</code> to clamp the density range.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="vellum-020">vellum 0.2.0<a class="anchor" aria-label="anchor" href="#vellum-020"></a></h2>
@@ -821,9 +821,9 @@
 <div class="section level3">
 <h3 id="new-features-0-2-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-2-0"></a></h3>
 <ul><li>
-<code><a href="../reference/grob.html">text_grob()</a></code> labels may contain newlines, and <code><a href="../reference/md.html">md()</a></code> is vectorised and supports multi-line labels.</li>
+<code><a href="../reference/vellum-deprecated.html">text_grob()</a></code> labels may contain newlines, and <code><a href="../reference/vellum-deprecated.html">md()</a></code> is vectorised and supports multi-line labels.</li>
 <li>
-<code>vl_scene(title =, desc =)</code> and <code><a href="../reference/describe.html">describe()</a></code> attach alt text to a scene, written to SVG and to tagged PDF.</li>
+<code>vl_scene(title =, desc =)</code> and <code><a href="../reference/vellum-deprecated.html">describe()</a></code> attach alt text to a scene, written to SVG and to tagged PDF.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-2-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-2-0"></a></h3>
@@ -839,18 +839,18 @@
 <h2 class="pkg-version" data-toc-text="0.1.0" id="vellum-010">vellum 0.1.0<a class="anchor" aria-label="anchor" href="#vellum-010"></a></h2>
 <ul><li>First release: a low-level graphics framework in the spirit of grid, with the scene graph, units, layout and rendering in Rust.</li>
 <li>
-<code><a href="../reference/vl_scene.html">vl_scene()</a></code>, <code><a href="../reference/vl_scene.html">push()</a></code>, <code><a href="../reference/vl_scene.html">draw()</a></code> and <code><a href="../reference/vl_scene.html">pop()</a></code> build an immutable scene, and <code><a href="../reference/vl_scene.html">render()</a></code> draws it to PNG, SVG or PDF.</li>
+<code><a href="../reference/vl_scene.html">vl_scene()</a></code>, <code><a href="../reference/vellum-deprecated.html">push()</a></code>, <code><a href="../reference/vellum-deprecated.html">draw()</a></code> and <code><a href="../reference/vellum-deprecated.html">pop()</a></code> build an immutable scene, and <code><a href="../reference/vellum-deprecated.html">render()</a></code> draws it to PNG, SVG or PDF.</li>
 <li>
-<code><a href="../reference/display.html">display()</a></code> draws a scene on the active graphics device; <code><a href="../reference/scene_raster.html">scene_raster()</a></code> and <code><a href="../reference/scene_svg.html">scene_svg()</a></code> return it in memory.</li>
+<code><a href="../reference/vellum-deprecated.html">display()</a></code> draws a scene on the active graphics device; <code><a href="../reference/vellum-deprecated.html">scene_raster()</a></code> and <code><a href="../reference/vellum-deprecated.html">scene_svg()</a></code> return it in memory.</li>
 <li>Vectorised drawing primitives, a unit system, nested viewports with scales, rotation and path clipping, and a row and column layout solver.</li>
-<li>Gradients, tiling patterns, masks, group opacity, reusable <code><a href="../reference/style.html">style()</a></code>s and hand-drawn <code><a href="../reference/sketch.html">sketch()</a></code> rendering on every backend.</li>
-<li>Text shaping and measurement through textshaping and systemfonts, with rich labels via <code><a href="../reference/md.html">md()</a></code>.</li>
+<li>Gradients, tiling patterns, masks, group opacity, reusable <code><a href="../reference/vellum-deprecated.html">style()</a></code>s and hand-drawn <code><a href="../reference/vellum-deprecated.html">sketch()</a></code> rendering on every backend.</li>
+<li>Text shaping and measurement through textshaping and systemfonts, with rich labels via <code><a href="../reference/vellum-deprecated.html">md()</a></code>.</li>
 <li>
-<code><a href="../reference/datashade.html">datashade()</a></code> aggregates millions of points into a density raster.</li>
+<code><a href="../reference/vellum-deprecated.html">datashade()</a></code> aggregates millions of points into a density raster.</li>
 <li>
-<code><a href="../reference/node_names.html">node_names()</a></code>, <code><a href="../reference/node_names.html">get_node()</a></code>, <code><a href="../reference/node_names.html">edit_node()</a></code>, <code><a href="../reference/hit_test.html">hit_test()</a></code> and <code><a href="../reference/scene_model.html">scene_model()</a></code> query and edit the retained scene.</li>
+<code><a href="../reference/vellum-deprecated.html">node_names()</a></code>, <code><a href="../reference/vellum-deprecated.html">get_node()</a></code>, <code><a href="../reference/vellum-deprecated.html">edit_node()</a></code>, <code><a href="../reference/vellum-deprecated.html">hit_test()</a></code> and <code><a href="../reference/vellum-deprecated.html">scene_model()</a></code> query and edit the retained scene.</li>
 <li>
-<code><a href="../reference/as_vellum.html">as_vellum()</a></code> and <code><a href="../reference/as_vellum.html">render_grid()</a></code> render grid grob trees, including ggplot2 and lattice plots.</li>
+<code><a href="../reference/as_vellum.html">as_vellum()</a></code> and <code><a href="../reference/vellum-deprecated.html">render_grid()</a></code> render grid grob trees, including ggplot2 and lattice plots.</li>
 </ul></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

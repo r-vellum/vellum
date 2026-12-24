@@ -88,7 +88,7 @@ vl_lint(
   `"deuteranopia"` (the default, and the most common form),
   `"protanopia"`, `"tritanopia"`, `"achromatopsia"` — which doubles as
   "will this survive a greyscale printer" — or `"none"` to switch the
-  rule off. Simulated with the same matrices `render(cvd = )` draws
+  rule off. Simulated with the same matrices `vl_render(cvd = )` draws
   with.
 
 - min_cvd_delta:
@@ -122,16 +122,16 @@ The rule set is extensible — see
 ## See also
 
 [`vl_lint_rule()`](https://r-vellum.github.io/vellum/reference/vl_lint_rule.md),
-[`scene_stats()`](https://r-vellum.github.io/vellum/reference/scene_stats.md),
-[`why_size()`](https://r-vellum.github.io/vellum/reference/why_size.md)
+[`vl_scene_stats()`](https://r-vellum.github.io/vellum/reference/vl_scene_stats.md),
+[`vl_why_size()`](https://r-vellum.github.io/vellum/reference/vl_why_size.md)
 
 ## Examples
 
 ``` r
 # A label pushed off the page, and one too small to read.
 s <- vl_scene(3, 2) |>
-  draw(text_grob("off the edge", x = 1.6, y = 0.5)) |>
-  draw(text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
+  vl_draw(vl_text_grob("off the edge", x = 1.6, y = 0.5)) |>
+  vl_draw(vl_text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
 vl_lint(s)
 #> 2 lint findings (2 warnings):
 #> ✖ [offscreen] text: drawn entirely outside the page - check the coordinates or

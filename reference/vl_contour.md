@@ -2,7 +2,7 @@
 
 Marching squares over a matrix, chained into polylines. Use it for
 density isolines over a
-[`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+[`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)
 surface, level curves of a fitted model, or any other gridded field.
 
 ## Usage
@@ -10,7 +10,7 @@ surface, level curves of a fitted model, or any other gridded field.
 ``` r
 vl_contour(z, levels = NULL, xlim = c(0, 1), ylim = c(0, 1))
 
-contour_grob(
+vl_contour_grob(
   contours,
   close = TRUE,
   gp = vl_gpar(),
@@ -60,7 +60,7 @@ contour_grob(
 - gp, name, vp, id, role:
 
   Passed to each
-  [`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   the contours become.
 
 - key, meta:
@@ -79,7 +79,8 @@ contour_grob(
 ## Value
 
 A data frame with one row per point: `level`, `id` (a distinct contour
-line), `x`, `y`, and `closed`. Draw it with `lines_grob(x, y, id = id)`.
+line), `x`, `y`, and `closed`. Draw it with
+`vl_lines_grob(x, y, id = id)`.
 
 ## Details
 
@@ -111,9 +112,9 @@ head(vl_contour(g, levels = c(0.2, 0.5, 0.8)))
 g <- outer(seq(-3, 3, length.out = 60), seq(-3, 3, length.out = 60),
            function(x, y) exp(-(x^2 + y^2) / 2))
 vl_scene(3, 3, dpi = 96, bg = "white") |>
-  push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
-  draw(contour_grob(vl_contour(g, levels = c(0.2, 0.5, 0.8)),
+  vl_push(vl_viewport(xscale = c(-3, 3), yscale = c(-3, 3))) |>
+  vl_draw(vl_contour_grob(vl_contour(g, levels = c(0.2, 0.5, 0.8)),
                     gp = vl_gpar(col = "steelblue"))) |>
-  pop() |>
+  vl_pop() |>
   (\(s) s)()
 ```

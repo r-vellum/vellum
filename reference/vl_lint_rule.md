@@ -97,9 +97,9 @@ vl_lint_rules()
 
   :   for a batch that takes its colours or opacities per element
       (`fill`, `col` or `alpha` vectors on
-      [`rect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-      [`circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-      [`points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+      [`vl_rect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+      [`vl_circle_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+      [`vl_points_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
       and the other batched grobs), every distinct colour that paints,
       with each element's opacity folded in, packed as `fill` and joined
       by `";"`; `""` for any other node. `fill` and `col` then hold the

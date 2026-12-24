@@ -2,9 +2,9 @@
 
 Grobs are immutable value objects describing something to draw. Build
 them with the constructors below, add them to a scene with
-[`draw()`](https://r-vellum.github.io/vellum/reference/vl_scene.md), and
-render with
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md).
+[`vl_draw()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
+and render with
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md).
 Coordinates accept a
 [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
 vector or a bare numeric (interpreted in the `default_units`).
@@ -12,7 +12,7 @@ vector or a bare numeric (interpreted in the `default_units`).
 ## Usage
 
 ``` r
-rect_grob(
+vl_rect_grob(
   x = 0.5,
   y = 0.5,
   width = 1,
@@ -33,7 +33,7 @@ rect_grob(
   default_units = "npc"
 )
 
-roundrect_grob(
+vl_roundrect_grob(
   x = 0.5,
   y = 0.5,
   width = 1,
@@ -56,7 +56,7 @@ roundrect_grob(
   rot = 0
 )
 
-lines_grob(
+vl_lines_grob(
   x,
   y,
   arrow = NULL,
@@ -75,7 +75,7 @@ lines_grob(
   default_units = "npc"
 )
 
-polygon_grob(
+vl_polygon_grob(
   x,
   y,
   sketch = NULL,
@@ -89,7 +89,7 @@ polygon_grob(
   default_units = "npc"
 )
 
-bezier_grob(
+vl_bezier_grob(
   x,
   y,
   n = 60,
@@ -103,7 +103,7 @@ bezier_grob(
   default_units = "npc"
 )
 
-spline_grob(
+vl_spline_grob(
   x,
   y,
   shape = 1,
@@ -119,7 +119,7 @@ spline_grob(
   default_units = "npc"
 )
 
-circle_grob(
+vl_circle_grob(
   x = 0.5,
   y = 0.5,
   r = 0.25,
@@ -139,7 +139,7 @@ circle_grob(
   default_units = "npc"
 )
 
-points_grob(
+vl_points_grob(
   x,
   y,
   size = vl_unit(2, "mm"),
@@ -160,7 +160,7 @@ points_grob(
   default_units = "npc"
 )
 
-hexagon_grob(
+vl_hexagon_grob(
   x = 0.5,
   y = 0.5,
   size = vl_unit(2, "mm"),
@@ -182,7 +182,7 @@ hexagon_grob(
   default_units = "npc"
 )
 
-sector_grob(
+vl_sector_grob(
   x = 0.5,
   y = 0.5,
   r0 = 0,
@@ -206,7 +206,7 @@ sector_grob(
   default_units = "npc"
 )
 
-loop_grob(
+vl_loop_grob(
   x = 0.5,
   y = 0.5,
   size = vl_unit(4, "mm"),
@@ -228,7 +228,7 @@ loop_grob(
   default_units = "npc"
 )
 
-segments_grob(
+vl_segments_grob(
   x0,
   y0,
   x1,
@@ -252,7 +252,7 @@ segments_grob(
   default_units = "npc"
 )
 
-path_grob(
+vl_path_grob(
   x,
   y,
   path_id = NULL,
@@ -268,7 +268,7 @@ path_grob(
   default_units = "npc"
 )
 
-raster_grob(
+vl_raster_grob(
   image,
   x = 0.5,
   y = 0.5,
@@ -285,7 +285,7 @@ raster_grob(
   default_units = "npc"
 )
 
-text_grob(
+vl_text_grob(
   label,
   x = 0.5,
   y = 0.5,
@@ -324,19 +324,19 @@ text_grob(
   Grob size
   ([`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
   or numeric, read in `default_units`), recycled like `x`/`y`. For most
-  grobs the drawn rectangle size. For `hexagon_grob()`, the optional
+  grobs the drawn rectangle size. For `vl_hexagon_grob()`, the optional
   per-hexagon **full** corner-to-corner extent along x/y: when both are
   given they override `size` (resolved per-axis, so a hexagon can be
   *non-regular* and tile a non-square lattice — e.g. `"native"` units
   tile in data space regardless of device aspect); a *regular* flat
   hexagon is `height == width * sqrt(3) / 2`; leave both `NULL` to use
-  circumradius `size`; must be given together. For `loop_grob()`,
+  circumradius `size`; must be given together. For `vl_loop_grob()`,
   `width` is instead a dimensionless lateral petal scale in `(0, 1]`
   (recycled per loop): `1` (default) is the full teardrop, smaller
   narrows the petal's **waist** without shortening it (the igraph
   "narrowing" factor).
 
-  For `text_grob()` these mean something different: `width` is an
+  For `vl_text_grob()` these mean something different: `width` is an
   **absolute** wrapping measure (`mm`/`cm`/`in`/`pt`), and giving it
   breaks the label into lines that fit, making the drawn block a box of
   exactly that width — so `just` anchors the box rather than the longest
@@ -347,7 +347,7 @@ text_grob(
 - sketch:
 
   Optional
-  [`sketch()`](https://r-vellum.github.io/vellum/reference/sketch.md)
+  [`vl_sketch()`](https://r-vellum.github.io/vellum/reference/vl_sketch.md)
   spec for a hand-drawn look; `NULL` = crisp.
 
 - gp:
@@ -358,7 +358,7 @@ text_grob(
 - name:
 
   Optional name (for
-  [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)).
+  [`vl_edit_node()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md)).
 
 - vp:
 
@@ -385,7 +385,7 @@ text_grob(
   grob that draws one shape (lines, polygons, paths, Béziers, splines,
   rasters, text along a path). Every grob takes one. Emitted by the SVG
   backend as `data-key` on each element and surfaced by
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md),
+  [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md),
   [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
   and
   [`vl_brush()`](https://r-vellum.github.io/vellum/reference/vl_brush.md)
@@ -402,31 +402,32 @@ text_grob(
   stands for the record of its values, a `NULL` list-column entry
   leaving its field out). It never reaches the backend (nothing drawn
   changes); it rides on the scene and is returned by
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md).
+  [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md).
   `NULL` (default) = none.
 
 - col, lwd, lty, alpha:
 
   Stroke colour, line width, line type and opacity of each element of a
   batched mark (see **Per-element style**): one value, or one per
-  element. `NULL` (default) uses the value in `gp`. For `text_grob()`,
-  `col` and `alpha` are each label's colour and opacity. An `lty` given
-  per element holds one line type per entry: a character vector of names
-  or hex strings, a vector of integer codes, or a list, which can also
-  hold a numeric vector of dash lengths.
+  element. `NULL` (default) uses the value in `gp`. For
+  `vl_text_grob()`, `col` and `alpha` are each label's colour and
+  opacity. An `lty` given per element holds one line type per entry: a
+  character vector of names or hex strings, a vector of integer codes,
+  or a list, which can also hold a numeric vector of dash lengths.
 
-  On `segments_grob()` and `loop_grob()` these are the whole style (they
-  have no fill), and on `segments_grob()` an explicit value strokes each
-  segment on its own even when it is one value. Reach for them instead
-  of building one grob per segment: varying width or colour that way
-  costs an R-side grob each, which is the dominant expense on scenes
-  made of many small marks. No backend can stroke segments differently
-  in a single call, so the saving is in R, not in the output size.
+  On `vl_segments_grob()` and `vl_loop_grob()` these are the whole style
+  (they have no fill), and on `vl_segments_grob()` an explicit value
+  strokes each segment on its own even when it is one value. Reach for
+  them instead of building one grob per segment: varying width or colour
+  that way costs an R-side grob each, which is the dominant expense on
+  scenes made of many small marks. No backend can stroke segments
+  differently in a single call, so the saving is in R, not in the output
+  size.
 
   These vary the width *per element*, so the width steps between
   segments and the joins show. For width varying smoothly *along* one
   line, with no joins to give it away, see `lwd_profile` in
-  [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md).
+  [`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md).
 
 - fill:
 
@@ -444,10 +445,10 @@ text_grob(
   `xscale`/`yscale`, or an absolute unit such as `"mm"`. A
   [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
   keeps its own unit. Arguments with a physical default of their own
-  ignore it: a bare `size` on `points_grob()`, `hexagon_grob()` and
-  `loop_grob()`, and `foot`, `start_cap`, `end_cap` and `offset`, stay
-  `"mm"`; an arrow `length` stays `"in"`. See **Units** below for how a
-  relative length resolves.
+  ignore it: a bare `size` on `vl_points_grob()`, `vl_hexagon_grob()`
+  and `vl_loop_grob()`, and `foot`, `start_cap`, `end_cap` and `offset`,
+  stay `"mm"`; an arrow `length` stays `"in"`. See **Units** below for
+  how a relative length resolves.
 
 - r:
 
@@ -459,12 +460,12 @@ text_grob(
 - rot:
 
   Rotation in degrees, counter-clockwise. A text label turns about its
-  anchor; a `roundrect_grob()` box turns about its centre, one angle or
-  one per box, so a batch of turned label boxes is one grob.
+  anchor; a `vl_roundrect_grob()` box turns about its centre, one angle
+  or one per box, so a batch of turned label boxes is one grob.
 
 - arrow:
 
-  An
+  A
   [`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md)
   spec to draw heads on the line/segment ends, or `NULL` for none.
 
@@ -476,10 +477,10 @@ text_grob(
   the drawn line inward from its start/end by that physical amount,
   resolved **at render** in device space — so the gap is exact at any
   size, dpi, and aspect ratio, with no reliance on the native scale. For
-  `segments_grob()` the caps are per-element (scalar or length-n,
-  recycled like the coordinates); for `lines_grob()` a single (scalar)
-  cap trims each end of the whole polyline. `NULL` (default) leaves the
-  endpoint untouched. When an
+  `vl_segments_grob()` the caps are per-element (scalar or length-n,
+  recycled like the coordinates); for `vl_lines_grob()` a single
+  (scalar) cap trims each end of the whole polyline. `NULL` (default)
+  leaves the endpoint untouched. When a
   [`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md)
   is also present its head is placed at the *capped* end, so the tip
   lands on the boundary (e.g. a node marker) rather than under it. This
@@ -494,10 +495,10 @@ text_grob(
   (`mm`/`cm`/`in`/`pt`; a bare numeric is `mm`) that shifts the line
   **perpendicular** to its own direction by that physical amount,
   resolved **at render** in device space. The sign picks the side (`+`
-  left of the direction of travel, `−` right). For `segments_grob()` it
-  is per-element (scalar or length-n) — passing a vector spreads
+  left of the direction of travel, `−` right). For `vl_segments_grob()`
+  it is per-element (scalar or length-n) — passing a vector spreads
   parallel/reciprocal edges by a fixed physical spacing that tracks mm
-  node sizes at any figure size; for `lines_grob()` a single (scalar)
+  node sizes at any figure size; for `vl_lines_grob()` a single (scalar)
   offset rigidly translates the whole polyline along the perpendicular
   of its overall direction. Applied **before** `start_cap`/`end_cap` and
   the arrowhead (offset, then cap, then head). `NULL`/`0` (default)
@@ -505,14 +506,14 @@ text_grob(
 
 - lwd_profile:
 
-  For `lines_grob()`, an optional numeric vector of **one width
+  For `vl_lines_grob()`, an optional numeric vector of **one width
   multiplier per vertex**, turning the polyline into a variable-width
   stroke that tapers smoothly between vertices. Each value scales the
   resolved `lwd`, so `c(1, 2, 0)` runs from the nominal width, through
   double, to a point. Resolved **at render**, inside the grob's
   viewport, so the taper is correct at any figure size and moves with a
   panel that is laid out later – which is the difference from
-  [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md),
+  [`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md),
   whose outline is baked at a page size you supply. `NULL` (default)
   draws an ordinary uniform stroke, and is byte-for-byte the output you
   got before this argument existed.
@@ -525,7 +526,7 @@ text_grob(
   fast paths – fine for the low element counts this is meant for, not
   for a million points. Cannot be combined with `sketch`. For a profile
   spread by **arc length** rather than per vertex, see
-  [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md)'s
+  [`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md)'s
   `along` argument.
 
 - n:
@@ -595,7 +596,7 @@ text_grob(
 
 - path_id:
 
-  **`path_grob()` only**: groups points (one value per point) into
+  **`vl_path_grob()` only**: groups points (one value per point) into
   closed sub-paths, as `id` does in grid's
   [`grid::pathGrob()`](https://rdrr.io/r/grid/grid.path.html): all
   points sharing a `path_id` form one sub-path (so a hole is a separate
@@ -627,9 +628,9 @@ text_grob(
 - label:
 
   Character string(s) to draw, a rich label
-  ([`md()`](https://r-vellum.github.io/vellum/reference/md.md),
-  [`tex()`](https://r-vellum.github.io/vellum/reference/tex.md)), or a
-  list of labels, one per position. A list may mix rich labels with
+  ([`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md),
+  [`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md)),
+  or a list of labels, one per position. A list may mix rich labels with
   plain strings, which are drawn literally (no markup is read).
 
 - just:
@@ -654,7 +655,7 @@ text_grob(
 
 - fontsize, fontface, fontfamily:
 
-  **`text_grob()` only**: each label's font size (points), face and
+  **`vl_text_grob()` only**: each label's font size (points), face and
   family (see **Per-element style**): one value, or one per label.
   `NULL` (default) uses the value in `gp`.
 
@@ -664,20 +665,20 @@ A grob object.
 
 ## Details
 
-`sector_grob()` draws a batch of annular sectors (pie / donut / rose
+`vl_sector_grob()` draws a batch of annular sectors (pie / donut / rose
 wedges) in a single call. `fill` (or a colour vector in `gp$fill`)
 recycles per sector, as does the stroke style. `r0` must not exceed
 `r1`.
 
 Passing `r0 == r1` gives an **open arc** (stroke only). Combined with an
-absolute (`mm`) radius at a `"native"` centre and an
+absolute (`mm`) radius at a `"native"` centre and a
 [`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md),
 the radius is resolved to a device length at render (like a marker
 `size`), so the arc tracks an mm size at any page size or dpi; the
 arrowhead sits tangent to the outer arc's end. (For node-link
-**self-loops**, prefer `loop_grob()` — a teardrop, not a ring.)
+**self-loops**, prefer `vl_loop_grob()` — a teardrop, not a ring.)
 
-`loop_grob()` draws **self-loops** for node-link diagrams as an
+`vl_loop_grob()` draws **self-loops** for node-link diagrams as an
 igraph-style cubic **Bézier teardrop**: it leaves the vertex `(x, y)` (a
 `"native"` anchor), bulges out to `size` along `angle`, and returns,
 with an optional
@@ -698,9 +699,9 @@ A [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
 always keeps its own unit, so one grob can mix units per element.
 
 A few arguments are absolute by nature and keep their own default
-whatever `default_units` says: a bare `size` on `points_grob()`,
-`hexagon_grob()` and `loop_grob()`, and `foot`, `start_cap`, `end_cap`
-and `offset`, are millimetres; an arrow's `length` is inches.
+whatever `default_units` says: a bare `size` on `vl_points_grob()`,
+`vl_hexagon_grob()` and `vl_loop_grob()`, and `foot`, `start_cap`,
+`end_cap` and `offset`, are millimetres; an arrow's `length` is inches.
 
 How a relative **length** resolves depends on what it measures:
 
@@ -717,16 +718,16 @@ How a relative **length** resolves depends on what it measures:
 
 ## Per-element style
 
-The batched marks, `rect_grob()`, `roundrect_grob()`, `circle_grob()`,
-`points_grob()`, `hexagon_grob()`, `sector_grob()`, `segments_grob()`
-and `loop_grob()`, take `col`, `fill`, `lwd`, `lty` and `alpha` per
-element (segments and loops have no `fill`). Each is one value or one
-per element, recycled to the element count, and comes from the argument
-of that name or, when that is `NULL`, from `gp`: a colour, width or
-opacity vector in `gp`, or a character vector or list of line types in
-`gp$lty` (a numeric `gp$lty` is one dash pattern), is taken per element
-too. Any other length is an error that names the argument, raised when
-the grob is built.
+The batched marks, `vl_rect_grob()`, `vl_roundrect_grob()`,
+`vl_circle_grob()`, `vl_points_grob()`, `vl_hexagon_grob()`,
+`vl_sector_grob()`, `vl_segments_grob()` and `vl_loop_grob()`, take
+`col`, `fill`, `lwd`, `lty` and `alpha` per element (segments and loops
+have no `fill`). Each is one value or one per element, recycled to the
+element count, and comes from the argument of that name or, when that is
+`NULL`, from `gp`: a colour, width or opacity vector in `gp`, or a
+character vector or list of line types in `gp$lty` (a numeric `gp$lty`
+is one dash pattern), is taken per element too. Any other length is an
+error that names the argument, raised when the grob is built.
 
 One value is the same as setting it in `gp`, so a one-style grob is
 stored and drawn exactly as one built with `gp` alone. A batch whose
@@ -736,7 +737,7 @@ order, so overlapping elements stack as they are listed. An element's
 does. A missing value (`NA`) draws nothing for a colour, a width or a
 line type, and keeps the opacity of the enclosing viewports for `alpha`.
 
-`text_grob()` takes `col`, `alpha`, `fontsize`, `fontface` and
+`vl_text_grob()` takes `col`, `alpha`, `fontsize`, `fontface` and
 `fontfamily` per label under the same rules: an argument of that name or
 a vector in `gp`, of length 1 or one per label. A label with a missing
 `fontsize` or `col` draws nothing. A `gp$fontsize` per label is scaled
@@ -748,17 +749,17 @@ uses its base size: the first of a `gp$fontsize` vector, as grid does,
 or a single `gp$fontsize` given with per-label `fontsize`, else the
 default 12 pt; a missing one also falls back to 12 pt. A list of labels
 counts one element per label; a single
-[`md()`](https://r-vellum.github.io/vellum/reference/md.md) or
-[`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) label is
-drawn at every position. Labels with a size per label are shaped at
-their size rounded to 1/64 pt and scaled to it, so a continuous size per
-label costs one shaping pass per 1/64 pt rather than one per label. Each
-glyph keeps its exact size. Its position is no less accurate than
-shaping at the exact size: HarfBuzz rounds every advance to 1/64 pt at
-whatever size it shapes, and those roundings add up along a label either
-way. Against the font's unrounded advances, the end of a 40-character
-label between 6 and 30 pt lands within about 0.25 pt when shaped this
-way, and within about 0.4 pt when shaped at its exact size.
+[`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) or
+[`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md)
+label is drawn at every position. Labels with a size per label are
+shaped at their size rounded to 1/64 pt and scaled to it, so a
+continuous size per label costs one shaping pass per 1/64 pt rather than
+one per label. Each glyph keeps its exact size. Its position is no less
+accurate than shaping at the exact size: HarfBuzz rounds every advance
+to 1/64 pt at whatever size it shapes, and those roundings add up along
+a label either way. Against the font's unrounded advances, the end of a
+40-character label between 6 and 30 pt lands within about 0.25 pt when
+shaped this way, and within about 0.4 pt when shaped at its exact size.
 
 The other grobs draw in one style, so a vector in their `gp` is an
 error.

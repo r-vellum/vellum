@@ -117,11 +117,11 @@ patterns, and masks) shared across every backend.</p>
 <h2 id="the-scene-graph">The scene graph<a class="anchor" aria-label="anchor" href="#the-scene-graph"></a>
 </h2>
 <p>A vellum scene is a tree. The root is the page created by
-<code><a href="../reference/vl_scene.html">vl_scene()</a></code>; every <code><a href="../reference/vl_scene.html">push()</a></code> adds a
+<code><a href="../reference/vl_scene.html">vl_scene()</a></code>; every <code><a href="../reference/vl_scene.html">vl_push()</a></code> adds a
 <code><a href="../reference/vl_viewport.html">vl_viewport()</a></code> child and descends into it; every
-<code><a href="../reference/vl_scene.html">draw()</a></code> appends a grob at the current level;
-<code><a href="../reference/vl_scene.html">pop()</a></code> climbs back up. The tree is an immutable value that
-outlives its construction, which is what enables the queries in
+<code><a href="../reference/vl_scene.html">vl_draw()</a></code> appends a grob at the current level;
+<code><a href="../reference/vl_scene.html">vl_pop()</a></code> climbs back up. The tree is an immutable value
+that outlives its construction, which is what enables the queries in
 <code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code>.</p>
 <p>Because it is a tree, viewports nest, and a child’s geometry is
 expressed relative to its parent. That is the whole mechanism behind
@@ -130,12 +130,12 @@ inside it in local coordinates, then pop.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">2.4</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="co"># a full-width band</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>height <span class="op">=</span> <span class="fl">0.6</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#eef2f6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>height <span class="op">=</span> <span class="fl">0.6</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#eef2f6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="co"># an inset viewport occupying the middle third</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.5</span>, width <span class="op">=</span> <span class="fl">1</span> <span class="op">/</span> <span class="fl">3</span>, height <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#3a7bd5"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">text_grob</a></span><span class="op">(</span><span class="st">"inset"</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"white"</span>, fontface <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.5</span>, width <span class="op">=</span> <span class="fl">1</span> <span class="op">/</span> <span class="fl">3</span>, height <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#3a7bd5"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_text_grob</a></span><span class="op">(</span><span class="st">"inset"</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"white"</span>, fontface <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/nesting-1.png" class="r-plt" alt="" width="576"></p>
 </div>
 <div class="section level2">
@@ -175,17 +175,17 @@ against. Set <code>xscale</code> and <code>yscale</code> when you
 push:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">3</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span></span>
 <span>    width <span class="op">=</span> <span class="fl">0.86</span>, height <span class="op">=</span> <span class="fl">0.82</span>,</span>
 <span>    xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">25</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"grey97"</span>, col <span class="op">=</span> <span class="st">"grey70"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">lines_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"grey97"</span>, col <span class="op">=</span> <span class="st">"grey70"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_lines_grob</a></span><span class="op">(</span></span>
 <span>    x <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>    y <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span> <span class="op">*</span> <span class="fl">2</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"steelblue"</span>, lwd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/native-1.png" class="r-plt" alt="" width="480"></p>
 <p>Font- and string-relative units (<code>"char"</code>,
 <code>"line"</code>, <code>"strwidth"</code>, <code>"grobwidth"</code>)
@@ -211,25 +211,25 @@ picture fill (see <code><a href="../articles/output-formats.html">vignette("outp
 <div class="section level3">
 <h3 id="gradients">Gradients<a class="anchor" aria-label="anchor" href="#gradients"></a>
 </h3>
-<p><code><a href="../reference/gradients.html">linear_gradient()</a></code> and <code><a href="../reference/gradients.html">radial_gradient()</a></code>
-interpolate between colour stops. Their geometry is given in a
-coordinate system (<code>"npc"</code> by default) and is resolved
-against the viewport at draw time, so a gradient transforms with its
-grob just like the outline does.</p>
+<p><code><a href="../reference/gradients.html">vl_linear_gradient()</a></code> and
+<code><a href="../reference/gradients.html">vl_radial_gradient()</a></code> interpolate between colour stops.
+Their geometry is given in a coordinate system (<code>"npc"</code> by
+default) and is resolved against the viewport at draw time, so a
+gradient transforms with its grob just like the outline does.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">2.2</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.28</span>, width <span class="op">=</span> <span class="fl">0.44</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.28</span>, width <span class="op">=</span> <span class="fl">0.44</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span></span>
 <span>    width <span class="op">=</span> <span class="fl">0.8</span>, height <span class="op">=</span> <span class="fl">0.7</span>,</span>
-<span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#1b2a4a"</span>, <span class="st">"#3a7bd5"</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
+<span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">vl_linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#1b2a4a"</span>, <span class="st">"#3a7bd5"</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.72</span>, width <span class="op">=</span> <span class="fl">0.44</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">circle_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.72</span>, width <span class="op">=</span> <span class="fl">0.44</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_circle_grob</a></span><span class="op">(</span></span>
 <span>    r <span class="op">=</span> <span class="fl">0.34</span>,</span>
-<span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">radial_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#f6d365"</span>, <span class="st">"#fda085"</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
+<span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">vl_radial_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#f6d365"</span>, <span class="st">"#fda085"</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/gradients-1.png" class="r-plt" alt="" width="576"></p>
 <p>Stops blend in sRGB by default. Blending two distant hues there
 passes through a muddy, over-dark middle — a blue→yellow ramp dips
@@ -240,14 +240,14 @@ in Oklab into ordinary sRGB stops), and the default <code>"srgb"</code>
 is unchanged.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bar</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">interp</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span></span>
 <span>    x <span class="op">=</span> <span class="va">x</span>, width <span class="op">=</span> <span class="fl">0.46</span>, height <span class="op">=</span> <span class="fl">0.7</span>,</span>
-<span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="cn">NA</span>, fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"blue"</span>, <span class="st">"yellow"</span><span class="op">)</span>, interpolation <span class="op">=</span> <span class="va">interp</span><span class="op">)</span><span class="op">)</span></span>
+<span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="cn">NA</span>, fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">vl_linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"blue"</span>, <span class="st">"yellow"</span><span class="op">)</span>, interpolation <span class="op">=</span> <span class="va">interp</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">1.6</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">bar</span><span class="op">(</span><span class="fl">0.27</span>, <span class="st">"srgb"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="co"># sRGB: grey dead-zone in the middle</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">bar</span><span class="op">(</span><span class="fl">0.73</span>, <span class="st">"oklab"</span><span class="op">)</span><span class="op">)</span> <span class="co"># Oklab: clean cyan/green transition</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">bar</span><span class="op">(</span><span class="fl">0.27</span>, <span class="st">"srgb"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="co"># sRGB: grey dead-zone in the middle</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">bar</span><span class="op">(</span><span class="fl">0.73</span>, <span class="st">"oklab"</span><span class="op">)</span><span class="op">)</span> <span class="co"># Oklab: clean cyan/green transition</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/gradient-interpolation-1.png" class="r-plt" alt="" width="576"></p>
 </div>
 <div class="section level3">
@@ -258,12 +258,12 @@ of grobs). The tile is authored in the unit square and repeated across a
 cell whose size you choose.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tile</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#ecf0f1"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  <span class="fu"><a href="../reference/grob.html">circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.32</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#e74c3c"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#ecf0f1"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/grob.html">vl_circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.32</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#e74c3c"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">2.4</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span></span>
 <span>    width <span class="op">=</span> <span class="fl">0.84</span>, height <span class="op">=</span> <span class="fl">0.84</span>,</span>
 <span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="../reference/vl_pattern.html">vl_pattern</a></span><span class="op">(</span><span class="va">tile</span>, width <span class="op">=</span> <span class="fl">0.18</span>, height <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -282,24 +282,24 @@ an embedded image.</p>
 <span><span class="va">angles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">45</span>, <span class="fl">90</span>, <span class="fl">135</span><span class="op">)</span></span>
 <span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">1.8</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span></span>
+<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span></span>
 <span>    x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, width <span class="op">=</span> <span class="fl">0.2</span>, height <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="../reference/vl_hatch.html">vl_hatch</a></span><span class="op">(</span>angle <span class="op">=</span> <span class="va">angles</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, spacing <span class="op">=</span> <span class="fl">3.2</span>, col <span class="op">=</span> <span class="va">pal</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>,</span>
 <span>                                 bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span>,</span>
 <span>                 col <span class="op">=</span> <span class="st">"grey25"</span>, lwd <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/unnamed-chunk-2-1.png" class="r-plt" alt="" width="576"></p>
 <p><code>spacing</code> and <code>width</code> are in points, so a hatch
 keeps its proportions at any dpi — the same convention
 <code>fontsize</code> and the text halo use.</p>
 <p><strong>The reason to reach for it</strong> is that a hatch survives
 being seen without colour. A categorical encoding that fails for a
-red/green-blind reader — which <code>render(cvd = )</code> will show you
-and <code><a href="../reference/vl_lint.html">vl_lint()</a></code> will flag — is fixed by encoding with texture
-<em>as well as</em> hue. Distinct angles (0, 45, 90, 135) read as
-distinct categories whatever happens to the colours. See
+red/green-blind reader — which <code>vl_render(cvd = )</code> will show
+you and <code><a href="../reference/vl_lint.html">vl_lint()</a></code> will flag — is fixed by encoding with
+texture <em>as well as</em> hue. Distinct angles (0, 45, 90, 135) read
+as distinct categories whatever happens to the colours. See
 <code><a href="../articles/render-quality.html">vignette("render-quality")</a></code> for the simulation, and
 <code><a href="../articles/inspecting-scenes.html">vignette("inspecting-scenes")</a></code> for the linter.</p>
 <p>Hatching is expanded in the scene walk into stroked spans, computed
@@ -312,16 +312,16 @@ emitted. The trade is that SVG gets one path of spans rather than a
 <h3 id="masks-and-group-opacity">Masks and group opacity<a class="anchor" aria-label="anchor" href="#masks-and-group-opacity"></a>
 </h3>
 <p>A mask is a grob whose coverage modulates the visibility of a
-viewport’s contents. Wrap it with <code><a href="../reference/as_mask.html">as_mask()</a></code> and pass it to
-<code>vl_viewport(mask = ...)</code>. Here a linear gradient is clipped
-to a circular alpha mask.</p>
+viewport’s contents. Wrap it with <code><a href="../reference/vl_as_mask.html">vl_as_mask()</a></code> and pass it
+to <code>vl_viewport(mask = ...)</code>. Here a linear gradient is
+clipped to a circular alpha mask.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">2.4</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span></span>
-<span>    mask <span class="op">=</span> <span class="fu"><a href="../reference/as_mask.html">as_mask</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.42</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"white"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span></span>
+<span>    mask <span class="op">=</span> <span class="fu"><a href="../reference/vl_as_mask.html">vl_as_mask</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.42</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"white"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#7f53ac"</span>, <span class="st">"#647dee"</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">vl_linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#7f53ac"</span>, <span class="st">"#647dee"</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/mask-1.png" class="r-plt" alt="" width="384"></p>
 <p>Related to masks is <strong>group opacity</strong>. Setting
 <code>vl_viewport(alpha = ...)</code> composites the viewport’s contents
@@ -339,10 +339,10 @@ shape encloses, a stroke paints the region the line covers. So a
 trajectory can carry its colour along itself:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">t</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length.out <span class="op">=</span> <span class="fl">120</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">1.6</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">lines_grob</a></span><span class="op">(</span><span class="fl">0.04</span> <span class="op">+</span> <span class="fl">0.92</span> <span class="op">*</span> <span class="va">t</span>, <span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.28</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">6</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="va">t</span><span class="op">)</span>,</span>
-<span>                    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#F97316"</span>, <span class="st">"#FACC15"</span>, <span class="st">"#22C55E"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_lines_grob</a></span><span class="op">(</span><span class="fl">0.04</span> <span class="op">+</span> <span class="fl">0.92</span> <span class="op">*</span> <span class="va">t</span>, <span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.28</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">6</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="va">t</span><span class="op">)</span>,</span>
+<span>                    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">vl_linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#F97316"</span>, <span class="st">"#FACC15"</span>, <span class="st">"#22C55E"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                                 lwd <span class="op">=</span> <span class="fl">9</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="" width="576"></p>
@@ -366,25 +366,25 @@ makes the dashes walk, which is also how you animate marching ants.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">1.4</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">0</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu"><a href="../reference/grob.html">segments_grob</a></span><span class="op">(</span><span class="fl">0.04</span>, <span class="fl">0.85</span> <span class="op">-</span> <span class="va">i</span> <span class="op">*</span> <span class="fl">0.22</span>, <span class="fl">0.96</span>, <span class="fl">0.85</span> <span class="op">-</span> <span class="va">i</span> <span class="op">*</span> <span class="fl">0.22</span>,</span>
+<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu"><a href="../reference/grob.html">vl_segments_grob</a></span><span class="op">(</span><span class="fl">0.04</span>, <span class="fl">0.85</span> <span class="op">-</span> <span class="va">i</span> <span class="op">*</span> <span class="fl">0.22</span>, <span class="fl">0.96</span>, <span class="fl">0.85</span> <span class="op">-</span> <span class="va">i</span> <span class="op">*</span> <span class="fl">0.22</span>,</span>
 <span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"grey15"</span>, lwd <span class="op">=</span> <span class="fl">5</span>, lty <span class="op">=</span> <span class="st">"dashed"</span>, dash_phase <span class="op">=</span> <span class="va">i</span> <span class="op">*</span> <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="576"></p>
 </div>
 <div class="section level3">
 <h3 id="per-segment-style">Per-segment style<a class="anchor" aria-label="anchor" href="#per-segment-style"></a>
 </h3>
-<p><code><a href="../reference/grob.html">segments_grob()</a></code> takes a <code>col</code> and an
+<p><code><a href="../reference/grob.html">vl_segments_grob()</a></code> takes a <code>col</code> and an
 <code>lwd</code> per segment, mirroring the per-element
-<code>fill</code> that <code><a href="../reference/grob.html">hexagon_grob()</a></code> and
-<code><a href="../reference/grob.html">sector_grob()</a></code> carry:</p>
+<code>fill</code> that <code><a href="../reference/grob.html">vl_hexagon_grob()</a></code> and
+<code><a href="../reference/grob.html">vl_sector_grob()</a></code> carry:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">14</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.06</span>, <span class="fl">0.94</span>, length.out <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">1.2</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">segments_grob</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">0.2</span>, <span class="va">x</span>, <span class="fl">0.8</span>,</span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_segments_grob</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">0.2</span>, <span class="va">x</span>, <span class="fl">0.8</span>,</span>
 <span>                       lwd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">13</span>, length.out <span class="op">=</span> <span class="va">n</span><span class="op">)</span>,</span>
 <span>                       col <span class="op">=</span> <span class="fu">grDevices</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">hcl.colors</a></span><span class="op">(</span><span class="va">n</span>, <span class="st">"Zissou1"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -403,21 +403,21 @@ not in the file size.</p>
 </h2>
 <p>Everything above fills an <em>area</em>. A line has no area: a stroke
 is a colour applied along a path, not a region, so <code>fill</code> on
-a <code><a href="../reference/grob.html">lines_grob()</a></code> has nothing to act on.
-<code><a href="../reference/stroke_to_path.html">stroke_to_path()</a></code> converts one into the other — it returns
-the region the stroke would have inked, as a <code><a href="../reference/grob.html">path_grob()</a></code>
-you can fill like any other:</p>
+a <code><a href="../reference/grob.html">vl_lines_grob()</a></code> has nothing to act on.
+<code><a href="../reference/vl_stroke_to_path.html">vl_stroke_to_path()</a></code> converts one into the other — it
+returns the region the stroke would have inked, as a
+<code><a href="../reference/grob.html">vl_path_grob()</a></code> you can fill like any other:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">zig</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grob.html">lines_grob</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.08</span>, <span class="fl">0.3</span>, <span class="fl">0.52</span>, <span class="fl">0.74</span>, <span class="fl">0.94</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="va">zig</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grob.html">vl_lines_grob</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.08</span>, <span class="fl">0.3</span>, <span class="fl">0.52</span>, <span class="fl">0.74</span>, <span class="fl">0.94</span><span class="op">)</span>,</span>
 <span>                  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.30</span>, <span class="fl">0.78</span>, <span class="fl">0.28</span>, <span class="fl">0.76</span>, <span class="fl">0.34</span><span class="op">)</span>,</span>
 <span>                  gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"steelblue"</span>, lwd <span class="op">=</span> <span class="fl">16</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">ribbon</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stroke_to_path.html">stroke_to_path</a></span><span class="op">(</span><span class="va">zig</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">1.8</span><span class="op">)</span></span>
+<span><span class="va">ribbon</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_stroke_to_path.html">vl_stroke_to_path</a></span><span class="op">(</span><span class="va">zig</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">1.8</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">1.8</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">S7</span><span class="fu">::</span><span class="fu"><a href="https://rconsortium.github.io/S7/reference/props.html" class="external-link">set_props</a></span><span class="op">(</span><span class="va">ribbon</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span></span>
-<span>      fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#F97316"</span>, <span class="st">"#FACC15"</span>, <span class="st">"#22C55E"</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="cn">NA</span></span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">S7</span><span class="fu">::</span><span class="fu"><a href="https://rconsortium.github.io/S7/reference/props.html" class="external-link">set_props</a></span><span class="op">(</span><span class="va">ribbon</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span></span>
+<span>      fill <span class="op">=</span> <span class="fu"><a href="../reference/gradients.html">vl_linear_gradient</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#F97316"</span>, <span class="st">"#FACC15"</span>, <span class="st">"#22C55E"</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="cn">NA</span></span>
 <span>    <span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="576"></p>
@@ -429,7 +429,7 @@ than a centreline.</p>
 <p>One consequence is worth being explicit about: <strong>the result is
 baked at one size.</strong> A stroke width is a device quantity, so its
 outline only exists once a page size and resolution are chosen — they
-are arguments to <code><a href="../reference/stroke_to_path.html">stroke_to_path()</a></code>, and the returned
+are arguments to <code><a href="../reference/vl_stroke_to_path.html">vl_stroke_to_path()</a></code>, and the returned
 coordinates are absolute millimetres. The outline will not rescale with
 the page the way the original stroke would. That is inherent: an outline
 is a shape, not a stroke.</p>
@@ -443,7 +443,7 @@ multipliers of <code>lwd</code> and varies the width along the line:</p>
 <code class="sourceCode R"><span><span class="co"># The two bands come from the polylines' own coordinates: an outline is absolute</span></span>
 <span><span class="co"># mm baked at one page size, so a shorter viewport would offset it, not scale it.</span></span>
 <span><span class="va">zig_at</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">lo</span>, <span class="va">hi</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/grob.html">lines_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/grob.html">vl_lines_grob</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.08</span>, <span class="fl">0.3</span>, <span class="fl">0.52</span>, <span class="fl">0.74</span>, <span class="fl">0.94</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">lo</span>, <span class="va">hi</span>, <span class="va">lo</span>, <span class="va">hi</span>, <span class="va">lo</span><span class="op">)</span>,</span>
 <span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"steelblue"</span>, lwd <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span>
@@ -451,15 +451,15 @@ multipliers of <code>lwd</code> and varies the width along the line:</p>
 <span><span class="op">}</span></span>
 <span><span class="va">prof</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">band</span>, <span class="va">p</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu">S7</span><span class="fu">::</span><span class="fu"><a href="https://rconsortium.github.io/S7/reference/props.html" class="external-link">set_props</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="../reference/stroke_to_path.html">stroke_to_path</a></span><span class="op">(</span><span class="va">band</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">2.2</span>, lwd_profile <span class="op">=</span> <span class="va">p</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/vl_stroke_to_path.html">vl_stroke_to_path</a></span><span class="op">(</span><span class="va">band</span>, width <span class="op">=</span> <span class="fl">6</span>, height <span class="op">=</span> <span class="fl">2.2</span>, lwd_profile <span class="op">=</span> <span class="va">p</span><span class="op">)</span>,</span>
 <span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#3B6EA5"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">2.2</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">prof</span><span class="op">(</span><span class="fu">zig_at</span><span class="op">(</span><span class="fl">0.60</span>, <span class="fl">0.92</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">prof</span><span class="op">(</span><span class="fu">zig_at</span><span class="op">(</span><span class="fl">0.10</span>, <span class="fl">0.42</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">1</span>, <span class="fl">0.15</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">prof</span><span class="op">(</span><span class="fu">zig_at</span><span class="op">(</span><span class="fl">0.60</span>, <span class="fl">0.92</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">prof</span><span class="op">(</span><span class="fu">zig_at</span><span class="op">(</span><span class="fl">0.10</span>, <span class="fl">0.42</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">1</span>, <span class="fl">0.15</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="576"></p>
 <p>Above, a taper to a point; below, a leaf that swells in the middle. A
@@ -474,7 +474,7 @@ vertices — a weight per observation, a pressure trace from a tablet. The
 two agree only when the vertices are evenly spaced, which is why
 choosing is your job rather than something inferred from the vector’s
 length.</p>
-<p><code>segments_grob(lwd = )</code>, from the section above, also
+<p><code>vl_segments_grob(lwd = )</code>, from the section above, also
 varies width — but per <em>element</em>, so the width steps between
 segments and the joins show. This is the join-free alternative.</p>
 </div>
@@ -484,22 +484,22 @@ segments and the joins show. This is the join-free alternative.</p>
 <p>Everything above bakes the outline at a page size you supply, which
 is fine when you know it. If you don’t — a grob heading into a panel
 whose rect is measured later, after axes and legends —
-<code>lines_grob(lwd_profile = )</code> carries the profile into the
+<code>vl_lines_grob(lwd_profile = )</code> carries the profile into the
 scene instead and generates the ribbon at render, inside the
 viewport:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">taper</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">lo</span>, <span class="va">hi</span>, <span class="va">p</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/grob.html">lines_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/grob.html">vl_lines_grob</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.08</span>, <span class="fl">0.3</span>, <span class="fl">0.52</span>, <span class="fl">0.74</span>, <span class="fl">0.94</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">lo</span>, <span class="va">hi</span>, <span class="va">lo</span>, <span class="va">hi</span>, <span class="va">lo</span><span class="op">)</span>,</span>
 <span>    gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"seagreen"</span>, lwd <span class="op">=</span> <span class="fl">16</span><span class="op">)</span>,</span>
 <span>    lwd_profile <span class="op">=</span> <span class="va">p</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">2.2</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">taper</span><span class="op">(</span><span class="fl">0.60</span>, <span class="fl">0.92</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.7</span>, <span class="fl">0.4</span>, <span class="fl">0.2</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu">taper</span><span class="op">(</span><span class="fl">0.10</span>, <span class="fl">0.42</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.6</span>, <span class="fl">1</span>, <span class="fl">0.6</span>, <span class="fl">0.15</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">taper</span><span class="op">(</span><span class="fl">0.60</span>, <span class="fl">0.92</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.7</span>, <span class="fl">0.4</span>, <span class="fl">0.2</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu">taper</span><span class="op">(</span><span class="fl">0.10</span>, <span class="fl">0.42</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.6</span>, <span class="fl">1</span>, <span class="fl">0.6</span>, <span class="fl">0.15</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-and-paint_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="576"></p>
 <p>One value per vertex, and the width scales the <code>lwd</code> that
@@ -508,14 +508,15 @@ an enclosing viewport is what the profile multiplies. Because nothing is
 baked, the same grob tapers correctly at any figure size and moves with
 a panel laid out around it.</p>
 <p>The trade is which question each answers.
-<code><a href="../reference/stroke_to_path.html">stroke_to_path()</a></code> hands back a shape, so it composes: fill
-it with a gradient, subtract it from something, hatch it.
-<code>lines_grob(lwd_profile = )</code> stays a stroke that happens to
-be drawn as a fill, so it takes the stroke colour and nothing else — no
-<code>lty</code>, no dashing — but needs no page size and survives being
-laid out. Arc-length spreading is <code><a href="../reference/stroke_to_path.html">stroke_to_path()</a></code>’s alone
-for now: measuring it needs resolved device px, which is exactly what a
-render-time profile does not have when it is constructed.</p>
+<code><a href="../reference/vl_stroke_to_path.html">vl_stroke_to_path()</a></code> hands back a shape, so it composes:
+fill it with a gradient, subtract it from something, hatch it.
+<code>vl_lines_grob(lwd_profile = )</code> stays a stroke that happens
+to be drawn as a fill, so it takes the stroke colour and nothing else —
+no <code>lty</code>, no dashing — but needs no page size and survives
+being laid out. Arc-length spreading is
+<code><a href="../reference/vl_stroke_to_path.html">vl_stroke_to_path()</a></code>’s alone for now: measuring it needs
+resolved device px, which is exactly what a render-time profile does not
+have when it is constructed.</p>
 <p>One caveat worth stating, since the paragraph above makes an
 unconditional promise that variable width cannot keep: no rasterizer can
 stroke a line at a changing width, so there is no “same stroker” to
@@ -549,7 +550,8 @@ stay byte-identical.</p>
 </h2>
 <ul>
 <li>A scene is a retained tree of nested viewports and grobs, built with
-<code><a href="../reference/vl_scene.html">push()</a></code> / <code><a href="../reference/vl_scene.html">draw()</a></code> / <code><a href="../reference/vl_scene.html">pop()</a></code>.</li>
+<code><a href="../reference/vl_scene.html">vl_push()</a></code> / <code><a href="../reference/vl_scene.html">vl_draw()</a></code> /
+<code><a href="../reference/vl_scene.html">vl_pop()</a></code>.</li>
 <li>
 <code><a href="../reference/vl_unit.html">vl_unit()</a></code> vectors express geometry; <code>"npc"</code>
 is relative to the viewport, <code>"native"</code> follows the data
@@ -560,9 +562,10 @@ scales, and <code>"mm"</code> and friends are absolute.</li>
 hatches, and <code><a href="../reference/vl_viewport.html">vl_viewport()</a></code> accepts masks, group opacity,
 and blend modes, all consistent across backends.</li>
 <li>
-<code><a href="../reference/stroke_to_path.html">stroke_to_path()</a></code> turns a stroke into a fillable region,
-at a width that can vary along the line, so a line can carry a gradient;
-dense paths are simplified at render resolution automatically.</li>
+<code><a href="../reference/vl_stroke_to_path.html">vl_stroke_to_path()</a></code> turns a stroke into a fillable
+region, at a width that can vary along the line, so a line can carry a
+gradient; dense paths are simplified at render resolution
+automatically.</li>
 </ul>
 <p>Next, see <code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code> for what a finished
 scene can tell you about itself. ```</p>

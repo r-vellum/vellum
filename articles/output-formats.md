@@ -8,10 +8,10 @@ format *degrades*.
 
 ``` r
 
-render(scene, "figure.png")  # raster
-render(scene, "figure.svg")  # vector, web
-render(scene, "figure.pdf")  # vector, print
-render(scene, "figure.pptx") # editable shapes, slides
+vl_render(scene, "figure.png")  # raster
+vl_render(scene, "figure.svg")  # vector, web
+vl_render(scene, "figure.pdf")  # vector, print
+vl_render(scene, "figure.pptx") # editable shapes, slides
 ```
 
 |  | PNG | SVG | PDF | PPTX |
@@ -48,10 +48,10 @@ cut away before it is written. The same applies to text and fonts as in
 SVG: `text = "native"` (the default) is editable and uses whatever fonts
 the viewer has, and `text = "outline"` gives glyph outlines that look
 the same everywhere. A
-[`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) or
-[`plotmath()`](https://r-vellum.github.io/vellum/reference/plotmath.md)
-formula, inline math in an
-[`md()`](https://r-vellum.github.io/vellum/reference/md.md) label,
+[`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md) or
+[`vl_plotmath()`](https://r-vellum.github.io/vellum/reference/vl_plotmath.md)
+formula, inline math in a
+[`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) label,
 haloed text and text on a path are outlines in either mode (the table in
 [`vignette("powerpoint")`](https://r-vellum.github.io/vellum/articles/powerpoint.md)
 lists every case). That article also covers placing scenes on slides.
@@ -113,17 +113,17 @@ covers building the keyframes and the schedule.
 
 ``` r
 
-pdf_pages(list_of_scenes, "report.pdf") # one document, many pages
-render_all(named_scenes, "figures/")    # many files, across cores
+vl_pdf_pages(list_of_scenes, "report.pdf") # one document, many pages
+vl_render_all(named_scenes, "figures/")    # many files, across cores
 ```
 
-[`pdf_pages()`](https://r-vellum.github.io/vellum/reference/pdf_pages.md)
+[`vl_pdf_pages()`](https://r-vellum.github.io/vellum/reference/vl_pdf_pages.md)
 writes a document rather than a page: a report’s figures, one facet per
 page, an animation as a contact sheet. Pages may differ in size, and
 each page’s tagging survives — every tagged page becomes a top-level
 figure in the document’s structure tree.
 
-[`render_all()`](https://r-vellum.github.io/vellum/reference/render_all.md)
+[`vl_render_all()`](https://r-vellum.github.io/vellum/reference/vl_render_all.md)
 renders independent scenes across cores. It is embarrassingly parallel —
 one whole scene per worker, nothing shared — which is exactly why it
 exists while tiling a *single* raster across threads does not: that

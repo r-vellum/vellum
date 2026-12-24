@@ -95,7 +95,7 @@ size), with these columns:
 A single line of text is `ascent + descent` tall: that is what
 [`vl_strheight()`](https://r-vellum.github.io/vellum/reference/vl_strwidth.md)
 and
-[`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+[`vl_grob_height()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
 report for it, with the baseline `descent` above the bottom of the box.
 Lines of a multi-line label are `line_height` apart, baseline to
 baseline.

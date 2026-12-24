@@ -10,13 +10,13 @@ every backend.
 A vellum scene is a tree. The root is the page created by
 [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md);
 every
-[`push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md) adds
-a
+[`vl_push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+adds a
 [`vl_viewport()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
 child and descends into it; every
-[`draw()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+[`vl_draw()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
 appends a grob at the current level;
-[`pop()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+[`vl_pop()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
 climbs back up. The tree is an immutable value that outlives its
 construction, which is what enables the queries in
 [`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md).
@@ -30,12 +30,12 @@ inside it in local coordinates, then pop.
 
 vl_scene(6, 2.4, bg = "white") |>
   # a full-width band
-  draw(rect_grob(height = 0.6, gp = vl_gpar(fill = "#eef2f6", col = NA))) |>
+  vl_draw(vl_rect_grob(height = 0.6, gp = vl_gpar(fill = "#eef2f6", col = NA))) |>
   # an inset viewport occupying the middle third
-  push(vl_viewport(x = 0.5, width = 1 / 3, height = 0.8)) |>
-  draw(rect_grob(gp = vl_gpar(fill = "#3a7bd5", col = NA))) |>
-  draw(text_grob("inset", gp = vl_gpar(col = "white", fontface = "bold"))) |>
-  pop()
+  vl_push(vl_viewport(x = 0.5, width = 1 / 3, height = 0.8)) |>
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "#3a7bd5", col = NA))) |>
+  vl_draw(vl_text_grob("inset", gp = vl_gpar(col = "white", fontface = "bold"))) |>
+  vl_pop()
 ```
 
 ![](scene-and-paint_files/figure-html/nesting-1.png)
@@ -76,17 +76,17 @@ vl_unit(c(0.5, 1), c("npc", "in"))
 ``` r
 
 vl_scene(5, 3, bg = "white") |>
-  push(vl_viewport(
+  vl_push(vl_viewport(
     width = 0.86, height = 0.82,
     xscale = c(0, 10), yscale = c(-5, 25)
   )) |>
-  draw(rect_grob(gp = vl_gpar(fill = "grey97", col = "grey70"))) |>
-  draw(lines_grob(
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey97", col = "grey70"))) |>
+  vl_draw(vl_lines_grob(
     x = vl_unit(0:10, "native"),
     y = vl_unit((0:10) * 2, "native"),
     gp = vl_gpar(col = "steelblue", lwd = 2)
   )) |>
-  pop()
+  vl_pop()
 ```
 
 ![](scene-and-paint_files/figure-html/native-1.png)
@@ -115,9 +115,9 @@ picture fill (see
 
 ### Gradients
 
-[`linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+[`vl_linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
 and
-[`radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+[`vl_radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
 interpolate between colour stops. Their geometry is given in a
 coordinate system (`"npc"` by default) and is resolved against the
 viewport at draw time, so a gradient transforms with its grob just like
@@ -126,18 +126,18 @@ the outline does.
 ``` r
 
 vl_scene(6, 2.2, bg = "white") |>
-  push(vl_viewport(x = 0.28, width = 0.44)) |>
-  draw(rect_grob(
+  vl_push(vl_viewport(x = 0.28, width = 0.44)) |>
+  vl_draw(vl_rect_grob(
     width = 0.8, height = 0.7,
-    gp = vl_gpar(fill = linear_gradient(c("#1b2a4a", "#3a7bd5")), col = NA)
+    gp = vl_gpar(fill = vl_linear_gradient(c("#1b2a4a", "#3a7bd5")), col = NA)
   )) |>
-  pop() |>
-  push(vl_viewport(x = 0.72, width = 0.44)) |>
-  draw(circle_grob(
+  vl_pop() |>
+  vl_push(vl_viewport(x = 0.72, width = 0.44)) |>
+  vl_draw(vl_circle_grob(
     r = 0.34,
-    gp = vl_gpar(fill = radial_gradient(c("#f6d365", "#fda085")), col = NA)
+    gp = vl_gpar(fill = vl_radial_gradient(c("#f6d365", "#fda085")), col = NA)
   )) |>
-  pop()
+  vl_pop()
 ```
 
 ![](scene-and-paint_files/figure-html/gradients-1.png)
@@ -152,14 +152,14 @@ sRGB stops), and the default `"srgb"` is unchanged.
 ``` r
 
 bar <- function(x, interp) {
-  rect_grob(
+  vl_rect_grob(
     x = x, width = 0.46, height = 0.7,
-    gp = vl_gpar(col = NA, fill = linear_gradient(c("blue", "yellow"), interpolation = interp))
+    gp = vl_gpar(col = NA, fill = vl_linear_gradient(c("blue", "yellow"), interpolation = interp))
   )
 }
 vl_scene(6, 1.6, bg = "white") |>
-  draw(bar(0.27, "srgb")) |> # sRGB: grey dead-zone in the middle
-  draw(bar(0.73, "oklab")) # Oklab: clean cyan/green transition
+  vl_draw(bar(0.27, "srgb")) |> # sRGB: grey dead-zone in the middle
+  vl_draw(bar(0.73, "oklab")) # Oklab: clean cyan/green transition
 ```
 
 ![](scene-and-paint_files/figure-html/gradient-interpolation-1.png)
@@ -174,12 +174,12 @@ choose.
 ``` r
 
 tile <- list(
-  rect_grob(gp = vl_gpar(fill = "#ecf0f1", col = NA)),
-  circle_grob(r = 0.32, gp = vl_gpar(fill = "#e74c3c", col = NA))
+  vl_rect_grob(gp = vl_gpar(fill = "#ecf0f1", col = NA)),
+  vl_circle_grob(r = 0.32, gp = vl_gpar(fill = "#e74c3c", col = NA))
 )
 
 vl_scene(4, 2.4, bg = "white") |>
-  draw(rect_grob(
+  vl_draw(vl_rect_grob(
     width = 0.84, height = 0.84,
     gp = vl_gpar(fill = vl_pattern(tile, width = 0.18, height = 0.3), col = NA)
   ))
@@ -202,14 +202,14 @@ pal <- c("#D62728", "#2CA02C", "#1F77B4", "#FF7F0E")
 angles <- c(0, 45, 90, 135)
 s <- vl_scene(6, 1.8)
 for (i in 1:4) {
-  s <- draw(s, rect_grob(
+  s <- vl_draw(s, vl_rect_grob(
     x = (i - 0.5) / 4, width = 0.2, height = 0.7,
     gp = vl_gpar(fill = vl_hatch(angle = angles[i], spacing = 3.2, col = pal[i],
                                  bg = "white"),
                  col = "grey25", lwd = 0.8)
   ))
 }
-display(s)
+vl_display(s)
 ```
 
 ![](scene-and-paint_files/figure-html/unnamed-chunk-2-1.png)
@@ -219,7 +219,7 @@ any dpi — the same convention `fontsize` and the text halo use.
 
 **The reason to reach for it** is that a hatch survives being seen
 without colour. A categorical encoding that fails for a red/green-blind
-reader — which `render(cvd = )` will show you and
+reader — which `vl_render(cvd = )` will show you and
 [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md)
 will flag — is fixed by encoding with texture *as well as* hue. Distinct
 angles (0, 45, 90, 135) read as distinct categories whatever happens to
@@ -239,18 +239,18 @@ emitted. The trade is that SVG gets one path of spans rather than a
 
 A mask is a grob whose coverage modulates the visibility of a viewport’s
 contents. Wrap it with
-[`as_mask()`](https://r-vellum.github.io/vellum/reference/as_mask.md)
+[`vl_as_mask()`](https://r-vellum.github.io/vellum/reference/vl_as_mask.md)
 and pass it to `vl_viewport(mask = ...)`. Here a linear gradient is
 clipped to a circular alpha mask.
 
 ``` r
 
 vl_scene(4, 2.4, bg = "white") |>
-  push(vl_viewport(
-    mask = as_mask(circle_grob(r = 0.42, gp = vl_gpar(fill = "white", col = NA)))
+  vl_push(vl_viewport(
+    mask = vl_as_mask(vl_circle_grob(r = 0.42, gp = vl_gpar(fill = "white", col = NA)))
   )) |>
-  draw(rect_grob(gp = vl_gpar(fill = linear_gradient(c("#7f53ac", "#647dee")), col = NA))) |>
-  pop()
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = vl_linear_gradient(c("#7f53ac", "#647dee")), col = NA))) |>
+  vl_pop()
 ```
 
 ![](scene-and-paint_files/figure-html/mask-1.png)
@@ -272,10 +272,10 @@ itself:
 ``` r
 
 t <- seq(0, 1, length.out = 120)
-display(
+vl_display(
   vl_scene(6, 1.6) |>
-    draw(lines_grob(0.04 + 0.92 * t, 0.5 + 0.28 * sin(6 * pi * t),
-                    gp = vl_gpar(col = linear_gradient(c("#F97316", "#FACC15", "#22C55E")),
+    vl_draw(vl_lines_grob(0.04 + 0.92 * t, 0.5 + 0.28 * sin(6 * pi * t),
+                    gp = vl_gpar(col = vl_linear_gradient(c("#F97316", "#FACC15", "#22C55E")),
                                  lwd = 9)))
 )
 ```
@@ -303,31 +303,31 @@ walk, which is also how you animate marching ants.
 
 s <- vl_scene(6, 1.4)
 for (i in 0:3) {
-  s <- draw(s, segments_grob(0.04, 0.85 - i * 0.22, 0.96, 0.85 - i * 0.22,
+  s <- vl_draw(s, vl_segments_grob(0.04, 0.85 - i * 0.22, 0.96, 0.85 - i * 0.22,
     gp = vl_gpar(col = "grey15", lwd = 5, lty = "dashed", dash_phase = i * 1.5)))
 }
-display(s)
+vl_display(s)
 ```
 
 ![](scene-and-paint_files/figure-html/unnamed-chunk-4-1.png)
 
 ### Per-segment style
 
-[`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+[`vl_segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 takes a `col` and an `lwd` per segment, mirroring the per-element `fill`
 that
-[`hexagon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+[`vl_hexagon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 and
-[`sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+[`vl_sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 carry:
 
 ``` r
 
 n <- 14
 x <- seq(0.06, 0.94, length.out = n)
-display(
+vl_display(
   vl_scene(6, 1.2) |>
-    draw(segments_grob(x, 0.2, x, 0.8,
+    vl_draw(vl_segments_grob(x, 0.2, x, 0.8,
                        lwd = seq(1, 13, length.out = n),
                        col = grDevices::hcl.colors(n, "Zissou1")))
 )
@@ -347,26 +347,26 @@ not in the file size.
 
 Everything above fills an *area*. A line has no area: a stroke is a
 colour applied along a path, not a region, so `fill` on a
-[`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+[`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 has nothing to act on.
-[`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md)
+[`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md)
 converts one into the other — it returns the region the stroke would
 have inked, as a
-[`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md) you
-can fill like any other:
+[`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+you can fill like any other:
 
 ``` r
 
-zig <- lines_grob(c(0.08, 0.3, 0.52, 0.74, 0.94),
+zig <- vl_lines_grob(c(0.08, 0.3, 0.52, 0.74, 0.94),
                   c(0.30, 0.78, 0.28, 0.76, 0.34),
                   gp = vl_gpar(col = "steelblue", lwd = 16))
 
-ribbon <- stroke_to_path(zig, width = 6, height = 1.8)
+ribbon <- vl_stroke_to_path(zig, width = 6, height = 1.8)
 
-display(
+vl_display(
   vl_scene(6, 1.8) |>
-    draw(S7::set_props(ribbon, gp = vl_gpar(
-      fill = linear_gradient(c("#F97316", "#FACC15", "#22C55E")), col = NA
+    vl_draw(S7::set_props(ribbon, gp = vl_gpar(
+      fill = vl_linear_gradient(c("#F97316", "#FACC15", "#22C55E")), col = NA
     )))
 )
 ```
@@ -383,7 +383,7 @@ One consequence is worth being explicit about: **the result is baked at
 one size.** A stroke width is a device quantity, so its outline only
 exists once a page size and resolution are chosen — they are arguments
 to
-[`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md),
+[`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md),
 and the returned coordinates are absolute millimetres. The outline will
 not rescale with the page the way the original stroke would. That is
 inherent: an outline is a shape, not a stroke.
@@ -399,7 +399,7 @@ and varies the width along the line:
 # The two bands come from the polylines' own coordinates: an outline is absolute
 # mm baked at one page size, so a shorter viewport would offset it, not scale it.
 zig_at <- function(lo, hi) {
-  lines_grob(
+  vl_lines_grob(
     c(0.08, 0.3, 0.52, 0.74, 0.94),
     c(lo, hi, lo, hi, lo),
     gp = vl_gpar(col = "steelblue", lwd = 16)
@@ -407,15 +407,15 @@ zig_at <- function(lo, hi) {
 }
 prof <- function(band, p) {
   S7::set_props(
-    stroke_to_path(band, width = 6, height = 2.2, lwd_profile = p),
+    vl_stroke_to_path(band, width = 6, height = 2.2, lwd_profile = p),
     gp = vl_gpar(fill = "#3B6EA5", col = NA)
   )
 }
 
-display(
+vl_display(
   vl_scene(6, 2.2) |>
-    draw(prof(zig_at(0.60, 0.92), c(1, 0))) |>
-    draw(prof(zig_at(0.10, 0.42), c(0.15, 1, 0.15)))
+    vl_draw(prof(zig_at(0.60, 0.92), c(1, 0))) |>
+    vl_draw(prof(zig_at(0.10, 0.42), c(0.15, 1, 0.15)))
 )
 ```
 
@@ -434,32 +434,32 @@ per observation, a pressure trace from a tablet. The two agree only when
 the vertices are evenly spaced, which is why choosing is your job rather
 than something inferred from the vector’s length.
 
-`segments_grob(lwd = )`, from the section above, also varies width — but
-per *element*, so the width steps between segments and the joins show.
-This is the join-free alternative.
+`vl_segments_grob(lwd = )`, from the section above, also varies width —
+but per *element*, so the width steps between segments and the joins
+show. This is the join-free alternative.
 
 ### The same taper, resolved at render
 
 Everything above bakes the outline at a page size you supply, which is
 fine when you know it. If you don’t — a grob heading into a panel whose
 rect is measured later, after axes and legends —
-`lines_grob(lwd_profile = )` carries the profile into the scene instead
-and generates the ribbon at render, inside the viewport:
+`vl_lines_grob(lwd_profile = )` carries the profile into the scene
+instead and generates the ribbon at render, inside the viewport:
 
 ``` r
 
 taper <- function(lo, hi, p) {
-  lines_grob(
+  vl_lines_grob(
     c(0.08, 0.3, 0.52, 0.74, 0.94),
     c(lo, hi, lo, hi, lo),
     gp = vl_gpar(col = "seagreen", lwd = 16),
     lwd_profile = p
   )
 }
-display(
+vl_display(
   vl_scene(6, 2.2) |>
-    draw(taper(0.60, 0.92, c(1, 0.7, 0.4, 0.2, 0))) |>
-    draw(taper(0.10, 0.42, c(0.15, 0.6, 1, 0.6, 0.15)))
+    vl_draw(taper(0.60, 0.92, c(1, 0.7, 0.4, 0.2, 0))) |>
+    vl_draw(taper(0.10, 0.42, c(0.15, 0.6, 1, 0.6, 0.15)))
 )
 ```
 
@@ -471,13 +471,13 @@ profile multiplies. Because nothing is baked, the same grob tapers
 correctly at any figure size and moves with a panel laid out around it.
 
 The trade is which question each answers.
-[`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md)
+[`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md)
 hands back a shape, so it composes: fill it with a gradient, subtract it
-from something, hatch it. `lines_grob(lwd_profile = )` stays a stroke
+from something, hatch it. `vl_lines_grob(lwd_profile = )` stays a stroke
 that happens to be drawn as a fill, so it takes the stroke colour and
 nothing else — no `lty`, no dashing — but needs no page size and
 survives being laid out. Arc-length spreading is
-[`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md)’s
+[`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md)’s
 alone for now: measuring it needs resolved device px, which is exactly
 what a render-time profile does not have when it is constructed.
 
@@ -512,9 +512,11 @@ byte-identical.
 ## Recap
 
 - A scene is a retained tree of nested viewports and grobs, built with
-  [`push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md) /
-  [`draw()`](https://r-vellum.github.io/vellum/reference/vl_scene.md) /
-  [`pop()`](https://r-vellum.github.io/vellum/reference/vl_scene.md).
+  [`vl_push()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+  /
+  [`vl_draw()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+  /
+  [`vl_pop()`](https://r-vellum.github.io/vellum/reference/vl_scene.md).
 - [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
   vectors express geometry; `"npc"` is relative to the viewport,
   `"native"` follows the data scales, and `"mm"` and friends are
@@ -524,7 +526,7 @@ byte-identical.
   [`vl_viewport()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
   accepts masks, group opacity, and blend modes, all consistent across
   backends.
-- [`stroke_to_path()`](https://r-vellum.github.io/vellum/reference/stroke_to_path.md)
+- [`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md)
   turns a stroke into a fillable region, at a width that can vary along
   the line, so a line can carry a gradient; dense paths are simplified
   at render resolution automatically.

@@ -49,9 +49,9 @@ scene-wide) have nothing to point at and are skipped.
 
 ``` r
 s <- vl_scene(3, 2) |>
-  draw(text_grob("off the edge", x = 1.6, y = 0.5)) |>
-  draw(text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
-# display(vl_lint_overlay(s))
+  vl_draw(vl_text_grob("off the edge", x = 1.6, y = 0.5)) |>
+  vl_draw(vl_text_grob("tiny", x = 0.5, y = 0.2, gp = vl_gpar(fontsize = 2)))
+# vl_display(vl_lint_overlay(s))
 nrow(vl_lint(s)) > 0
 #> [1] TRUE
 ```

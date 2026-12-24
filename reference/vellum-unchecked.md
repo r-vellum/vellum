@@ -4,18 +4,19 @@ Internal API for vellumplot: these functions may change or go away
 without notice, and other code should not use them.
 
 `new_vl_gpar()`, `new_vl_unit()`, `new_vl_viewport()` and
-`new_text_grob()` take the arguments of
+`new_vl_text_grob()` take the arguments of
 [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md),
 [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md),
 [`vl_viewport()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
-and [`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+and
+[`vl_text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 and build the same object, but skip the argument checks and the S7
 validation. A caller that builds many of them from inputs it has already
 checked (a plot's axes, gridlines and panels) saves most of their cost.
 A wrong input is not caught here; it fails later, at render time, or
 draws something other than intended. `new_vl_unit()` and
-`new_text_grob()` hand anything beyond their plain case (a derived unit,
-a text grob set in a box or styled per label) to the checked
+`new_vl_text_grob()` hand anything beyond their plain case (a derived
+unit, a text grob set in a box or styled per label) to the checked
 constructor. Once per session they are compared with the checked
 constructors on default inputs; if they build anything else (an S7
 release that stores objects differently, say), every call goes to the
@@ -76,7 +77,7 @@ new_vl_viewport(
   default_units = "npc"
 )
 
-new_text_grob(
+new_vl_text_grob(
   label,
   x = 0.5,
   y = 0.5,
@@ -107,9 +108,9 @@ new_text_grob(
 - col:
 
   Stroke/text colour, or a gradient from
-  [`linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+  [`vl_linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
   /
-  [`radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+  [`vl_radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
   or a
   [`vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.md)
   to **stroke with a gradient or pattern** — the same paint model as
@@ -122,9 +123,9 @@ new_text_grob(
 - fill:
 
   Fill colour, or a gradient from
-  [`linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+  [`vl_linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
   /
-  [`radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md).
+  [`vl_radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md).
   A colour (for `col` or `fill`) may be a vector, which the batched
   grobs take per element (see **Per-element style** in
   [grob](https://r-vellum.github.io/vellum/reference/grob.md)), but not
@@ -180,7 +181,7 @@ new_text_grob(
   for a relative size without knowing the base one. `cex = 2` is exactly
   equivalent to doubling `fontsize`: it scales drawn text, `char`/`line`
   units, and
-  [`grobwidth()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)/[`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  [`vl_grob_width()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)/[`vl_grob_height()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
   measurement alike. `NULL` (the default) means 1.
 
 - lineheight:
@@ -189,7 +190,7 @@ new_text_grob(
   multi-line label's lines, as a multiple of the font size, as in grid.
   `NULL` (default) means 1.2; 0 draws the lines on top of each other, as
   grid does. A text grob's
-  [`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  [`vl_grob_height()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
   measures its lines at the same spacing they are drawn at.
 
 - halo_col:
@@ -290,7 +291,7 @@ new_text_grob(
 
   Clip drawing to this viewport: `TRUE`/`FALSE` for the viewport
   rectangle, or a
-  [`polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)/[`path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`vl_polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)/[`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   (in this viewport's coordinates) to clip to an arbitrary path.
 
 - gp:
@@ -301,7 +302,7 @@ new_text_grob(
 - layout:
 
   An optional
-  [`grid_layout()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md).
+  [`vl_grid_layout()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md).
 
 - rowspan, colspan:
 
@@ -309,8 +310,8 @@ new_text_grob(
 
 - mask:
 
-  An optional mask: a grob (or list of grobs), or an
-  [`as_mask()`](https://r-vellum.github.io/vellum/reference/as_mask.md)
+  An optional mask: a grob (or list of grobs), or a
+  [`vl_as_mask()`](https://r-vellum.github.io/vellum/reference/vl_as_mask.md)
   result. The viewport's contents are rendered as an isolated layer and
   the mask modulates their visibility.
 
@@ -343,7 +344,7 @@ new_text_grob(
 - name:
 
   Optional name (for
-  [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)).
+  [`vl_edit_node()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md)).
 
 - meta:
 
@@ -351,7 +352,7 @@ new_text_grob(
   `NULL`). Like a grob's `meta`, it never crosses to the rendering
   backend — it rides on the R scene and surfaces, for a *named*
   viewport, as the `meta` column of
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)'s
+  [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)'s
   `panels` table. A host (e.g. `vellumwidget`) reads it; `vellum`
   neither inspects nor validates it. This is the panel-level counterpart
   of the per-element grob `meta` channel, intended for panel-scoped
@@ -375,10 +376,10 @@ new_text_grob(
   once to its own layer and, on later renders where the subtree is
   **unchanged**, the cached pixels are composited instead of re-drawing
   the subtree. This makes partial redraw cheap — highlight/hover
-  ([`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
+  ([`vl_edit_node()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md)
   one element and re-render) or animation (one subtree changes, others
   static) re-rasterise only what changed.
-  Raster/[`display()`](https://r-vellum.github.io/vellum/reference/display.md)
+  Raster/[`vl_display()`](https://r-vellum.github.io/vellum/reference/vl_display.md)
   only; SVG/PDF ignore it and render the subtree as vector (no fidelity
   loss). The subtree is drawn into its own 8-bit layer, so its pixels
   can differ from drawing it inline: by a channel step or two at
@@ -399,9 +400,9 @@ new_text_grob(
 - label:
 
   Character string(s) to draw, a rich label
-  ([`md()`](https://r-vellum.github.io/vellum/reference/md.md),
-  [`tex()`](https://r-vellum.github.io/vellum/reference/tex.md)), or a
-  list of labels, one per position. A list may mix rich labels with
+  ([`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md),
+  [`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md)),
+  or a list of labels, one per position. A list may mix rich labels with
   plain strings, which are drawn literally (no markup is read).
 
 - just:
@@ -413,7 +414,7 @@ new_text_grob(
 
   Rotation in degrees, counter-clockwise. A text label turns about its
   anchor; a
-  [`roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`vl_roundrect_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   box turns about its centre, one angle or one per box, so a batch of
   turned label boxes is one grob.
 
@@ -457,7 +458,7 @@ new_text_grob(
   grob that draws one shape (lines, polygons, paths, Béziers, splines,
   rasters, text along a path). Every grob takes one. Emitted by the SVG
   backend as `data-key` on each element and surfaced by
-  [`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md),
+  [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md),
   [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
   and
   [`vl_brush()`](https://r-vellum.github.io/vellum/reference/vl_brush.md)

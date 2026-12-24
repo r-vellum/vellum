@@ -7,26 +7,26 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Constructors without argument checks (internal API) — vellum-unchecked"><meta name="description" content="Internal API for vellumplot: these functions may change or go away without
 notice, and other code should not use them.
-new_vl_gpar(), new_vl_unit(), new_vl_viewport() and new_text_grob()
+new_vl_gpar(), new_vl_unit(), new_vl_viewport() and new_vl_text_grob()
 take the arguments of vl_gpar(), vl_unit(), vl_viewport() and
-text_grob() and build the same object, but skip the argument checks and
+vl_text_grob() and build the same object, but skip the argument checks and
 the S7 validation. A caller that builds many of them from inputs it has
 already checked (a plot's axes, gridlines and panels) saves most of their
 cost. A wrong input is not caught here; it fails later, at render time, or
-draws something other than intended. new_vl_unit() and new_text_grob()
+draws something other than intended. new_vl_unit() and new_vl_text_grob()
 hand anything beyond their plain case (a derived unit, a text grob set in a
 box or styled per label) to the checked constructor. Once per session they
 are compared with the checked constructors on default inputs; if they build
 anything else (an S7 release that stores objects differently, say), every
 call goes to the checked constructor."><meta property="og:description" content="Internal API for vellumplot: these functions may change or go away without
 notice, and other code should not use them.
-new_vl_gpar(), new_vl_unit(), new_vl_viewport() and new_text_grob()
+new_vl_gpar(), new_vl_unit(), new_vl_viewport() and new_vl_text_grob()
 take the arguments of vl_gpar(), vl_unit(), vl_viewport() and
-text_grob() and build the same object, but skip the argument checks and
+vl_text_grob() and build the same object, but skip the argument checks and
 the S7 validation. A caller that builds many of them from inputs it has
 already checked (a plot's axes, gridlines and panels) saves most of their
 cost. A wrong input is not caught here; it fails later, at render time, or
-draws something other than intended. new_vl_unit() and new_text_grob()
+draws something other than intended. new_vl_unit() and new_vl_text_grob()
 hand anything beyond their plain case (a derived unit, a text grob set in a
 box or styled per label) to the checked constructor. Once per session they
 are compared with the checked constructors on default inputs; if they build
@@ -101,13 +101,13 @@ call goes to the checked constructor."><meta property="og:image" content="https:
     <div class="ref-description section level2">
     <p>Internal API for vellumplot: these functions may change or go away without
 notice, and other code should not use them.</p>
-<p><code>new_vl_gpar()</code>, <code>new_vl_unit()</code>, <code>new_vl_viewport()</code> and <code>new_text_grob()</code>
+<p><code>new_vl_gpar()</code>, <code>new_vl_unit()</code>, <code>new_vl_viewport()</code> and <code>new_vl_text_grob()</code>
 take the arguments of <code><a href="vl_gpar.html">vl_gpar()</a></code>, <code><a href="vl_unit.html">vl_unit()</a></code>, <code><a href="vl_viewport.html">vl_viewport()</a></code> and
-<code><a href="grob.html">text_grob()</a></code> and build the same object, but skip the argument checks and
+<code><a href="grob.html">vl_text_grob()</a></code> and build the same object, but skip the argument checks and
 the S7 validation. A caller that builds many of them from inputs it has
 already checked (a plot's axes, gridlines and panels) saves most of their
 cost. A wrong input is not caught here; it fails later, at render time, or
-draws something other than intended. <code>new_vl_unit()</code> and <code>new_text_grob()</code>
+draws something other than intended. <code>new_vl_unit()</code> and <code>new_vl_text_grob()</code>
 hand anything beyond their plain case (a derived unit, a text grob set in a
 box or styled per label) to the checked constructor. Once per session they
 are compared with the checked constructors on default inputs; if they build
@@ -169,7 +169,7 @@ call goes to the checked constructor.</p>
 <span>  default_units <span class="op">=</span> <span class="st">"npc"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">new_text_grob</span><span class="op">(</span></span>
+<span><span class="fu">new_vl_text_grob</span><span class="op">(</span></span>
 <span>  <span class="va">label</span>,</span>
 <span>  x <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  y <span class="op">=</span> <span class="fl">0.5</span>,</span>
@@ -200,8 +200,8 @@ call goes to the checked constructor.</p>
 
 
 <dl><dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
-<dd><p>Stroke/text colour, or a gradient from <code><a href="gradients.html">linear_gradient()</a></code> /
-<code><a href="gradients.html">radial_gradient()</a></code> or a <code><a href="vl_pattern.html">vl_pattern()</a></code> to <strong>stroke with a gradient or
+<dd><p>Stroke/text colour, or a gradient from <code><a href="gradients.html">vl_linear_gradient()</a></code> /
+<code><a href="gradients.html">vl_radial_gradient()</a></code> or a <code><a href="vl_pattern.html">vl_pattern()</a></code> to <strong>stroke with a gradient or
 pattern</strong> — the same paint model as <code>fill</code>, applied to the stroked region
 instead of the enclosed one. A gradient here affects stroked paths; text
 and markers fall back to its first stop, since a glyph run has no path to
@@ -209,8 +209,8 @@ run a ramp along. A <code><a href="vl_hatch.html">vl_hatch()</a></code> is fill-
 
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
-<dd><p>Fill colour, or a gradient from <code><a href="gradients.html">linear_gradient()</a></code> /
-<code><a href="gradients.html">radial_gradient()</a></code>. A colour (for <code>col</code> or <code>fill</code>) may be a vector, which
+<dd><p>Fill colour, or a gradient from <code><a href="gradients.html">vl_linear_gradient()</a></code> /
+<code><a href="gradients.html">vl_radial_gradient()</a></code>. A colour (for <code>col</code> or <code>fill</code>) may be a vector, which
 the batched grobs take per element (see <strong>Per-element style</strong> in
 <a href="grob.html">grob</a>), but not an empty one: use <code>NA</code> for no paint or <code>NULL</code> to
 inherit.</p></dd>
@@ -264,7 +264,7 @@ first four. Anything else is an error.</p></dd>
 <dd><p>Multiplier applied to <code>fontsize</code> (grid semantics), so a theme can
 ask for a relative size without knowing the base one. <code>cex = 2</code> is exactly
 equivalent to doubling <code>fontsize</code>: it scales drawn text, <code>char</code>/<code>line</code>
-units, and <code><a href="grobwidth.html">grobwidth()</a></code>/<code><a href="grobwidth.html">grobheight()</a></code> measurement alike. <code>NULL</code> (the
+units, and <code><a href="vl_grob_width.html">vl_grob_width()</a></code>/<code><a href="vl_grob_width.html">vl_grob_height()</a></code> measurement alike. <code>NULL</code> (the
 default) means 1.</p></dd>
 
 
@@ -272,7 +272,7 @@ default) means 1.</p></dd>
 <dd><p>Line-height multiple: the distance between the baselines
 of a multi-line label's lines, as a multiple of the font size, as in grid.
 <code>NULL</code> (default) means 1.2; 0 draws the lines on top of each other, as
-grid does. A text grob's <code><a href="grobwidth.html">grobheight()</a></code> measures its lines
+grid does. A text grob's <code><a href="vl_grob_width.html">vl_grob_height()</a></code> measures its lines
 at the same spacing they are drawn at.</p></dd>
 
 
@@ -361,7 +361,7 @@ light italic. A <code>**bold**</code> run in a rich label is drawn at least 700.
 
 <dt id="arg-clip">clip<a class="anchor" aria-label="anchor" href="#arg-clip"></a></dt>
 <dd><p>Clip drawing to this viewport: <code>TRUE</code>/<code>FALSE</code> for the viewport
-rectangle, or a <code><a href="grob.html">polygon_grob()</a></code>/<code><a href="grob.html">path_grob()</a></code> (in this viewport's
+rectangle, or a <code><a href="grob.html">vl_polygon_grob()</a></code>/<code><a href="grob.html">vl_path_grob()</a></code> (in this viewport's
 coordinates) to clip to an arbitrary path.</p></dd>
 
 
@@ -370,7 +370,7 @@ coordinates) to clip to an arbitrary path.</p></dd>
 
 
 <dt id="arg-layout">layout<a class="anchor" aria-label="anchor" href="#arg-layout"></a></dt>
-<dd><p>An optional <code><a href="vl_viewport.html">grid_layout()</a></code>.</p></dd>
+<dd><p>An optional <code><a href="vl_viewport.html">vl_grid_layout()</a></code>.</p></dd>
 
 
 <dt id="arg-rowspan-colspan">rowspan, colspan<a class="anchor" aria-label="anchor" href="#arg-rowspan-colspan"></a></dt>
@@ -378,7 +378,7 @@ coordinates) to clip to an arbitrary path.</p></dd>
 
 
 <dt id="arg-mask">mask<a class="anchor" aria-label="anchor" href="#arg-mask"></a></dt>
-<dd><p>An optional mask: a grob (or list of grobs), or an <code><a href="as_mask.html">as_mask()</a></code>
+<dd><p>An optional mask: a grob (or list of grobs), or a <code><a href="vl_as_mask.html">vl_as_mask()</a></code>
 result. The viewport's contents are rendered as an isolated layer and the
 mask modulates their visibility.</p></dd>
 
@@ -409,14 +409,14 @@ per-backend behaviour as <code>blur</code>.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
-<dd><p>Optional name (for <code><a href="node_names.html">edit_node()</a></code>).</p></dd>
+<dd><p>Optional name (for <code><a href="vl_node_names.html">vl_edit_node()</a></code>).</p></dd>
 
 
 <dt id="arg-meta">meta<a class="anchor" aria-label="anchor" href="#arg-meta"></a></dt>
 <dd><p>Optional free-form metadata for this viewport (any R object,
 default <code>NULL</code>). Like a grob's <code>meta</code>, it never crosses to the rendering
 backend — it rides on the R scene and surfaces, for a <em>named</em> viewport, as
-the <code>meta</code> column of <code><a href="scene_model.html">scene_model()</a></code>'s <code>panels</code> table. A host (e.g.
+the <code>meta</code> column of <code><a href="vl_scene_model.html">vl_scene_model()</a></code>'s <code>panels</code> table. A host (e.g.
 <code>vellumwidget</code>) reads it; <code>vellum</code> neither inspects nor validates it. This is
 the panel-level counterpart of the per-element grob <code>meta</code> channel, intended
 for panel-scoped conventions such as axis/scale descriptors.</p></dd>
@@ -438,9 +438,9 @@ transforms it.</p></dd>
 viewport's subtree as a cached sub-raster: on render it is rasterised once to
 its own layer and, on later renders where the subtree is <strong>unchanged</strong>, the
 cached pixels are composited instead of re-drawing the subtree. This makes
-partial redraw cheap — highlight/hover (<code><a href="node_names.html">edit_node()</a></code> one element and
+partial redraw cheap — highlight/hover (<code><a href="vl_node_names.html">vl_edit_node()</a></code> one element and
 re-render) or animation (one subtree changes, others static) re-rasterise
-only what changed. Raster/<code><a href="display.html">display()</a></code> only; SVG/PDF ignore it and render the
+only what changed. Raster/<code><a href="vl_display.html">vl_display()</a></code> only; SVG/PDF ignore it and render the
 subtree as vector (no fidelity loss). The subtree is drawn into its own
 8-bit layer, so its pixels can differ from drawing it inline: by a channel
 step or two at anti-aliased edges on an opaque page, and on a translucent
@@ -458,7 +458,7 @@ parent's width and <code>height</code> against its height.</p></dd>
 
 
 <dt id="arg-label">label<a class="anchor" aria-label="anchor" href="#arg-label"></a></dt>
-<dd><p>Character string(s) to draw, a rich label (<code><a href="md.html">md()</a></code>, <code><a href="tex.html">tex()</a></code>),
+<dd><p>Character string(s) to draw, a rich label (<code><a href="vl_md.html">vl_md()</a></code>, <code><a href="vl_tex.html">vl_tex()</a></code>),
 or a list of labels, one per position. A list may mix rich labels with
 plain strings, which are drawn literally (no markup is read).</p></dd>
 
@@ -470,7 +470,7 @@ plain strings, which are drawn literally (no markup is read).</p></dd>
 
 <dt id="arg-rot">rot<a class="anchor" aria-label="anchor" href="#arg-rot"></a></dt>
 <dd><p>Rotation in degrees, counter-clockwise. A text label turns about
-its anchor; a <code><a href="grob.html">roundrect_grob()</a></code> box turns about its centre, one angle or
+its anchor; a <code><a href="grob.html">vl_roundrect_grob()</a></code> box turns about its centre, one angle or
 one per box, so a batch of turned label boxes is one grob.</p></dd>
 
 
@@ -510,7 +510,7 @@ instead. Requires <code>width</code>, and one font for every label.</p></dd>
 loops, text labels), recycled to the element count like <code>fill</code>, and one
 for a grob that draws one shape (lines, polygons, paths, Béziers, splines,
 rasters, text along a path). Every grob takes one. Emitted by the SVG
-backend as <code>data-key</code> on each element and surfaced by <code><a href="scene_model.html">scene_model()</a></code>,
+backend as <code>data-key</code> on each element and surfaced by <code><a href="vl_scene_model.html">vl_scene_model()</a></code>,
 <code><a href="vl_nearest.html">vl_nearest()</a></code> and <code><a href="vl_brush.html">vl_brush()</a></code> — the join key a host uses to map an
 interaction back to a datum — and the identity an animation pairs marks
 by. <code>NULL</code> (default) emits nothing (a static render is unchanged).

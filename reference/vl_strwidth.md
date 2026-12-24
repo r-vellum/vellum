@@ -38,11 +38,11 @@ vl_strheight(
 - label:
 
   Character vector of strings to measure, or a rich label from
-  [`md()`](https://r-vellum.github.io/vellum/reference/md.md) (or a list
-  of them). Rich labels are measured with the same run composition the
-  renderer draws, so super/subscripts and bold runs are accounted for;
-  `family`/`fontface`/`fontsize` then supply the *base* style the
-  label's runs are relative to.
+  [`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) (or
+  a list of them). Rich labels are measured with the same run
+  composition the renderer draws, so super/subscripts and bold runs are
+  accounted for; `family`/`fontface`/`fontsize` then supply the *base*
+  style the label's runs are relative to.
 
 - family:
 
@@ -89,7 +89,7 @@ vl_strheight(
   `lineheight`. `NULL` (default) uses 1.2, the spacing text is drawn at
   when its gp sets none. A multi-line label measures as the stacked
   block it draws as, the same height
-  [`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  [`vl_grob_height()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
   reports for it.
 
 ## Value

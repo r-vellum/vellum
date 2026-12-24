@@ -61,7 +61,7 @@ vl_render_animation(
   `"gif"` (looping animated GIF), `"apng"` (animated PNG), `"svg"` (a
   single animated SVG), or `"frames"` (one `frameNNNNN.png` per frame
   into `path`). By default it follows the extension of `path`, as in
-  [`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md):
+  [`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md):
   `.gif`, `.png` or `.apng`, `.svg`, and an existing directory for
   `"frames"`. A `format` that contradicts the extension is an error.
 
@@ -107,7 +107,7 @@ vl_render_animation(
   `text_variants` is a list of scenes (anything with an
   [`as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.md)
   method), each holding one or more **keyed** text grobs
-  (`text_grob(key = )`); `text_frame` gives, per output frame, the
+  (`vl_text_grob(key = )`); `text_frame` gives, per output frame, the
   1-based index of the variant that frame uses, or `0` (or `NA`) for
   none. In a frame that uses a variant, every keyed text node of the
   tweened frame whose key matches one of the variant's text grobs takes
@@ -145,7 +145,7 @@ other formats; it is still several times slower than APNG (a 1200 x 800,
 The frames are rasterised on `options(vellum.threads)` threads when that
 is set (a positive whole number, capped at the machine's cores).
 Otherwise the count follows the same rule as
-[`render_all()`](https://r-vellum.github.io/vellum/reference/render_all.md):
+[`vl_render_all()`](https://r-vellum.github.io/vellum/reference/vl_render_all.md):
 2 under `R CMD check` (`_R_CHECK_LIMIT_CORES_`), else
 `options(mc.cores)`, else the physical cores. Each thread holds about
 two page-sized frames at a time, so fewer threads also means less memory
@@ -259,7 +259,7 @@ exactly — the output is byte-identical to omitting them.
 
 ## See also
 
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
 [`as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.md)
 
 ## Examples
@@ -267,7 +267,7 @@ exactly — the output is byte-identical to omitting them.
 ``` r
 if (FALSE) { # \dontrun{
 grow <- lapply(c(0.1, 0.3, 0.2), function(r) {
-  vl_scene(3, 2) |> draw(circle_grob(r = r, gp = vl_gpar(fill = "tomato")))
+  vl_scene(3, 2) |> vl_draw(vl_circle_grob(r = r, gp = vl_gpar(fill = "tomato")))
 })
 # 15 frames per move (fraction 0 up to, not including, 1 -- the next move
 # starts on that keyframe), then 10 frames held on the last keyframe.

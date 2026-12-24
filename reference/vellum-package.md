@@ -31,3 +31,6 @@ Other contributors:
 
 - The STIX Fonts Project Authors (STIX Two Math font, inst/fonts; see
   inst/COPYRIGHTS) \[copyright holder\]
+
+- Authors of the bundled Rust crates (src/rust/vendor.tar.xz; see
+  inst/AUTHORS) \[contributor, copyright holder\]

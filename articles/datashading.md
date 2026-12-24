@@ -6,15 +6,15 @@ blob hides whatever structure the data had. Drawing the markers *faster*
 does not fix this, because the picture itself is wrong: overplotting
 throws away density.
 
-[`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+[`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)
 takes the approach [datashader](https://datashader.org) made popular: do
 not draw markers at all. Bin the points into a canvas-sized grid in one
 pass, count how many land in each cell, and colour each cell by that
 count. The cost is decoupled from both the number of points and the
 amount of overplotting, and the result is honest about density.
-[`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+[`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)
 returns a single
-[`raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+[`vl_raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 you draw like anything else.
 
 The examples here are strange attractors, the same gallery shipped in
@@ -51,7 +51,7 @@ length(pts$x)
 ## Shading in one call
 
 Hand the cloud to
-[`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md).
+[`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md).
 `width` and `height` are the aggregation grid in cells, which is also
 the output raster in pixels, and `colors` is the low-to-high density
 ramp. A white first stop lets the sparse regions fade into the page.
@@ -61,7 +61,7 @@ ramp. A white first stop lets the sparse regions fade into the page.
 blues <- c("#ffffff", "#c6dbef", "#6baed6", "#2171b5", "#08306b")
 
 vl_scene(5, 5, bg = "white") |>
-  draw(datashade(
+  vl_draw(vl_datashade(
     pts$x, pts$y,
     width = 500, height = 500,
     colors = blues
@@ -78,7 +78,7 @@ change to the picture’s size on disk: still one 500x500 raster.
 
 The whole cost is one linear pass over the points to bin them, then a
 colour lookup per grid cell. Concretely,
-[`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+[`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)
 calls an aggregation kernel that is the O(N) heart of the method:
 
 ``` r
@@ -117,18 +117,18 @@ so structure stays visible across the whole range.
 ramp <- c("#ffffff", "#08306b")
 
 panel <- function(how) {
-  datashade(pts$x, pts$y, width = 300, height = 300, colors = ramp, how = how)
+  vl_datashade(pts$x, pts$y, width = 300, height = 300, colors = ramp, how = how)
 }
 
 vl_scene(6, 6, bg = "white") |>
-  push(vl_viewport(layout = grid_layout(
+  vl_push(vl_viewport(layout = vl_grid_layout(
     widths = vl_unit(c(1, 1), "null"),
     heights = vl_unit(c(1, 1), "null")
   ))) |>
-  push(vl_viewport(row = 1, col = 1)) |> draw(panel("linear"))  |> pop() |>
-  push(vl_viewport(row = 1, col = 2)) |> draw(panel("log"))     |> pop() |>
-  push(vl_viewport(row = 2, col = 1)) |> draw(panel("cbrt"))    |> pop() |>
-  push(vl_viewport(row = 2, col = 2)) |> draw(panel("eq_hist")) |> pop()
+  vl_push(vl_viewport(row = 1, col = 1)) |> vl_draw(panel("linear"))  |> vl_pop() |>
+  vl_push(vl_viewport(row = 1, col = 2)) |> vl_draw(panel("log"))     |> vl_pop() |>
+  vl_push(vl_viewport(row = 2, col = 1)) |> vl_draw(panel("cbrt"))    |> vl_pop() |>
+  vl_push(vl_viewport(row = 2, col = 2)) |> vl_draw(panel("eq_hist")) |> vl_pop()
 ```
 
 ![](datashading_files/figure-html/how-1.png)
@@ -140,7 +140,7 @@ meaning rather than one that depends on the data’s rank distribution.
 
 ## Lining up with data axes
 
-[`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+[`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)
 bins over `xlim` by `ylim` and returns a raster that fills its viewport
 (`npc` `0..1`). To place it against data axes, draw it inside a
 [`vl_viewport()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
@@ -178,9 +178,9 @@ regardless of how the raw orbit range differs between the two axes.
 
 Because each shaded attractor is just a grob, a gallery is a layout of
 them. Push a
-[`grid_layout()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
+[`vl_grid_layout()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
 of `"null"` (flexible) tracks and drop one
-[`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+[`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)
 raster into each cell. Square cells (from the square window above) keep
 every map undistorted.
 
@@ -202,7 +202,7 @@ nrow <- 2
 cell_px <- 300
 
 s <- vl_scene(6, 6, dpi = 100, bg = "white") |>
-  push(vl_viewport(layout = grid_layout(
+  vl_push(vl_viewport(layout = vl_grid_layout(
     widths  = vl_unit(rep(1, ncol), "null"),
     heights = vl_unit(rep(1, nrow), "null")
   )))
@@ -211,7 +211,7 @@ for (i in seq_along(gallery)) {
   a <- gallery[[i]]
   orbit <- attractor(a$kind, a$p)
   w <- window(orbit$x, orbit$y)
-  img <- datashade(
+  img <- vl_datashade(
     orbit$x, orbit$y,
     width = cell_px, height = cell_px,
     xlim = w$xlim, ylim = w$ylim,
@@ -219,7 +219,7 @@ for (i in seq_along(gallery)) {
   )
   row <- (i - 1) %/% ncol + 1
   col <- (i - 1) %% ncol + 1
-  s <- s |> push(vl_viewport(row = row, col = col)) |> draw(img) |> pop()
+  s <- s |> vl_push(vl_viewport(row = row, col = col)) |> vl_draw(img) |> vl_pop()
 }
 
 s
@@ -246,7 +246,7 @@ where the traces actually concentrate. The same aggregate-then-shade
 idea applies: rasterise the lines into a grid where each cell
 accumulates the coverage of the lines crossing it, then colour by that
 density.
-[`datashade_lines()`](https://r-vellum.github.io/vellum/reference/datashade_lines.md)
+[`vl_datashade_lines()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.md)
 does this.
 
 It takes a connected polyline. Pass `group` to pack many series into one
@@ -267,8 +267,8 @@ y <- as.vector(walks)                     # y: all traces concatenated
 grp <- rep(seq_len(k), each = m)          # which series each vertex belongs to
 
 vl_scene(6, 4, bg = "white") |>
-  push(vl_viewport(xscale = range(t), yscale = range(y))) |>
-  draw(datashade_lines(
+  vl_push(vl_viewport(xscale = range(t), yscale = range(y))) |>
+  vl_draw(vl_datashade_lines(
     t, y, group = grp,
     width = 600, height = 400,
     colors = c("#ffffff", "#fdd0a2", "#fd8d3c", "#d94801", "#7f2704"),
@@ -287,7 +287,7 @@ flat colour.
 
 ## Segments: network edges
 
-[`datashade_segments()`](https://r-vellum.github.io/vellum/reference/datashade_lines.md)
+[`vl_datashade_segments()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.md)
 is the same engine for *independent* segments — each element is one
 `(x0, y0) -> (x1, y1)` line, not a connected path. The motivating case
 is the edges of a large graph: a hairball of tens of thousands of edges
@@ -307,8 +307,8 @@ a <- sample(n_nodes, n_edges, replace = TRUE)
 b <- sample(n_nodes, n_edges, replace = TRUE)
 
 vl_scene(6, 4, bg = "white") |>
-  push(vl_viewport(xscale = range(nx), yscale = range(ny))) |>
-  draw(datashade_segments(
+  vl_push(vl_viewport(xscale = range(nx), yscale = range(ny))) |>
+  vl_draw(vl_datashade_segments(
     nx[a], ny[a], nx[b], ny[b],
     width = 600, height = 400,
     colors = c("#ffffff", "#c6dbef", "#6baed6", "#2171b5", "#08306b"),
@@ -326,69 +326,70 @@ crossing count.
 
 Aggregated lines are often a single pixel wide, and a lone pixel
 disappears when the image is shown small or over a busy background.
-[`spread()`](https://r-vellum.github.io/vellum/reference/spread.md)
+[`vl_spread()`](https://r-vellum.github.io/vellum/reference/vl_spread.md)
 dilates each non-empty pixel over a small neighbourhood — the
 aggregation is untouched, the marks just get a little bolder.
-[`dynspread()`](https://r-vellum.github.io/vellum/reference/dynspread.md)
+[`vl_dynspread()`](https://r-vellum.github.io/vellum/reference/vl_dynspread.md)
 chooses the radius automatically from how dense the image already is
 (dense regions spread less), which is what the `spread = "auto"`
 shortcut on the `datashade_*` functions calls.
 
 ``` r
 
-sparse <- datashade_segments(
+sparse <- vl_datashade_segments(
   nx[a][1:1500], ny[a][1:1500], nx[b][1:1500], ny[b][1:1500],
   width = 300, height = 300, colors = c("#ffffff", "#08306b")
 )
 
 vl_scene(6, 3, bg = "white") |>
-  push(vl_viewport(layout = grid_layout(
+  vl_push(vl_viewport(layout = vl_grid_layout(
     widths = vl_unit(c(1, 1), "null"),
     heights = vl_unit(1, "null")
   ))) |>
-  push(vl_viewport(row = 1, col = 1)) |> draw(sparse)            |> pop() |>
-  push(vl_viewport(row = 1, col = 2)) |> draw(dynspread(sparse)) |> pop()
+  vl_push(vl_viewport(row = 1, col = 1)) |> vl_draw(sparse)            |> vl_pop() |>
+  vl_push(vl_viewport(row = 1, col = 2)) |> vl_draw(vl_dynspread(sparse)) |> vl_pop()
 ```
 
 ![](datashading_files/figure-html/spread-1.png)
 
 Left, the raw one-pixel edges; right, the same raster after
-[`dynspread()`](https://r-vellum.github.io/vellum/reference/dynspread.md).
+[`vl_dynspread()`](https://r-vellum.github.io/vellum/reference/vl_dynspread.md).
 Pass `spread = 2` (a fixed radius) or `spread = "auto"` (dynspread)
 straight to
-[`datashade_lines()`](https://r-vellum.github.io/vellum/reference/datashade_lines.md)
+[`vl_datashade_lines()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.md)
 /
-[`datashade_segments()`](https://r-vellum.github.io/vellum/reference/datashade_lines.md)
+[`vl_datashade_segments()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.md)
 to fold this into the shading call.
 
 ## Recap
 
-- [`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+- [`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)
   bins a point cloud into a grid and colours cells by density, so cost
   tracks the grid size, not the point count, and overplotting becomes
   signal rather than noise.
-- [`datashade_lines()`](https://r-vellum.github.io/vellum/reference/datashade_lines.md)
+- [`vl_datashade_lines()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.md)
   and
-  [`datashade_segments()`](https://r-vellum.github.io/vellum/reference/datashade_lines.md)
+  [`vl_datashade_segments()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.md)
   do the same for dense timeseries and network edges: an anti-aliased
   line rasteriser accumulates coverage per cell, so overlapping lines
   add rather than saturate.
 - `how = "eq_hist"` keeps structure visible across orders of magnitude;
   `"log"`, `"cbrt"`, and `"linear"` are simpler alternatives.
-- [`spread()`](https://r-vellum.github.io/vellum/reference/spread.md) /
-  [`dynspread()`](https://r-vellum.github.io/vellum/reference/dynspread.md)
+- [`vl_spread()`](https://r-vellum.github.io/vellum/reference/vl_spread.md)
+  /
+  [`vl_dynspread()`](https://r-vellum.github.io/vellum/reference/vl_dynspread.md)
   (or `spread =` on the `datashade_*` calls) dilate thin rasterised
   marks so single-pixel lines stay visible.
 - The result is one
-  [`raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md).
+  [`vl_raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md).
   Draw it inside a viewport whose scales match `xlim` / `ylim` to align
   it with axes, or tile many of them in a
-  [`grid_layout()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
+  [`vl_grid_layout()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
   for a gallery.
 
 ## In a grammar
 
-[`datashade()`](https://r-vellum.github.io/vellum/reference/datashade.md)
+[`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)
 is the low-level engine: you supply the coordinates, the limits, and the
 ramp. A grammar layer on top can wire all of that up from a plot spec.
 [vellumplot](https://r-vellum.github.io/vellumplot/) exposes it as

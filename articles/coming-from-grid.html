@@ -156,7 +156,7 @@ constructor, as in grid</td>
 <code><a href="https://rdrr.io/r/grid/viewports.html" class="external-link">pushViewport()</a></code> / <code><a href="https://rdrr.io/r/grid/viewports.html" class="external-link">popViewport()</a></code>
 </td>
 <td>
-<code><a href="../reference/vl_scene.html">push()</a></code> / <code><a href="../reference/vl_scene.html">pop()</a></code>
+<code><a href="../reference/vl_scene.html">vl_push()</a></code> / <code><a href="../reference/vl_scene.html">vl_pop()</a></code>
 </td>
 <td>functional: they take and return a scene, no global stack</td>
 </tr>
@@ -164,17 +164,17 @@ constructor, as in grid</td>
 <td>
 <code><a href="https://rdrr.io/r/grid/grid.rect.html" class="external-link">grid.rect()</a></code>, <code><a href="https://rdrr.io/r/grid/grid.circle.html" class="external-link">grid.circle()</a></code>, …</td>
 <td>
-<code><a href="../reference/grob.html">rect_grob()</a></code>, <code><a href="../reference/grob.html">circle_grob()</a></code>, … plus
-<code><a href="../reference/vl_scene.html">draw()</a></code>
+<code><a href="../reference/grob.html">vl_rect_grob()</a></code>, <code><a href="../reference/grob.html">vl_circle_grob()</a></code>, … plus
+<code><a href="../reference/vl_scene.html">vl_draw()</a></code>
 </td>
-<td>the constructor builds a value; <code><a href="../reference/vl_scene.html">draw()</a></code> adds it</td>
+<td>the constructor builds a value; <code><a href="../reference/vl_scene.html">vl_draw()</a></code> adds it</td>
 </tr>
 <tr class="odd">
 <td>
 <code><a href="https://rdrr.io/r/grid/grid.rect.html" class="external-link">rectGrob()</a></code>, <code><a href="https://rdrr.io/r/grid/grid.grob.html" class="external-link">gTree()</a></code>
 </td>
 <td>
-<code><a href="../reference/grob.html">rect_grob()</a></code>, the scene tree</td>
+<code><a href="../reference/grob.html">vl_rect_grob()</a></code>, the scene tree</td>
 <td>grobs are immutable S7 values</td>
 </tr>
 <tr class="even">
@@ -185,7 +185,7 @@ accepts gradients</td>
 </tr>
 <tr class="odd">
 <td><code><a href="https://rdrr.io/r/grid/grid.layout.html" class="external-link">grid.layout()</a></code></td>
-<td><code><a href="../reference/vl_viewport.html">grid_layout()</a></code></td>
+<td><code><a href="../reference/vl_viewport.html">vl_grid_layout()</a></code></td>
 <td>flexible <code>"null"</code> tracks work the same</td>
 </tr>
 <tr class="even">
@@ -193,7 +193,7 @@ accepts gradients</td>
 <code><a href="https://rdrr.io/r/grid/grid.ls.html" class="external-link">grid.ls()</a></code> / <code><a href="https://rdrr.io/r/grid/grid.get.html" class="external-link">grid.get()</a></code>
 </td>
 <td>
-<code><a href="../reference/node_names.html">node_names()</a></code> / <code><a href="../reference/node_names.html">get_node()</a></code>
+<code><a href="../reference/vl_node_names.html">vl_node_names()</a></code> / <code><a href="../reference/vl_node_names.html">vl_get_node()</a></code>
 </td>
 <td>list and read nodes by <code>name</code>
 </td>
@@ -202,10 +202,10 @@ accepts gradients</td>
 <td>
 <code><a href="https://rdrr.io/r/grid/grid.edit.html" class="external-link">grid.edit()</a></code> / <code><a href="https://rdrr.io/r/grid/grid.edit.html" class="external-link">editGrob()</a></code>
 </td>
-<td><code><a href="../reference/node_names.html">edit_node()</a></code></td>
+<td><code><a href="../reference/vl_node_names.html">vl_edit_node()</a></code></td>
 <td>
 <code><a href="https://rdrr.io/r/grid/grid.edit.html" class="external-link">editGrob()</a></code> also copies; <code><a href="https://rdrr.io/r/grid/grid.edit.html" class="external-link">grid.edit()</a></code>
-mutates the display list, <code><a href="../reference/node_names.html">edit_node()</a></code> never does</td>
+mutates the display list, <code><a href="../reference/vl_node_names.html">vl_edit_node()</a></code> never does</td>
 </tr>
 <tr class="even">
 <td>
@@ -215,12 +215,12 @@ mutates the display list, <code><a href="../reference/node_names.html">edit_node
 </tr>
 <tr class="odd">
 <td><code><a href="https://rdrr.io/r/grid/grid.locator.html" class="external-link">grid.locator()</a></code></td>
-<td><code><a href="../reference/hit_test.html">hit_test()</a></code></td>
+<td><code><a href="../reference/vl_hit_test.html">vl_hit_test()</a></code></td>
 <td>picking from a pick-buffer, not one interactive click</td>
 </tr>
 <tr class="even">
 <td>(no counterpart)</td>
-<td><code><a href="../reference/scene_model.html">scene_model()</a></code></td>
+<td><code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code></td>
 <td>per-element identity plus resolved device-pixel bbox</td>
 </tr>
 <tr class="odd">
@@ -238,7 +238,7 @@ a length vs a position</td>
 </tr>
 <tr class="odd">
 <td>device (<code><a href="https://rdrr.io/r/grDevices/png.html" class="external-link">png()</a></code>, <code><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf()</a></code>, …)</td>
-<td><code>render(scene, path)</code></td>
+<td><code>vl_render(scene, path)</code></td>
 <td>the extension picks the backend</td>
 </tr>
 </tbody>
@@ -303,12 +303,12 @@ all.</p>
 <p>The same scene in vellum:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">3</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.8</span>, height <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.8</span>, height <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>                xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"grey97"</span>, col <span class="op">=</span> <span class="st">"grey70"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">lines_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, <span class="st">"native"</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span> <span class="op">*</span> <span class="fl">2</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"grey97"</span>, col <span class="op">=</span> <span class="st">"grey70"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_lines_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, <span class="st">"native"</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span> <span class="op">*</span> <span class="fl">2</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>                  gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"steelblue"</span>, lwd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="coming-from-grid_files/figure-html/translation-1.png" class="r-plt" alt="" width="480"></p>
 <p>The shapes are the same; the difference is that the vellum version is
 one expression that returns a scene value, with no global device or
@@ -322,11 +322,11 @@ viewport stack mutated along the way.</p>
 </h3>
 <p>grid keeps a global viewport stack and a display list:
 <code><a href="https://rdrr.io/r/grid/viewports.html" class="external-link">pushViewport()</a></code> mutates state, and each <code>grid.*</code>
-call paints into the current device. vellum’s <code><a href="../reference/vl_scene.html">push()</a></code>,
-<code><a href="../reference/vl_scene.html">draw()</a></code>, and <code><a href="../reference/vl_scene.html">pop()</a></code> each take a scene and return
-a new one. There is no “current viewport” to lose track of, the pipe
-<em>is</em> the tree, and a scene is an ordinary value you can store,
-pass around, and branch from.</p>
+call paints into the current device. vellum’s <code><a href="../reference/vl_scene.html">vl_push()</a></code>,
+<code><a href="../reference/vl_scene.html">vl_draw()</a></code>, and <code><a href="../reference/vl_scene.html">vl_pop()</a></code> each take a scene and
+return a new one. There is no “current viewport” to lose track of, the
+pipe <em>is</em> the tree, and a scene is an ordinary value you can
+store, pass around, and branch from.</p>
 </div>
 <div class="section level3">
 <h3 id="metrics-are-eager-so-there-is-no-draw-time-hook-protocol">Metrics are eager, so there is no draw-time hook protocol<a class="anchor" aria-label="anchor" href="#metrics-are-eager-so-there-is-no-draw-time-hook-protocol"></a>
@@ -338,7 +338,7 @@ draw time, which is why it has lazy units and the
 display list on resize. vellum resolves text and object metrics in
 process, up front, so a grob knows its extent when you build it. You
 measure with <code><a href="../reference/vl_strwidth.html">vl_strwidth()</a></code> or size a unit by a grob’s
-extent with <code><a href="../reference/grobwidth.html">grobwidth()</a></code> / <code><a href="../reference/grobwidth.html">grobheight()</a></code>
+extent with <code><a href="../reference/vl_grob_width.html">vl_grob_width()</a></code> / <code><a href="../reference/vl_grob_width.html">vl_grob_height()</a></code>
 immediately, without an open device.</p>
 </div>
 <div class="section level3">
@@ -351,9 +351,9 @@ immediately, without an open device.</p>
 unit, such as <code>"native"</code> for data coordinates on the
 viewport’s <code>xscale</code> and <code>yscale</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/grob.html">lines_grob</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">9</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">8</span>, <span class="fl">4</span><span class="op">)</span>, default_units <span class="op">=</span> <span class="st">"native"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/grob.html">vl_lines_grob</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">9</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">8</span>, <span class="fl">4</span><span class="op">)</span>, default_units <span class="op">=</span> <span class="st">"native"</span><span class="op">)</span></span>
 <span><span class="co"># the same as</span></span>
-<span><span class="fu"><a href="../reference/grob.html">lines_grob</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">9</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">8</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/grob.html">vl_lines_grob</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">9</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">8</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>A few arguments have a physical default of their own and ignore it: a
 bare point, hexagon or loop <code>size</code> and the <code>foot</code>,
 <code>start_cap</code>, <code>end_cap</code> and <code>offset</code>
@@ -400,16 +400,16 @@ or pre-resolve to absolute units.</p>
 the inspect-and-edit half: <code><a href="https://rdrr.io/r/grid/grid.ls.html" class="external-link">grid.ls()</a></code>,
 <code><a href="https://rdrr.io/r/grid/grid.get.html" class="external-link">grid.get()</a></code>, <code><a href="https://rdrr.io/r/grid/grid.edit.html" class="external-link">grid.edit()</a></code> and
 <code><a href="https://rdrr.io/r/grid/grid.edit.html" class="external-link">editGrob()</a></code> already let you rewrite a plot after the fact,
-and <code><a href="../reference/node_names.html">node_names()</a></code>, <code><a href="../reference/node_names.html">get_node()</a></code> and
-<code><a href="../reference/node_names.html">edit_node()</a></code> are the counterparts here. The difference is
+and <code><a href="../reference/vl_node_names.html">vl_node_names()</a></code>, <code><a href="../reference/vl_node_names.html">vl_get_node()</a></code> and
+<code><a href="../reference/vl_node_names.html">vl_edit_node()</a></code> are the counterparts here. The difference is
 that vellum’s tree is an immutable value rather than device state, so
 there is no <code><a href="https://rdrr.io/r/grid/grid.force.html" class="external-link">grid.force()</a></code> step and no in-place mutation of a
 display list.</p>
 <p>The half with no grid counterpart is geometry read-back:
-<code><a href="../reference/hit_test.html">hit_test()</a></code> picks the topmost node under a point, and
-<code><a href="../reference/scene_model.html">scene_model()</a></code> returns every drawn element with its resolved
-device-pixel bounding box. See <code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code>
-for what that enables.</p>
+<code><a href="../reference/vl_hit_test.html">vl_hit_test()</a></code> picks the topmost node under a point, and
+<code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code> returns every drawn element with its
+resolved device-pixel bounding box. See
+<code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code> for what that enables.</p>
 </div>
 <div class="section level3">
 <h3 id="vl_gpar-inherits-but-there-is-no-cascade">
@@ -428,10 +428,10 @@ a grammar-layer concern.</p>
 <p>Not necessarily. If you already have grid, ggplot2, or lattice
 output, you can render it <em>through</em> vellum’s backend without
 porting anything, using <code><a href="../reference/as_vellum.html">as_vellum()</a></code> and
-<code><a href="../reference/as_vellum.html">render_grid()</a></code>. See <code><a href="../articles/grid-interop.html">vignette("grid-interop")</a></code>.
-Rewriting in the native API is worth it when you want the retained-tree
-features (naming, editing, hit-testing) or deterministic multi-backend
-output. ```</p>
+<code><a href="../reference/as_vellum.html">vl_render_grid()</a></code>. See
+<code><a href="../articles/grid-interop.html">vignette("grid-interop")</a></code>. Rewriting in the native API is
+worth it when you want the retained-tree features (naming, editing,
+hit-testing) or deterministic multi-backend output. ```</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -43,7 +43,7 @@ A `vellum_hatch` object, usable anywhere a `fill` is.
 
 That last point is the reason to reach for it. A colour encoding that
 fails for a red/green-blind reader — which
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)'s
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)'s
 `cvd` argument will show you and
 [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md)
 will flag — is fixed by encoding with *texture* as well as hue. Hatching
@@ -53,14 +53,14 @@ is the standard way to do that.
 
 [`vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.md)
 for a tiled grob,
-[`linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md),
+[`vl_linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md),
 [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md)
 
 ## Examples
 
 ``` r
 vl_scene(3, 2) |>
-  draw(rect_grob(width = 0.8, height = 0.8, gp = vl_gpar(
+  vl_draw(vl_rect_grob(width = 0.8, height = 0.8, gp = vl_gpar(
     fill = vl_hatch(angle = 45, spacing = 4), col = "grey30"
   )))
 ```

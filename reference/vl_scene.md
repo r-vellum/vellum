@@ -1,10 +1,12 @@
 # Build and render a scene
 
-`vl_scene()` creates an empty scene. `push()` adds a viewport (and
-descends into it), `draw()` adds a grob, `pop()` ascends. The builder is
-a linear pipe; a *rendered or edited* scene is an immutable value
-([`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md)
-copies on modify). `render()` compiles the scene and writes the output.
+`vl_scene()` creates an empty scene. `vl_push()` adds a viewport (and
+descends into it), `vl_draw()` adds a grob, `vl_pop()` ascends. The
+builder is a linear pipe; a *rendered or edited* scene is an immutable
+value
+([`vl_edit_node()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md)
+copies on modify). `vl_render()` compiles the scene and writes the
+output.
 
 ## Usage
 
@@ -23,13 +25,13 @@ vl_scene(
   id_prefix = NULL
 )
 
-push(scene, vp)
+vl_push(scene, vp)
 
-draw(scene, grob)
+vl_draw(scene, grob)
 
-pop(scene, n = 1)
+vl_pop(scene, n = 1)
 
-render(
+vl_render(
   scene,
   path,
   text = c("native", "outline"),
@@ -65,7 +67,7 @@ render(
 - xscale, yscale:
 
   Native coordinate range of the root viewport, so `"native"` units work
-  at the page level without an explicit `push()`.
+  at the page level without an explicit `vl_push()`.
 
 - clip:
 
@@ -79,13 +81,13 @@ render(
   `aria-labelledby`) and the PDF backend tags the page as a Figure with
   the description as Alt text. `NULL` (default) emits no accessibility
   markup, so output is unchanged. See
-  [`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
+  [`vl_describe()`](https://r-vellum.github.io/vellum/reference/vl_describe.md)
   to set them on an existing scene.
 
 - id_prefix:
 
   A prefix for the ids of the scene's SVG (see
-  [`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)),
+  [`vl_describe()`](https://r-vellum.github.io/vellum/reference/vl_describe.md)),
   or `NULL` (default) to derive one from the content.
 
 - scene:
@@ -111,9 +113,9 @@ render(
   Output file path; the format is taken from the extension (`.png`,
   `.svg`, `.pdf`, or `.pptx`). A `.pptx` is a one-slide PowerPoint file
   of editable shapes at the scene's size (see
-  [`as_dml()`](https://r-vellum.github.io/vellum/reference/as_dml.md)
+  [`vl_as_dml()`](https://r-vellum.github.io/vellum/reference/vl_as_dml.md)
   for what that means, and
-  [`pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.md)
+  [`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md)
   for several slides); it needs no other package.
 
 - text:
@@ -128,7 +130,7 @@ render(
   If `TRUE`, overlay a layout-debug skeleton on the output: each
   viewport region (outlined and labelled by name), its layout track
   boundaries, and its clip region. Built from the resolved scene with
-  [`why_size()`](https://r-vellum.github.io/vellum/reference/why_size.md);
+  [`vl_why_size()`](https://r-vellum.github.io/vellum/reference/vl_why_size.md);
   useful for understanding why elements land where they do. Default
   `FALSE`.
 
@@ -152,20 +154,21 @@ render(
   Machado et al. (2009) matrices applied in linear light, so it turns an
   accessibility check into a one-line change instead of an
   export-and-upload round trip. **Raster output only** — a vector format
-  has no pixels to transform, and `render()` warns if you ask for one.
+  has no pixels to transform, and `vl_render()` warns if you ask for
+  one.
 
 ## Value
 
-`vl_scene()`, `push()`, `draw()`, `pop()`: a `vellum_scene`.
+`vl_scene()`, `vl_push()`, `vl_draw()`, `vl_pop()`: a `vellum_scene`.
 
-`render()`: `path`, invisibly.
+`vl_render()`: `path`, invisibly.
 
 ## Examples
 
 ``` r
 s <- vl_scene(width = 4, height = 3) |>
-  push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
-  draw(rect_grob(gp = vl_gpar(fill = "grey95", col = "grey50"))) |>
-  draw(lines_grob(x = vl_unit(0:10, "native"), y = vl_unit(0:10, "native"),
+  vl_push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey95", col = "grey50"))) |>
+  vl_draw(vl_lines_grob(x = vl_unit(0:10, "native"), y = vl_unit(0:10, "native"),
                   gp = vl_gpar(col = "steelblue", lwd = 2)))
 ```

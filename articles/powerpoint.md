@@ -23,36 +23,36 @@ alt <- "Bar chart of unit sales. East is highest at 55, West lowest at 28."
 
 chart <- vl_scene(6, 3.4, dpi = 96, bg = "white",
                   title = "Sales by region", desc = alt) |>
-  draw(text_grob("Sales by region", x = 0.04, y = 0.92, just = "left",
+  vl_draw(vl_text_grob("Sales by region", x = 0.04, y = 0.92, just = "left",
                  gp = vl_gpar(fontsize = 15, fontface = "bold"))) |>
-  push(vl_viewport(x = 0.53, y = 0.45, width = 0.86, height = 0.7,
+  vl_push(vl_viewport(x = 0.53, y = 0.45, width = 0.86, height = 0.7,
                    xscale = c(0.4, 4.6), yscale = c(0, 60), name = "panel")) |>
-  draw(segments_grob(0, vl_unit(c(20, 40, 60), "native"),
+  vl_draw(vl_segments_grob(0, vl_unit(c(20, 40, 60), "native"),
                      1, vl_unit(c(20, 40, 60), "native"),
                      gp = vl_gpar(col = "grey88"))) |>
-  draw(rect_grob(x = vl_unit(1:4, "native"), y = vl_unit(sales / 2, "native"),
+  vl_draw(vl_rect_grob(x = vl_unit(1:4, "native"), y = vl_unit(sales / 2, "native"),
                  width = vl_unit(0.6, "native"), height = vl_unit(sales, "native"),
                  gp = vl_gpar(fill = "#2c6fa6", col = NA),
                  key = region)) |>
-  draw(text_grob(md(paste0("**", sales, "**")), x = vl_unit(1:4, "native"),
+  vl_draw(vl_text_grob(vl_md(paste0("**", sales, "**")), x = vl_unit(1:4, "native"),
                  y = vl_unit(sales + 4, "native"), gp = vl_gpar(fontsize = 10))) |>
-  draw(text_grob(region, x = vl_unit(1:4, "native"), y = vl_unit(-5, "native"),
+  vl_draw(vl_text_grob(region, x = vl_unit(1:4, "native"), y = vl_unit(-5, "native"),
                  gp = vl_gpar(fontsize = 10, col = "grey30"))) |>
-  pop()
+  vl_pop()
 
-display(chart)
+vl_display(chart)
 ```
 
 ![](powerpoint_files/figure-html/chart-1.png)
 
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
 writes it to a one-slide PowerPoint file when the path ends in `.pptx`.
 The slide is the size of the scene.
 
 ``` r
 
 path <- tempfile(fileext = ".pptx")
-render(chart, path)
+vl_render(chart, path)
 ```
 
 To see what went in, list the shapes on the slide. A `.pptx` file is a
@@ -84,13 +84,13 @@ regmatches(x, gregexpr("<a:t>[^<]*</a:t>", x))[[1]]
 There are two groups, one for the whole scene and one for the viewport
 named `"panel"`, and no pictures. The shapes are the bars, the gridlines
 and the text boxes. The text is real text: the title, the bar labels and
-the region names are text runs PowerPoint can edit. The `**bold**` of an
-[`md()`](https://r-vellum.github.io/vellum/reference/md.md) label stays
-bold, and each styled span of a rich label is a run of its own.
+the region names are text runs PowerPoint can edit. The `**bold**` of a
+[`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) label
+stays bold, and each styled span of a rich label is a run of its own.
 
 ## Several slides
 
-[`pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.md)
+[`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md)
 writes a deck with one slide per scene. A presentation has a single
 slide size, so the deck takes the largest scene’s size and centres any
 smaller scene on its slide.
@@ -98,22 +98,22 @@ smaller scene on its slide.
 ``` r
 
 small <- vl_scene(4, 2.4, dpi = 96, bg = "white") |>
-  draw(circle_grob(r = 0.3, gp = vl_gpar(fill = "#2c6fa6", col = NA))) |>
-  draw(text_grob("a second slide", y = 0.1, gp = vl_gpar(fontsize = 12)))
+  vl_draw(vl_circle_grob(r = 0.3, gp = vl_gpar(fill = "#2c6fa6", col = NA))) |>
+  vl_draw(vl_text_grob("a second slide", y = 0.1, gp = vl_gpar(fontsize = 12)))
 
 deck <- tempfile(fileext = ".pptx")
-pptx_pages(list(chart, small), deck)
+vl_pptx_pages(list(chart, small), deck)
 ```
 
 The file is byte-for-byte reproducible: it carries no timestamp, user
 name or software version, so writing the same scenes twice gives the
 same bytes. With `path = NULL`,
-[`pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.md)
+[`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md)
 returns those bytes instead of writing a file.
 
 ``` r
 
-identical(pptx_pages(list(chart, small)), pptx_pages(list(chart, small)))
+identical(vl_pptx_pages(list(chart, small)), vl_pptx_pages(list(chart, small)))
 #> [1] TRUE
 ```
 
@@ -141,7 +141,7 @@ print(doc, target = tempfile(fileext = ".pptx"))
 
 By default the scene is laid out again at the size of the placeholder
 (`resize = TRUE`), exactly as
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
 would lay it out at that size. Text keeps its point size and nothing is
 stretched. `resize = FALSE` keeps the scene’s own size, anchored at the
 placeholder’s top-left corner.
@@ -149,19 +149,19 @@ placeholder’s top-left corner.
 Anything else
 [`as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.md)
 can compile goes in through
-[`as_dml()`](https://r-vellum.github.io/vellum/reference/as_dml.md). For
-a [vellumplot](https://r-vellum.github.io/vellumplot/) plot:
+[`vl_as_dml()`](https://r-vellum.github.io/vellum/reference/vl_as_dml.md).
+For a [vellumplot](https://r-vellum.github.io/vellumplot/) plot:
 
 ``` r
 
 library(vellumplot)
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 
-doc <- officer::ph_with(doc, as_dml(p), location = officer::ph_location_type("body"))
+doc <- officer::ph_with(doc, vl_as_dml(p), location = officer::ph_location_type("body"))
 
 # or without officer
 render_plot(p, "cars.pptx")
-pptx_pages(list(p, p), "deck.pptx")
+vl_pptx_pages(list(p, p), "deck.pptx")
 ```
 
 ## Text and fonts
@@ -179,9 +179,10 @@ Keynote follows the font’s own metrics; PowerPoint itself has not been
 checked. Fonts are not embedded.
 
 `text = "outline"` (in
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
-[`pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.md),
-[`as_dml()`](https://r-vellum.github.io/vellum/reference/as_dml.md) and
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
+[`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md),
+[`vl_as_dml()`](https://r-vellum.github.io/vellum/reference/vl_as_dml.md)
+and
 [`officer::ph_with()`](https://davidgohel.github.io/officer/reference/ph_with.html))
 writes the glyph outlines instead. The slide then looks the same on
 every machine, but the labels can no longer be edited as text.
@@ -191,11 +192,11 @@ Some labels are outlines in either mode, as in SVG:
 | label | in PowerPoint |
 |----|----|
 | plain text | a text run |
-| [`md()`](https://r-vellum.github.io/vellum/reference/md.md) label | a text run per styled span (bold, italic, colour; `^sup^` and `~sub~` as raised or lowered runs) |
-| [`md()`](https://r-vellum.github.io/vellum/reference/md.md) label with inline `$math$` | outlines |
-| [`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) and [`plotmath()`](https://r-vellum.github.io/vellum/reference/plotmath.md) labels | outlines |
+| [`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) label | a text run per styled span (bold, italic, colour; `^sup^` and `~sub~` as raised or lowered runs) |
+| [`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) label with inline `$math$` | outlines |
+| [`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md) and [`vl_plotmath()`](https://r-vellum.github.io/vellum/reference/vl_plotmath.md) labels | outlines |
 | text with a halo | outlines |
-| text on a path ([`text_path_grob()`](https://r-vellum.github.io/vellum/reference/text_path_grob.md)) | outlines |
+| text on a path ([`vl_text_path_grob()`](https://r-vellum.github.io/vellum/reference/vl_text_path_grob.md)) | outlines |
 
 ## What stays a shape, and what becomes a picture
 
@@ -233,10 +234,10 @@ are translated, and a few are drawn as a picture.
 ``` r
 
 masked <- vl_scene(3, 2, dpi = 96, bg = "white") |>
-  push(vl_viewport(mask = as_mask(circle_grob(r = 0.4, gp = vl_gpar(fill = "black"))))) |>
-  draw(rect_grob(gp = vl_gpar(fill = "#2c6fa6", col = NA))) |>
-  pop()
-render(masked, "masked.pptx")
+  vl_push(vl_viewport(mask = vl_as_mask(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = "black"))))) |>
+  vl_draw(vl_rect_grob(gp = vl_gpar(fill = "#2c6fa6", col = NA))) |>
+  vl_pop()
+vl_render(masked, "masked.pptx")
 #> Warning: This render could not be fully reproduced on the target backend:
 #> • masks are drawn as a picture of the region they cover
 ```
@@ -255,7 +256,7 @@ the drawing, not the data behind it.
 A scene’s `title` and `desc`, set in
 [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
 or with
-[`describe()`](https://r-vellum.github.io/vellum/reference/describe.md),
+[`vl_describe()`](https://r-vellum.github.io/vellum/reference/vl_describe.md),
 become the name and the alt text of the group that holds the slide’s
 shapes. With no `desc`, the title is the alt text too:
 
@@ -276,6 +277,7 @@ structure tree, are not written to the slide; see
 
 - [`vignette("output-formats")`](https://r-vellum.github.io/vellum/articles/output-formats.md):
   how PowerPoint compares with PNG, SVG and PDF.
-- [`?as_dml`](https://r-vellum.github.io/vellum/reference/as_dml.md) and
-  [`?pptx_pages`](https://r-vellum.github.io/vellum/reference/pptx_pages.md):
+- [`?as_dml`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
+  and
+  [`?pptx_pages`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md):
   the full reference.

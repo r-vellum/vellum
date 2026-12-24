@@ -37,9 +37,9 @@ vl_gpar(
 - col:
 
   Stroke/text colour, or a gradient from
-  [`linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+  [`vl_linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
   /
-  [`radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+  [`vl_radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
   or a
   [`vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.md)
   to **stroke with a gradient or pattern** — the same paint model as
@@ -52,9 +52,9 @@ vl_gpar(
 - fill:
 
   Fill colour, or a gradient from
-  [`linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
+  [`vl_linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md)
   /
-  [`radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md).
+  [`vl_radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md).
   A colour (for `col` or `fill`) may be a vector, which the batched
   grobs take per element (see **Per-element style** in
   [grob](https://r-vellum.github.io/vellum/reference/grob.md)), but not
@@ -110,7 +110,7 @@ vl_gpar(
   for a relative size without knowing the base one. `cex = 2` is exactly
   equivalent to doubling `fontsize`: it scales drawn text, `char`/`line`
   units, and
-  [`grobwidth()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)/[`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  [`vl_grob_width()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)/[`vl_grob_height()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
   measurement alike. `NULL` (the default) means 1.
 
 - lineheight:
@@ -119,7 +119,7 @@ vl_gpar(
   multi-line label's lines, as a multiple of the font size, as in grid.
   `NULL` (default) means 1.2; 0 draws the lines on top of each other, as
   grid does. A text grob's
-  [`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+  [`vl_grob_height()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
   measures its lines at the same spacing they are drawn at.
 
 - halo_col:

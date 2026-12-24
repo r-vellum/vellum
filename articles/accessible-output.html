@@ -127,40 +127,40 @@ PDF.</p>
 <span><span class="va">sales</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">42</span>, <span class="fl">31</span>, <span class="fl">55</span>, <span class="fl">28</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">3.2</span>, dpi <span class="op">=</span> <span class="fl">96</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fl">0.55</span>, height <span class="op">=</span> <span class="fl">0.72</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"grey97"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fl">0.55</span>, height <span class="op">=</span> <span class="fl">0.72</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"grey97"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>,</span>
 <span>                 role <span class="op">=</span> <span class="st">"presentation"</span>, name <span class="op">=</span> <span class="st">"panel background"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">text_grob</a></span><span class="op">(</span><span class="st">"Sales by region"</span>, y <span class="op">=</span> <span class="fl">0.94</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">13</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_text_grob</a></span><span class="op">(</span><span class="st">"Sales by region"</span>, y <span class="op">=</span> <span class="fl">0.94</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">13</span><span class="op">)</span>,</span>
 <span>                 role <span class="op">=</span> <span class="st">"heading"</span>, name <span class="op">=</span> <span class="st">"Sales by region"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">region</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">plot</span> <span class="op">&lt;-</span> <span class="va">plot</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.2</span> <span class="op">+</span> <span class="va">sales</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">/</span> <span class="fl">200</span>,</span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.2</span> <span class="op">+</span> <span class="va">sales</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">/</span> <span class="fl">200</span>,</span>
 <span>                   width <span class="op">=</span> <span class="fl">0.14</span>, height <span class="op">=</span> <span class="va">sales</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">/</span> <span class="fl">100</span>,</span>
 <span>                   gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2C6FA6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>, role <span class="op">=</span> <span class="st">"img"</span>,</span>
 <span>                   name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s: %d units"</span>, <span class="va">region</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, <span class="va">sales</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">text_grob</a></span><span class="op">(</span><span class="va">region</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_text_grob</a></span><span class="op">(</span><span class="va">region</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>                   gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">9</span>, col <span class="op">=</span> <span class="st">"grey35"</span><span class="op">)</span>,</span>
 <span>                   role <span class="op">=</span> <span class="st">"presentation"</span>, name <span class="op">=</span> <span class="va">region</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/describe.html">describe</a></span><span class="op">(</span><span class="va">plot</span>,</span>
+<span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_describe.html">vl_describe</a></span><span class="op">(</span><span class="va">plot</span>,</span>
 <span>  title <span class="op">=</span> <span class="st">"Sales by region"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"A bar chart of unit sales across four regions. East is highest at 55; West lowest at 28."</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span></code></pre></div>
 <p><img src="accessible-output_files/figure-html/unnamed-chunk-2-1.png" class="r-plt" alt="" width="480"></p>
 <p><code>name</code> becomes the alt text, so write it as a sentence
 someone will hear, not as an internal identifier —
 <code>"East: 55 units"</code>, not <code>"bar_3"</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pdf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scene_png.html">scene_pdf</a></span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">pdf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene_png.html">vl_scene_pdf</a></span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>tagged <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grepRaw.html" class="external-link">grepRaw</a></span><span class="op">(</span><span class="st">"StructTreeRoot"</span>, <span class="va">pdf</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span>,</span>
 <span>  has_alt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grepRaw.html" class="external-link">grepRaw</a></span><span class="op">(</span><span class="st">"/Alt("</span>, <span class="va">pdf</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  tagged has_alt </span></span>
 <span><span class="co">#&gt;    TRUE    TRUE</span></span></code></pre></div>
 <p>What lands in the file: a <code>StructTreeRoot</code>, a
 <code>Figure</code> for the plot as a whole carrying the
-<code><a href="../reference/describe.html">describe()</a></code> text, and one structure element per marked-up
+<code><a href="../reference/vl_describe.html">vl_describe()</a></code> text, and one structure element per marked-up
 mark. They go in <strong>draw order</strong>, which for a graphic
 <em>is</em> reading order — it is the order the author put the marks
 in.</p>
@@ -234,25 +234,26 @@ rasterises identically to the same scene without the marks.</p>
 produces exactly the PDF it always did, byte for byte. Tagging is opt-in
 by virtue of annotating.</p>
 <p>There is one interaction worth knowing: per-mark tagging and the
-whole-figure tag from <code><a href="../reference/describe.html">describe()</a></code> alone are mutually
+whole-figure tag from <code><a href="../reference/vl_describe.html">vl_describe()</a></code> alone are mutually
 exclusive, because PDF does not allow one tagged content span inside
 another. When any mark is annotated, the marks own the tagging and the
-<code><a href="../reference/describe.html">describe()</a></code> text becomes the root figure’s alt.</p>
+<code><a href="../reference/vl_describe.html">vl_describe()</a></code> text becomes the root figure’s alt.</p>
 </div>
 <div class="section level3">
 <h3 id="powerpoint">PowerPoint<a class="anchor" aria-label="anchor" href="#powerpoint"></a>
 </h3>
 <p>A slide gets less structure than a PDF. In PowerPoint output, written
-with <code>render(scene, "deck.pptx")</code>, <code><a href="../reference/pptx_pages.html">pptx_pages()</a></code>
-or officer, the scene becomes one group of shapes. Its alt text is the
-<code><a href="../reference/describe.html">describe()</a></code> description, or the title when there is no
-description. This is the text PowerPoint’s own Alt Text pane shows and a
-screen reader announces for the graphic. <code><a href="../reference/vl_scene.html">render()</a></code> and
-<code><a href="../reference/pptx_pages.html">pptx_pages()</a></code> name the group after the title; through
-<code><a href="https://davidgohel.github.io/officer/reference/ph_with.html" class="external-link">officer::ph_with()</a></code> it takes the placeholder’s name instead.
-The per-mark <code>role</code> and <code>name</code> are not written to
-the slide. Text labels stay real text in the slide, so a screen reader
-can still read them, except for the labels drawn as outlines (see
+with <code>vl_render(scene, "deck.pptx")</code>,
+<code><a href="../reference/vl_pptx_pages.html">vl_pptx_pages()</a></code> or officer, the scene becomes one group of
+shapes. Its alt text is the <code><a href="../reference/vl_describe.html">vl_describe()</a></code> description, or
+the title when there is no description. This is the text PowerPoint’s
+own Alt Text pane shows and a screen reader announces for the graphic.
+<code><a href="../reference/vl_scene.html">vl_render()</a></code> and <code><a href="../reference/vl_pptx_pages.html">vl_pptx_pages()</a></code> name the group
+after the title; through <code><a href="https://davidgohel.github.io/officer/reference/ph_with.html" class="external-link">officer::ph_with()</a></code> it takes the
+placeholder’s name instead. The per-mark <code>role</code> and
+<code>name</code> are not written to the slide. Text labels stay real
+text in the slide, so a screen reader can still read them, except for
+the labels drawn as outlines (see
 <code><a href="../articles/powerpoint.html">vignette("powerpoint")</a></code>).</p>
 </div>
 </div>
@@ -265,28 +266,28 @@ not</strong>, and cannot: <code>"sans"</code> is Helvetica on macOS,
 DejaVu Sans on many Linux systems, Arial elsewhere. The pixels then
 differ for a reason the promise does not cover, and until now nothing
 said so.</p>
-<p><code><a href="../reference/scene_fonts.html">scene_fonts()</a></code> reports the font <em>files</em> a scene’s
-text actually resolved to — read off the shaped glyphs, so it says what
-was used rather than what would be picked if asked again:</p>
+<p><code><a href="../reference/vl_scene_fonts.html">vl_scene_fonts()</a></code> reports the font <em>files</em> a
+scene’s text actually resolved to — read off the shaped glyphs, so it
+says what was used rather than what would be picked if asked again:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/scene_fonts.html">scene_fonts</a></span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene_fonts.html">vl_scene_fonts</a></span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                                              path index glyphs           file</span></span>
 <span><span class="co">#&gt; 1 /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf     0     33 DejaVuSans.ttf</span></span>
 <span><span class="co">#&gt;   exists</span></span>
 <span><span class="co">#&gt; 1   TRUE</span></span></code></pre></div>
-<p><code><a href="../reference/font_pin.html">font_pin()</a></code> records that, and <code><a href="../reference/font_pin.html">font_check()</a></code>
-compares later:</p>
+<p><code><a href="../reference/vl_font_pin.html">vl_font_pin()</a></code> records that, and
+<code><a href="../reference/vl_font_pin.html">vl_font_check()</a></code> compares later:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/font_pin.html">font_pin</a></span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">pin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_font_pin.html">vl_font_pin</a></span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span>
 <span><span class="va">pin</span></span>
 <span><span class="co">#&gt; <span style="color: #0000BB;">&lt;vellum_font_pin&gt;</span>: 1 font face</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> DejaVuSans.ttf (face 0, 33 glyphs)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/font_pin.html">font_check</a></span><span class="op">(</span><span class="va">plot</span>, <span class="va">pin</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_font_pin.html">vl_font_check</a></span><span class="op">(</span><span class="va">plot</span>, <span class="va">pin</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">other</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">2</span>, dpi <span class="op">=</span> <span class="fl">96</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">text_grob</a></span><span class="op">(</span><span class="st">"hello"</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontfamily <span class="op">=</span> <span class="st">"mono"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/font_pin.html">font_check</a></span><span class="op">(</span><span class="va">other</span>, <span class="va">pin</span>, on_mismatch <span class="op">=</span> <span class="st">"ignore"</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_text_grob</a></span><span class="op">(</span><span class="st">"hello"</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontfamily <span class="op">=</span> <span class="st">"mono"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/vl_font_pin.html">vl_font_check</a></span><span class="op">(</span><span class="va">other</span>, <span class="va">pin</span>, on_mismatch <span class="op">=</span> <span class="st">"ignore"</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="what-it-is-for">What it is for<a class="anchor" aria-label="anchor" href="#what-it-is-for"></a>
 </h3>
@@ -295,8 +296,8 @@ Put one next to a reference image and a failing comparison can be
 <em>attributed</em>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">test_that</span><span class="op">(</span><span class="st">"the figure is unchanged"</span>, <span class="op">{</span></span>
-<span>  <span class="fu">expect_equal</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/font_pin.html">font_check</a></span><span class="op">(</span><span class="fu">my_plot</span><span class="op">(</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"fonts.rds"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span></span>
-<span>  <span class="fu">expect_snapshot_file</span><span class="op">(</span><span class="fu"><a href="../reference/vl_scene.html">render</a></span><span class="op">(</span><span class="fu">my_plot</span><span class="op">(</span><span class="op">)</span>, <span class="st">"plot.png"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">expect_equal</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_font_pin.html">vl_font_check</a></span><span class="op">(</span><span class="fu">my_plot</span><span class="op">(</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"fonts.rds"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span>  <span class="fu">expect_snapshot_file</span><span class="op">(</span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="fu">my_plot</span><span class="op">(</span><span class="op">)</span>, <span class="st">"plot.png"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
 <p>Without the first line the second fails on any machine with a
 different font stack and tells you nothing about your change.</p>
@@ -346,9 +347,9 @@ rather than a tail item.</p>
 whose <code>low_contrast</code>, <code>tiny_text</code> and
 <code>cvd_collision</code> rules cover the other half of accessibility —
 whether the figure can be <em>seen</em>. Its <code>font_fallback</code>
-rule is the companion to <code><a href="../reference/font_pin.html">font_pin()</a></code> below: one asks whether
-the fonts moved, the other whether a character has any glyph at all on
-this machine.</li>
+rule is the companion to <code><a href="../reference/vl_font_pin.html">vl_font_pin()</a></code> below: one asks
+whether the fonts moved, the other whether a character has any glyph at
+all on this machine.</li>
 <li>
 <code><a href="../articles/render-quality.html">vignette("render-quality")</a></code>: colour-vision
 simulation.</li>

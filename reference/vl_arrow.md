@@ -1,8 +1,9 @@
 # Arrowheads
 
 Describe arrowheads to draw on the ends of a
-[`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md) or
-[`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+[`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+or
+[`vl_segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 (pass as their `arrow =` argument).
 
 ## Usage
@@ -43,12 +44,12 @@ vl_arrow(
 
   The fill of closed heads. `NULL` (default) fills each head with its
   line's colour. Otherwise one colour, or one per element of a
-  [`segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
-  [`sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`vl_segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+  [`vl_sector_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   or
-  [`loop_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`vl_loop_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   (a
-  [`lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  [`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   takes one); `NA` leaves a head hollow. The head is outlined in the
   line's colour and takes the line's `alpha`, as grid draws a closed
   head with the line's `fill`. Heads with a fill of their own are drawn
@@ -62,7 +63,7 @@ A `vellum_arrow` object.
 ## Examples
 
 ``` r
-lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
+vl_lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
 #> <vellum::grob_lines>
 #>  @ name       : NULL
 #>  @ gp         : <vellum::vl_gpar>
@@ -105,7 +106,7 @@ lines_grob(c(0.1, 0.9), c(0.1, 0.9), arrow = vl_arrow(type = "closed"))
 #>  @ sketch     : NULL
 #>  @ lwd_profile: NULL
 # hollow heads, and one fill per segment
-segments_grob(
+vl_segments_grob(
   0.1, c(0.3, 0.7), 0.9, c(0.3, 0.7),
   arrow = vl_arrow(type = "closed", fill = c(NA, "gold"))
 )

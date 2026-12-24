@@ -45,7 +45,7 @@ vl_pattern(
 - units:
 
   Coordinate system for the geometry given as plain numbers; see
-  [`linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md).
+  [`vl_linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.md).
 
 - extend:
 
@@ -70,7 +70,7 @@ leaving the shape unfilled with a degrade warning.
 ## Examples
 
 ``` r
-dots <- circle_grob(r = 0.25, gp = vl_gpar(fill = "white", col = NA))
+dots <- vl_circle_grob(r = 0.25, gp = vl_gpar(fill = "white", col = NA))
 vl_pattern(dots, width = 0.08, height = 0.08)
 #> <vellum_pattern> cell 0.08 x 0.08 "npc", extend = "repeat"
 # cells of a fixed physical size

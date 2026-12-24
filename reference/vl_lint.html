@@ -165,7 +165,7 @@ dense cluster in the hundreds.</p></dd>
 <code>"deuteranopia"</code> (the default, and the most common form),
 <code>"protanopia"</code>, <code>"tritanopia"</code>, <code>"achromatopsia"</code> — which doubles as
 "will this survive a greyscale printer" — or <code>"none"</code> to switch the rule
-off. Simulated with the same matrices <code>render(cvd = )</code> draws with.</p></dd>
+off. Simulated with the same matrices <code>vl_render(cvd = )</code> draws with.</p></dd>
 
 
 <dt id="arg-min-cvd-delta">min_cvd_delta<a class="anchor" aria-label="anchor" href="#arg-min-cvd-delta"></a></dt>
@@ -195,15 +195,15 @@ because the answer does not exist until a device is open.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="vl_lint_rule.html">vl_lint_rule()</a></code>, <code><a href="scene_stats.html">scene_stats()</a></code>, <code><a href="why_size.html">why_size()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="vl_lint_rule.html">vl_lint_rule()</a></code>, <code><a href="vl_scene_stats.html">vl_scene_stats()</a></code>, <code><a href="vl_why_size.html">vl_why_size()</a></code></p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># A label pushed off the page, and one too small to read.</span></span></span>
 <span class="r-in"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">2</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">text_grob</a></span><span class="op">(</span><span class="st">"off the edge"</span>, x <span class="op">=</span> <span class="fl">1.6</span>, y <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">text_grob</a></span><span class="op">(</span><span class="st">"tiny"</span>, x <span class="op">=</span> <span class="fl">0.5</span>, y <span class="op">=</span> <span class="fl">0.2</span>, gp <span class="op">=</span> <span class="fu"><a href="vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">vl_text_grob</a></span><span class="op">(</span><span class="st">"off the edge"</span>, x <span class="op">=</span> <span class="fl">1.6</span>, y <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="grob.html">vl_text_grob</a></span><span class="op">(</span><span class="st">"tiny"</span>, x <span class="op">=</span> <span class="fl">0.5</span>, y <span class="op">=</span> <span class="fl">0.2</span>, gp <span class="op">=</span> <span class="fu"><a href="vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">vl_lint</span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">2</span> lint findings (2 warnings):</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> [offscreen] text: drawn entirely outside the page - check the coordinates or</span>

@@ -27,7 +27,7 @@ vl_nearest(scene, x, y, units = c("npc", "px"), n = 1L, max_dist = Inf)
 
   `"npc"` (default, y up) or `"px"` (device pixels, y down) — the same
   convention as
-  [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md).
+  [`vl_hit_test()`](https://r-vellum.github.io/vellum/reference/vl_hit_test.md).
 
 - n:
 
@@ -71,26 +71,26 @@ coordinates would put it. Distances are to a stroke's centre-line.
 ## For a client-side host
 
 A browser cannot call back into R on every mouse move. Use
-[`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+[`vl_element_geometry()`](https://r-vellum.github.io/vellum/reference/vl_element_geometry.md)
 instead: it returns the same true geometry once, and the client computes
 distances locally. `vl_nearest()` is for hosts that *can* ask — a Shiny
 app, a test, a script.
 
 ## See also
 
-[`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+[`vl_element_geometry()`](https://r-vellum.github.io/vellum/reference/vl_element_geometry.md)
 for the geometry itself,
-[`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
 for bounding boxes,
-[`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md)
+[`vl_hit_test()`](https://r-vellum.github.io/vellum/reference/vl_hit_test.md)
 for "which grob is under this pixel".
 
 ## Examples
 
 ``` r
 s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-  draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
-  draw(points_grob(0.8, 0.2, key = "corner"))
+  vl_draw(vl_segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
+  vl_draw(vl_points_grob(0.8, 0.2, key = "corner"))
 
 # Near the corner the diagonal's *bounding box* also contains this point,
 # but its geometry is far away.

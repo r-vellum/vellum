@@ -19,19 +19,19 @@ y <- runif(n) * 0.85 + 0.08
 
 scatter <- function() {
   vl_scene(6, 3.4, dpi = 96, bg = "white") |>
-    draw(points_grob(x, y, size = vl_unit(2, "mm"),
+    vl_draw(vl_points_grob(x, y, size = vl_unit(2, "mm"),
                      gp = vl_gpar(fill = "#C0392B", col = NA), name = "pts")) |>
-    draw(text_grob(paste0("station ", seq_len(n)), x = x, y = y,
+    vl_draw(vl_text_grob(paste0("station ", seq_len(n)), x = x, y = y,
                    gp = vl_gpar(fontsize = 8), name = "lab"))
 }
-display(scatter())
+vl_display(scatter())
 ```
 
 ![](placement_files/figure-html/unnamed-chunk-2-1.png)
 
 ``` r
 
-display(vl_repel(scatter(), padding = 0.6))
+vl_display(vl_repel(scatter(), padding = 0.6))
 ```
 
 ![](placement_files/figure-html/unnamed-chunk-3-1.png)
@@ -63,18 +63,18 @@ for (i in 1:2) {
   px <- runif(14) * 100
   py <- runif(14) * 0.01
   two <- two |>
-    push(vl_viewport(name = paste0("p", i), x = c(0.25, 0.75)[i], width = 0.46,
+    vl_push(vl_viewport(name = paste0("p", i), x = c(0.25, 0.75)[i], width = 0.46,
                      xscale = c(0, 100), yscale = c(0, 0.01))) |>
-    draw(rect_grob(gp = vl_gpar(fill = "grey97", col = "grey85"))) |>
-    draw(points_grob(vl_unit(px, "native"), vl_unit(py, "native"),
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "grey97", col = "grey85"))) |>
+    vl_draw(vl_points_grob(vl_unit(px, "native"), vl_unit(py, "native"),
                      size = vl_unit(1.6, "mm"),
                      gp = vl_gpar(fill = "#2C6FA6", col = NA))) |>
-    draw(text_grob(paste0(c("a", "b")[i], seq_len(14)),
+    vl_draw(vl_text_grob(paste0(c("a", "b")[i], seq_len(14)),
                    x = vl_unit(px, "native"), y = vl_unit(py, "native"),
                    gp = vl_gpar(fontsize = 7), name = paste0("lab", i))) |>
-    pop()
+    vl_pop()
 }
-display(vl_repel(two, padding = 0.5))
+vl_display(vl_repel(two, padding = 0.5))
 ```
 
 ![](placement_files/figure-html/unnamed-chunk-4-1.png)
@@ -115,9 +115,9 @@ moved <- which(abs(sol$dx) + abs(sol$dy) > 1)
 # Place the labels FIRST, then draw the leaders onto the result.
 placed <- vl_repel(scatter(), padding = 0.6)
 
-display(
+vl_display(
   placed |>
-    draw(segments_grob(
+    vl_draw(vl_segments_grob(
       x0 = vl_unit(x[moved], "npc"), y0 = vl_unit(y[moved], "npc"),
       x1 = vl_unit(x[moved], "npc") + vl_unit(sol$dx[moved], "mm"),
       y1 = vl_unit(y[moved], "npc") + vl_unit(sol$dy[moved], "mm"),
@@ -178,7 +178,7 @@ placement needs.
 ``` r
 
 cloud <- vl_scene(5, 3.2, dpi = 96, bg = "white") |>
-  draw(points_grob(rbeta(220, 2, 5), runif(220), size = vl_unit(1.6, "mm"),
+  vl_draw(vl_points_grob(rbeta(220, 2, 5), runif(220), size = vl_unit(1.6, "mm"),
                    gp = vl_gpar(fill = "#7FB2E5", col = NA)))
 gap <- vl_empty_region(cloud, grid = 260)
 round(gap, 3)
@@ -189,19 +189,19 @@ round(gap, 3)
 That composes neatly with width-constrained text
 ([`vignette("typography")`](https://r-vellum.github.io/vellum/articles/typography.md)):
 the region also comes back in millimetres, which is exactly the absolute
-measure `text_grob(width=)` wants — so an annotation can be fitted to
+measure `vl_text_grob(width=)` wants — so an annotation can be fitted to
 the gap that was just found, rather than to a width guessed in advance.
 
 ``` r
 
 mm <- vl_empty_region(cloud, grid = 260, unit = "mm")
-display(
+vl_display(
   cloud |>
-    draw(rect_grob(x = mean(gap[c("x0", "x1")]), y = mean(gap[c("y0", "y1")]),
+    vl_draw(vl_rect_grob(x = mean(gap[c("x0", "x1")]), y = mean(gap[c("y0", "y1")]),
                    width = gap[["x1"]] - gap[["x0"]],
                    height = gap[["y1"]] - gap[["y0"]],
                    gp = vl_gpar(fill = "#FFFFFFCC", col = "grey60"))) |>
-    draw(text_grob("placed in the emptiest rectangle, and fitted to it",
+    vl_draw(vl_text_grob("placed in the emptiest rectangle, and fitted to it",
                    x = mean(gap[c("x0", "x1")]), y = mean(gap[c("y0", "y1")]),
                    align = "centre", fit = TRUE,
                    width = vl_unit(mm[["x1"]] - mm[["x0"]] - 4, "mm"),
@@ -240,15 +240,15 @@ for (g in 1:2) {
   h <- vl_hull(p$x, p$y, concavity = 4)
   b <- vl_buffer(h$x, h$y, 0.03)
   s <- s |>
-    draw(polygon_grob(b$x, b$y,
+    vl_draw(vl_polygon_grob(b$x, b$y,
                       gp = vl_gpar(fill = c("#E8F0F9", "#FBEDE7")[g], col = NA))) |>
-    draw(polygon_grob(h$x, h$y,
+    vl_draw(vl_polygon_grob(h$x, h$y,
                       gp = vl_gpar(fill = NA, col = c("#2C6FA6", "#C0392B")[g],
                                    lwd = 1.2, lty = "dashed"))) |>
-    draw(points_grob(p$x, p$y, size = vl_unit(1.5, "mm"),
+    vl_draw(vl_points_grob(p$x, p$y, size = vl_unit(1.5, "mm"),
                      gp = vl_gpar(fill = c("#2C6FA6", "#C0392B")[g], col = NA)))
 }
-display(s)
+vl_display(s)
 ```
 
 ![](placement_files/figure-html/unnamed-chunk-9-1.png)
@@ -267,15 +267,15 @@ cs <- c(Inf, 8, 4, 2)
 for (i in seq_along(cs)) {
   h <- vl_hull(p$x, p$y, concavity = cs[i])
   row <- row |>
-    push(vl_viewport(x = (i - 0.5) / 4, width = 0.25)) |>
-    draw(polygon_grob(h$x, h$y, gp = vl_gpar(fill = "#DCE7F5", col = "steelblue"))) |>
-    draw(points_grob(p$x, p$y, size = vl_unit(1.2, "mm"),
+    vl_push(vl_viewport(x = (i - 0.5) / 4, width = 0.25)) |>
+    vl_draw(vl_polygon_grob(h$x, h$y, gp = vl_gpar(fill = "#DCE7F5", col = "steelblue"))) |>
+    vl_draw(vl_points_grob(p$x, p$y, size = vl_unit(1.2, "mm"),
                      gp = vl_gpar(fill = "grey25", col = NA))) |>
-    draw(text_grob(paste0("concavity = ", cs[i]), y = 0.06,
+    vl_draw(vl_text_grob(paste0("concavity = ", cs[i]), y = 0.06,
                    gp = vl_gpar(fontsize = 8, col = "grey40"))) |>
-    pop()
+    vl_pop()
 }
-display(row)
+vl_display(row)
 ```
 
 ![](placement_files/figure-html/unnamed-chunk-10-1.png)
@@ -297,7 +297,7 @@ repairing either is a boolean union, which vellum does not have yet.
   [`vl_repel()`](https://r-vellum.github.io/vellum/reference/vl_place.md)
   resolves.
 - [`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md):
-  [`edit_node()`](https://r-vellum.github.io/vellum/reference/node_names.md),
+  [`vl_edit_node()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md),
   the mechanism
   [`vl_repel()`](https://r-vellum.github.io/vellum/reference/vl_place.md)
   uses to return a modified scene.

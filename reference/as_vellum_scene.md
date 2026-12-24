@@ -3,10 +3,10 @@
 The extensible seam a higher-level package (e.g. a grammar layer)
 implements to compile its own plot object into a
 [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md).
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
-coerces its input through this generic, so `render(x, path)` works for
-any `x` that has an `as_vellum_scene()` method. An identity method for
-`vellum_scene` is provided.
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+coerces its input through this generic, so `vl_render(x, path)` works
+for any `x` that has an `as_vellum_scene()` method. An identity method
+for `vellum_scene` is provided.
 
 ## Usage
 

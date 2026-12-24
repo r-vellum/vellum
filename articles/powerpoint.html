@@ -129,31 +129,31 @@ putting a scene on a slide of a deck you build with it.</p>
 <span></span>
 <span><span class="va">chart</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">3.4</span>, dpi <span class="op">=</span> <span class="fl">96</span>, bg <span class="op">=</span> <span class="st">"white"</span>,</span>
 <span>                  title <span class="op">=</span> <span class="st">"Sales by region"</span>, desc <span class="op">=</span> <span class="va">alt</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">text_grob</a></span><span class="op">(</span><span class="st">"Sales by region"</span>, x <span class="op">=</span> <span class="fl">0.04</span>, y <span class="op">=</span> <span class="fl">0.92</span>, just <span class="op">=</span> <span class="st">"left"</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_text_grob</a></span><span class="op">(</span><span class="st">"Sales by region"</span>, x <span class="op">=</span> <span class="fl">0.04</span>, y <span class="op">=</span> <span class="fl">0.92</span>, just <span class="op">=</span> <span class="st">"left"</span>,</span>
 <span>                 gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">15</span>, fontface <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.53</span>, y <span class="op">=</span> <span class="fl">0.45</span>, width <span class="op">=</span> <span class="fl">0.86</span>, height <span class="op">=</span> <span class="fl">0.7</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.53</span>, y <span class="op">=</span> <span class="fl">0.45</span>, width <span class="op">=</span> <span class="fl">0.86</span>, height <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>                   xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.4</span>, <span class="fl">4.6</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">60</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"panel"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">segments_grob</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">60</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_segments_grob</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">60</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>                     <span class="fl">1</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">60</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>                     gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"grey88"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="st">"native"</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="va">sales</span> <span class="op">/</span> <span class="fl">2</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="st">"native"</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="va">sales</span> <span class="op">/</span> <span class="fl">2</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>                 width <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">0.6</span>, <span class="st">"native"</span><span class="op">)</span>, height <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="va">sales</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>                 gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2c6fa6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>,</span>
 <span>                 key <span class="op">=</span> <span class="va">region</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">text_grob</a></span><span class="op">(</span><span class="fu"><a href="../reference/md.html">md</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"**"</span>, <span class="va">sales</span>, <span class="st">"**"</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_text_grob</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_md.html">vl_md</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"**"</span>, <span class="va">sales</span>, <span class="st">"**"</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>                 y <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="va">sales</span> <span class="op">+</span> <span class="fl">4</span>, <span class="st">"native"</span><span class="op">)</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">text_grob</a></span><span class="op">(</span><span class="va">region</span>, x <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="st">"native"</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_text_grob</a></span><span class="op">(</span><span class="va">region</span>, x <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="st">"native"</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>                 gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">10</span>, col <span class="op">=</span> <span class="st">"grey30"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span><span class="va">chart</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span><span class="va">chart</span><span class="op">)</span></span></code></pre></div>
 <p><img src="powerpoint_files/figure-html/chart-1.png" class="r-plt" alt="" width="576"></p>
-<p><code><a href="../reference/vl_scene.html">render()</a></code> writes it to a one-slide PowerPoint file when
-the path ends in <code>.pptx</code>. The slide is the size of the
+<p><code><a href="../reference/vl_scene.html">vl_render()</a></code> writes it to a one-slide PowerPoint file
+when the path ends in <code>.pptx</code>. The slide is the size of the
 scene.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".pptx"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/vl_scene.html">render</a></span><span class="op">(</span><span class="va">chart</span>, <span class="va">path</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">chart</span>, <span class="va">path</span><span class="op">)</span></span></code></pre></div>
 <p>To see what went in, list the shapes on the slide. A
 <code>.pptx</code> file is a zip archive, and the slide is an XML file
 inside it:</p>
@@ -181,28 +181,28 @@ inside it:</p>
 viewport named <code>"panel"</code>, and no pictures. The shapes are the
 bars, the gridlines and the text boxes. The text is real text: the
 title, the bar labels and the region names are text runs PowerPoint can
-edit. The <code>**bold**</code> of an <code><a href="../reference/md.html">md()</a></code> label stays
+edit. The <code>**bold**</code> of a <code><a href="../reference/vl_md.html">vl_md()</a></code> label stays
 bold, and each styled span of a rich label is a run of its own.</p>
 </div>
 <div class="section level2">
 <h2 id="several-slides">Several slides<a class="anchor" aria-label="anchor" href="#several-slides"></a>
 </h2>
-<p><code><a href="../reference/pptx_pages.html">pptx_pages()</a></code> writes a deck with one slide per scene. A
-presentation has a single slide size, so the deck takes the largest
+<p><code><a href="../reference/vl_pptx_pages.html">vl_pptx_pages()</a></code> writes a deck with one slide per scene.
+A presentation has a single slide size, so the deck takes the largest
 scene’s size and centres any smaller scene on its slide.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">small</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">2.4</span>, dpi <span class="op">=</span> <span class="fl">96</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.3</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2c6fa6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">text_grob</a></span><span class="op">(</span><span class="st">"a second slide"</span>, y <span class="op">=</span> <span class="fl">0.1</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">12</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.3</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2c6fa6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_text_grob</a></span><span class="op">(</span><span class="st">"a second slide"</span>, y <span class="op">=</span> <span class="fl">0.1</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">12</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">deck</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".pptx"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/pptx_pages.html">pptx_pages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">chart</span>, <span class="va">small</span><span class="op">)</span>, <span class="va">deck</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/vl_pptx_pages.html">vl_pptx_pages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">chart</span>, <span class="va">small</span><span class="op">)</span>, <span class="va">deck</span><span class="op">)</span></span></code></pre></div>
 <p>The file is byte-for-byte reproducible: it carries no timestamp, user
 name or software version, so writing the same scenes twice gives the
-same bytes. With <code>path = NULL</code>, <code><a href="../reference/pptx_pages.html">pptx_pages()</a></code>
+same bytes. With <code>path = NULL</code>, <code><a href="../reference/vl_pptx_pages.html">vl_pptx_pages()</a></code>
 returns those bytes instead of writing a file.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="../reference/pptx_pages.html">pptx_pages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">chart</span>, <span class="va">small</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="../reference/pptx_pages.html">pptx_pages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">chart</span>, <span class="va">small</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_pptx_pages.html">vl_pptx_pages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">chart</span>, <span class="va">small</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="../reference/vl_pptx_pages.html">vl_pptx_pages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">chart</span>, <span class="va">small</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>That makes a deck safe to commit and to compare in a test, the same
 way vellum’s PNG and PDF output are.</p>
@@ -222,21 +222,21 @@ not dependencies.</p>
 <span><span class="va">doc</span> <span class="op">&lt;-</span> <span class="fu">officer</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/officer/reference/ph_with.html" class="external-link">ph_with</a></span><span class="op">(</span><span class="va">doc</span>, <span class="va">chart</span>, location <span class="op">=</span> <span class="fu">officer</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/officer/reference/ph_location_type.html" class="external-link">ph_location_type</a></span><span class="op">(</span><span class="st">"body"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">doc</span>, target <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".pptx"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>By default the scene is laid out again at the size of the placeholder
-(<code>resize = TRUE</code>), exactly as <code><a href="../reference/vl_scene.html">render()</a></code> would lay
-it out at that size. Text keeps its point size and nothing is stretched.
-<code>resize = FALSE</code> keeps the scene’s own size, anchored at the
-placeholder’s top-left corner.</p>
+(<code>resize = TRUE</code>), exactly as <code><a href="../reference/vl_scene.html">vl_render()</a></code> would
+lay it out at that size. Text keeps its point size and nothing is
+stretched. <code>resize = FALSE</code> keeps the scene’s own size,
+anchored at the placeholder’s top-left corner.</p>
 <p>Anything else <code><a href="../reference/as_vellum_scene.html">as_vellum_scene()</a></code> can compile goes in
-through <code><a href="../reference/as_dml.html">as_dml()</a></code>. For a <a href="https://r-vellum.github.io/vellumplot/">vellumplot</a> plot:</p>
+through <code><a href="../reference/vl_as_dml.html">vl_as_dml()</a></code>. For a <a href="https://r-vellum.github.io/vellumplot/">vellumplot</a> plot:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">vellumplot</span><span class="op">)</span></span>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">vplot</span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_point</span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">doc</span> <span class="op">&lt;-</span> <span class="fu">officer</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/officer/reference/ph_with.html" class="external-link">ph_with</a></span><span class="op">(</span><span class="va">doc</span>, <span class="fu"><a href="../reference/as_dml.html">as_dml</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span>, location <span class="op">=</span> <span class="fu">officer</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/officer/reference/ph_location_type.html" class="external-link">ph_location_type</a></span><span class="op">(</span><span class="st">"body"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">doc</span> <span class="op">&lt;-</span> <span class="fu">officer</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/officer/reference/ph_with.html" class="external-link">ph_with</a></span><span class="op">(</span><span class="va">doc</span>, <span class="fu"><a href="../reference/vl_as_dml.html">vl_as_dml</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span>, location <span class="op">=</span> <span class="fu">officer</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/officer/reference/ph_location_type.html" class="external-link">ph_location_type</a></span><span class="op">(</span><span class="st">"body"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># or without officer</span></span>
 <span><span class="fu">render_plot</span><span class="op">(</span><span class="va">p</span>, <span class="st">"cars.pptx"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/pptx_pages.html">pptx_pages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">p</span>, <span class="va">p</span><span class="op">)</span>, <span class="st">"deck.pptx"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/vl_pptx_pages.html">vl_pptx_pages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">p</span>, <span class="va">p</span><span class="op">)</span>, <span class="st">"deck.pptx"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="text-and-fonts">Text and fonts<a class="anchor" aria-label="anchor" href="#text-and-fonts"></a>
@@ -252,8 +252,8 @@ label sits where vellum draws it when the font’s descent is about 0.2 em
 and lower by the excess for a deeper one (Avenir Next, Hoefler Text).
 Keynote follows the font’s own metrics; PowerPoint itself has not been
 checked. Fonts are not embedded.</p>
-<p><code>text = "outline"</code> (in <code><a href="../reference/vl_scene.html">render()</a></code>,
-<code><a href="../reference/pptx_pages.html">pptx_pages()</a></code>, <code><a href="../reference/as_dml.html">as_dml()</a></code> and
+<p><code>text = "outline"</code> (in <code><a href="../reference/vl_scene.html">vl_render()</a></code>,
+<code><a href="../reference/vl_pptx_pages.html">vl_pptx_pages()</a></code>, <code><a href="../reference/vl_as_dml.html">vl_as_dml()</a></code> and
 <code><a href="https://davidgohel.github.io/officer/reference/ph_with.html" class="external-link">officer::ph_with()</a></code>) writes the glyph outlines instead. The
 slide then looks the same on every machine, but the labels can no longer
 be edited as text.</p>
@@ -274,19 +274,19 @@ be edited as text.</p>
 </tr>
 <tr class="even">
 <td>
-<code><a href="../reference/md.html">md()</a></code> label</td>
+<code><a href="../reference/vl_md.html">vl_md()</a></code> label</td>
 <td>a text run per styled span (bold, italic, colour; <code>^sup^</code>
 and <code>~sub~</code> as raised or lowered runs)</td>
 </tr>
 <tr class="odd">
 <td>
-<code><a href="../reference/md.html">md()</a></code> label with inline <code>$math$</code>
+<code><a href="../reference/vl_md.html">vl_md()</a></code> label with inline <code>$math$</code>
 </td>
 <td>outlines</td>
 </tr>
 <tr class="even">
 <td>
-<code><a href="../reference/tex.html">tex()</a></code> and <code><a href="../reference/plotmath.html">plotmath()</a></code> labels</td>
+<code><a href="../reference/vl_tex.html">vl_tex()</a></code> and <code><a href="../reference/vl_plotmath.html">vl_plotmath()</a></code> labels</td>
 <td>outlines</td>
 </tr>
 <tr class="odd">
@@ -294,7 +294,7 @@ and <code>~sub~</code> as raised or lowered runs)</td>
 <td>outlines</td>
 </tr>
 <tr class="even">
-<td>text on a path (<code><a href="../reference/text_path_grob.html">text_path_grob()</a></code>)</td>
+<td>text on a path (<code><a href="../reference/vl_text_path_grob.html">vl_text_path_grob()</a></code>)</td>
 <td>outlines</td>
 </tr>
 </tbody>
@@ -341,10 +341,10 @@ edited. Rasters are pictures too.</li>
 </ul>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">masked</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">2</span>, dpi <span class="op">=</span> <span class="fl">96</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>mask <span class="op">=</span> <span class="fu"><a href="../reference/as_mask.html">as_mask</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.4</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2c6fa6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/vl_scene.html">render</a></span><span class="op">(</span><span class="va">masked</span>, <span class="st">"masked.pptx"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>mask <span class="op">=</span> <span class="fu"><a href="../reference/vl_as_mask.html">vl_as_mask</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.4</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2c6fa6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">masked</span>, <span class="st">"masked.pptx"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: This render could not be fully reproduced on the target backend:</span></span>
 <span><span class="co">#&gt; • masks are drawn as a picture of the region they cover</span></span></code></pre></div>
 <p>LibreOffice is not a reliable preview for some of these. It drops
@@ -359,9 +359,9 @@ vellum writes the drawing, not the data behind it.</p>
 <h2 id="alt-text">Alt text<a class="anchor" aria-label="anchor" href="#alt-text"></a>
 </h2>
 <p>A scene’s <code>title</code> and <code>desc</code>, set in
-<code><a href="../reference/vl_scene.html">vl_scene()</a></code> or with <code><a href="../reference/describe.html">describe()</a></code>, become the name
-and the alt text of the group that holds the slide’s shapes. With no
-<code>desc</code>, the title is the alt text too:</p>
+<code><a href="../reference/vl_scene.html">vl_scene()</a></code> or with <code><a href="../reference/vl_describe.html">vl_describe()</a></code>, become the
+name and the alt text of the group that holds the slide’s shapes. With
+no <code>desc</code>, the title is the alt text too:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/regmatches.html" class="external-link">regmatches</a></span><span class="op">(</span><span class="va">x</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">regexpr</a></span><span class="op">(</span><span class="st">'&lt;p:cNvPr [^&gt;]*descr="[^"]*"/&gt;'</span>, <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "&lt;p:cNvPr id=\"2\" name=\"Sales by region\" descr=\"Bar chart of unit sales. East is highest at 55, West lowest at 28.\"/&gt;"</span></span></code></pre></div>
@@ -380,7 +380,7 @@ not written to the slide; see
 <code><a href="../articles/output-formats.html">vignette("output-formats")</a></code>: how PowerPoint compares
 with PNG, SVG and PDF.</li>
 <li>
-<code><a href="../reference/as_dml.html">?as_dml</a></code> and <code><a href="../reference/pptx_pages.html">?pptx_pages</a></code>: the full
+<code><a href="../reference/vellum-deprecated.html">?as_dml</a></code> and <code><a href="../reference/vellum-deprecated.html">?pptx_pages</a></code>: the full
 reference.</li>
 </ul>
 </div>

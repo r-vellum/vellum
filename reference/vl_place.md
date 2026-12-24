@@ -108,9 +108,9 @@ for placing one thing in the gap rather than moving many things apart.
 set.seed(1)
 n <- 12
 s <- vl_scene(5, 3, dpi = 96, bg = "white") |>
-  draw(points_grob(runif(n), runif(n), gp = vl_gpar(fill = "steelblue", col = NA),
+  vl_draw(vl_points_grob(runif(n), runif(n), gp = vl_gpar(fill = "steelblue", col = NA),
                    name = "pts")) |>
-  draw(text_grob(paste0("item ", seq_len(n)), x = runif(n), y = runif(n),
+  vl_draw(vl_text_grob(paste0("item ", seq_len(n)), x = runif(n), y = runif(n),
                  gp = vl_gpar(fontsize = 9), name = "lab"))
 head(vl_place(s))
 #>   name index        x0        y0        x1        y1      dx       dy resolved

@@ -50,7 +50,7 @@ vl_render_frame(
 
   Output file path; the format is taken from the extension (`.png`,
   `.svg` or `.pdf`), as for
-  [`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md).
+  [`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md).
 
 - frac_col, frac_size, frac_alpha:
 
@@ -87,12 +87,12 @@ vl_render_frame(
 ## See also
 
 [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md),
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
 
 ## Examples
 
 ``` r
-a <- vl_scene(2, 2) |> draw(circle_grob(r = 0.1, gp = vl_gpar(fill = "tomato")))
-b <- vl_scene(2, 2) |> draw(circle_grob(r = 0.4, gp = vl_gpar(fill = "tomato")))
+a <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(r = 0.1, gp = vl_gpar(fill = "tomato")))
+b <- vl_scene(2, 2) |> vl_draw(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = "tomato")))
 vl_render_frame(list(a, b), 1, 0.5, tempfile(fileext = ".png"))
 ```

@@ -51,7 +51,7 @@ vl_lasso(
 
   `"npc"` (default, y up) or `"px"` (device pixels, y down) — the same
   convention as
-  [`hit_test()`](https://r-vellum.github.io/vellum/reference/hit_test.md).
+  [`vl_hit_test()`](https://r-vellum.github.io/vellum/reference/vl_hit_test.md).
 
 - mode:
 
@@ -107,15 +107,15 @@ scene (a new object) gets a fresh one.
 
 [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
 for the nearest marks to a point,
-[`element_geometry()`](https://r-vellum.github.io/vellum/reference/element_geometry.md)
+[`vl_element_geometry()`](https://r-vellum.github.io/vellum/reference/vl_element_geometry.md)
 for the geometry itself.
 
 ## Examples
 
 ``` r
 s <- vl_scene(4, 3, dpi = 96, bg = "white") |>
-  draw(segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
-  draw(points_grob(c(0.2, 0.8), c(0.8, 0.2), key = c("tl", "br")))
+  vl_draw(vl_segments_grob(0.1, 0.1, 0.9, 0.9, key = "diagonal")) |>
+  vl_draw(vl_points_grob(c(0.2, 0.8), c(0.8, 0.2), key = c("tl", "br")))
 
 # The diagonal's bounding box covers this corner, but the line does not.
 vl_brush(s, 0.7, 0.9, 0.1, 0.3)

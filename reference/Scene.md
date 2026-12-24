@@ -1,10 +1,10 @@
-# A drawing scene held in the Rust backend. Internal: the public R API is the S7 layer (`vl_scene()`, grobs, `render()`), which compiles to this object.
+# A drawing scene held in the Rust backend. Internal: the public R API is the S7 layer (`vl_scene()`, grobs, `vl_render()`), which compiles to this object.
 
 A drawing scene held in the Rust backend. Internal: the public R API is
 the S7 layer
 ([`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
 grobs,
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)),
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)),
 which compiles to this object.
 
 ## Usage
@@ -171,18 +171,18 @@ fallback only when a glyph's colour is absent (it never is here, but
 keeps the gpar resolve consistent).
 
 `nrules`/`rules`/`rcol` optionally add filled rectangles per label (a
-[`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) label's
-fraction bars and radical overbars): a rule count per label, then
-`x, y, w, h` in the glyph frame (px, y up from the box bottom) and an
-RGBA colour per rule. Empty vectors mean no rules. `gtext` optionally
+[`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md)
+label's fraction bars and radical overbars): a rule count per label,
+then `x, y, w, h` in the glyph frame (px, y up from the box bottom) and
+an RGBA colour per rule. Empty vectors mean no rules. `gtext` optionally
 gives each label's per-glyph text for PDF extraction (empty: the label
 itself).
 
 `nspans`/`span_text`/`span_face`/`span_num` optionally give each label's
-styled runs (an
-[`md()`](https://r-vellum.github.io/vellum/reference/md.md) label's
-spans), for backends that write native rich text (PowerPoint): a run
-count per label, then per run its text, its face string and three
+styled runs (a
+[`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md)
+label's spans), for backends that write native rich text (PowerPoint): a
+run count per label, then per run its text, its face string and three
 numbers – size and baseline shift (points) and glyph count (`-1` marks a
 line break, whose size is the line pitch). Empty vectors mean no runs.
 `lineheight` is as for `texts`.
@@ -254,7 +254,7 @@ for the raster backend today; uniform with the SVG/PDF signatures).
 Render the scene and return the PNG bytes rather than writing a file.
 `list(bytes = <raw>, warnings = <character>)` – warnings are returned
 rather than dropped so the caller can surface them exactly as
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
 does. Shares the memoised pixmap with `render_png`. `layer` (0 all, 1
 unkeyed, 2 keyed) and `panels` (`NULL` or names) restrict the walk for
 the split render; a layer render bypasses the memo, and the keyed layer
@@ -295,7 +295,7 @@ page background.
 
 The marks-only display list: every keyed primitive, resolved to device
 px, as columnar base64 tables. Internal to vellumwidget; see
-[`scene_display_list()`](https://r-vellum.github.io/vellum/reference/scene_display_list.md).
+[`vl_scene_display_list()`](https://r-vellum.github.io/vellum/reference/vl_scene_display_list.md).
 `panels` (`NULL` or names) restricts it to marks in those panels. `keys`
 (`NULL` or a character vector): the caller's key table; `record$key`
 then indexes it, and only the keys it lacks are listed. `precision`:
@@ -322,7 +322,7 @@ vector if nothing was drawn. Used to measure a grob's extent
 ### Method `resolved_geometry`
 
 Resolved per-viewport geometry for the debug overlay /
-[`why_size()`](https://r-vellum.github.io/vellum/reference/why_size.md).
+[`vl_why_size()`](https://r-vellum.github.io/vellum/reference/vl_why_size.md).
 Runs the layout pass and returns, per viewport (row = viewport id), its
 parent id, local pixel size, affine transform
 (`c(sx, ky, kx, sy, tx, ty)` mapping local px -\> device px), solved
@@ -352,7 +352,7 @@ reports.
 Exact distance from a device-px point to every keyed element, and the
 element's true geometry.
 
-[`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
 reports bounding boxes, which is the right thing for a rectangular brush
 and misleading for anything diagonal or thin: a segment's bbox is the
 whole rectangle its endpoints span. This walks the same elements and
@@ -398,7 +398,7 @@ ones that can carry data keys): rects, circles, points/markers,
 hexagons, sectors, segments. Rows are emitted in paint order (the
 compiler's DFS), one per drawn element — the same order and count the R
 grammar enumerates, so
-[`scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.md)
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
 zips this with R-side semantics positionally (and cross-checks the `key`
 column). Columns: `key` ("" = none), enclosing `panel` ("" = none), and
 device-px bbox `x0,y0,x1,y1` (y-down). Each box is the extent of the

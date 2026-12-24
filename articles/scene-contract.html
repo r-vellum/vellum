@@ -112,12 +112,12 @@
 <p>vellum is the backend for a small ecosystem: <a href="https://r-vellum.github.io/vellumplot/">vellumplot</a> compiles a
 grammar of graphics <em>into</em> a vellum scene, and <a href="https://r-vellum.github.io/vellumwidget/">vellumwidget</a> turns a
 rendered scene into an interactive HTML widget. Both bind to a narrow
-seam: <code><a href="../reference/scene_model.html">scene_model()</a></code>, <code><a href="../reference/scene_svg.html">scene_svg()</a></code>, and the
-per-element metadata that rides on grobs. Above the SVG-comfortable
+seam: <code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code>, <code><a href="../reference/vl_scene_svg.html">vl_scene_svg()</a></code>, and
+the per-element metadata that rides on grobs. Above the SVG-comfortable
 element count a host switches to a rasterised base layer, and takes
-those pixels from <code><a href="../reference/scene_png.html">scene_png()</a></code> (raw bytes, no temp file) —
-part of the same seam. Because the three packages are version-locked and
-co-released, a change to that seam can break the layers above it
+those pixels from <code><a href="../reference/vl_scene_png.html">vl_scene_png()</a></code> (raw bytes, no temp file)
+— part of the same seam. Because the three packages are version-locked
+and co-released, a change to that seam can break the layers above it
 silently.</p>
 <p><strong>This article is the authoritative description of that
 seam.</strong> If you are building on vellum, or changing vellum’s
@@ -127,13 +127,13 @@ output, this is the contract to hold to.</p>
 </h2>
 <pre><code>  vellumplot  ──compiles a plot to grobs carrying──▶  key / meta / id / role
                                                         │
-  vellum  ──renders──▶  scene_svg()   (data-key, data-vellum-*, role attrs)
-                        scene_model()  (per-element table: identity + bbox)
-                        scene_png()    (raw PNG bytes, for the raster-base mode)
+  vellum  ──renders──▶  vl_scene_svg()   (data-key, data-vellum-*, role attrs)
+                        vl_scene_model()  (per-element table: identity + bbox)
+                        vl_scene_png()    (raw PNG bytes, for the raster-base mode)
                                                         │
-  vellumwidget  ──reads scene_svg() + scene_model()──▶  hover / select / brush / link</code></pre>
+  vellumwidget  ──reads vl_scene_svg() + vl_scene_model()──▶  hover / select / brush / link</code></pre>
 <p>Everything below the grammar is <em>pure metadata</em>: a static
-PNG/SVG render never calls <code><a href="../reference/scene_model.html">scene_model()</a></code>, and a grob
+PNG/SVG render never calls <code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code>, and a grob
 without a <code>key</code>/<code>meta</code> still draws exactly as
 before. Nothing here changes what is painted.</p>
 </div>
@@ -141,12 +141,12 @@ before. Nothing here changes what is painted.</p>
 <h2 id="carrying-identity-on-a-grob">Carrying identity on a grob<a class="anchor" aria-label="anchor" href="#carrying-identity-on-a-grob"></a>
 </h2>
 <p>Eleven constructors take two optional identity arguments: the batched
-marks <code><a href="../reference/grob.html">points_grob()</a></code>, <code><a href="../reference/grob.html">circle_grob()</a></code>,
-<code><a href="../reference/grob.html">rect_grob()</a></code>, <code><a href="../reference/grob.html">segments_grob()</a></code>,
-<code><a href="../reference/grob.html">hexagon_grob()</a></code>, <code><a href="../reference/grob.html">sector_grob()</a></code>,
-<code><a href="../reference/grob.html">roundrect_grob()</a></code> and <code><a href="../reference/grob.html">text_grob()</a></code>, and the
-single-shape marks <code><a href="../reference/grob.html">lines_grob()</a></code>,
-<code><a href="../reference/grob.html">polygon_grob()</a></code> and <code><a href="../reference/grob.html">path_grob()</a></code>.</p>
+marks <code><a href="../reference/grob.html">vl_points_grob()</a></code>, <code><a href="../reference/grob.html">vl_circle_grob()</a></code>,
+<code><a href="../reference/grob.html">vl_rect_grob()</a></code>, <code><a href="../reference/grob.html">vl_segments_grob()</a></code>,
+<code><a href="../reference/grob.html">vl_hexagon_grob()</a></code>, <code><a href="../reference/grob.html">vl_sector_grob()</a></code>,
+<code><a href="../reference/grob.html">vl_roundrect_grob()</a></code> and <code><a href="../reference/grob.html">vl_text_grob()</a></code>, and
+the single-shape marks <code><a href="../reference/grob.html">vl_lines_grob()</a></code>,
+<code><a href="../reference/grob.html">vl_polygon_grob()</a></code> and <code><a href="../reference/grob.html">vl_path_grob()</a></code>.</p>
 <ul>
 <li>
 <code>key</code>: a character vector of <strong>data keys</strong>.
@@ -169,11 +169,11 @@ takes a single <code>key</code> and a single <code>meta</code>
 record.</p>
 <p>Every grob also takes <code>id</code> and <code>role</code> (a single
 value per grob) for semantic identity and accessibility. The remaining
-constructors (<code><a href="../reference/grob.html">bezier_grob()</a></code>, <code><a href="../reference/grob.html">spline_grob()</a></code>,
-<code><a href="../reference/grob.html">loop_grob()</a></code>, <code><a href="../reference/grob.html">raster_grob()</a></code>,
-<code><a href="../reference/vl_svg_path.html">svg_grob()</a></code>, <code><a href="../reference/text_path_grob.html">text_path_grob()</a></code>,
-<code><a href="../reference/vl_contour.html">contour_grob()</a></code>) take no <code>key</code> and never appear
-in the tables below.</p>
+constructors (<code><a href="../reference/grob.html">vl_bezier_grob()</a></code>,
+<code><a href="../reference/grob.html">vl_spline_grob()</a></code>, <code><a href="../reference/grob.html">vl_loop_grob()</a></code>,
+<code><a href="../reference/grob.html">vl_raster_grob()</a></code>, <code><a href="../reference/vl_svg_path.html">vl_svg_grob()</a></code>,
+<code><a href="../reference/vl_text_path_grob.html">vl_text_path_grob()</a></code>, <code><a href="../reference/vl_contour.html">vl_contour_grob()</a></code>) take
+no <code>key</code> and never appear in the tables below.</p>
 <div class="section level3">
 <h3 id="coordinates-bare-numbers-are-npc">Coordinates: bare numbers are npc<a class="anchor" aria-label="anchor" href="#coordinates-bare-numbers-are-npc"></a>
 </h3>
@@ -186,14 +186,14 @@ with <code>vl_unit(x, "native")</code> or
 <code>default_units = "native"</code>:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">2</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"panel"</span>, xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">points_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"panel"</span>, xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_points_grob</a></span><span class="op">(</span></span>
 <span>    x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">8</span><span class="op">)</span>,</span>
 <span>    y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">80</span>, <span class="fl">50</span><span class="op">)</span>,</span>
 <span>    default_units <span class="op">=</span> <span class="st">"native"</span>,</span>
 <span>    key <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">panel</span></span></code></pre></div>
 <p><img src="scene-contract_files/figure-html/native-1.png" class="r-plt" alt="" width="480"></p>
 <p>Arguments with a physical default keep it whatever
@@ -204,7 +204,7 @@ reading of <em>bare</em> numbers changes; a [vl_unit()] is never
 reinterpreted.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">3</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">points_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_points_grob</a></span><span class="op">(</span></span>
 <span>    x    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span><span class="op">)</span>,</span>
 <span>    y    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.4</span>, <span class="fl">0.7</span>, <span class="fl">0.4</span><span class="op">)</span>,</span>
 <span>    size <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">6</span>, <span class="st">"mm"</span><span class="op">)</span>,</span>
@@ -220,19 +220,19 @@ reinterpreted.</p>
 <p><img src="scene-contract_files/figure-html/build-1.png" class="r-plt" alt="" width="480"></p>
 <p>(Each batched grob carries one graphical style; the grammar layer
 above vellum emits one grob per style bucket, so a scatter with three
-colours is three <code><a href="../reference/grob.html">points_grob()</a></code>s. The
+colours is three <code><a href="../reference/grob.html">vl_points_grob()</a></code>s. The
 <code>key</code>/<code>meta</code> machinery is per element
 regardless.)</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="scene_model-the-per-element-table">
-<code>scene_model()</code>: the per-element table<a class="anchor" aria-label="anchor" href="#scene_model-the-per-element-table"></a>
+<h2 id="vl_scene_model-the-per-element-table">
+<code>vl_scene_model()</code>: the per-element table<a class="anchor" aria-label="anchor" href="#vl_scene_model-the-per-element-table"></a>
 </h2>
-<p><code><a href="../reference/scene_model.html">scene_model()</a></code> walks the rendered scene and returns a
+<p><code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code> walks the rendered scene and returns a
 list of <strong>two data frames</strong>.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scene_model.html">scene_model</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene_model.html">vl_scene_model</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "elements" "panels"</span></span></code></pre></div>
 <div class="section level3">
@@ -336,7 +336,7 @@ columnar form)</td>
 </tr>
 </tbody>
 </table>
-<p><code>scene_model(scene, meta = "columns")</code> returns the same
+<p><code>vl_scene_model(scene, meta = "columns")</code> returns the same
 table with <code>meta</code> as a <strong>data-frame column</strong>
 instead: one row per element and one column per field. A field is a
 plain vector when every element carrying it holds one atomic value of
@@ -345,7 +345,7 @@ list-column (<code>NULL</code> where absent) otherwise. A host that
 reads meta for many elements (vellumwidget does) asks for this form, so
 no per-element record is ever built.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/scene_model.html">scene_model</a></span><span class="op">(</span><span class="va">s</span>, meta <span class="op">=</span> <span class="st">"columns"</span><span class="op">)</span><span class="op">$</span><span class="va">elements</span><span class="op">$</span><span class="va">meta</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene_model.html">vl_scene_model</a></span><span class="op">(</span><span class="va">s</span>, meta <span class="op">=</span> <span class="st">"columns"</span><span class="op">)</span><span class="op">$</span><span class="va">elements</span><span class="op">$</span><span class="va">meta</span></span>
 <span><span class="co">#&gt;   tooltip</span></span>
 <span><span class="co">#&gt; 1   first</span></span>
 <span><span class="co">#&gt; 2  second</span></span>
@@ -559,13 +559,13 @@ layers in step; they are not enforced by vellum.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="element_geometry-the-hit-test-geometry">
-<code>element_geometry()</code>: the hit-test geometry<a class="anchor" aria-label="anchor" href="#element_geometry-the-hit-test-geometry"></a>
+<h2 id="vl_element_geometry-the-hit-test-geometry">
+<code>vl_element_geometry()</code>: the hit-test geometry<a class="anchor" aria-label="anchor" href="#vl_element_geometry-the-hit-test-geometry"></a>
 </h2>
-<p><code><a href="../reference/scene_model.html">scene_model()</a></code> gives boxes, which suit a rectangular
+<p><code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code> gives boxes, which suit a rectangular
 brush and mislead for anything diagonal, thin or holed. A host that
 hit-tests on the client (a browser cannot call back into R on every
-mouse move) reads <code><a href="../reference/element_geometry.html">element_geometry()</a></code> once instead: the
+mouse move) reads <code><a href="../reference/vl_element_geometry.html">vl_element_geometry()</a></code> once instead: the
 device-pixel geometry of every <strong>keyed</strong> element, recorded
 by the same walk that renders the scene, so a segment drawn with an
 <code>offset</code> or end caps is reported where it lands.
@@ -573,14 +573,14 @@ by the same walk that renders the scene, so a segment drawn with an
 client that follows the rules below reproduces it.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">holed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">3</span>, dpi <span class="op">=</span> <span class="fl">100</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">path_grob</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_path_grob</a></span><span class="op">(</span></span>
 <span>    x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.9</span>, <span class="fl">0.9</span>, <span class="fl">0.1</span>, <span class="fl">0.4</span>, <span class="fl">0.6</span>, <span class="fl">0.6</span>, <span class="fl">0.4</span><span class="op">)</span>,</span>
 <span>    y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span>, <span class="fl">0.9</span>, <span class="fl">0.9</span>, <span class="fl">0.4</span>, <span class="fl">0.4</span>, <span class="fl">0.6</span>, <span class="fl">0.6</span><span class="op">)</span>,</span>
 <span>    path_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, each <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>,</span>
 <span>    rule <span class="op">=</span> <span class="st">"evenodd"</span>,</span>
 <span>    key <span class="op">=</span> <span class="st">"donut"</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/element_geometry.html">element_geometry</a></span><span class="op">(</span><span class="va">holed</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/vl_element_geometry.html">vl_element_geometry</a></span><span class="op">(</span><span class="va">holed</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     key kind vertex ring   x   y    rule</span></span>
 <span><span class="co">#&gt; 1 donut path      1    1  40 270 evenodd</span></span>
 <span><span class="co">#&gt; 2 donut path      2    1 360 270 evenodd</span></span>
@@ -615,7 +615,7 @@ client that follows the rules below reproduces it.</p>
 <code>segment</code>, <code>line</code>, <code>polygon</code>,
 <code>path</code>, <code>hexagon</code>, <code>sector</code>,
 <code>point</code>, <code>rect</code>, <code>roundrect</code>,
-<code>text</code> (a <code><a href="../reference/grob.html">circle_grob()</a></code> element reports as
+<code>text</code> (a <code><a href="../reference/grob.html">vl_circle_grob()</a></code> element reports as
 <code>point</code>)</td>
 </tr>
 <tr class="odd">
@@ -651,7 +651,7 @@ the distance is to the nearest edge, and an <code>NA</code> vertex is a
 break.</li>
 <li>
 <code>point</code> is a single centre; its radius is half the
-smaller side of its <code><a href="../reference/scene_model.html">scene_model()</a></code> box.</li>
+smaller side of its <code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code> box.</li>
 <li>
 <code>rect</code> and <code>roundrect</code> are two opposite box
 corners, filled as <code>"nonzero"</code>.</li>
@@ -665,29 +665,30 @@ hole is outside – the distance is to the nearest edge of any ring. Rings
 are never joined: each closes on itself.</li>
 </ul>
 <p><code>rule</code> comes from the grob:
-<code>path_grob(rule = "evenodd")</code> reports <code>"evenodd"</code>,
-and <code>rule = "winding"</code> (the default) and every other filled
-kind report <code>"nonzero"</code>. <code><a href="../reference/vl_nearest.html">vl_nearest()</a></code> and
-<code><a href="../reference/hit_test.html">hit_test()</a></code> both decide containment by that rule, so a click
-in the hole of an even-odd path is outside it, and
-<code><a href="../reference/hit_test.html">hit_test()</a></code> falls through to whatever is drawn beneath:</p>
+<code>vl_path_grob(rule = "evenodd")</code> reports
+<code>"evenodd"</code>, and <code>rule = "winding"</code> (the default)
+and every other filled kind report <code>"nonzero"</code>.
+<code><a href="../reference/vl_nearest.html">vl_nearest()</a></code> and <code><a href="../reference/vl_hit_test.html">vl_hit_test()</a></code> both decide
+containment by that rule, so a click in the hole of an even-odd path is
+outside it, and <code><a href="../reference/vl_hit_test.html">vl_hit_test()</a></code> falls through to whatever is
+drawn beneath:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_nearest.html">vl_nearest</a></span><span class="op">(</span><span class="va">holed</span>, <span class="fl">0.5</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">$</span><span class="va">dist</span> <span class="co"># in the hole: outside, so a positive distance</span></span>
 <span><span class="co">#&gt; [1] 30</span></span>
 <span><span class="fu"><a href="../reference/vl_nearest.html">vl_nearest</a></span><span class="op">(</span><span class="va">holed</span>, <span class="fl">0.2</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">$</span><span class="va">dist</span> <span class="co"># in the ring: inside</span></span>
 <span><span class="co">#&gt; [1] 0</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="../reference/hit_test.html">hit_test</a></span><span class="op">(</span><span class="va">holed</span>, <span class="fl">0.5</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span> <span class="co"># nothing under the hole</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_hit_test.html">vl_hit_test</a></span><span class="op">(</span><span class="va">holed</span>, <span class="fl">0.5</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span> <span class="co"># nothing under the hole</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="scene_svg-the-emitted-attributes">
-<code>scene_svg()</code>: the emitted attributes<a class="anchor" aria-label="anchor" href="#scene_svg-the-emitted-attributes"></a>
+<h2 id="vl_scene_svg-the-emitted-attributes">
+<code>vl_scene_svg()</code>: the emitted attributes<a class="anchor" aria-label="anchor" href="#vl_scene_svg-the-emitted-attributes"></a>
 </h2>
-<p><code><a href="../reference/scene_svg.html">scene_svg()</a></code> returns the same scene as an SVG string.
+<p><code><a href="../reference/vl_scene_svg.html">vl_scene_svg()</a></code> returns the same scene as an SVG string.
 Interactivity rides on SVG attributes; the raster and PDF backends
 ignore all of them.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">svg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scene_svg.html">scene_svg</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">svg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene_svg.html">vl_scene_svg</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span>
 <span><span class="co"># the data-key attributes on the three points:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/regmatches.html" class="external-link">regmatches</a></span><span class="op">(</span><span class="va">svg</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gregexpr</a></span><span class="op">(</span><span class="st">'data-key="[^"]*"'</span>, <span class="va">svg</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="co">#&gt; [1] "data-key=\"a\"" "data-key=\"b\"" "data-key=\"c\""</span></span></code></pre></div>
@@ -712,7 +713,7 @@ ignore all of them.</p>
 </td>
 <td>per element</td>
 <td>
-<code>points_grob(key=)</code> etc. (every constructor that takes
+<code>vl_points_grob(key=)</code> etc. (every constructor that takes
 <code>key</code>)</td>
 </tr>
 <tr class="even">
@@ -782,9 +783,9 @@ PNG, or drawn by the browser itself from a display list. Every layer is
 drawn on the same page, with the same transforms and clips, so the
 layers overlay pixel for pixel.</p>
 <div class="section level3">
-<h3 id="layer-in-scene_svg-and-scene_png">
-<code>layer =</code> in <code>scene_svg()</code> and
-<code>scene_png()</code><a class="anchor" aria-label="anchor" href="#layer-in-scene_svg-and-scene_png"></a>
+<h3 id="layer-in-vl_scene_svg-and-vl_scene_png">
+<code>layer =</code> in <code>vl_scene_svg()</code> and
+<code>vl_scene_png()</code><a class="anchor" aria-label="anchor" href="#layer-in-vl_scene_svg-and-vl_scene_png"></a>
 </h3>
 <table class="table">
 <colgroup>
@@ -833,34 +834,34 @@ too. In this scene the dashed reference line is drawn after the points,
 so it belongs to the top layer:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">split</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">1.8</span>, dpi <span class="op">=</span> <span class="fl">96</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"panel"</span>, xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"grey93"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">points_grob</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">8</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">6</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_push</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_viewport.html">vl_viewport</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"panel"</span>, xscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span>, yscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"grey93"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_points_grob</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">8</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">6</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>                   size <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">6</span>, <span class="st">"mm"</span><span class="op">)</span>, key <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span><span class="op">)</span>,</span>
 <span>                   gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2c6fa6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">segments_grob</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">5</span>, <span class="st">"native"</span><span class="op">)</span>, <span class="fl">1</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">5</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_segments_grob</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">5</span>, <span class="st">"native"</span><span class="op">)</span>, <span class="fl">1</span>, <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">5</span>, <span class="st">"native"</span><span class="op">)</span>,</span>
 <span>                     gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>col <span class="op">=</span> <span class="st">"#c0392b"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="st">"dashed"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">pop</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_pop</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">layers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"unkeyed_below"</span>, <span class="st">"keyed"</span>, <span class="st">"unkeyed_above"</span>, <span class="st">"all"</span><span class="op">)</span></span>
 <span><span class="va">files</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">layers</span>, <span class="kw">function</span><span class="op">(</span><span class="va">l</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".png"</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/readBin.html" class="external-link">writeBin</a></span><span class="op">(</span><span class="fu"><a href="../reference/scene_png.html">scene_png</a></span><span class="op">(</span><span class="va">split</span>, layer <span class="op">=</span> <span class="va">l</span><span class="op">)</span>, <span class="va">f</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/readBin.html" class="external-link">writeBin</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_scene_png.html">vl_scene_png</a></span><span class="op">(</span><span class="va">split</span>, layer <span class="op">=</span> <span class="va">l</span><span class="op">)</span>, <span class="va">f</span><span class="op">)</span></span>
 <span>  <span class="va">f</span></span>
 <span><span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">sheet</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene.html">vl_scene</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">1.5</span>, dpi <span class="op">=</span> <span class="fl">96</span>, bg <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">files</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">sheet</span> <span class="op">&lt;-</span> <span class="va">sheet</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.6</span>, width <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1.2</span>, <span class="st">"in"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.6</span>, width <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1.2</span>, <span class="st">"in"</span><span class="op">)</span>,</span>
 <span>                   height <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">0.72</span>, <span class="st">"in"</span><span class="op">)</span>,</span>
 <span>                   gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#ffe9e9"</span>, col <span class="op">=</span> <span class="st">"grey70"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">raster_grob</a></span><span class="op">(</span><span class="va">files</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.6</span>,</span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_raster_grob</a></span><span class="op">(</span><span class="va">files</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.6</span>,</span>
 <span>                     width <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">1.2</span>, <span class="st">"in"</span><span class="op">)</span>, height <span class="op">=</span> <span class="fu"><a href="../reference/vl_unit.html">vl_unit</a></span><span class="op">(</span><span class="fl">0.72</span>, <span class="st">"in"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">text_grob</a></span><span class="op">(</span><span class="va">layers</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.08</span>,</span>
+<span>    <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_text_grob</a></span><span class="op">(</span><span class="va">layers</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, x <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">0.08</span>,</span>
 <span>                   gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">9</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="fu"><a href="../reference/display.html">display</a></span><span class="op">(</span><span class="va">sheet</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/vl_display.html">vl_display</a></span><span class="op">(</span><span class="va">sheet</span><span class="op">)</span></span></code></pre></div>
 <p><img src="scene-contract_files/figure-html/split-1.png" class="r-plt" alt="" width="576"></p>
 <p>The pink behind the second and third layers is the transparent page
 showing through. <code>panels =</code> narrows the mark layer to keyed
@@ -870,17 +871,17 @@ the furniture; the layers stay exact complements.</p>
 <div class="section level3">
 <h3 id="the-display-list">The display list<a class="anchor" aria-label="anchor" href="#the-display-list"></a>
 </h3>
-<p><code><a href="../reference/scene_display_list.html">scene_display_list()</a></code> resolves every keyed mark to
+<p><code><a href="../reference/vl_scene_display_list.html">vl_scene_display_list()</a></code> resolves every keyed mark to
 device-pixel geometry, a paint and its key, packed as compact columns
 that a browser draws and hit-tests without parsing SVG. It is
 <strong>internal but versioned</strong>: it is a private vellum to
-vellumwidget payload, documented in <code><a href="../reference/scene_display_list.html">?scene_display_list</a></code> but
+vellumwidget payload, documented in <code><a href="../reference/vellum-deprecated.html">?scene_display_list</a></code> but
 not a format to build on. Its fields may change in any release, in step
 with vellumwidget, and <code>version =</code> says which layout the
 reader gets. A reader that knows only version 1 must never be handed
 version 2.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scene_display_list.html">scene_display_list</a></span><span class="op">(</span><span class="va">split</span>, version <span class="op">=</span> <span class="fl">2</span>, precision <span class="op">=</span> <span class="st">"u16"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">dl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene_display_list.html">vl_scene_display_list</a></span><span class="op">(</span><span class="va">split</span>, version <span class="op">=</span> <span class="fl">2</span>, precision <span class="op">=</span> <span class="st">"u16"</span><span class="op">)</span></span>
 <span><span class="va">dl</span><span class="op">$</span><span class="va">format</span></span>
 <span><span class="co">#&gt; [1] "vellum-display-list"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">dl</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"version"</span>, <span class="st">"n"</span>, <span class="st">"runs"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -903,19 +904,19 @@ hatched point marker is listed that way too, as its shape rather than a
 point record. The list still carries the others, for hit-testing, but
 flags them, and groups them into numbered <strong>runs</strong>:
 stretches of flagged marks in paint order that no exactly drawn mark
-interrupts. <code>scene_png(layer = "keyed_flagged", run = k)</code>
+interrupts. <code>vl_scene_png(layer = "keyed_flagged", run = k)</code>
 draws run <code>k</code> alone, so the host composites it at its place
 in paint order (<code>run_blend</code> gives the blend mode to composite
 with):</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dots</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grob.html">circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.3</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2c6fa6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">dots</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grob.html">vl_circle_grob</a></span><span class="op">(</span>r <span class="op">=</span> <span class="fl">0.3</span>, gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2c6fa6"</span>, col <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">flagged</span> <span class="op">&lt;-</span> <span class="va">split</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/vl_scene.html">draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">rect_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.8</span>, y <span class="op">=</span> <span class="fl">0.75</span>, width <span class="op">=</span> <span class="fl">0.25</span>, height <span class="op">=</span> <span class="fl">0.3</span>, key <span class="op">=</span> <span class="st">"p"</span>,</span>
+<span>  <span class="fu"><a href="../reference/vl_scene.html">vl_draw</a></span><span class="op">(</span><span class="fu"><a href="../reference/grob.html">vl_rect_grob</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.8</span>, y <span class="op">=</span> <span class="fl">0.75</span>, width <span class="op">=</span> <span class="fl">0.25</span>, height <span class="op">=</span> <span class="fl">0.3</span>, key <span class="op">=</span> <span class="st">"p"</span>,</span>
 <span>                 gp <span class="op">=</span> <span class="fu"><a href="../reference/vl_gpar.html">vl_gpar</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="../reference/vl_pattern.html">vl_pattern</a></span><span class="op">(</span><span class="va">dots</span>, width <span class="op">=</span> <span class="fl">0.05</span>, height <span class="op">=</span> <span class="fl">0.08</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scene_display_list.html">scene_display_list</a></span><span class="op">(</span><span class="va">flagged</span>, version <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">fl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vl_scene_display_list.html">vl_scene_display_list</a></span><span class="op">(</span><span class="va">flagged</span>, version <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">fl</span><span class="op">$</span><span class="va">runs</span></span>
 <span><span class="co">#&gt; [1] 1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="../reference/scene_png.html">scene_png</a></span><span class="op">(</span><span class="va">flagged</span>, layer <span class="op">=</span> <span class="st">"keyed_flagged"</span>, run <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="../reference/vl_scene_png.html">vl_scene_png</a></span><span class="op">(</span><span class="va">flagged</span>, layer <span class="op">=</span> <span class="st">"keyed_flagged"</span>, run <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -928,10 +929,10 @@ plot with a fixed coordinate ratio) can declare it with the attribute
 <code>c(fixed_w, fixed_h, null_w, null_h)</code>, the fixed width and
 height of its frame in mm and the weights of its aspect-locked
 <code>null</code> tracks. vellumplot sets it on an aspect-locked plot.
-<code>scene_inset(fit = "auto")</code> reads it and shrinks the inset’s
-region around the content, so its background and border hug the plot
-(see <code><a href="../articles/scenes-as-values.html">vignette("scenes-as-values")</a></code>). The attribute, like the
-display list, is part of the contract between the packages.</p>
+<code>vl_scene_inset(fit = "auto")</code> reads it and shrinks the
+inset’s region around the content, so its background and border hug the
+plot (see <code><a href="../articles/scenes-as-values.html">vignette("scenes-as-values")</a></code>). The attribute,
+like the display list, is part of the contract between the packages.</p>
 </div>
 </div>
 <div class="section level2">
@@ -940,7 +941,7 @@ display list, is part of the contract between the packages.</p>
 <p>A scene carries an optional accessible <strong>name</strong> and
 <strong>description</strong>, set with
 <code>vl_scene(title=, desc=)</code> or
-<code>describe(scene, title=, desc=)</code>. When present:</p>
+<code>vl_describe(scene, title=, desc=)</code>. When present:</p>
 <ul>
 <li>the <strong>SVG</strong> root becomes
 <code>&lt;svg role="img" aria-labelledby="…"&gt;</code> with
@@ -951,9 +952,9 @@ is a <code>Figure</code> in the structure tree whose <code>Alt</code> is
 the description.</li>
 <li>the <strong>PowerPoint</strong> group holding the scene carries the
 description (or the title, when there is no description) as its alt
-text, and is named after the title when written by <code><a href="../reference/vl_scene.html">render()</a></code>
-or <code><a href="../reference/pptx_pages.html">pptx_pages()</a></code> (through officer it takes the placeholder’s
-name).</li>
+text, and is named after the title when written by
+<code><a href="../reference/vl_scene.html">vl_render()</a></code> or <code><a href="../reference/vl_pptx_pages.html">vl_pptx_pages()</a></code> (through
+officer it takes the placeholder’s name).</li>
 </ul>
 <p>This is additive: with no title/desc the output is unchanged. The
 grammar layer (<code>vellumplot</code>) sets these automatically from
@@ -971,16 +972,16 @@ rely on, and that vellum’s own tests
 (<code>tests/testthat/test-contract.R</code>) pin down:</p>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Paint order.</strong> <code>scene_model()$elements</code> is
-in draw order, and the SVG emits elements in the same order. A host can
-zip the SVG DOM and the table positionally.</li>
+<strong>Paint order.</strong> <code>vl_scene_model()$elements</code>
+is in draw order, and the SVG emits elements in the same order. A host
+can zip the SVG DOM and the table positionally.</li>
 <li>
 <strong>Semantic/geometry agreement.</strong>
-<code><a href="../reference/scene_model.html">scene_model()</a></code> builds the identity columns from the R grob
-tree and the geometry columns from the compiled backend, then asserts
-they enumerate the same elements: the element counts must match and the
-<code>key</code> column must be identical at every position. A mismatch
-is a hard error (a compiler bug), never a silent mis-join.</li>
+<code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code> builds the identity columns from the R
+grob tree and the geometry columns from the compiled backend, then
+asserts they enumerate the same elements: the element counts must match
+and the <code>key</code> column must be identical at every position. A
+mismatch is a hard error (a compiler bug), never a silent mis-join.</li>
 <li>
 <strong>Additivity.</strong>
 <code>key</code>/<code>meta</code>/<code>id</code>/<code>role</code>
@@ -1003,7 +1004,7 @@ and vellumwidget:</p>
 <ul>
 <li>the <code>elements</code>/<code>panels</code> column set or
 types,</li>
-<li>the <code><a href="../reference/element_geometry.html">element_geometry()</a></code> column set, its
+<li>the <code><a href="../reference/vl_element_geometry.html">vl_element_geometry()</a></code> column set, its
 <code>kind</code> and <code>rule</code> vocabularies, or the containment
 rule above,</li>
 <li>the <code>mark</code> vocabulary,</li>
@@ -1014,8 +1015,8 @@ count),</li>
 <li>the default reading of bare numbers
 (<code>default_units = "npc"</code>),</li>
 <li>the SVG attribute names, or when they are emitted,</li>
-<li>the <code>layer</code> values of <code><a href="../reference/scene_svg.html">scene_svg()</a></code> /
-<code><a href="../reference/scene_png.html">scene_png()</a></code>, the display-list format (bump its
+<li>the <code>layer</code> values of <code><a href="../reference/vl_scene_svg.html">vl_scene_svg()</a></code> /
+<code><a href="../reference/vl_scene_png.html">vl_scene_png()</a></code>, the display-list format (bump its
 <code>version</code>), or the <code>vellum_content_fit</code>
 attribute,</li>
 <li>the reserved <code>meta</code> key vocabulary. ```</li>

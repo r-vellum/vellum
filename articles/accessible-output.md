@@ -19,27 +19,27 @@ region <- c("North", "South", "East", "West")
 sales <- c(42, 31, 55, 28)
 
 plot <- vl_scene(5, 3.2, dpi = 96, bg = "white") |>
-  draw(rect_grob(y = 0.55, height = 0.72, gp = vl_gpar(fill = "grey97", col = NA),
+  vl_draw(vl_rect_grob(y = 0.55, height = 0.72, gp = vl_gpar(fill = "grey97", col = NA),
                  role = "presentation", name = "panel background")) |>
-  draw(text_grob("Sales by region", y = 0.94, gp = vl_gpar(fontsize = 13),
+  vl_draw(vl_text_grob("Sales by region", y = 0.94, gp = vl_gpar(fontsize = 13),
                  role = "heading", name = "Sales by region"))
 
 for (i in seq_along(region)) {
   plot <- plot |>
-    draw(rect_grob(x = (i - 0.5) / 4, y = 0.2 + sales[i] / 200,
+    vl_draw(vl_rect_grob(x = (i - 0.5) / 4, y = 0.2 + sales[i] / 200,
                    width = 0.14, height = sales[i] / 100,
                    gp = vl_gpar(fill = "#2C6FA6", col = NA), role = "img",
                    name = sprintf("%s: %d units", region[i], sales[i]))) |>
-    draw(text_grob(region[i], x = (i - 0.5) / 4, y = 0.1,
+    vl_draw(vl_text_grob(region[i], x = (i - 0.5) / 4, y = 0.1,
                    gp = vl_gpar(fontsize = 9, col = "grey35"),
                    role = "presentation", name = region[i]))
 }
 
-plot <- describe(plot,
+plot <- vl_describe(plot,
   title = "Sales by region",
   desc = "A bar chart of unit sales across four regions. East is highest at 55; West lowest at 28."
 )
-display(plot)
+vl_display(plot)
 ```
 
 ![](accessible-output_files/figure-html/unnamed-chunk-2-1.png)
@@ -49,7 +49,7 @@ hear, not as an internal identifier — `"East: 55 units"`, not `"bar_3"`.
 
 ``` r
 
-pdf <- scene_pdf(plot)
+pdf <- vl_scene_pdf(plot)
 c(tagged = length(grepRaw("StructTreeRoot", pdf, fixed = TRUE)) > 0,
   has_alt = length(grepRaw("/Alt(", pdf, fixed = TRUE)) > 0)
 #>  tagged has_alt 
@@ -58,7 +58,7 @@ c(tagged = length(grepRaw("StructTreeRoot", pdf, fixed = TRUE)) > 0,
 
 What lands in the file: a `StructTreeRoot`, a `Figure` for the plot as a
 whole carrying the
-[`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
+[`vl_describe()`](https://r-vellum.github.io/vellum/reference/vl_describe.md)
 text, and one structure element per marked-up mark. They go in **draw
 order**, which for a graphic *is* reading order — it is the order the
 author put the marks in.
@@ -97,26 +97,26 @@ annotating.
 
 There is one interaction worth knowing: per-mark tagging and the
 whole-figure tag from
-[`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
+[`vl_describe()`](https://r-vellum.github.io/vellum/reference/vl_describe.md)
 alone are mutually exclusive, because PDF does not allow one tagged
 content span inside another. When any mark is annotated, the marks own
 the tagging and the
-[`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
+[`vl_describe()`](https://r-vellum.github.io/vellum/reference/vl_describe.md)
 text becomes the root figure’s alt.
 
 ### PowerPoint
 
 A slide gets less structure than a PDF. In PowerPoint output, written
-with `render(scene, "deck.pptx")`,
-[`pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.md)
+with `vl_render(scene, "deck.pptx")`,
+[`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md)
 or officer, the scene becomes one group of shapes. Its alt text is the
-[`describe()`](https://r-vellum.github.io/vellum/reference/describe.md)
+[`vl_describe()`](https://r-vellum.github.io/vellum/reference/vl_describe.md)
 description, or the title when there is no description. This is the text
 PowerPoint’s own Alt Text pane shows and a screen reader announces for
 the graphic.
-[`render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
 and
-[`pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.md)
+[`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md)
 name the group after the title; through
 [`officer::ph_with()`](https://davidgohel.github.io/officer/reference/ph_with.html)
 it takes the placeholder’s name instead. The per-mark `role` and `name`
@@ -133,40 +133,40 @@ cannot: `"sans"` is Helvetica on macOS, DejaVu Sans on many Linux
 systems, Arial elsewhere. The pixels then differ for a reason the
 promise does not cover, and until now nothing said so.
 
-[`scene_fonts()`](https://r-vellum.github.io/vellum/reference/scene_fonts.md)
+[`vl_scene_fonts()`](https://r-vellum.github.io/vellum/reference/vl_scene_fonts.md)
 reports the font *files* a scene’s text actually resolved to — read off
 the shaped glyphs, so it says what was used rather than what would be
 picked if asked again:
 
 ``` r
 
-scene_fonts(plot)
+vl_scene_fonts(plot)
 #>                                              path index glyphs           file
 #> 1 /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf     0     33 DejaVuSans.ttf
 #>   exists
 #> 1   TRUE
 ```
 
-[`font_pin()`](https://r-vellum.github.io/vellum/reference/font_pin.md)
+[`vl_font_pin()`](https://r-vellum.github.io/vellum/reference/vl_font_pin.md)
 records that, and
-[`font_check()`](https://r-vellum.github.io/vellum/reference/font_pin.md)
+[`vl_font_check()`](https://r-vellum.github.io/vellum/reference/vl_font_pin.md)
 compares later:
 
 ``` r
 
-pin <- font_pin(plot)
+pin <- vl_font_pin(plot)
 pin
 #> <vellum_font_pin>: 1 font face
 #> • DejaVuSans.ttf (face 0, 33 glyphs)
-nrow(font_check(plot, pin))
+nrow(vl_font_check(plot, pin))
 #> [1] 0
 ```
 
 ``` r
 
 other <- vl_scene(4, 2, dpi = 96) |>
-  draw(text_grob("hello", gp = vl_gpar(fontfamily = "mono")))
-font_check(other, pin, on_mismatch = "ignore")
+  vl_draw(vl_text_grob("hello", gp = vl_gpar(fontfamily = "mono")))
+vl_font_check(other, pin, on_mismatch = "ignore")
 ```
 
 ### What it is for
@@ -178,8 +178,8 @@ one next to a reference image and a failing comparison can be
 ``` r
 
 test_that("the figure is unchanged", {
-  expect_equal(nrow(font_check(my_plot(), readRDS("fonts.rds"))), 0)
-  expect_snapshot_file(render(my_plot(), "plot.png"))
+  expect_equal(nrow(vl_font_check(my_plot(), readRDS("fonts.rds"))), 0)
+  expect_snapshot_file(vl_render(my_plot(), "plot.png"))
 })
 ```
 
@@ -227,7 +227,7 @@ tail item.
   whose `low_contrast`, `tiny_text` and `cvd_collision` rules cover the
   other half of accessibility — whether the figure can be *seen*. Its
   `font_fallback` rule is the companion to
-  [`font_pin()`](https://r-vellum.github.io/vellum/reference/font_pin.md)
+  [`vl_font_pin()`](https://r-vellum.github.io/vellum/reference/vl_font_pin.md)
   below: one asks whether the fonts moved, the other whether a character
   has any glyph at all on this machine.
 - [`vignette("render-quality")`](https://r-vellum.github.io/vellum/articles/render-quality.md):

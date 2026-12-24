@@ -25,7 +25,7 @@ vl_hull(x, y, concavity = Inf)
 ## Value
 
 A data frame of the hull ring's `x`/`y`, in order, ready for
-[`polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md).
+[`vl_polygon_grob()`](https://r-vellum.github.io/vellum/reference/grob.md).
 The ring is not closed (the last point does not repeat the first).
 
 ## Details
@@ -54,6 +54,6 @@ set.seed(1)
 pts <- data.frame(x = runif(40), y = runif(40))
 h <- vl_hull(pts$x, pts$y)
 vl_scene(3, 3, dpi = 96, bg = "white") |>
-  draw(polygon_grob(h$x, h$y, gp = vl_gpar(fill = "#DCE7F5", col = "steelblue"))) |>
-  draw(points_grob(pts$x, pts$y, gp = vl_gpar(fill = "grey25", col = NA)))
+  vl_draw(vl_polygon_grob(h$x, h$y, gp = vl_gpar(fill = "#DCE7F5", col = "steelblue"))) |>
+  vl_draw(vl_points_grob(pts$x, pts$y, gp = vl_gpar(fill = "grey25", col = NA)))
 ```

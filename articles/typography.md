@@ -9,8 +9,8 @@ glyph outlines, and ask the font for alternate glyphs.
 ## Text that fits a box
 
 Give
-[`text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md) a
-`width` and it wraps:
+[`vl_text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+a `width` and it wraps:
 
 ``` r
 
@@ -21,11 +21,11 @@ caption <- paste(
   "features actually in force."
 )
 
-display(
+vl_display(
   vl_scene(6, 1.8, dpi = 96, bg = "white") |>
-    draw(rect_grob(width = vl_unit(80, "mm"), height = vl_unit(38, "mm"),
+    vl_draw(vl_rect_grob(width = vl_unit(80, "mm"), height = vl_unit(38, "mm"),
                    gp = vl_gpar(fill = "grey97", col = "grey85"))) |>
-    draw(text_grob(caption, width = vl_unit(74, "mm"), gp = vl_gpar(fontsize = 9)))
+    vl_draw(vl_text_grob(caption, width = vl_unit(74, "mm"), gp = vl_gpar(fontsize = 9)))
 )
 ```
 
@@ -55,15 +55,15 @@ with a panel edge.
 
 box <- function(scene, x, align) {
   scene |>
-    draw(rect_grob(x = x, y = 0.46, width = vl_unit(40, "mm"),
+    vl_draw(vl_rect_grob(x = x, y = 0.46, width = vl_unit(40, "mm"),
                    height = vl_unit(34, "mm"),
                    gp = vl_gpar(fill = "grey97", col = "grey85"))) |>
-    draw(text_grob(sprintf('"%s"', align), x = x, y = 0.92,
+    vl_draw(vl_text_grob(sprintf('"%s"', align), x = x, y = 0.92,
                    gp = vl_gpar(fontsize = 9, col = "grey40"))) |>
-    draw(text_grob(caption, x = x, y = 0.46, width = vl_unit(36, "mm"),
+    vl_draw(vl_text_grob(caption, x = x, y = 0.46, width = vl_unit(36, "mm"),
                    align = align, gp = vl_gpar(fontsize = 6)))
 }
-display(
+vl_display(
   vl_scene(6, 2.6, dpi = 96, bg = "white") |>
     box(0.14, "left") |> box(0.38, "centre") |>
     box(0.62, "right") |> box(0.86, "justify")
@@ -88,16 +88,16 @@ hs <- c(30, 20, 12)
 for (i in seq_along(hs)) {
   x <- c(0.18, 0.5, 0.82)[i]
   fitted <- fitted |>
-    draw(rect_grob(x = x, y = 0.45, width = vl_unit(38, "mm"),
+    vl_draw(vl_rect_grob(x = x, y = 0.45, width = vl_unit(38, "mm"),
                    height = vl_unit(hs[i], "mm"),
                    gp = vl_gpar(fill = NA, col = "grey80", lty = "dashed"))) |>
-    draw(text_grob(caption, x = x, y = 0.45, width = vl_unit(36, "mm"),
+    vl_draw(vl_text_grob(caption, x = x, y = 0.45, width = vl_unit(36, "mm"),
                    height = vl_unit(hs[i] - 2, "mm"), fit = TRUE,
                    gp = vl_gpar(fontsize = 11))) |>
-    draw(text_grob(paste0(hs[i], "mm tall"), x = x, y = 0.93,
+    vl_draw(vl_text_grob(paste0(hs[i], "mm tall"), x = x, y = 0.93,
                    gp = vl_gpar(fontsize = 8, col = "grey40")))
 }
-display(fitted)
+vl_display(fitted)
 ```
 
 ![](typography_files/figure-html/unnamed-chunk-4-1.png)
@@ -112,7 +112,7 @@ has no width until a device is open.
 
 ## Text on a path
 
-[`text_path_grob()`](https://r-vellum.github.io/vellum/reference/text_path_grob.md)
+[`vl_text_path_grob()`](https://r-vellum.github.io/vellum/reference/vl_text_path_grob.md)
 takes a polyline baseline instead of a point. Each glyph keeps the pen
 position shaping gave it and is placed that far along the path, rotated
 to the local tangent.
@@ -126,14 +126,14 @@ arc <- function(from, to, r = 0.34) {
 upper <- arc(pi, 0)
 lower <- arc(pi, 2 * pi) # reversed, so it reads the right way up
 
-display(
+vl_display(
   vl_scene(3.2, 3.2, dpi = 96, bg = "white") |>
-    draw(circle_grob(r = 0.4, gp = vl_gpar(fill = NA, col = "grey75", lwd = 1.5))) |>
-    draw(text_path_grob("MEASURED AT CONSTRUCTION", x = upper$x, y = upper$y,
+    vl_draw(vl_circle_grob(r = 0.4, gp = vl_gpar(fill = NA, col = "grey75", lwd = 1.5))) |>
+    vl_draw(vl_text_path_grob("MEASURED AT CONSTRUCTION", x = upper$x, y = upper$y,
                         offset = 5, gp = vl_gpar(fontsize = 10))) |>
-    draw(text_path_grob("NOT AT DRAW TIME", x = lower$x, y = lower$y,
+    vl_draw(vl_text_path_grob("NOT AT DRAW TIME", x = lower$x, y = lower$y,
                         offset = -12, gp = vl_gpar(fontsize = 10))) |>
-    draw(text_grob("vellum", gp = vl_gpar(fontsize = 14, col = "grey35")))
+    vl_draw(vl_text_grob("vellum", gp = vl_gpar(fontsize = 14, col = "grey35")))
 )
 ```
 
@@ -162,9 +162,9 @@ drawn as glyph outlines:
 ``` r
 
 x <- seq(0.04, 0.96, length.out = 200)
-display(
+vl_display(
   vl_scene(6, 1.8, dpi = 96, bg = "#20304A") |>
-    draw(text_path_grob(
+    vl_draw(vl_text_path_grob(
       "a halo keeps a label legible wherever the curve takes it",
       x = x, y = 0.5 + 0.22 * sin(x * 3 * pi), just = "left", offset = 3,
       gp = vl_gpar(fontsize = 12, col = "white",
@@ -191,14 +191,14 @@ the outlines, so it strokes them once:
 set.seed(1)
 n <- 500
 cloud <- vl_scene(6, 2, dpi = 96, bg = "grey20") |>
-  draw(points_grob(runif(n), runif(n), size = vl_unit(1.8, "mm"),
+  vl_draw(vl_points_grob(runif(n), runif(n), size = vl_unit(1.8, "mm"),
                    gp = vl_gpar(fill = "#7FB2E5AA", col = NA)))
 
-display(
+vl_display(
   cloud |>
-    draw(text_grob("no halo", x = 0.28, y = 0.5,
+    vl_draw(vl_text_grob("no halo", x = 0.28, y = 0.5,
                    gp = vl_gpar(fontsize = 26, col = "white"))) |>
-    draw(text_grob("with halo", x = 0.72, y = 0.5,
+    vl_draw(vl_text_grob("with halo", x = 0.72, y = 0.5,
                    gp = vl_gpar(fontsize = 26, col = "white",
                                 halo_col = "black", halo_width = 3)))
 )
@@ -230,12 +230,12 @@ passes them to the shaper.
 
 ``` r
 
-kerned <- text_grob("AV Wa To Ty", x = 0.5, y = 0.72,
+kerned <- vl_text_grob("AV Wa To Ty", x = 0.5, y = 0.72,
                     gp = vl_gpar(fontfamily = "Times", fontsize = 30))
-loose <- text_grob("AV Wa To Ty", x = 0.5, y = 0.28,
+loose <- vl_text_grob("AV Wa To Ty", x = 0.5, y = 0.28,
                    gp = vl_gpar(fontfamily = "Times", fontsize = 30,
                                 features = c(kern = 0)))
-display(vl_scene(6, 2, dpi = 96) |> draw(kerned) |> draw(loose))
+vl_display(vl_scene(6, 2, dpi = 96) |> vl_draw(kerned) |> vl_draw(loose))
 ```
 
 ![](typography_files/figure-html/unnamed-chunk-8-1.png)
@@ -267,9 +267,9 @@ Features change glyph widths, so a size measured without them would
 reserve the wrong space.
 [`vl_strwidth()`](https://r-vellum.github.io/vellum/reference/vl_strwidth.md),
 [`vl_strheight()`](https://r-vellum.github.io/vellum/reference/vl_strwidth.md),
-[`grobwidth()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+[`vl_grob_width()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
 and
-[`grobheight()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+[`vl_grob_height()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
 all honour the same `features`, and the shape cache is keyed on them:
 
 ``` r
@@ -288,9 +288,9 @@ renders byte-for-byte as it did before either existed.
 
 ``` r
 
-display(
+vl_display(
   vl_scene(6, 1.6, dpi = 96, bg = "#22303C") |>
-    draw(text_grob("1,234.56", x = 0.5, y = 0.5,
+    vl_draw(vl_text_grob("1,234.56", x = 0.5, y = 0.5,
                    gp = vl_gpar(fontfamily = "Times", fontsize = 34,
                                 col = "#F5D76E", features = c(tnum = 1),
                                 halo_col = "#101820", halo_width = 2.5)))
@@ -314,13 +314,13 @@ w <- c(thin = 100, light = 300, regular = 400, "semi-bold" = 600,
 s <- vl_scene(6, 1.4, dpi = 96, bg = "white")
 for (i in seq_along(w)) {
   s <- s |>
-    draw(text_grob("Aa", x = (i - 0.5) / 6, y = 0.62,
+    vl_draw(vl_text_grob("Aa", x = (i - 0.5) / 6, y = 0.62,
                    gp = vl_gpar(fontfamily = family, fontsize = 28,
                                 fontweight = w[[i]]))) |>
-    draw(text_grob(paste(w[[i]], names(w)[i]), x = (i - 0.5) / 6, y = 0.2,
+    vl_draw(vl_text_grob(paste(w[[i]], names(w)[i]), x = (i - 0.5) / 6, y = 0.2,
                    gp = vl_gpar(fontfamily = family, fontsize = 9, col = "grey40")))
 }
-display(s)
+vl_display(s)
 ```
 
 ![](typography_files/figure-html/unnamed-chunk-12-1.png)
@@ -337,17 +337,17 @@ count as installed.
 The weight sits beside `fontface` rather than replacing it. When set, it
 replaces the bold that `fontface` implies, and the italic part still
 applies, so `fontface = "italic", fontweight = 300` is light italic.
-Rich labels follow it too: an
-[`md()`](https://r-vellum.github.io/vellum/reference/md.md) or
-[`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) label is
-drawn at the weight, and a `**bold**` run inside an
-[`md()`](https://r-vellum.github.io/vellum/reference/md.md) label is
-drawn at least at 700.
+Rich labels follow it too: a
+[`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) or
+[`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md)
+label is drawn at the weight, and a `**bold**` run inside a
+[`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) label
+is drawn at least at 700.
 
 Measurement follows the weight, as it follows features.
 [`vl_strwidth()`](https://r-vellum.github.io/vellum/reference/vl_strwidth.md)
 takes the same `fontweight`, and
-[`grobwidth()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+[`vl_grob_width()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
 of a text grob uses the weight in its
 [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md):
 
@@ -367,22 +367,22 @@ and hash do not change. In native SVG text the weight is written as
 
 ## Math
 
-[`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) takes TeX
-math notation and gives a label that goes wherever an
-[`md()`](https://r-vellum.github.io/vellum/reference/md.md) label goes.
-vellum typesets it itself, from the sizes and glyph variants in the
-font’s OpenType MATH table, so it needs no LaTeX installation and draws
-the same formula in every output format. The bundled font is STIX Two
-Math; `options(vellum.math_font = "Latin Modern Math")` or a font file
-picks another.
+[`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md)
+takes TeX math notation and gives a label that goes wherever a
+[`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) label
+goes. vellum typesets it itself, from the sizes and glyph variants in
+the font’s OpenType MATH table, so it needs no LaTeX installation and
+draws the same formula in every output format. The bundled font is STIX
+Two Math; `options(vellum.math_font = "Latin Modern Math")` or a font
+file picks another.
 
 ``` r
 
-display(
+vl_display(
   vl_scene(6, 1.6, dpi = 96) |>
-    draw(text_grob(tex("\\hat\\beta = (X^\\top X)^{-1} X^\\top y"),
+    vl_draw(vl_text_grob(vl_tex("\\hat\\beta = (X^\\top X)^{-1} X^\\top y"),
                    x = 0.25, gp = vl_gpar(fontsize = 18))) |>
-    draw(text_grob(tex("\\sum_{i=1}^n \\frac{1}{i^2} \\to \\frac{\\pi^2}{6}",
+    vl_draw(vl_text_grob(vl_tex("\\sum_{i=1}^n \\frac{1}{i^2} \\to \\frac{\\pi^2}{6}",
                        display = TRUE),
                    x = 0.72, gp = vl_gpar(fontsize = 18, col = "#1b5e8c")))
 )
@@ -390,25 +390,26 @@ display(
 
 ![](typography_files/figure-html/unnamed-chunk-14-1.png)
 
-Like [`md()`](https://r-vellum.github.io/vellum/reference/md.md), a
-formula is measured exactly as it is drawn, so a
-[`grobwidth()`](https://r-vellum.github.io/vellum/reference/grobwidth.md)
+Like [`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md),
+a formula is measured exactly as it is drawn, so a
+[`vl_grob_width()`](https://r-vellum.github.io/vellum/reference/vl_grob_width.md)
 track or a plot margin reserves the space the ink needs.
 
 ### Inline math in prose
 
-Inside an [`md()`](https://r-vellum.github.io/vellum/reference/md.md)
-label, `$...$` is inline math: the formula is typeset by the same engine
-and set on the line’s baseline, in the colour and size of its span,
-while the words keep the label’s font. A tall formula makes its line
-taller rather than overlapping the next.
+Inside a
+[`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) label,
+`$...$` is inline math: the formula is typeset by the same engine and
+set on the line’s baseline, in the colour and size of its span, while
+the words keep the label’s font. A tall formula makes its line taller
+rather than overlapping the next.
 
 ``` r
 
-display(
+vl_display(
   vl_scene(6, 1.4, dpi = 96) |>
-    draw(text_grob(
-      md("electron mass $m_e$ in **kg**, [$E = \\frac{1}{2}mv^2$]{#b5482a}\nfor speeds $v \\ll c$"),
+    vl_draw(vl_text_grob(
+      vl_md("electron mass $m_e$ in **kg**, [$E = \\frac{1}{2}mv^2$]{#b5482a}\nfor speeds $v \\ll c$"),
       gp = vl_gpar(fontsize = 16)
     ))
 )
@@ -429,20 +430,20 @@ R’s own plotmath notation, as
 [`expression()`](https://rdrr.io/r/base/expression.html),
 [`bquote()`](https://rdrr.io/r/base/bquote.html) and ggplot2’s
 `parse = TRUE` use it, is translated to TeX and typeset the same way:
-[`tex()`](https://r-vellum.github.io/vellum/reference/tex.md) accepts an
-unevaluated expression, and
-[`plotmath()`](https://r-vellum.github.io/vellum/reference/plotmath.md)
+[`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md)
+accepts an unevaluated expression, and
+[`vl_plotmath()`](https://r-vellum.github.io/vellum/reference/vl_plotmath.md)
 parses strings.
 
 ``` r
 
 k <- 2
-display(
+vl_display(
   vl_scene(6, 1.2, dpi = 96) |>
-    draw(text_grob(
+    vl_draw(vl_text_grob(
       list(
-        tex(bquote(hat(beta)[1] == bar(y) - x^.(k))),
-        plotmath("sqrt(x, 3) %+-% frac(alpha, n)")
+        vl_tex(bquote(hat(beta)[1] == bar(y) - x^.(k))),
+        vl_plotmath("sqrt(x, 3) %+-% frac(alpha, n)")
       ),
       x = c(0.28, 0.72),
       gp = vl_gpar(fontsize = 16)
@@ -455,5 +456,5 @@ display(
 One difference from base graphics: single letters are set in math
 italic, as TeX sets them; wrap them in `plain()` for upright letters.
 Longer names (`mpg`, `Temperature`) are upright words, as in base R.
-[`?plotmath`](https://r-vellum.github.io/vellum/reference/plotmath.md)
+[`?plotmath`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.md)
 lists the supported notation; anything outside it is an error.
