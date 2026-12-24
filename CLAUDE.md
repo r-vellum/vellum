@@ -80,10 +80,13 @@ Before step 1, check what the release will ship:
   crate until its copyright line is added to the script).
   `tools/vendor.sh` runs it too; if `git diff inst` shows a change,
   commit it through a PR first.
-- `R CMD build --no-build-vignettes --no-manual .` and check the tarball
-  size: `ls -l vellum_*.tar.gz`. CRAN’s limit is 5 MB: a larger tarball
-  can go to GitHub and r-universe but not to CRAN. The vendored crates
-  in `src/rust/vendor.tar.xz` are most of the size.
+- `R CMD build --no-manual .` (with the vignettes, as CRAN gets it) and
+  check the tarball is under 5 MB: `ls -l vellum_*.tar.gz`. CRAN’s limit
+  is 5 MB: a larger tarball can go to GitHub and r-universe but not to
+  CRAN. The largest parts are the vendored crates in
+  `src/rust/vendor.tar.xz` (pruned by `tools/vendor.sh`; re-vendoring by
+  hand undoes that) and the built vignettes in `inst/doc`, whose images
+  are embedded in the HTML.
 
 1.  `fledge::bump_version("minor")` (or `"patch"`, `"major"`) collects
     the PR titles since the last tag into a new NEWS section, sets the
