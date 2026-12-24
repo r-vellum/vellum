@@ -181,6 +181,8 @@ fn rs_take_node_times() -> Vec<f64> {
 ///
 /// @keywords internal
 #[extendr]
+// An R entry point: one parameter per argument of the R caller.
+#[allow(clippy::too_many_arguments)]
 fn rs_stroke_to_path(
     x: &[f64],
     y: &[f64],
@@ -301,6 +303,8 @@ fn rs_stroke_to_path(
 ///
 /// @keywords internal
 #[extendr]
+// An R entry point: one parameter per argument of the R caller.
+#[allow(clippy::too_many_arguments)]
 fn rs_stroke_to_path_var(
     x: &[f64],
     y: &[f64],
@@ -525,6 +529,8 @@ fn rs_hull(x: &[f64], y: &[f64], concavity: f64) -> Vec<i32> {
 /// @return List of `x`, `y`, `nper`.
 /// @keywords internal
 #[extendr]
+// An R entry point: one parameter per argument of the R caller.
+#[allow(clippy::too_many_arguments)]
 fn rs_path_op(
     ax: &[f64],
     ay: &[f64],

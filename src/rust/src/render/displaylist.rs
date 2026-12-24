@@ -356,7 +356,7 @@ impl DisplayListBackend {
         ];
         let mut ok = true;
         // Version 2: path shapes (and rotated rects) as device-px polygons.
-        let mut paths: Vec<(Vec<(Vec<(f32, f32)>, bool)>, bool)> = Vec::new();
+        let mut paths: Vec<(Runs, bool)> = Vec::new();
         for s in clip.shapes {
             match s {
                 ClipShape::Rect { w, h, transform: t } if t.kx == 0.0 && t.ky == 0.0 => {
@@ -723,11 +723,14 @@ fn map(t: &Transform, x: f32, y: f32) -> (f32, f32) {
     (t.sx * x + t.kx * y + t.tx, t.ky * x + t.sy * y + t.ty)
 }
 
+/// Device-px polylines, each with whether it was closed.
+pub type Runs = Vec<(Vec<(f32, f32)>, bool)>;
+
 /// Flatten a path into device-px runs (curves subdivided like the pick
 /// geometry), each with whether it was closed. Unlike `flatten_rings`, open
 /// runs of two points (a segment) are kept.
-pub fn flatten_runs(path: &Path, t: Transform) -> Vec<(Vec<(f32, f32)>, bool)> {
-    let mut out: Vec<(Vec<(f32, f32)>, bool)> = Vec::new();
+pub fn flatten_runs(path: &Path, t: Transform) -> Runs {
+    let mut out: Runs = Vec::new();
     let mut cur: Vec<(f32, f32)> = Vec::new();
     let steps = |a: (f32, f32), b: (f32, f32)| {
         let d = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();

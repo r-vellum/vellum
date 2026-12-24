@@ -42,7 +42,6 @@ pub(super) fn skia_stroke(s: &StrokeStyle) -> Stroke {
         } else {
             StrokeDash::new(s.dash.clone(), s.phase)
         },
-        ..Stroke::default()
     }
 }
 
@@ -688,15 +687,17 @@ fn with_paint<R>(paint: &ResolvedPaint, aa: bool, f: impl FnOnce(&Paint) -> R) -
     {
         let pm = pixmap_from_straight(tile, *tw, *th)?;
         let t = pattern_transform(*tw, *th, *x, *y, *w, *h);
-        let mut p = Paint::default();
-        p.shader = tiny_skia::Pattern::new(
-            pm.as_ref(),
-            skia_spread(*extend),
-            FilterQuality::Bilinear,
-            *opacity,
-            t,
-        );
-        p.anti_alias = aa;
+        let p = Paint {
+            shader: tiny_skia::Pattern::new(
+                pm.as_ref(),
+                skia_spread(*extend),
+                FilterQuality::Bilinear,
+                *opacity,
+                t,
+            ),
+            anti_alias: aa,
+            ..Paint::default()
+        };
         return Some(f(&p));
     }
     paint_for(paint, aa).map(|p| f(&p))
@@ -745,10 +746,11 @@ fn paint_for(paint: &ResolvedPaint, aa: bool) -> Option<Paint<'static>> {
         // a hatch is expanded to stroked spans by the walk before it gets here.
         ResolvedPaint::Pattern { .. } | ResolvedPaint::Hatch { .. } => return None,
     }?;
-    let mut p = Paint::default();
-    p.shader = shader;
-    p.anti_alias = aa;
-    Some(p)
+    Some(Paint {
+        shader,
+        anti_alias: aa,
+        ..Paint::default()
+    })
 }
 
 /// The fewest circles a batch needs before they are stamped from sprites:
@@ -1505,11 +1507,13 @@ impl RenderBackend for RasterBackend {
             (x - w / 2.0) as f32,
             (y - h / 2.0) as f32,
         ));
-        let mut paint = tiny_skia::PixmapPaint::default();
-        paint.quality = if interpolate {
-            FilterQuality::Bilinear
-        } else {
-            FilterQuality::Nearest
+        let paint = tiny_skia::PixmapPaint {
+            quality: if interpolate {
+                FilterQuality::Bilinear
+            } else {
+                FilterQuality::Nearest
+            },
+            ..tiny_skia::PixmapPaint::default()
         };
         draw_pixmap_fit(
             self.targets.last_mut().expect("at least the page target"),

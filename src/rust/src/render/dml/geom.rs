@@ -586,10 +586,9 @@ pub(super) fn clip_bounds(clip: &Clip) -> Option<[f64; 4]> {
             }
             ClipShape::Path {
                 path, transform, ..
-            } => match DevPath::from_path(path, *transform).bounds() {
-                Some(b) => b,
-                None => [0.0, 0.0, 0.0, 0.0],
-            },
+            } => DevPath::from_path(path, *transform)
+                .bounds()
+                .unwrap_or([0.0, 0.0, 0.0, 0.0]),
         };
         out = Some(match out {
             None => b,

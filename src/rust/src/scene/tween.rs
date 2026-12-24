@@ -233,7 +233,7 @@ fn lerp_col_inh(a: &Inh<Option<Rgba>>, b: &Inh<Option<Rgba>>, t: f64) -> Inh<Opt
         (Inh::Set(Some(x)), Inh::Set(Some(y))) => Inh::Set(Some(lerp_rgba(*x, *y, t))),
         // Inherit or "no paint" (None) on either side has no colour to blend
         // (that is enter/exit, handled via alpha) -> snap.
-        _ => snap(a, b, t).clone(),
+        _ => *snap(a, b, t),
     }
 }
 
@@ -250,7 +250,7 @@ fn lerp_paint_inh(a: &Inh<Option<Paint>>, b: &Inh<Option<Paint>>, t: f64) -> Inh
 fn lerp_f64_inh(a: &Inh<f64>, b: &Inh<f64>, t: f64) -> Inh<f64> {
     match (a, b) {
         (Inh::Set(x), Inh::Set(y)) => Inh::Set(lerp(*x, *y, t)),
-        _ => snap(a, b, t).clone(),
+        _ => *snap(a, b, t),
     }
 }
 
@@ -1071,6 +1071,8 @@ fn morph_units(
 /// Cumulative arc length fraction of each vertex (and, for a ring, of the
 /// closing edge's end, `1.0`, appended), with x and y scaled by `sx`, `sy`.
 /// `None` for a degenerate (zero-length) outline.
+// The negated comparison is meant: it is also true for NaN.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn arc_fracs(x: &[f64], y: &[f64], sx: f64, sy: f64, closed: bool) -> Option<Vec<f64>> {
     let n = x.len();
     let mut c = Vec::with_capacity(n + 1);
@@ -1818,7 +1820,7 @@ pub(crate) struct Plan {
 }
 
 /// The class an unkeyed node pairs within: viewport, variant, role.
-fn class_of<'a>(s: &'a Scene, i: usize) -> (usize, std::mem::Discriminant<Node>, &'a str) {
+fn class_of(s: &Scene, i: usize) -> (usize, std::mem::Discriminant<Node>, &str) {
     let (vp, n) = &s.nodes[i];
     (
         *vp,
@@ -2129,7 +2131,7 @@ fn tween_masks(a: &[MaskDef], b: &[MaskDef], fr: &Fracs) -> Vec<MaskDef> {
                 snap(ma, mb, fr.pos).nodes.clone()
             };
             MaskDef {
-                kind: ma.kind.clone(),
+                kind: ma.kind,
                 nodes,
             }
         })
@@ -2905,7 +2907,7 @@ fn gif_frame(rgba: &[u8], w: u16, h: u16, speed: i32, dither: bool) -> gif::Fram
 /// Whether the straight-RGBA buffer uses at most 256 distinct colours.
 fn fits_256_colours(rgba: &[u8]) -> bool {
     let mut seen = HashSet::with_capacity(257);
-    for px in rgba.chunks_exact(4) {
+    for px in rgba.as_chunks::<4>().0 {
         seen.insert([px[0], px[1], px[2], px[3]]);
         if seen.len() > 256 {
             return false;
@@ -2923,7 +2925,9 @@ fn fs_dither_frame(rgba: &[u8], w: u16, h: u16, speed: i32) -> gif::Frame<'stati
     // Working buffer of RGB with accumulated diffusion error (f32 to avoid
     // truncation as error spreads).
     let mut work: Vec<[f32; 3]> = rgba
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|p| [p[0] as f32, p[1] as f32, p[2] as f32])
         .collect();
     let mut out = vec![0u8; wi * hi];
@@ -3016,6 +3020,8 @@ fn open_gif(path: &str, w: u16, h: u16) -> EncResult<gif::Encoder<BufWriter<File
 ///
 /// @keywords internal
 #[extendr]
+// An R entry point: one parameter per argument of the R caller.
+#[allow(clippy::too_many_arguments)]
 fn render_animation(
     keyframes: List,
     seg: &[i32],
@@ -3579,7 +3585,7 @@ mod tests {
         // A body with no defs, or defs that do not split, is left alone.
         let raw = "<rect/>".to_string();
         assert_eq!(hoist_defs(raw.clone(), "x", &mut sh), raw);
-        let odd = format!("<defs>text<a/></defs><rect/>");
+        let odd = "<defs>text<a/></defs><rect/>".to_string();
         assert_eq!(hoist_defs(odd.clone(), "x", &mut sh), odd);
     }
 

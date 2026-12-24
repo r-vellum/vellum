@@ -19,6 +19,10 @@
 //! matrix pair), so it is implemented directly rather than pulling in a colour crate
 //! — keeping the vendored-crate budget and MSRV unchanged.
 
+// The matrix coefficients are written as Ottosson publishes them, with more
+// digits than an f32 holds, so they can be checked against the reference.
+#![allow(clippy::excessive_precision)]
+
 use crate::color::{Rgba, Stop};
 
 /// Colour space a gradient interpolates its stops in.

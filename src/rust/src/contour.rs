@@ -220,7 +220,7 @@ mod tests {
         assert!(!s.coords.is_empty());
         let c = (n - 1) as f64 / 2.0;
         let want = (50.0 * (2.0f64).ln()).sqrt();
-        for p in s.coords.chunks_exact(2) {
+        for p in s.coords.as_chunks::<2>().0 {
             let d = ((p[0] - c).powi(2) + (p[1] - c).powi(2)).sqrt();
             assert!((d - want).abs() < 0.2, "point at radius {d}, want {want}");
         }
@@ -235,7 +235,7 @@ mod tests {
         let s = marching_squares(&bump(n), n, n, 0.5);
         let key = |x: f64, y: f64| (((x * 1e6) as i64), ((y * 1e6) as i64));
         let mut counts = std::collections::HashMap::new();
-        for p in s.coords.chunks_exact(4) {
+        for p in s.coords.as_chunks::<4>().0 {
             *counts.entry(key(p[0], p[1])).or_insert(0) += 1;
             *counts.entry(key(p[2], p[3])).or_insert(0) += 1;
         }
@@ -250,7 +250,9 @@ mod tests {
         let radius = |lvl: f64| {
             let s = marching_squares(&z, n, n, lvl);
             s.coords
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|p| ((p[0] - c).powi(2) + (p[1] - c).powi(2)).sqrt())
                 .fold(0.0f64, f64::max)
         };

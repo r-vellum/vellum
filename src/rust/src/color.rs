@@ -594,7 +594,7 @@ pub fn lty_from_robj(obj: &Robj) -> Option<Lty> {
         return None;
     }
     match obj.as_real_slice() {
-        Some(s) if s.is_empty() => Some(Lty::Solid), // numeric(0) -> solid
+        Some([]) => Some(Lty::Solid), // numeric(0) -> solid
         Some(s) if s.iter().any(|v| v.is_nan()) => Some(Lty::Blank), // NA -> no line
         Some(s) => Some(Lty::Dash(s.iter().map(|&v| v as f32).collect())),
         None => None,
@@ -634,9 +634,7 @@ fn inh_color(obj: &Robj) -> Inh<Option<Rgba>> {
 
 fn inh_bool(obj: &Robj) -> Inh<bool> {
     match obj.as_logical() {
-        Some(v) => match v.to_bool() {
-            b => Inh::Set(b),
-        },
+        Some(v) => Inh::Set(v.to_bool()),
         None => Inh::Inherit,
     }
 }

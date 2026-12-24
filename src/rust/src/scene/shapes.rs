@@ -368,8 +368,7 @@ fn douglas_peucker(pts: &[(f32, f32)], tol: f32) -> Vec<(f32, f32)> {
         let len2 = dx * dx + dy * dy;
         let mut worst = 0.0f32;
         let mut worst_i = lo;
-        for i in (lo + 1)..hi {
-            let (px, py) = pts[i];
+        for (i, &(px, py)) in pts.iter().enumerate().take(hi).skip(lo + 1) {
             // Squared perpendicular distance to the segment; for a degenerate
             // segment (endpoints coincide) fall back to distance from the point.
             let d2 = if len2 <= f32::EPSILON {

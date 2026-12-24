@@ -358,6 +358,8 @@ impl GroupEffect {
 /// Working on premultiplied data is correct here -- it is what compositing
 /// consumes, and blurring straight RGBA would bleed colour out of transparent
 /// pixels.
+// The negated comparison is meant: it is also true for NaN.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn box_blur(pm: &mut Pixmap, radius: f32) {
     if !(radius > 0.0) {
         return;
@@ -881,6 +883,8 @@ pub(crate) fn drawable_disc(cx: f64, cy: f64, r: f64) -> bool {
 /// One unit circle (origin, radius 1) reused with a per-element affine transform.
 /// The stroke width and dash are pre-divided by the radius so they land at their
 /// device sizes after the uniform scale.
+// A circle batch's geometry and stroke as the display list stores them.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn circles_by_path<B: RenderBackend>(
     b: &mut B,
     cx: &[f64],

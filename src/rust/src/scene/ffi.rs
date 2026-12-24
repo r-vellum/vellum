@@ -42,6 +42,8 @@ fn layer_bg(layer: &LayerFilter, bg: Rgba) -> Rgba {
 /// Build the optional text halo from the R-side `(colour, width_px)` pair.
 /// Absent colour or a non-positive width means no halo, so a scene that never
 /// asks for one is unchanged.
+// The negated comparison is meant: it is also true for NaN.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn halo_of(col: &Robj, width_px: f64) -> Option<(Rgba, f64)> {
     if !(width_px > 0.0) {
         return None;
@@ -228,6 +230,8 @@ impl Scene {
 
     /// Attach an arbitrary clip path (in the current viewport's coordinates) to
     /// the current viewport; `nper` gives the point count of each closed sub-path.
+    // An R method: one parameter per argument of the R caller.
+    #[allow(clippy::too_many_arguments)]
     fn set_clip_path(
         &mut self,
         x: &[f64],
@@ -260,6 +264,8 @@ impl Scene {
     }
 
     /// Move the cursor to the root viewport.
+    // The name is the R method's; it moves a cursor rather than converting.
+    #[allow(clippy::wrong_self_convention)]
     fn to_root(&mut self) {
         self.current = 0;
     }
@@ -1563,7 +1569,9 @@ impl Scene {
                 gpath: gpath[lo..hi].to_vec(),
                 gface: gface[lo..hi].iter().map(|&v| v.max(0) as u32).collect(),
                 gcol: gcol[lo * 4..hi * 4]
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|c| Rgba {
                         r: c[0].clamp(0, 255) as u8,
                         g: c[1].clamp(0, 255) as u8,
@@ -2031,6 +2039,8 @@ impl Scene {
 }
 
 /// Build an arrow from FFI scalars, or `None` when there is no head (`len <= 0`).
+// The negated comparison is meant: it is also true for NaN.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn arrow_from(angle: f64, len_in: f64, ends: i32, closed: bool, fill: &Robj) -> Option<Arrow> {
     if !(len_in > 0.0) || !len_in.is_finite() {
         return None;
@@ -2051,6 +2061,8 @@ fn arrow_from(angle: f64, len_in: f64, ends: i32, closed: bool, fill: &Robj) -> 
 /// `hachure_gap` arrive in "lwd" units (1 == 1/96 inch), or `<= 0` for auto; they
 /// are resolved to device px per-render in [`resolve_sketch`].
 #[allow(clippy::too_many_arguments)]
+// The negated comparison is meant: it is also true for NaN.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn sketch_from(
     roughness: f64,
     bowing: f64,
