@@ -18,8 +18,8 @@ child and descends into it; every
 appends a grob at the current level;
 [`vl_pop()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
 climbs back up. The tree is an immutable value that outlives its
-construction, which is what enables the queries in
-[`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md).
+construction, which is what enables the queries in [Asking a scene what
+it drew](https://r-vellum.github.io/vellum/articles/retained-mode.md).
 
 Because it is a tree, viewports nest, and a child’s geometry is
 expressed relative to its parent. That is the whole mechanism behind
@@ -223,10 +223,10 @@ reader — which `vl_render(cvd = )` will show you and
 [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md)
 will flag — is fixed by encoding with texture *as well as* hue. Distinct
 angles (0, 45, 90, 135) read as distinct categories whatever happens to
-the colours. See
-[`vignette("render-quality")`](https://r-vellum.github.io/vellum/articles/render-quality.md)
-for the simulation, and
-[`vignette("inspecting-scenes")`](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md)
+the colours. See [Render
+quality](https://r-vellum.github.io/vellum/articles/render-quality.md)
+for the simulation, and [Inspecting a
+scene](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md)
 for the linter.
 
 Hatching is expanded in the scene walk into stroked spans, computed by
@@ -531,6 +531,6 @@ byte-identical.
   the line, so a line can carry a gradient; dense paths are simplified
   at render resolution automatically.
 
-Next, see
-[`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md)
-for what a finished scene can tell you about itself. \`\`\`
+Next, see [Asking a scene what it
+drew](https://r-vellum.github.io/vellum/articles/retained-mode.md) for
+what a finished scene can tell you about itself. \`\`\`

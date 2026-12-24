@@ -103,7 +103,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Geometry operations: booleans, contours, imported paths</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/geometry-operations.Rmd" class="external-link"><code>vignettes/geometry-operations.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/articles/geometry-operations.Rmd" class="external-link"><code>vignettes/articles/geometry-operations.Rmd</code></a></small>
       <div class="d-none name"><code>geometry-operations.Rmd</code></div>
     </div>
 
@@ -253,8 +253,7 @@ through it.</p>
 <div class="section level3">
 <h3 id="over-a-datashaded-base">Over a datashaded base<a class="anchor" aria-label="anchor" href="#over-a-datashaded-base"></a>
 </h3>
-<p>This is the idiom the aggregate-then-shade design was built for
-(<code><a href="../articles/datashading.html">vignette("datashading")</a></code>): the grid is a fixed-size
+<p>This is the idiom the aggregate-then-shade design was built for (<a href="datashading.html">Datashading</a>): the grid is a fixed-size
 intermediate either way, so isolines over a density surface reuse work
 already done.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
@@ -372,16 +371,17 @@ above:</p>
 </h2>
 <ul>
 <li>
-<code><a href="../articles/placement.html">vignette("placement")</a></code>: <code><a href="../reference/vl_hull.html">vl_hull()</a></code> and
+<a href="placement.html">Placement</a>: <code><a href="../reference/vl_hull.html">vl_hull()</a></code> and
 <code><a href="../reference/vl_buffer.html">vl_buffer()</a></code>, the other geometry producers — and the reason
 <code><a href="../reference/vl_buffer.html">vl_buffer()</a></code> leaves self-intersection alone, which is that
 repairing it is a <code><a href="../reference/vl_path_op.html">vl_path_op()</a></code> union.</li>
 <li>
-<code><a href="../articles/datashading.html">vignette("datashading")</a></code>: the aggregate grid the
+<a href="datashading.html">Datashading</a>: the aggregate grid the
 contours pair with.</li>
 <li>
-<code><a href="../articles/scene-and-paint.html">vignette("scene-and-paint")</a></code>: gradients, patterns and
-hatching, all of which work on any path these produce.</li>
+<a href="scene-and-paint.html">The scene graph and the paint
+model</a>: gradients, patterns and hatching, all of which work on any
+path these produce.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

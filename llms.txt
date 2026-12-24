@@ -455,8 +455,8 @@ extension.
 
 Keyframe animation: tween between finished scenes on a schedule and
 encode the frames as GIF, APNG, animated SVG or PNG files, or draw one
-frame as a still. See
-[`vignette("animation")`](https://r-vellum.github.io/vellum/articles/animation.md).
+frame as a still. See [Keyframe
+animation](https://r-vellum.github.io/vellum/articles/animation.md).
 
 - [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md)
   : Render a keyframe animation
@@ -622,8 +622,8 @@ path data imported as real vector geometry.
 
 Destinations for a finished scene beyond a single file: a multi-page PDF
 document, a batch rendered across cores, and editable PowerPoint slides,
-written directly or through officer (see
-[`vignette("powerpoint")`](https://r-vellum.github.io/vellum/articles/powerpoint.md)).
+written directly or through officer (see [Editable PowerPoint
+output](https://r-vellum.github.io/vellum/articles/powerpoint.md)).
 
 - [`vl_pdf_pages()`](https://r-vellum.github.io/vellum/reference/vl_pdf_pages.md)
   : Write several scenes as the pages of one PDF

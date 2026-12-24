@@ -218,7 +218,8 @@ system fonts, so it is only faithful on a machine that has them.
 <code>text = "outline"</code> fills the same glyph outlines the raster
 backend does, so it is identical everywhere and not selectable. There is
 no third option yet; embedding a subset font would give both, and is
-blocked on tooling (see <code><a href="../articles/accessible-output.html">vignette("accessible-output")</a></code>).</p>
+blocked on tooling (see <a href="https://r-vellum.github.io/vellum/articles/accessible-output.html">Accessible
+output</a>).</p>
 <p><strong>PDF embeds its fonts</strong>, which is why it is the format
 to hand someone when fidelity matters more than editability.</p>
 <p><strong>PowerPoint is the format for editability.</strong> Paths
@@ -230,9 +231,9 @@ editable and uses whatever fonts the viewer has, and
 <code>text = "outline"</code> gives glyph outlines that look the same
 everywhere. A <code><a href="../reference/vl_tex.html">vl_tex()</a></code> or <code><a href="../reference/vl_plotmath.html">vl_plotmath()</a></code>
 formula, inline math in a <code><a href="../reference/vl_md.html">vl_md()</a></code> label, haloed text and
-text on a path are outlines in either mode (the table in
-<code><a href="../articles/powerpoint.html">vignette("powerpoint")</a></code> lists every case). That article also
-covers placing scenes on slides.</p>
+text on a path are outlines in either mode (the table in <a href="https://r-vellum.github.io/vellum/articles/powerpoint.html">Editable
+PowerPoint output</a> lists every case). That article also covers
+placing scenes on slides.</p>
 <p>Geometry far off the page is cut to the page the same way on every
 backend, so a mark with an extreme coordinate draws its visible part
 identically in all four formats.</p>
@@ -339,9 +340,8 @@ vellum warns above 5 MB rather than letting you find out later.</p>
 checkbox: a reader who has asked their system not to animate gets one
 frame, held, instead of nothing. That is the last frame when the
 schedule ends on the final keyframe (the complete picture of a reveal or
-a time series), and the first one otherwise.
-<code><a href="../articles/animation.html">vignette("animation")</a></code> covers building the keyframes and the
-schedule.</p>
+a time series), and the first one otherwise. <a href="https://r-vellum.github.io/vellum/articles/animation.html">Keyframe
+animation</a> covers building the keyframes and the schedule.</p>
 </div>
 <div class="section level2">
 <h2 id="documents-and-batches">Documents and batches<a class="anchor" aria-label="anchor" href="#documents-and-batches"></a>
@@ -385,20 +385,25 @@ appears.</p>
 </h2>
 <ul>
 <li>
-<code><a href="../articles/accessible-output.html">vignette("accessible-output")</a></code>: tagged PDF, and why SVG
-cannot yet be both faithful and selectable.</li>
+<a href="https://r-vellum.github.io/vellum/articles/accessible-output.html">Accessible
+output</a>: tagged PDF, and why SVG cannot yet be both faithful and
+selectable.</li>
 <li>
-<code><a href="../articles/powerpoint.html">vignette("powerpoint")</a></code>: scenes and plots as editable
-PowerPoint shapes.</li>
+<a href="https://r-vellum.github.io/vellum/articles/powerpoint.html">Editable
+PowerPoint output</a>: scenes and plots as editable PowerPoint
+shapes.</li>
 <li>
-<code><a href="../articles/animation.html">vignette("animation")</a></code>: keyframes, schedules, and how
-marks are matched between frames.</li>
+<a href="https://r-vellum.github.io/vellum/articles/animation.html">Keyframe
+animation</a>: keyframes, schedules, and how marks are matched between
+frames.</li>
 <li>
-<code><a href="../articles/scene-and-paint.html">vignette("scene-and-paint")</a></code>: the paint features whose
+<a href="https://r-vellum.github.io/vellum/articles/scene-and-paint.html">The
+scene graph and the paint model</a>: the paint features whose
 degradation this table summarises.</li>
 <li>
-<code><a href="../articles/scenes-as-values.html">vignette("scenes-as-values")</a></code>: rendering is not the only
-thing to do with a finished scene.</li>
+<a href="https://r-vellum.github.io/vellum/articles/scenes-as-values.html">Scenes
+as values</a>: rendering is not the only thing to do with a finished
+scene.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

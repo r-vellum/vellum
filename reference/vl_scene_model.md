@@ -66,8 +66,8 @@ with `key`/`meta` `NA`/`NULL` when drawn without them, so a plain scene
 still yields a geometry table. Round rects and text emit a row only for
 keyed elements; loops one row per element only when the grob is keyed;
 and paths, lines, polygons, rasters and text along a path one row per
-grob only when keyed.
-[`vignette("scene-contract")`](https://r-vellum.github.io/vellum/articles/scene-contract.md)
+grob only when keyed. The [scene contract
+article](https://r-vellum.github.io/vellum/articles/scene-contract.html)
 is the full contract.
 
 ## See also

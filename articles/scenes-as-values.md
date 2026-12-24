@@ -191,11 +191,13 @@ ability to nest scenes at all.
 
 ## Where to go next
 
-- [`vignette("inspecting-scenes")`](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md):
+- [Inspecting a
+  scene](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md):
   [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md),
   [`vl_scene_stats()`](https://r-vellum.github.io/vellum/reference/vl_scene_stats.md)
   and
   [`vl_profile_render()`](https://r-vellum.github.io/vellum/reference/vl_profile_render.md)
   — the other things a resolved scene can tell you.
-- [`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md):
+- [Asking a scene what it
+  drew](https://r-vellum.github.io/vellum/articles/retained-mode.md):
   reading geometry back and editing nodes by name.

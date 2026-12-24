@@ -129,8 +129,8 @@ Build with the native
 API instead when you want what the retained scene graph offers: named
 and editable nodes, hit-testing, and a per-element
 [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
-(see
-[`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md)).
+(see [Asking a scene what it
+drew](https://r-vellum.github.io/vellum/articles/retained-mode.md)).
 Interop reproduces the *pixels* of a grid scene, but a grammar built
 directly on vellum is what carries the per-element identity that
 interactivity needs.

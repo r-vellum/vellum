@@ -103,7 +103,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Placement: repelling labels, finding room, outlining groups</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/placement.Rmd" class="external-link"><code>vignettes/placement.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/articles/placement.Rmd" class="external-link"><code>vignettes/articles/placement.Rmd</code></a></small>
       <div class="d-none name"><code>placement.Rmd</code></div>
     </div>
 
@@ -262,8 +262,7 @@ annotation placement needs.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">gap</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    x0    y0    x1    y1 </span></span>
 <span><span class="co">#&gt; 0.719 0.000 1.000 1.000</span></span></code></pre></div>
-<p>That composes neatly with width-constrained text
-(<code><a href="../articles/typography.html">vignette("typography")</a></code>): the region also comes back in
+<p>That composes neatly with width-constrained text (<a href="typography.html">Typography</a>): the region also comes back in
 millimetres, which is exactly the absolute measure
 <code>vl_text_grob(width=)</code> wants — so an annotation can be fitted
 to the gap that was just found, rather than to a width guessed in
@@ -353,18 +352,19 @@ yet.</p>
 </h2>
 <ul>
 <li>
-<code><a href="../articles/typography.html">vignette("typography")</a></code>: the width-constrained text this
-pairs with.</li>
+<a href="typography.html">Typography</a>: the width-constrained text
+this pairs with.</li>
 <li>
-<code><a href="../articles/inspecting-scenes.html">vignette("inspecting-scenes")</a></code>: <code><a href="../reference/vl_lint.html">vl_lint()</a></code>,
-which reports these problems rather than fixing them —
-<code>label_overlap</code> for labels that collide with each other,
-<code>label_on_mark</code> for a label swallowing the point it names,
-which is exactly the situation <code><a href="../reference/vl_place.html">vl_repel()</a></code> resolves.</li>
+<a href="inspecting-scenes.html">Inspecting a scene</a>:
+<code><a href="../reference/vl_lint.html">vl_lint()</a></code>, which reports these problems rather than fixing
+them — <code>label_overlap</code> for labels that collide with each
+other, <code>label_on_mark</code> for a label swallowing the point it
+names, which is exactly the situation <code><a href="../reference/vl_place.html">vl_repel()</a></code>
+resolves.</li>
 <li>
-<code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code>: <code><a href="../reference/vl_node_names.html">vl_edit_node()</a></code>,
-the mechanism <code><a href="../reference/vl_place.html">vl_repel()</a></code> uses to return a modified
-scene.</li>
+<a href="retained-mode.html">Asking a scene what it drew</a>:
+<code><a href="../reference/vl_node_names.html">vl_edit_node()</a></code>, the mechanism <code><a href="../reference/vl_place.html">vl_repel()</a></code> uses
+to return a modified scene.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

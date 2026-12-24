@@ -103,8 +103,8 @@ vl_lint(swatches, rules = "cvd_collision")
 Encoding a category by hatch angle as well as hue survives any of these
 simulations, and greyscale printing too — see
 [`vl_hatch()`](https://r-vellum.github.io/vellum/reference/vl_hatch.md)
-in
-[`vignette("scene-and-paint")`](https://r-vellum.github.io/vellum/articles/scene-and-paint.md).
+in [The scene graph and the paint
+model](https://r-vellum.github.io/vellum/articles/scene-and-paint.md).
 
 The simulation uses the Machado et al. (2009) matrices applied in
 **linear light** — the common shortcut of applying them in sRGB shifts
@@ -216,10 +216,11 @@ honour something, it fails visibly.
 
 ## Where to go next
 
-- [`vignette("inspecting-scenes")`](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md):
+- [Inspecting a
+  scene](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md):
   [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md)
   will flag low-contrast text, illegible labels, colours that collide
   under simulation and strokes too thin to render consistently — the
   checked form of everything on this page.
-- [`vignette("typography")`](https://r-vellum.github.io/vellum/articles/typography.md):
+- [Typography](https://r-vellum.github.io/vellum/articles/typography.md):
   halos and OpenType features.

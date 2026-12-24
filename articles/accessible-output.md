@@ -122,8 +122,8 @@ name the group after the title; through
 it takes the placeholder’s name instead. The per-mark `role` and `name`
 are not written to the slide. Text labels stay real text in the slide,
 so a screen reader can still read them, except for the labels drawn as
-outlines (see
-[`vignette("powerpoint")`](https://r-vellum.github.io/vellum/articles/powerpoint.md)).
+outlines (see [Editable PowerPoint
+output](https://r-vellum.github.io/vellum/articles/powerpoint.md)).
 
 ## Fonts you can trust
 
@@ -222,7 +222,8 @@ tail item.
 
 ## Where to go next
 
-- [`vignette("inspecting-scenes")`](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md):
+- [Inspecting a
+  scene](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md):
   [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md),
   whose `low_contrast`, `tiny_text` and `cvd_collision` rules cover the
   other half of accessibility — whether the figure can be *seen*. Its
@@ -230,9 +231,12 @@ tail item.
   [`vl_font_pin()`](https://r-vellum.github.io/vellum/reference/vl_font_pin.md)
   below: one asks whether the fonts moved, the other whether a character
   has any glyph at all on this machine.
-- [`vignette("render-quality")`](https://r-vellum.github.io/vellum/articles/render-quality.md):
+- [Render
+  quality](https://r-vellum.github.io/vellum/articles/render-quality.md):
   colour-vision simulation.
-- [`vignette("powerpoint")`](https://r-vellum.github.io/vellum/articles/powerpoint.md):
+- [Editable PowerPoint
+  output](https://r-vellum.github.io/vellum/articles/powerpoint.md):
   editable slides, and what becomes a picture.
-- [`vignette("scene-contract")`](https://r-vellum.github.io/vellum/articles/scene-contract.md):
+- [The scene
+  contract](https://r-vellum.github.io/vellum/articles/scene-contract.md):
   what the `id`/`role`/`name` channel promises to layers above vellum.

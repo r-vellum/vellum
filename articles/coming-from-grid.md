@@ -36,7 +36,7 @@ directly, so there is nothing to map them onto in grid:
 
 | field | what it does |
 |----|----|
-| `halo_col` / `halo_width` | stroke the glyph outlines under the fill, so a label survives a busy background (see [`vignette("typography")`](https://r-vellum.github.io/vellum/articles/typography.md)) |
+| `halo_col` / `halo_width` | stroke the glyph outlines under the fill, so a label survives a busy background (see [Typography](https://r-vellum.github.io/vellum/articles/typography.html)) |
 | `features` | OpenType feature tags — tabular figures, small caps, ligature and kerning control |
 | `crisp` | snap axis-parallel strokes to the pixel grid, so gridlines are solid rather than two grey rows |
 | `antialias` | hard pixel edges, for pixel art and seamless heatmap cells |
@@ -188,9 +188,9 @@ The half with no grid counterpart is geometry read-back:
 picks the topmost node under a point, and
 [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
 returns every drawn element with its resolved device-pixel bounding box.
-See
-[`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md)
-for what that enables.
+See [Asking a scene what it
+drew](https://r-vellum.github.io/vellum/articles/retained-mode.html) for
+what that enables.
 
 ### `vl_gpar` inherits, but there is no cascade
 
@@ -208,8 +208,8 @@ using
 [`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
 and
 [`vl_render_grid()`](https://r-vellum.github.io/vellum/reference/as_vellum.md).
-See
-[`vignette("grid-interop")`](https://r-vellum.github.io/vellum/articles/grid-interop.md).
+See [Rendering grid and ggplot2 through
+vellum](https://r-vellum.github.io/vellum/articles/grid-interop.html).
 Rewriting in the native API is worth it when you want the retained-tree
 features (naming, editing, hit-testing) or deterministic multi-backend
 output. \`\`\`

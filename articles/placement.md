@@ -187,7 +187,7 @@ round(gap, 3)
 ```
 
 That composes neatly with width-constrained text
-([`vignette("typography")`](https://r-vellum.github.io/vellum/articles/typography.md)):
+([Typography](https://r-vellum.github.io/vellum/articles/typography.md)):
 the region also comes back in millimetres, which is exactly the absolute
 measure `vl_text_grob(width=)` wants — so an annotation can be fitted to
 the gap that was just found, rather than to a width guessed in advance.
@@ -287,16 +287,18 @@ repairing either is a boolean union, which vellum does not have yet.
 
 ## Where to go next
 
-- [`vignette("typography")`](https://r-vellum.github.io/vellum/articles/typography.md):
+- [Typography](https://r-vellum.github.io/vellum/articles/typography.md):
   the width-constrained text this pairs with.
-- [`vignette("inspecting-scenes")`](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md):
+- [Inspecting a
+  scene](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md):
   [`vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.md),
   which reports these problems rather than fixing them — `label_overlap`
   for labels that collide with each other, `label_on_mark` for a label
   swallowing the point it names, which is exactly the situation
   [`vl_repel()`](https://r-vellum.github.io/vellum/reference/vl_place.md)
   resolves.
-- [`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md):
+- [Asking a scene what it
+  drew](https://r-vellum.github.io/vellum/articles/retained-mode.md):
   [`vl_edit_node()`](https://r-vellum.github.io/vellum/reference/vl_node_names.md),
   the mechanism
   [`vl_repel()`](https://r-vellum.github.io/vellum/reference/vl_place.md)

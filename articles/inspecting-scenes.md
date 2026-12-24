@@ -207,7 +207,8 @@ The threshold is calibrated so that the second call stays quiet: a rule
 that flags a CVD-safe palette is a rule you would switch off. Point it
 at other deficiencies with `cvd =`, where `"achromatopsia"` doubles as a
 greyscale-printer check, or switch it off with `cvd = "none"`. See
-[`vignette("accessible-output")`](https://r-vellum.github.io/vellum/articles/accessible-output.md)
+[Accessible
+output](https://r-vellum.github.io/vellum/articles/accessible-output.md)
 for simulating the whole image.
 
 **`font_fallback` reports characters no font on *this machine* can
@@ -337,12 +338,12 @@ vl_profile_render(heavy, reps = 1)
 #> Phases (median of the timed reps):
 #> • build 0.001 s (constructing the R value)
 #> • compile 0.011 s (R -> Rust replay, incl. text shaping)
-#> • raster 0.066 s (drawing)
+#> • raster 0.063 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • segments edges 2000 elem 0.0194 s 55.9%
-#> • circle points 20000 elem 0.0135 s 39.0%
-#> • text labels 200 elem 0.0018 s 5.1%
+#> • segments edges 2000 elem 0.0182 s 56.1%
+#> • circle points 20000 elem 0.0126 s 38.9%
+#> • text labels 200 elem 0.0016 s 5.1%
 ```
 
 **Read the phase split first.** A render is three phases: *build*
@@ -399,10 +400,12 @@ machine could not.
 
 ## Where to go next
 
-- [`vignette("render-quality")`](https://r-vellum.github.io/vellum/articles/render-quality.md):
+- [Render
+  quality](https://r-vellum.github.io/vellum/articles/render-quality.md):
   colour-vision simulation, crisp gridlines, and group effects — the
   other half of “will this actually read”.
-- [`vignette("retained-mode")`](https://r-vellum.github.io/vellum/articles/retained-mode.md):
+- [Asking a scene what it
+  drew](https://r-vellum.github.io/vellum/articles/retained-mode.md):
   [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md),
   [`vl_hit_test()`](https://r-vellum.github.io/vellum/reference/vl_hit_test.md),
   and editing nodes by name.

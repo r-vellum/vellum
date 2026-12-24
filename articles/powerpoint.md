@@ -270,8 +270,8 @@ That is the text in PowerPoint’s Alt Text pane. Through
 [`officer::ph_with()`](https://davidgohel.github.io/officer/reference/ph_with.html)
 the group takes the placeholder’s name instead of the title, and keeps
 the alt text. Per-mark `role` and `name`, which build a tagged PDF’s
-structure tree, are not written to the slide; see
-[`vignette("accessible-output")`](https://r-vellum.github.io/vellum/articles/accessible-output.md).
+structure tree, are not written to the slide; see [Accessible
+output](https://r-vellum.github.io/vellum/articles/accessible-output.md).
 
 ## Where to go next
 

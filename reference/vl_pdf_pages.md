@@ -38,8 +38,8 @@ Pages may differ in size — each carries its own page box — so a
 landscape figure can sit between two portrait ones.
 
 Tagging follows each page's own metadata, exactly as it does for a
-single-page render (see
-[`vignette("accessible-output")`](https://r-vellum.github.io/vellum/articles/accessible-output.md)):
+single-page render (see the [accessible output
+article](https://r-vellum.github.io/vellum/articles/accessible-output.html)):
 the pages are drawn by the same code, so a document cannot drift from a
 single-page file.
 

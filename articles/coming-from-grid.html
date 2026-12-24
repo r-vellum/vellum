@@ -264,7 +264,7 @@ onto in grid:</p>
 <code>halo_col</code> / <code>halo_width</code>
 </td>
 <td>stroke the glyph outlines under the fill, so a label survives a busy
-background (see <code><a href="../articles/typography.html">vignette("typography")</a></code>)</td>
+background (see <a href="https://r-vellum.github.io/vellum/articles/typography.html">Typography</a>)</td>
 </tr>
 <tr class="even">
 <td><code>features</code></td>
@@ -408,8 +408,8 @@ display list.</p>
 <p>The half with no grid counterpart is geometry read-back:
 <code><a href="../reference/vl_hit_test.html">vl_hit_test()</a></code> picks the topmost node under a point, and
 <code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code> returns every drawn element with its
-resolved device-pixel bounding box. See
-<code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code> for what that enables.</p>
+resolved device-pixel bounding box. See <a href="https://r-vellum.github.io/vellum/articles/retained-mode.html">Asking
+a scene what it drew</a> for what that enables.</p>
 </div>
 <div class="section level3">
 <h3 id="vl_gpar-inherits-but-there-is-no-cascade">
@@ -428,8 +428,8 @@ a grammar-layer concern.</p>
 <p>Not necessarily. If you already have grid, ggplot2, or lattice
 output, you can render it <em>through</em> vellum’s backend without
 porting anything, using <code><a href="../reference/as_vellum.html">as_vellum()</a></code> and
-<code><a href="../reference/as_vellum.html">vl_render_grid()</a></code>. See
-<code><a href="../articles/grid-interop.html">vignette("grid-interop")</a></code>. Rewriting in the native API is
+<code><a href="../reference/as_vellum.html">vl_render_grid()</a></code>. See <a href="https://r-vellum.github.io/vellum/articles/grid-interop.html">Rendering
+grid and ggplot2 through vellum</a>. Rewriting in the native API is
 worth it when you want the retained-tree features (naming, editing,
 hit-testing) or deterministic multi-backend output. ```</p>
 </div>

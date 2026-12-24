@@ -199,8 +199,9 @@ map data values straight onto the region.</p>
 viewport), while the points are placed in <code>"native"</code> units,
 so their positions follow the data scales. A single
 <code><a href="../reference/vl_unit.html">vl_unit()</a></code> vector can even mix coordinate systems per axis.
-See <code><a href="../articles/scene-and-paint.html">vignette("scene-and-paint")</a></code> for the full picture of
-units, viewports, and the paint model.</p>
+See <a href="https://r-vellum.github.io/vellum/articles/scene-and-paint.html">The
+scene graph and the paint model</a> for the full picture of units,
+viewports, and the paint model.</p>
 </div>
 <div class="section level2">
 <h2 id="rendering-to-a-file">Rendering to a file<a class="anchor" aria-label="anchor" href="#rendering-to-a-file"></a>
@@ -219,14 +220,14 @@ extension.</p>
 <p>The same scene value renders to all four formats with consistent
 geometry, and raster, PDF and PowerPoint output is byte-stable, so it is
 reproducible and snapshot-testable.
-<code><a href="../articles/output-formats.html">vignette("output-formats")</a></code> compares the formats, and
-<code><a href="../articles/powerpoint.html">vignette("powerpoint")</a></code> covers slides.</p>
+<code><a href="../articles/output-formats.html">vignette("output-formats")</a></code> compares the formats, and <a href="https://r-vellum.github.io/vellum/articles/powerpoint.html">Editable
+PowerPoint output</a> covers slides.</p>
 <p><code><a href="../reference/vl_scene.html">vl_render()</a></code> takes two arguments worth knowing about.
 <code>scale</code> renders at a multiple of the device pixels while
 keeping the same physical size — the retina idiom — so nothing about the
 layout or the relative size of text changes. <code>cvd</code> simulates
-a colour-vision deficiency, which is covered in
-<code><a href="../articles/render-quality.html">vignette("render-quality")</a></code>.</p>
+a colour-vision deficiency, which is covered in <a href="https://r-vellum.github.io/vellum/articles/render-quality.html">Render
+quality</a>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">s</span>, <span class="st">"out@2x.png"</span>, scale <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="co"># twice the pixels, same physical size</span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">s</span>, <span class="st">"check.png"</span>, cvd <span class="op">=</span> <span class="st">"deuteranopia"</span><span class="op">)</span> <span class="co"># as a red/green-blind reader sees it</span></span></code></pre></div>
@@ -241,36 +242,44 @@ in memory, which is what a web handler or an HTML widget wants:</p>
 <div class="section level2">
 <h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>
 </h2>
+<p>Two more guides ship with the package
+(<code>browseVignettes("vellum")</code>); the rest live on the <a href="https://r-vellum.github.io/vellum/articles/">package website</a>,
+where their figures do not count against the package’s size.</p>
 <ul>
 <li>
-<code><a href="../articles/scene-and-paint.html">vignette("scene-and-paint")</a></code>: the scene graph, units and
+<a href="https://r-vellum.github.io/vellum/articles/scene-and-paint.html">The
+scene graph and the paint model</a>: the scene graph, units and
 viewports, and the paint model (gradients, patterns, masks).</li>
 <li>
-<code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code>: read back per-element
-geometry with <code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code>, pick a node under a point
-with <code><a href="../reference/vl_hit_test.html">vl_hit_test()</a></code>, and edit nodes by name.</li>
+<a href="https://r-vellum.github.io/vellum/articles/retained-mode.html">Asking
+a scene what it drew</a>: read back per-element geometry with
+<code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code>, pick a node under a point with
+<code><a href="../reference/vl_hit_test.html">vl_hit_test()</a></code>, and edit nodes by name.</li>
 <li>
-<code><a href="../articles/inspecting-scenes.html">vignette("inspecting-scenes")</a></code>: <code><a href="../reference/vl_lint.html">vl_lint()</a></code>
-to catch likely mistakes, <code><a href="../reference/vl_scene_stats.html">vl_scene_stats()</a></code> for coverage and
-crowding, <code><a href="../reference/vl_profile_render.html">vl_profile_render()</a></code> for where the time goes.</li>
+<a href="https://r-vellum.github.io/vellum/articles/inspecting-scenes.html">Inspecting
+a scene</a>: <code><a href="../reference/vl_lint.html">vl_lint()</a></code> to catch likely mistakes,
+<code><a href="../reference/vl_scene_stats.html">vl_scene_stats()</a></code> for coverage and crowding,
+<code><a href="../reference/vl_profile_render.html">vl_profile_render()</a></code> for where the time goes.</li>
 <li>
-<code><a href="../articles/render-quality.html">vignette("render-quality")</a></code>: colour-vision simulation,
-crisp gridlines, and group blur/shadow effects.</li>
+<a href="https://r-vellum.github.io/vellum/articles/render-quality.html">Render
+quality</a>: colour-vision simulation, crisp gridlines, and group
+blur/shadow effects.</li>
 <li>
-<code><a href="../articles/typography.html">vignette("typography")</a></code>: text in a box or on a path,
-halos, OpenType features, font weights, and math from TeX or plotmath
-notation.</li>
+<a href="https://r-vellum.github.io/vellum/articles/typography.html">Typography</a>:
+text in a box or on a path, halos, OpenType features, font weights, and
+math from TeX or plotmath notation.</li>
 <li>
-<code><a href="../articles/output-formats.html">vignette("output-formats")</a></code>,
-<code><a href="../articles/powerpoint.html">vignette("powerpoint")</a></code> and
-<code><a href="../articles/animation.html">vignette("animation")</a></code>: choosing a format, editable slides,
-and keyframe animation.</li>
+<code><a href="../articles/output-formats.html">vignette("output-formats")</a></code>, <a href="https://r-vellum.github.io/vellum/articles/powerpoint.html">Editable
+PowerPoint output</a> and <a href="https://r-vellum.github.io/vellum/articles/animation.html">Keyframe
+animation</a>: choosing a format, editable slides, and keyframe
+animation.</li>
 <li>
 <code><a href="../articles/coming-from-grid.html">vignette("coming-from-grid")</a></code>: a translation guide if
 you already know grid.</li>
 <li>
-<code><a href="../articles/grid-interop.html">vignette("grid-interop")</a></code>: render existing grid,
-ggplot2, and lattice output through the vellum backend. ```</li>
+<a href="https://r-vellum.github.io/vellum/articles/grid-interop.html">Rendering
+grid and ggplot2 through vellum</a>: render existing grid, ggplot2, and
+lattice output through the vellum backend. ```</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -173,7 +173,7 @@ around missing data instead of being drawn through it.
 ### Over a datashaded base
 
 This is the idiom the aggregate-then-shade design was built for
-([`vignette("datashading")`](https://r-vellum.github.io/vellum/articles/datashading.md)):
+([Datashading](https://r-vellum.github.io/vellum/articles/datashading.md)):
 the grid is a fixed-size intermediate either way, so isolines over a
 density surface reuse work already done.
 
@@ -306,7 +306,7 @@ vl_display(
 
 ## Where to go next
 
-- [`vignette("placement")`](https://r-vellum.github.io/vellum/articles/placement.md):
+- [Placement](https://r-vellum.github.io/vellum/articles/placement.md):
   [`vl_hull()`](https://r-vellum.github.io/vellum/reference/vl_hull.md)
   and
   [`vl_buffer()`](https://r-vellum.github.io/vellum/reference/vl_buffer.md),
@@ -315,8 +315,9 @@ vl_display(
   leaves self-intersection alone, which is that repairing it is a
   [`vl_path_op()`](https://r-vellum.github.io/vellum/reference/vl_path_op.md)
   union.
-- [`vignette("datashading")`](https://r-vellum.github.io/vellum/articles/datashading.md):
+- [Datashading](https://r-vellum.github.io/vellum/articles/datashading.md):
   the aggregate grid the contours pair with.
-- [`vignette("scene-and-paint")`](https://r-vellum.github.io/vellum/articles/scene-and-paint.md):
+- [The scene graph and the paint
+  model](https://r-vellum.github.io/vellum/articles/scene-and-paint.md):
   gradients, patterns and hatching, all of which work on any path these
   produce.

@@ -103,7 +103,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Rendering grid and ggplot2 through vellum</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/grid-interop.Rmd" class="external-link"><code>vignettes/grid-interop.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/articles/grid-interop.Rmd" class="external-link"><code>vignettes/articles/grid-interop.Rmd</code></a></small>
       <div class="d-none name"><code>grid-interop.Rmd</code></div>
     </div>
 
@@ -200,10 +200,10 @@ snapshot tests, or one plot emitted to PNG, SVG, PDF, and PowerPoint
 from the same source).</p>
 <p>Build with the native <code><a href="../reference/vl_scene.html">vl_scene()</a></code> API instead when you
 want what the retained scene graph offers: named and editable nodes,
-hit-testing, and a per-element <code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code> (see
-<code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code>). Interop reproduces the
-<em>pixels</em> of a grid scene, but a grammar built directly on vellum
-is what carries the per-element identity that interactivity needs.</p>
+hit-testing, and a per-element <code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code> (see <a href="retained-mode.html">Asking a scene what it drew</a>). Interop
+reproduces the <em>pixels</em> of a grid scene, but a grammar built
+directly on vellum is what carries the per-element identity that
+interactivity needs.</p>
 <p>A native vellum graphics device (so <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and friends
 target vellum directly) is future work; until then,
 <code><a href="../reference/as_vellum.html">as_vellum()</a></code> is the bridge. ```</p>

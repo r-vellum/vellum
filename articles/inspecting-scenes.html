@@ -103,7 +103,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Inspecting a scene: linting, coverage, profiling</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/inspecting-scenes.Rmd" class="external-link"><code>vignettes/inspecting-scenes.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/articles/inspecting-scenes.Rmd" class="external-link"><code>vignettes/articles/inspecting-scenes.Rmd</code></a></small>
       <div class="d-none name"><code>inspecting-scenes.Rmd</code></div>
     </div>
 
@@ -294,9 +294,8 @@ distances are compared in Oklab:</p>
 rule that flags a CVD-safe palette is a rule you would switch off. Point
 it at other deficiencies with <code>cvd =</code>, where
 <code>"achromatopsia"</code> doubles as a greyscale-printer check, or
-switch it off with <code>cvd = "none"</code>. See
-<code><a href="../articles/accessible-output.html">vignette("accessible-output")</a></code> for simulating the whole
-image.</p>
+switch it off with <code>cvd = "none"</code>. See <a href="accessible-output.html">Accessible output</a> for simulating the
+whole image.</p>
 <p><strong><code>font_fallback</code> reports characters no font on
 <em>this machine</em> can draw.</strong> They shape to glyph 0 and
 render as tofu boxes, and nothing about the label string says so. The
@@ -412,12 +411,12 @@ unkeyed lines/polygons contribute to <code>ink</code> but not to
 <span><span class="co">#&gt; <span style="font-weight: bold;">Phases</span> (median of the timed reps):</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> build 0.001 s (constructing the R value)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> compile 0.011 s (R -&gt; Rust replay, incl. text shaping)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> raster 0.066 s (drawing)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> raster 0.063 s (drawing)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Slowest marks</span> (raster time):</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> segments edges 2000 elem 0.0194 s 55.9%</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> circle points 20000 elem 0.0135 s 39.0%</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> text labels 200 elem 0.0018 s 5.1%</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> segments edges 2000 elem 0.0182 s 56.1%</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> circle points 20000 elem 0.0126 s 38.9%</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> text labels 200 elem 0.0016 s 5.1%</span></span></code></pre></div>
 <p><strong>Read the phase split first.</strong> A render is three
 phases: <em>build</em> (constructing the R value), <em>compile</em> (the
 R→Rust replay, including text shaping), and <em>raster</em> (drawing).
@@ -462,11 +461,11 @@ something the author’s machine could not.</p>
 </h2>
 <ul>
 <li>
-<code><a href="../articles/render-quality.html">vignette("render-quality")</a></code>: colour-vision simulation,
-crisp gridlines, and group effects — the other half of “will this
-actually read”.</li>
+<a href="render-quality.html">Render quality</a>: colour-vision
+simulation, crisp gridlines, and group effects — the other half of “will
+this actually read”.</li>
 <li>
-<code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code>:
+<a href="retained-mode.html">Asking a scene what it drew</a>:
 <code><a href="../reference/vl_scene_model.html">vl_scene_model()</a></code>, <code><a href="../reference/vl_hit_test.html">vl_hit_test()</a></code>, and editing
 nodes by name.</li>
 </ul>

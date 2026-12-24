@@ -2,24 +2,24 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
-  accessible-output: accessible-output.html
-  animation: animation.html
+  articles/accessible-output: accessible-output.html
+  articles/animation: animation.html
   coming-from-grid: coming-from-grid.html
-  datashading: datashading.html
-  geometry-operations: geometry-operations.html
-  grid-interop: grid-interop.html
-  inspecting-scenes: inspecting-scenes.html
+  articles/datashading: datashading.html
+  articles/geometry-operations: geometry-operations.html
+  articles/grid-interop: grid-interop.html
+  articles/inspecting-scenes: inspecting-scenes.html
   output-formats: output-formats.html
-  placement: placement.html
-  powerpoint: powerpoint.html
-  render-quality: render-quality.html
-  retained-mode: retained-mode.html
-  scene-and-paint: scene-and-paint.html
-  scene-contract: scene-contract.html
-  scenes-as-values: scenes-as-values.html
-  typography: typography.html
+  articles/placement: placement.html
+  articles/powerpoint: powerpoint.html
+  articles/render-quality: render-quality.html
+  articles/retained-mode: retained-mode.html
+  articles/scene-and-paint: scene-and-paint.html
+  articles/scene-contract: scene-contract.html
+  articles/scenes-as-values: scenes-as-values.html
+  articles/typography: typography.html
   vellum: vellum.html
-last_built: 2026-12-24T12:04Z
+last_built: 2026-12-24T12:26Z
 urls:
   reference: https://r-vellum.github.io/vellum/reference
   article: https://r-vellum.github.io/vellum/articles

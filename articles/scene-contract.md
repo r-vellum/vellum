@@ -577,7 +577,8 @@ width and height of its frame in mm and the weights of its aspect-locked
 `null` tracks. vellumplot sets it on an aspect-locked plot.
 `vl_scene_inset(fit = "auto")` reads it and shrinks the inset’s region
 around the content, so its background and border hug the plot (see
-[`vignette("scenes-as-values")`](https://r-vellum.github.io/vellum/articles/scenes-as-values.md)).
+[Scenes as
+values](https://r-vellum.github.io/vellum/articles/scenes-as-values.md)).
 The attribute, like the display list, is part of the contract between
 the packages.
 

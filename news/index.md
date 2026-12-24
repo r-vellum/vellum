@@ -490,11 +490,9 @@ is now checked against grid’s own rendering
 
 ### Documentation
 
-- New articles “Editable PowerPoint output”
-  ([`vignette("powerpoint")`](https://r-vellum.github.io/vellum/articles/powerpoint.md))
-  and “Keyframe animation in the engine”
-  ([`vignette("animation")`](https://r-vellum.github.io/vellum/articles/animation.md)),
-  and a new Animation section in the reference.
+- New articles “Editable PowerPoint output” (`vignette("powerpoint")`)
+  and “Keyframe animation in the engine” (`vignette("animation")`), and
+  a new Animation section in the reference.
 - The output-formats matrix gains a PowerPoint column, and the
   typography, scene-contract, retained-mode, scenes-as-values and
   coming-from-grid articles cover font weights, split render layers,
@@ -884,8 +882,7 @@ is now checked against grid’s own rendering
 
 ### Documentation
 
-- [`vignette("scene-contract")`](https://r-vellum.github.io/vellum/articles/scene-contract.md)
-  matches the code again.
+- `vignette("scene-contract")` matches the code again.
 
 ## vellum 0.7.2
 
@@ -998,8 +995,7 @@ is now checked against grid’s own rendering
 
 ### Documentation
 
-- [`vignette("inspecting-scenes")`](https://r-vellum.github.io/vellum/articles/inspecting-scenes.md)
-  covers every lint rule.
+- `vignette("inspecting-scenes")` covers every lint rule.
 
 ## vellum 0.6.7
 
@@ -1017,9 +1013,8 @@ is now checked against grid’s own rendering
   and
   [`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
   report device pixels in viewports away from the page origin.
-- [`vignette("placement")`](https://r-vellum.github.io/vellum/articles/placement.md)
-  places labels before drawing leader lines, so the leaders point the
-  right way.
+- `vignette("placement")` places labels before drawing leader lines, so
+  the leaders point the right way.
 
 ## vellum 0.6.5
 
@@ -1222,14 +1217,10 @@ is now checked against grid’s own rendering
 
 ### Documentation
 
-- New articles
-  [`vignette("typography")`](https://r-vellum.github.io/vellum/articles/typography.md)
-  and
-  [`vignette("scenes-as-values")`](https://r-vellum.github.io/vellum/articles/scenes-as-values.md),
-  and new examples in `inst/examples/`.
-- [`vignette("scene-and-paint")`](https://r-vellum.github.io/vellum/articles/scene-and-paint.md)
-  gains sections on hatching, gradient strokes, dash phase, filling a
-  line and dense paths.
+- New articles `vignette("typography")` and
+  `vignette("scenes-as-values")`, and new examples in `inst/examples/`.
+- `vignette("scene-and-paint")` gains sections on hatching, gradient
+  strokes, dash phase, filling a line and dense paths.
 
 ## vellum 0.5.1
 

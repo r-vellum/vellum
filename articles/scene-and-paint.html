@@ -103,7 +103,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>The scene graph and the paint model</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/scene-and-paint.Rmd" class="external-link"><code>vignettes/scene-and-paint.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/r-vellum/vellum/blob/main/vignettes/articles/scene-and-paint.Rmd" class="external-link"><code>vignettes/articles/scene-and-paint.Rmd</code></a></small>
       <div class="d-none name"><code>scene-and-paint.Rmd</code></div>
     </div>
 
@@ -121,8 +121,7 @@ patterns, and masks) shared across every backend.</p>
 <code><a href="../reference/vl_viewport.html">vl_viewport()</a></code> child and descends into it; every
 <code><a href="../reference/vl_scene.html">vl_draw()</a></code> appends a grob at the current level;
 <code><a href="../reference/vl_scene.html">vl_pop()</a></code> climbs back up. The tree is an immutable value
-that outlives its construction, which is what enables the queries in
-<code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code>.</p>
+that outlives its construction, which is what enables the queries in <a href="retained-mode.html">Asking a scene what it drew</a>.</p>
 <p>Because it is a tree, viewports nest, and a child’s geometry is
 expressed relative to its parent. That is the whole mechanism behind
 panels, insets, and faceting: push a viewport for a sub-region, draw
@@ -299,9 +298,7 @@ being seen without colour. A categorical encoding that fails for a
 red/green-blind reader — which <code>vl_render(cvd = )</code> will show
 you and <code><a href="../reference/vl_lint.html">vl_lint()</a></code> will flag — is fixed by encoding with
 texture <em>as well as</em> hue. Distinct angles (0, 45, 90, 135) read
-as distinct categories whatever happens to the colours. See
-<code><a href="../articles/render-quality.html">vignette("render-quality")</a></code> for the simulation, and
-<code><a href="../articles/inspecting-scenes.html">vignette("inspecting-scenes")</a></code> for the linter.</p>
+as distinct categories whatever happens to the colours. See <a href="render-quality.html">Render quality</a> for the simulation, and <a href="inspecting-scenes.html">Inspecting a scene</a> for the linter.</p>
 <p>Hatching is expanded in the scene walk into stroked spans, computed
 by scanline crossing against the shape, so no backend needs a hatch
 primitive of its own and only the spans actually inside the shape are
@@ -567,8 +564,8 @@ region, at a width that can vary along the line, so a line can carry a
 gradient; dense paths are simplified at render resolution
 automatically.</li>
 </ul>
-<p>Next, see <code><a href="../articles/retained-mode.html">vignette("retained-mode")</a></code> for what a finished
-scene can tell you about itself. ```</p>
+<p>Next, see <a href="retained-mode.html">Asking a scene what it
+drew</a> for what a finished scene can tell you about itself. ```</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
