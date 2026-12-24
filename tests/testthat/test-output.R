@@ -243,6 +243,67 @@ test_that("render_all renders on socket workers where forking is unsafe", {
   )
 })
 
+# Two scenes whose text is set in a font family that is not installed.
+missing_font_batch <- function(family) {
+  lapply(1:2, function(i) {
+    white_scene(3, 1, dpi = 96) |>
+      vl_draw(vl_text_grob(as.character(i), gp = vl_gpar(fontfamily = family)))
+  })
+}
+
+test_that("render_all with workers shows the warnings its workers raise", {
+  skip_on_cran()
+  skip_on_os("windows")
+  # socket workers load the installed vellum (see above)
+  if (.render_on_sockets()) {
+    skip_if_not(
+      suppressMessages(.socket_workers_usable(2L)),
+      "the vellum loaded here is not the installed one"
+    )
+  }
+  paths <- file.path(withr::local_tempdir(), c("a.png", "b.png"))
+  shown <- character()
+  withCallingHandlers(
+    vl_render_all(
+      missing_font_batch("VellumNoSuchFamilyWorkers"),
+      paths,
+      workers = 2
+    ),
+    vellum_font_missing = function(w) {
+      shown <<- c(shown, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(all(file.exists(paths)))
+  expect_length(shown, 1L)
+  expect_match(shown, "VellumNoSuchFamilyWorkers")
+})
+
+test_that("a worker's render warnings travel back with its result", {
+  s <- missing_font_batch("VellumNoSuchFamilyWorkerResult")[[1]]
+  dir <- withr::local_tempdir()
+  expect_no_warning(r <- .render_collect(s, file.path(dir, "a.png")))
+  expect_null(r$error)
+  expect_length(r$warnings, 1L)
+  expect_warning(
+    res <- vl_render_scope(.worker_results(list(r, r))),
+    "VellumNoSuchFamilyWorkerResult",
+    class = "vellum_font_missing"
+  )
+  expect_identical(res, list(TRUE, TRUE))
+  # a render that fails still hands back the warnings raised before it failed
+  expect_no_warning(
+    bad <- .render_collect(s, file.path(dir, "missing", "b.png"))
+  )
+  expect_s3_class(bad$error, "error")
+  expect_length(bad$warnings, 1L)
+  expect_warning(
+    res <- vl_render_scope(.worker_results(list(bad))),
+    class = "vellum_font_missing"
+  )
+  expect_s3_class(res[[1]], "try-error")
+})
+
 test_that("render_all renders in turn where forking is unsafe unless workers are asked for", {
   local_mocked_bindings(
     .render_on_sockets = function() TRUE,
