@@ -92,6 +92,10 @@ test_that("vl_render_scope() makes the work around a render part of it", {
   # it returns the value of its code, and an error still shows the warnings
   # raised before it
   expect_identical(vl_render_scope(1 + 1), 2)
+  expect_visible(vl_render_scope(1 + 1))
+  expect_invisible(vl_render_scope(invisible(2)))
+  expect_invisible(suppressWarnings(vl_render(s, path)))
+  expect_invisible(vl_render_scope(vl_render_scope(invisible(2))))
   w <- character()
   expect_error(
     withCallingHandlers(

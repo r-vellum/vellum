@@ -170,11 +170,14 @@
 #' @export
 vl_render_scope <- function(code) {
   if (.in_render_scope()) {
-    return(code)
+    res <- withVisible(code)
+  } else {
+    .warn_frames$render <- TRUE
+    on.exit({
+      .warn_frames$render <- FALSE
+    })
+    res <- .with_warn_frame(withVisible(code), render = TRUE)$value
   }
-  .warn_frames$render <- TRUE
-  on.exit({
-    .warn_frames$render <- FALSE
-  })
-  .with_warn_frame(code, render = TRUE)$value
+  # `vl_render()` and the others return their value invisibly through it
+  if (res$visible) res$value else invisible(res$value)
 }
