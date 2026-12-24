@@ -36,13 +36,18 @@ show when the outermost one closes. vellum's own render functions
 ([`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
 [`vl_scene_svg()`](https://r-vellum.github.io/vellum/reference/vl_scene_svg.md),
 [`vl_scene_png()`](https://r-vellum.github.io/vellum/reference/vl_scene_png.md),
+[`vl_scene_pdf()`](https://r-vellum.github.io/vellum/reference/vl_scene_png.md),
 [`vl_scene_raster()`](https://r-vellum.github.io/vellum/reference/vl_scene_raster.md),
 [`vl_pdf_pages()`](https://r-vellum.github.io/vellum/reference/vl_pdf_pages.md),
 [`vl_render_all()`](https://r-vellum.github.io/vellum/reference/vl_render_all.md),
 [`vl_render_animation()`](https://r-vellum.github.io/vellum/reference/vl_render_animation.md),
+[`vl_render_frame()`](https://r-vellum.github.io/vellum/reference/vl_render_frame.md),
 [`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md),
 [`vl_display()`](https://r-vellum.github.io/vellum/reference/vl_display.md))
 open one.
+[`vl_render_all()`](https://r-vellum.github.io/vellum/reference/vl_render_all.md)
+with `workers` brings the warnings its worker processes raise back into
+its scope.
 
 ## Examples
 

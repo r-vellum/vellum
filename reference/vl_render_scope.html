@@ -124,9 +124,11 @@ render's own instead of once per session plus once in the render.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Scopes nest: a scope opened inside another joins it, and the warnings show
 when the outermost one closes. vellum's own render functions (<code><a href="vl_scene.html">vl_render()</a></code>,
-<code><a href="vl_scene_svg.html">vl_scene_svg()</a></code>, <code><a href="vl_scene_png.html">vl_scene_png()</a></code>, <code><a href="vl_scene_raster.html">vl_scene_raster()</a></code>, <code><a href="vl_pdf_pages.html">vl_pdf_pages()</a></code>,
-<code><a href="vl_render_all.html">vl_render_all()</a></code>, <code><a href="vl_render_animation.html">vl_render_animation()</a></code>, <code><a href="vl_pptx_pages.html">vl_pptx_pages()</a></code>,
-<code><a href="vl_display.html">vl_display()</a></code>) open one.</p>
+<code><a href="vl_scene_svg.html">vl_scene_svg()</a></code>, <code><a href="vl_scene_png.html">vl_scene_png()</a></code>, <code><a href="vl_scene_png.html">vl_scene_pdf()</a></code>, <code><a href="vl_scene_raster.html">vl_scene_raster()</a></code>,
+<code><a href="vl_pdf_pages.html">vl_pdf_pages()</a></code>, <code><a href="vl_render_all.html">vl_render_all()</a></code>, <code><a href="vl_render_animation.html">vl_render_animation()</a></code>,
+<code><a href="vl_render_frame.html">vl_render_frame()</a></code>, <code><a href="vl_pptx_pages.html">vl_pptx_pages()</a></code>, <code><a href="vl_display.html">vl_display()</a></code>) open one.
+<code><a href="vl_render_all.html">vl_render_all()</a></code> with <code>workers</code> brings the warnings its worker processes
+raise back into its scope.</p>
     </div>
 
     <div class="section level2">
