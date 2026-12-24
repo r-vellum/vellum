@@ -66,9 +66,11 @@ cfg <- if (is_debug) "debug" else "release"
 # A webR build unwinds panics like every other build, so `catch_unwind` turns
 # a panic in the renderer into an R error instead of ending the session. That
 # needs the Rust standard library and the webR build to use the same
-# exception-handling model: Rust (1.93 and later) unwinds on
+# exception-handling model: rustc 1.93 and later unwinds on
 # wasm32-unknown-emscripten with wasm exceptions, and webR compiles and links
-# with `-fwasm-exceptions`.
+# with `-fwasm-exceptions`. So the wasm build needs rustc 1.93 or later, above
+# the 1.92 minimum in DESCRIPTION; older toolchains unwind with JavaScript
+# exceptions, which do not match the webR build.
 
 # read in the Makevars.in file checking
 is_windows <- .Platform[["OS.type"]] == "windows"

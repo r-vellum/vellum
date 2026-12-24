@@ -39,11 +39,11 @@ pub(crate) fn r_error(msg: impl Into<String>) -> Error {
 /// raises as an R error. On webR, where unwinding depends on the Rust
 /// toolchain and the webR build sharing one exception-handling model, an
 /// expected error does not rely on it: it is returned as an R condition of
-/// class `vellum_rust_error`, which the R wrapper
-/// raises (`.vl_raise()`; `document.rs` wraps every function returning
-/// `Fallible`). Raising it from Rust with `Rf_error` would longjmp past the
-/// extendr wrapper's frame, whose argument `Robj`s are still alive, so their
-/// protection would never be released.
+/// class `vellum_rust_error`, which the R wrapper raises (`.vl_raise()`;
+/// `document.rs` wraps every function returning `Fallible`). Raising it from
+/// Rust with `Rf_error` would longjmp past the extendr wrapper's frame, whose
+/// argument `Robj`s are still alive, so their protection would never be
+/// released.
 pub(crate) struct Fallible<T>(pub(crate) extendr_api::Result<T>);
 
 /// Run the body of an `#[extendr]` function that can fail.
