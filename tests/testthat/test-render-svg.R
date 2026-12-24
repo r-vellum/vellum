@@ -388,17 +388,20 @@ test_that("a named family in SVG text is followed by the generic family of its f
   expect_identical(fam("Arial"), "'Arial', sans-serif")
 })
 
-test_that("a named family whose kind neither its font nor its name tells has no generic family", {
-  # Palatino (a serif) carries no classification and its name says nothing:
-  # a sans-serif guess would serve a viewer without it worse than the
-  # browser's default font, a serif.
+test_that("a named family whose font file is unclassified takes its generic family from its name", {
+  # Palatino (a serif) carries no classification; its name is a known serif
+  # one, so a viewer without it gets a serif rather than a sans-serif guess.
   skip_if_not(
     "Palatino" %in% systemfonts::system_fonts()$family,
     "Palatino is not installed"
   )
   s <- vl_scene(2, 1, dpi = 100) |>
     vl_draw(vl_text_grob("hello", gp = vl_gpar(fontfamily = "Palatino")))
-  expect_match(svg_text(s, ""), "font-family=\"'Palatino'\"", fixed = TRUE)
+  expect_match(
+    svg_text(s, ""),
+    "font-family=\"'Palatino', serif\"",
+    fixed = TRUE
+  )
 })
 
 test_that("SVG text in a generic family names the font the family matched, not a fallback glyph's", {

@@ -1671,8 +1671,7 @@ fn content_hash(bytes: &[u8]) -> u32 {
 /// glyph's font is not used: it can be a fallback font (a label that starts
 /// with CJK text or an emoji). A named family is followed by the generic
 /// family of the font it was drawn in (`named_generic()`), so a viewer without
-/// it gets a font of the same kind rather than the browser's default serif;
-/// when that is not known, it is written alone.
+/// it gets a font of the same kind rather than the browser's default serif.
 /// One that is a CSS generic keyword is quoted, as only R's generics map to
 /// CSS generic families: R knows no family named `monospace` and measures it
 /// in the default font, so it is written `'monospace', sans-serif`, which a
@@ -1686,12 +1685,7 @@ fn css_font_family(run: &TextRun) -> String {
         f if CSS_GENERIC_FAMILIES.contains(&f.to_ascii_lowercase().as_str()) => {
             return format!("{}, sans-serif", css_quote(f))
         }
-        f => {
-            return match named_generic(run) {
-                Some(g) => format!("{}, {g}", css_quote(f)),
-                None => css_quote(f),
-            }
-        }
+        f => return format!("{}, {}", css_quote(f), named_generic(run)),
     };
     if run.primary.is_empty() {
         generic.to_string()
@@ -1703,11 +1697,8 @@ fn css_font_family(run: &TextRun) -> String {
 /// The CSS generic family of the font a run in a named family was drawn in:
 /// the face most of its glyphs come from (others are fallback fonts for
 /// characters the family lacks), as the file classifies itself, else as its
-/// name says ("Mono", "Code", "Sans Serif", or "Serif" without "Sans").
-/// `None` when neither says: many serif faces (Palatino, Didot) carry no
-/// classification, and guessing sans-serif would give a viewer without them
-/// a worse stand-in than the browser's default.
-fn named_generic(run: &TextRun) -> Option<&'static str> {
+/// name says (`generic_from_name()`).
+fn named_generic(run: &TextRun) -> &'static str {
     // the distinct faces, each with its glyph count; a label uses a few
     let mut faces: Vec<((&str, u32), usize)> = Vec::new();
     for (path, &face) in run.gpath.iter().zip(run.gface) {
@@ -1724,24 +1715,53 @@ fn named_generic(run: &TextRun) -> Option<&'static str> {
             Some(b) if b.1 >= f.1 => Some(b),
             _ => Some(f),
         });
-    if let Some(g) =
-        main.and_then(|((path, face), _)| crate::font::font_generic_family(path, *face))
-    {
-        return Some(g);
-    }
-    let name = run.family.to_ascii_lowercase();
+    main.and_then(|((path, face), _)| crate::font::font_generic_family(path, *face))
+        .unwrap_or_else(|| generic_from_name(run.family))
+}
+
+/// The CSS generic family a family name suggests: "Mono" or "Code" is
+/// monospace, "Sans Serif" sans-serif and "Serif" serif; so are the serif
+/// families below, many of which leave their files unclassified (Playfair
+/// Display, Palatino, Didot). Any other name is taken as sans-serif, the kind
+/// of most interface and brand fonts that carry no classification (Inter);
+/// a browser's own default is a serif, a worse stand-in for those.
+fn generic_from_name(family: &str) -> &'static str {
+    let name = family.to_ascii_lowercase();
     if name.contains("mono") || name.contains("code") {
-        Some("monospace")
-    } else if name.contains("serif") {
-        Some(if name.contains("sans") {
-            "sans-serif"
-        } else {
-            "serif"
-        })
+        "monospace"
+    } else if name.contains("sans") {
+        "sans-serif"
+    } else if name.contains("serif")
+        || name
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|w| SERIF_NAMES.iter().any(|s| w.starts_with(s)))
+    {
+        "serif"
     } else {
-        None
+        "sans-serif"
     }
 }
+
+/// The starts of words in the names of common serif families.
+const SERIF_NAMES: &[&str] = &[
+    "antiqua",
+    "baskerville",
+    "bodoni",
+    "cambria",
+    "caslon",
+    "charter",
+    "constantia",
+    "didot",
+    "garamond",
+    "georgia",
+    "lora",
+    "merriweather",
+    "minion",
+    "palatino",
+    "playfair",
+    "slab",
+    "times",
+];
 
 /// The CSS generic font-family keywords, which a browser reads as a kind of
 /// font rather than a family name unless they are quoted.
@@ -1882,9 +1902,11 @@ mod tests {
     #[test]
     fn css_font_family_follows_a_named_family_with_its_generic_family() {
         // No readable font file here: the name says what kind of font it is.
-        // Neither the file nor the name says: no generic family.
-        assert_eq!(family_of("Helvetica Neue", "", ""), "'Helvetica Neue'");
-        assert_eq!(family_of("Palatino", "", ""), "'Palatino'");
+        assert_eq!(
+            family_of("Helvetica Neue", "", ""),
+            "'Helvetica Neue', sans-serif"
+        );
+        assert_eq!(family_of("Palatino", "", ""), "'Palatino', serif");
         assert_eq!(family_of("Noto Serif", "", ""), "'Noto Serif', serif");
         assert_eq!(
             family_of("PT Sans Serif", "", ""),
@@ -1895,6 +1917,24 @@ mod tests {
             family_of("JetBrains Mono", "", ""),
             "'JetBrains Mono', monospace"
         );
+    }
+
+    #[test]
+    fn an_unclassified_family_is_serif_by_its_name_else_sans_serif() {
+        // Inter and Playfair Display leave PANOSE and the IBM class empty:
+        // Playfair is a known serif name, Inter falls back to sans-serif.
+        assert_eq!(generic_from_name("Inter"), "sans-serif");
+        assert_eq!(family_of("Inter", "", ""), "'Inter', sans-serif");
+        assert_eq!(generic_from_name("Playfair Display"), "serif");
+        assert_eq!(
+            family_of("Playfair Display", "", ""),
+            "'Playfair Display', serif"
+        );
+        assert_eq!(generic_from_name("Roboto Slab"), "serif");
+        assert_eq!(generic_from_name("Source Sans 3"), "sans-serif");
+        assert_eq!(generic_from_name("Lato"), "sans-serif");
+        // a serif name is a word of the family name, not any part of it
+        assert_eq!(generic_from_name("Colorado"), "sans-serif");
     }
 
     #[test]
