@@ -381,7 +381,7 @@ test_that("a named family in SVG text is followed by the generic family of its f
   sans <- name_of("sans")
   skip_if(identical(mono, sans), "the mono and sans fonts are one family")
   expect_identical(fam(mono), paste0("'", mono, "', monospace"))
-  expect_match(fam(sans), paste0("^'", sans, "'(, (sans-serif|serif))?$"))
+  expect_match(fam(sans), paste0("^'", sans, "', (sans-serif|serif)$"))
   skip_on_os(c("windows", "linux", "solaris"))
   # macOS: Georgia and Arial say what kind of font they are
   expect_identical(fam("Georgia"), "'Georgia', serif")

@@ -1719,22 +1719,26 @@ fn named_generic(run: &TextRun) -> &'static str {
         .unwrap_or_else(|| generic_from_name(run.family))
 }
 
-/// The CSS generic family a family name suggests: "Mono" or "Code" is
-/// monospace, "Sans Serif" sans-serif and "Serif" serif; so are the serif
-/// families below, many of which leave their files unclassified (Playfair
-/// Display, Palatino, Didot). Any other name is taken as sans-serif, the kind
-/// of most interface and brand fonts that carry no classification (Inter);
-/// a browser's own default is a serif, a worse stand-in for those.
+/// The CSS generic family a family name suggests, word by word: a word "Mono"
+/// or "Code" (or one ending in "mono", or starting "monospace") is monospace,
+/// so "Fira Code" and "DejaVu Sans Mono" are but "Encode Sans", "Lucida Sans
+/// Unicode" and "Monotype Corsiva" are not; then "Sans" is sans-serif and
+/// "Serif" serif, as is a word starting with one of the serif families below,
+/// many of which leave their files unclassified (Playfair Display, Palatino,
+/// Didot). Any other name is taken as sans-serif, the kind of most interface
+/// and brand fonts that carry no classification (Inter); a browser's own
+/// default is a serif, a worse stand-in for those.
 fn generic_from_name(family: &str) -> &'static str {
     let name = family.to_ascii_lowercase();
-    if name.contains("mono") || name.contains("code") {
+    let words = || name.split(|c: char| !c.is_ascii_alphanumeric());
+    if words()
+        .any(|w| w == "mono" || w == "code" || w.ends_with("mono") || w.starts_with("monospace"))
+    {
         "monospace"
     } else if name.contains("sans") {
         "sans-serif"
     } else if name.contains("serif")
-        || name
-            .split(|c: char| !c.is_ascii_alphanumeric())
-            .any(|w| SERIF_NAMES.iter().any(|s| w.starts_with(s)))
+        || words().any(|w| SERIF_NAMES.iter().any(|s| w.starts_with(s)))
     {
         "serif"
     } else {
@@ -1745,22 +1749,36 @@ fn generic_from_name(family: &str) -> &'static str {
 /// The starts of words in the names of common serif families.
 const SERIF_NAMES: &[&str] = &[
     "antiqua",
+    "athelas",
     "baskerville",
+    "bembo",
     "bodoni",
+    "bookman",
     "cambria",
     "caslon",
+    "century",
     "charter",
+    "cochin",
     "constantia",
+    "cormorant",
+    "crimson",
     "didot",
     "garamond",
     "georgia",
+    "goudy",
+    "literata",
     "lora",
     "merriweather",
     "minion",
     "palatino",
+    "perpetua",
     "playfair",
+    "sabon",
+    "schoolbook",
     "slab",
+    "spectral",
     "times",
+    "vollkorn",
 ];
 
 /// The CSS generic font-family keywords, which a browser reads as a kind of
@@ -1935,6 +1953,34 @@ mod tests {
         assert_eq!(generic_from_name("Lato"), "sans-serif");
         // a serif name is a word of the family name, not any part of it
         assert_eq!(generic_from_name("Colorado"), "sans-serif");
+        for serif in [
+            "Times New Roman",
+            "Crimson Pro",
+            "Cormorant Garamond",
+            "Vollkorn",
+            "Century Schoolbook",
+            "Cochin",
+        ] {
+            assert_eq!(generic_from_name(serif), "serif", "{serif}");
+        }
+    }
+
+    #[test]
+    fn mono_and_code_name_a_monospace_family_only_as_words() {
+        for mono in [
+            "Fira Code",
+            "JetBrains Mono",
+            "Source Code Pro",
+            "Roboto Mono",
+            "DejaVu Sans Mono",
+            "SFMono",
+        ] {
+            assert_eq!(generic_from_name(mono), "monospace", "{mono}");
+        }
+        for sans in ["Encode Sans", "Lucida Sans Unicode"] {
+            assert_eq!(generic_from_name(sans), "sans-serif", "{sans}");
+        }
+        assert_eq!(generic_from_name("Monotype Corsiva"), "sans-serif");
     }
 
     #[test]
