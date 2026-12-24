@@ -140,7 +140,24 @@ test_that("a deprecated alias warns when called from a script", {
 
 test_that("a deprecated alias is silent when another package calls it", {
   withr::local_options(lifecycle_verbosity = "warning")
+  withr::local_envvar(TESTTHAT_PKG = "stats")
   in_package <- new.env(parent = asNamespace("stats"))
   expect_no_warning(evalq(vellum::is_unit(1), in_package))
   expect_identical(evalq(vellum::is_unit(1), in_package), vl_is_unit(1))
+})
+
+test_that("no deprecated alias warns when another package calls it", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  local_mocked_bindings(
+    !!!rlang::rep_named(unname(deprecated_names), list(function(...) NULL))
+  )
+  # As if that package were running its own tests, where lifecycle would warn.
+  withr::local_envvar(TESTTHAT_PKG = "stats")
+  in_package <- new.env(parent = asNamespace("stats"))
+  for (old in names(deprecated_names)) {
+    alias <- getExportedValue("vellum", old)
+    in_package$alias <- alias
+    in_package$args <- if (length(formals(alias))) list("sentinel") else list()
+    expect_no_warning(evalq(do.call(alias, args), in_package), message = old)
+  }
 })

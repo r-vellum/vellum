@@ -244,11 +244,7 @@ datashade_lines <- function(
   id = NULL,
   role = NULL
 ) {
-  lifecycle::deprecate_soft(
-    "0.24.0",
-    "datashade_lines()",
-    "vl_datashade_lines()"
-  )
+  .deprecate_alias("datashade_lines()", "vl_datashade_lines()")
   .forward_deprecated("vl_datashade_lines")
 }
 
@@ -276,11 +272,7 @@ datashade_segments <- function(
   id = NULL,
   role = NULL
 ) {
-  lifecycle::deprecate_soft(
-    "0.24.0",
-    "datashade_segments()",
-    "vl_datashade_segments()"
-  )
+  .deprecate_alias("datashade_segments()", "vl_datashade_segments()")
   .forward_deprecated("vl_datashade_segments")
 }
 
@@ -334,11 +326,7 @@ edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
 #' @usage NULL
 #' @export
 element_geometry <- function(scene) {
-  lifecycle::deprecate_soft(
-    "0.24.0",
-    "element_geometry()",
-    "vl_element_geometry()"
-  )
+  .deprecate_alias("element_geometry()", "vl_element_geometry()")
   .forward_deprecated("vl_element_geometry")
 }
 
@@ -362,11 +350,7 @@ font_pin <- function(scene) {
 #' @usage NULL
 #' @export
 from_scene_spec <- function(spec) {
-  lifecycle::deprecate_soft(
-    "0.24.0",
-    "from_scene_spec()",
-    "vl_from_scene_spec()"
-  )
+  .deprecate_alias("from_scene_spec()", "vl_from_scene_spec()")
   .forward_deprecated("vl_from_scene_spec")
 }
 
@@ -464,11 +448,7 @@ linear_gradient <- function(
   extend = "pad",
   interpolation = "srgb"
 ) {
-  lifecycle::deprecate_soft(
-    "0.24.0",
-    "linear_gradient()",
-    "vl_linear_gradient()"
-  )
+  .deprecate_alias("linear_gradient()", "vl_linear_gradient()")
   .forward_deprecated("vl_linear_gradient")
 }
 
@@ -710,11 +690,7 @@ radial_gradient <- function(
   extend = "pad",
   interpolation = "srgb"
 ) {
-  lifecycle::deprecate_soft(
-    "0.24.0",
-    "radial_gradient()",
-    "vl_radial_gradient()"
-  )
+  .deprecate_alias("radial_gradient()", "vl_radial_gradient()")
   .forward_deprecated("vl_radial_gradient")
 }
 
@@ -855,11 +831,7 @@ scene_display_list <- function(
   keys = NULL,
   precision = "f32"
 ) {
-  lifecycle::deprecate_soft(
-    "0.24.0",
-    "scene_display_list()",
-    "vl_scene_display_list()"
-  )
+  .deprecate_alias("scene_display_list()", "vl_scene_display_list()")
   .forward_deprecated("vl_scene_display_list")
 }
 
