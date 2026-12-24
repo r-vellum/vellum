@@ -398,8 +398,8 @@ element table, and attaches behaviour.
 ## Development
 
 vellum wires an R package to a Rust crate via
-[extendr](https://extendr.github.io/) (crates are vendored for
-offline/CRAN builds).
+[extendr](https://extendr.rs/) (crates are vendored for offline/CRAN
+builds).
 
 ``` r
 
