@@ -291,8 +291,9 @@ impl Scene {
         outline_text: bool,
     ) -> extendr_api::Result<(String, Vec<Vec<u8>>, Vec<String>)> {
         // A group DrawingML cannot express (a mask, blend mode, effect or
-        // group opacity) is drawn through page-sized rasters, so it is held to
-        // the same pixel cap as PNG output.
+        // group opacity) is drawn through rasters that can be page-sized (a
+        // group covering the page, a blur or shadow, the mirror kept for a
+        // blend mode), so it is held to the same pixel cap as PNG output.
         if self.nodes.iter().any(|(_, n)| {
             matches!(n, Node::GroupStart { mask, alpha, blend, effect }
                 if mask.is_some() || *alpha < 1.0 || *blend != BlendKind::Normal || !effect.is_none())

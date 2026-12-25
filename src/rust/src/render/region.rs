@@ -7,12 +7,26 @@
 //! [`ExtentBackend`] measures that region from the group's content before
 //! anything is allocated, and [`RegionBackend`] draws into it.
 //!
-//! A region raster holds the same pixels as the matching part of a page-sized
-//! one. Its drawing is the page's shifted by a whole number of pixels, and the
-//! measured region contains every pixel the content can touch, so nothing it
-//! would have drawn falls outside. Groups with a blur or a shadow are measured
-//! as the whole page: a blur clamps at the raster's edges and caps its radius
-//! by the raster's size, so a smaller raster would blur differently.
+//! A region raster holds the pixels of the matching part of a page-sized
+//! one, to within rounding. Its drawing is the page's shifted by a whole
+//! number of pixels, and the measured region contains every pixel the content
+//! can touch, so nothing falls outside it. tiny-skia computes coverage from
+//! `f32` coordinates relative to the raster, so the shifted coordinates can
+//! round differently in their last bit, and an edge that lands on a coverage
+//! step can move by one: a few edge pixels may differ by one anti-aliasing
+//! step (16/255 in a channel), and no more. That is accepted for the memory
+//! and time a page-sized raster per group costs.
+//!
+//! The region is not cut to the content's clip. A path crossing the edge of
+//! the raster is cut there by tiny-skia's edge clipper, whose arithmetic
+//! depends on where that edge lies; a region cut to the clip puts edges
+//! through shapes the page raster does not cut, and moves their border pixels
+//! by up to a quarter of full coverage. Unclipped, a shape crosses the
+//! region's edge only where it also crosses the page's.
+//!
+//! Groups with a blur or a shadow are measured as the whole page: a blur
+//! clamps at the raster's edges and caps its radius by the raster's size, so
+//! a smaller raster would blur differently.
 
 use super::raster::{pen_reach, skia_stroke};
 use super::*;
@@ -95,7 +109,8 @@ pub fn mask_to_page(m: MaskLayer, region: RasterRegion, w: u32, h: u32) -> MaskL
 
 /// The raster backend drawing into a [`RasterRegion`] of the page: every transform
 /// and clip is moved by the region's offset, so the pixels land where they
-/// would on the page, less the offset.
+/// would on the page, less the offset (to within one anti-aliasing step; see
+/// the module notes).
 pub struct RegionBackend {
     rb: RasterBackend,
     region: RasterRegion,
@@ -345,8 +360,8 @@ fn path_box(path: &Path, t: &Transform) -> Bounds {
 
 /// The pixels a run of draws can touch, measured without drawing: every
 /// primitive's device box, grown by its pen's reach and a margin for
-/// anti-aliasing, and cut to its clip's box. A group with a blur or shadow
-/// makes the extent the whole page (see the module notes).
+/// anti-aliasing. Clips are left out (see the module notes). A group with a
+/// blur or shadow makes the extent the whole page.
 pub struct ExtentBackend {
     bounds: Option<Bounds>,
     whole_page: bool,
@@ -373,23 +388,7 @@ impl ExtentBackend {
         }
     }
 
-    fn add(&mut self, b: Bounds, clip: &Clip) {
-        let mut b = b;
-        for s in clip.shapes.iter().take(0) {
-            let c = match s {
-                ClipShape::Rect { w, h, transform } => mapped(0.0, 0.0, *w, *h, transform),
-                ClipShape::Path {
-                    path, transform, ..
-                } => path_box(path, transform),
-            };
-            let c = grow(c, AA_MARGIN);
-            b = [
-                b[0].max(c[0]),
-                b[1].max(c[1]),
-                b[2].min(c[2]),
-                b[3].min(c[3]),
-            ];
-        }
+    fn add(&mut self, b: Bounds) {
         if b.iter().any(|v| v.is_nan()) {
             self.whole_page = true;
             return;
@@ -411,9 +410,9 @@ impl RenderBackend for ExtentBackend {
         transform: Transform,
         _paint: &ResolvedPaint,
         _rule: FillRule,
-        clip: &Clip,
+        _clip: &Clip,
     ) {
-        self.add(grow(path_box(path, &transform), AA_MARGIN), clip);
+        self.add(grow(path_box(path, &transform), AA_MARGIN));
     }
 
     fn stroke_path(
@@ -422,17 +421,17 @@ impl RenderBackend for ExtentBackend {
         transform: Transform,
         _color: Rgba,
         stroke: &StrokeStyle,
-        clip: &Clip,
+        _clip: &Clip,
     ) {
         if stroke.width <= 0.0 {
             return;
         }
         let reach = pen_reach(&skia_stroke(stroke), &transform);
         // A crisp stroke is moved up to half a pixel onto the grid.
-        self.add(grow(path_box(path, &transform), reach + 1.0), clip);
+        self.add(grow(path_box(path, &transform), reach + 1.0));
     }
 
-    fn draw_text(&mut self, run: &TextRun, transform: Transform, clip: &Clip) {
+    fn draw_text(&mut self, run: &TextRun, transform: Transform, _clip: &Clip) {
         let base = if run.rot != 0.0 {
             transform.pre_concat(rotation_about(run.rot, run.ax, run.ay))
         } else {
@@ -468,11 +467,11 @@ impl RenderBackend for ExtentBackend {
             // A glyph sprite is placed at a quantised sub-pixel phase, within
             // a pixel of the outline.
             let b = path_box(outline.as_ref(), &base.pre_concat(place));
-            self.add(grow(b, margin + 1.0), clip);
+            self.add(grow(b, margin + 1.0));
         }
         for r in run.rules {
             if let Some(p) = text_rule_path(run, r) {
-                self.add(grow(path_box(&p, &base), margin), clip);
+                self.add(grow(path_box(&p, &base), margin));
             }
         }
     }
@@ -502,12 +501,12 @@ impl RenderBackend for ExtentBackend {
         h: f64,
         _interpolate: bool,
         transform: Transform,
-        clip: &Clip,
+        _clip: &Clip,
     ) {
         let (x0, x1) = (x - w / 2.0, x + w / 2.0);
         let (y0, y1) = (y - h / 2.0, y + h / 2.0);
         let b = mapped(x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1), &transform);
-        self.add(grow(b, AA_MARGIN), clip);
+        self.add(grow(b, AA_MARGIN));
     }
 }
 
@@ -528,73 +527,221 @@ mod tests {
         })
     }
 
+    const CLEAR: Rgba = Rgba {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 0,
+    };
+
+    fn stroke(width: f32) -> StrokeStyle {
+        StrokeStyle {
+            width,
+            dash: Vec::new(),
+            phase: 0.0,
+            cap: LineCap::Square,
+            join: LineJoin::Mitre,
+            miter: 10.0,
+            crisp: false,
+            paint: None,
+        }
+    }
+
+    /// Draw `draw` on a page-sized raster and on the region `ExtentBackend`
+    /// measures for it, and compare: outside the region the page is clear,
+    /// and inside it the two differ by at most one anti-aliasing step in at
+    /// most `max_off` pixels. Returns the region.
+    fn compare(w: u32, h: u32, max_off: usize, draw: impl Fn(&mut dyn Draw)) -> RasterRegion {
+        let mut page = RasterBackend::new(w, h, CLEAR);
+        draw(&mut page);
+        let mut ext = ExtentBackend::new();
+        draw(&mut ext);
+        let region = ext.region(w, h).unwrap();
+        let mut part = RegionBackend::new(region, CLEAR);
+        draw(&mut part);
+        let (page, part) = (page.into_pixmap(), part.into_pixmap());
+        let mut off = 0;
+        for y in 0..h as i32 {
+            for x in 0..w as i32 {
+                let p = page.pixel(x as u32, y as u32).unwrap();
+                let (rx, ry) = (x - region.x, y - region.y);
+                if rx < 0 || ry < 0 || rx >= region.w as i32 || ry >= region.h as i32 {
+                    assert_eq!(p.alpha(), 0, "page pixel ({x}, {y}) outside the region");
+                    continue;
+                }
+                let q = part.pixel(rx as u32, ry as u32).unwrap();
+                let d = [
+                    p.red().abs_diff(q.red()),
+                    p.green().abs_diff(q.green()),
+                    p.blue().abs_diff(q.blue()),
+                    p.alpha().abs_diff(q.alpha()),
+                ];
+                let worst = *d.iter().max().unwrap();
+                assert!(worst <= 16, "pixel ({x}, {y}) differs by {worst}");
+                off += (worst > 0) as usize;
+            }
+        }
+        assert!(off <= max_off, "{off} pixels differ");
+        region
+    }
+
+    /// The drawing calls the comparisons use, callable on any backend.
+    trait Draw {
+        fn fill(&mut self, path: &Path, t: Transform, paint: &ResolvedPaint, clip: &Clip);
+        fn line(&mut self, path: &Path, t: Transform, st: &StrokeStyle);
+        fn group(&mut self, mask: Option<MaskLayer>, alpha: f32);
+        fn end(&mut self);
+    }
+
+    impl<B: RenderBackend> Draw for B {
+        fn fill(&mut self, path: &Path, t: Transform, paint: &ResolvedPaint, clip: &Clip) {
+            self.fill_path(path, t, paint, FillRule::Winding, clip);
+        }
+        fn line(&mut self, path: &Path, t: Transform, st: &StrokeStyle) {
+            self.stroke_path(
+                path,
+                t,
+                Rgba {
+                    r: 0,
+                    g: 0,
+                    b: 0,
+                    a: 255,
+                },
+                st,
+                &no_clip(),
+            );
+        }
+        fn group(&mut self, mask: Option<MaskLayer>, alpha: f32) {
+            self.begin_group(mask, alpha, BlendKind::Normal, GroupEffect::default());
+        }
+        fn end(&mut self) {
+            self.end_group();
+        }
+    }
+
+    fn circle(cx: f32, cy: f32, r: f32) -> Path {
+        let mut pb = PathBuilder::new();
+        pb.push_circle(cx, cy, r);
+        pb.finish().unwrap()
+    }
+
     #[test]
     fn a_region_holds_the_pages_pixels() {
         let path = rect_path(30.3, 20.7, 15.2, 9.9).unwrap();
         let t = Transform::from_row(1.0, 0.0, 0.2, 1.0, 3.25, 1.5);
-        let clear = Rgba {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: 0,
-        };
-        let mut page = RasterBackend::new(100, 60, clear);
-        page.fill_path(&path, t, &red(), FillRule::Winding, &no_clip());
-        let mut ext = ExtentBackend::new();
-        ext.fill_path(&path, t, &red(), FillRule::Winding, &no_clip());
-        let region = ext.region(100, 60).unwrap();
+        let region = compare(100, 60, 4, |b| b.fill(&path, t, &red(), &no_clip()));
         assert!(region.w < 40 && region.h < 30);
-        let mut part = RegionBackend::new(region, clear);
-        part.fill_path(&path, t, &red(), FillRule::Winding, &no_clip());
-        let (page, part) = (page.into_pixmap(), part.into_pixmap());
-        for y in 0..60 {
-            for x in 0..100 {
-                let p = page.pixel(x, y).unwrap();
-                let inside = x as i32 >= region.x
-                    && (x as i32) < region.x + region.w as i32
-                    && y as i32 >= region.y
-                    && (y as i32) < region.y + region.h as i32;
-                if inside {
-                    let q = part
-                        .pixel((x as i32 - region.x) as u32, (y as i32 - region.y) as u32)
-                        .unwrap();
-                    assert_eq!(p, q);
-                } else {
-                    assert_eq!(p.alpha(), 0);
-                }
-            }
-        }
     }
 
     #[test]
-    fn a_clip_bounds_the_extent() {
-        let path = rect_path(0.0, 0.0, 100.0, 100.0).unwrap();
-        let shapes = [ClipShape::Rect {
-            w: 10.0,
-            h: 5.0,
-            transform: Transform::from_translate(40.0, 30.0),
+    fn curves_strokes_and_gradients_match_the_page_within_one_step() {
+        let disc = circle(120.37, 80.61, 31.3);
+        let zigzag = {
+            let mut pb = PathBuilder::new();
+            pb.move_to(60.2, 150.7);
+            pb.line_to(90.9, 120.1);
+            pb.line_to(121.3, 151.4);
+            pb.line_to(150.6, 119.8);
+            pb.finish().unwrap()
+        };
+        let grad = ResolvedPaint::Linear {
+            x1: 90.0,
+            y1: 50.0,
+            x2: 150.0,
+            y2: 110.0,
+            stops: vec![
+                Stop {
+                    offset: 0.0,
+                    color: Rgba {
+                        r: 255,
+                        g: 0,
+                        b: 0,
+                        a: 255,
+                    },
+                },
+                Stop {
+                    offset: 1.0,
+                    color: Rgba {
+                        r: 0,
+                        g: 0,
+                        b: 255,
+                        a: 128,
+                    },
+                },
+            ],
+            extend: Extend::Pad,
+        };
+        let rot = Transform::from_rotate_at(17.0, 120.0, 100.0);
+        let region = compare(320, 240, 40, |b| {
+            b.fill(&disc, rot, &grad, &no_clip());
+            b.line(&zigzag, rot, &stroke(7.3));
+        });
+        assert!(region.w < 200 && region.h < 200);
+    }
+
+    #[test]
+    fn a_clip_masks_and_nested_opacity_match_the_page_within_one_step() {
+        let shapes = [ClipShape::Path {
+            path: circle(160.0, 120.0, 40.5),
+            evenodd: false,
+            transform: Transform::identity(),
         }];
         let clip = Clip {
-            id: 1,
+            id: 7,
             shapes: &shapes,
         };
+        let a = circle(150.3, 110.2, 30.1);
+        let c = circle(175.8, 128.9, 30.1);
+        let mask_at = |region: RasterRegion| {
+            let mut mb = RegionBackend::new(region, CLEAR);
+            mb.fill_path(
+                &rect_path(140.4, 95.2, 50.0, 50.0).unwrap(),
+                Transform::identity(),
+                &red(),
+                FillRule::Winding,
+                &no_clip(),
+            );
+            MaskLayer {
+                pixmap: mb.into_pixmap(),
+                kind: MaskKind::Alpha,
+            }
+        };
+        // The mask is drawn at the region of the raster it modulates, as the
+        // walk draws it; measure that region first.
         let mut ext = ExtentBackend::new();
-        ext.fill_path(
-            &path,
-            Transform::identity(),
-            &red(),
-            FillRule::Winding,
-            &clip,
-        );
-        assert_eq!(
-            ext.region(200, 200),
-            Some(RasterRegion {
-                x: 38,
-                y: 28,
-                w: 14,
-                h: 9
-            })
-        );
+        ext.fill(&a, Transform::identity(), &red(), &clip);
+        ext.fill(&c, Transform::identity(), &red(), &clip);
+        let region = ext.region(320, 240).unwrap();
+        let page = RasterRegion::page(320, 240);
+        let mut whole = RasterBackend::new(320, 240, CLEAR);
+        let mut part = RegionBackend::new(region, CLEAR);
+        let paint = |b: &mut dyn Draw, m: MaskLayer| {
+            b.group(Some(m), 1.0);
+            b.group(None, 0.5);
+            b.fill(&a, Transform::identity(), &red(), &clip);
+            b.fill(&c, Transform::identity(), &red(), &clip);
+            b.end();
+            b.end();
+        };
+        paint(&mut whole, mask_at(page));
+        paint(&mut part, mask_at(region));
+        let (whole, part) = (whole.into_pixmap(), part.into_pixmap());
+        let mut off = 0;
+        for y in 0..240 {
+            for x in 0..320 {
+                let p = whole.pixel(x as u32, y as u32).unwrap();
+                let (rx, ry) = (x - region.x, y - region.y);
+                if rx < 0 || ry < 0 || rx >= region.w as i32 || ry >= region.h as i32 {
+                    assert_eq!(p.alpha(), 0);
+                    continue;
+                }
+                let q = part.pixel(rx as u32, ry as u32).unwrap();
+                let worst = p.alpha().abs_diff(q.alpha()).max(p.red().abs_diff(q.red()));
+                assert!(worst <= 16, "pixel ({x}, {y}) differs by {worst}");
+                off += (worst > 0) as usize;
+            }
+        }
+        assert!(off <= 20, "{off} pixels differ");
     }
 
     #[test]
