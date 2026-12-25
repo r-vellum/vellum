@@ -441,22 +441,6 @@ test_that("vl_display() needs a scene or a compile function", {
   expect_error(vl_display(compile = "x"), "must be a function")
 })
 
-test_that("a PNG declares the scene's resolution in a pHYs chunk", {
-  # 300 dpi = 11811 px per metre, which Word, PowerPoint and LaTeX read to place
-  # a 2-inch figure at 2 inches.
-  s <- vl_scene(2, 1, dpi = 300) |> vl_draw(vl_rect_grob())
-  expect_identical(png_phys(render_file(s, "png")), c(11811, 11811, 1))
-  expect_identical(png_phys(vl_scene_png(s)), c(11811, 11811, 1))
-  # A cached raster is written with the same chunk.
-  expect_identical(png_phys(render_file(s, "png")), c(11811, 11811, 1))
-  # `scale` multiplies the dpi, so the physical size stays the same.
-  expect_identical(png_phys(vl_scene_png(s, scale = 2)), c(23622, 23622, 1))
-  expect_identical(
-    png_phys(vl_scene_png(s, layer = "keyed")),
-    c(11811, 11811, 1)
-  )
-})
-
 test_that("vl_render() writes a TIFF of the PNG's pixels at the scene's resolution", {
   s <- vl_scene(1, 0.5, dpi = 40) |>
     vl_draw(vl_rect_grob(
@@ -495,4 +479,20 @@ test_that("vl_render() writes a TIFF of the PNG's pixels at the scene's resoluti
   # colour-vision simulation applies to a TIFF too
   expect_no_warning(vl_render(s, f2, cvd = "deuteranopia"))
   expect_false(identical(readBin(f2, "raw", file.size(f2)), b))
+})
+
+test_that("a PNG declares the scene's resolution in a pHYs chunk", {
+  # 300 dpi = 11811 px per metre, which Word, PowerPoint and LaTeX read to place
+  # a 2-inch figure at 2 inches.
+  s <- vl_scene(2, 1, dpi = 300) |> vl_draw(vl_rect_grob())
+  expect_identical(png_phys(render_file(s, "png")), c(11811, 11811, 1))
+  expect_identical(png_phys(vl_scene_png(s)), c(11811, 11811, 1))
+  # A cached raster is written with the same chunk.
+  expect_identical(png_phys(render_file(s, "png")), c(11811, 11811, 1))
+  # `scale` multiplies the dpi, so the physical size stays the same.
+  expect_identical(png_phys(vl_scene_png(s, scale = 2)), c(23622, 23622, 1))
+  expect_identical(
+    png_phys(vl_scene_png(s, layer = "keyed")),
+    c(11811, 11811, 1)
+  )
 })
