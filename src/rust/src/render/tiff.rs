@@ -35,8 +35,7 @@ pub(crate) fn encode_tiff(pm: &Pixmap, dpi: f64) -> Result<Vec<u8>, String> {
     z.write_all(&samples).map_err(|e| e.to_string())?;
     let data = z.finish().map_err(|e| e.to_string())?;
 
-    // Resolution as a rational with two decimals.
-    let res = (dpi.max(0.0) * 100.0).round().min(u32::MAX as f64) as u32;
+    let (res_num, res_den) = resolution_rational(dpi);
     let n_entries: u32 = if opaque { 13 } else { 14 };
     let ifd_len = 2 + 12 * n_entries + 4;
     // Out-of-line values follow the IFD: BitsPerSample, the two resolutions,
@@ -81,12 +80,37 @@ pub(crate) fn encode_tiff(pm: &Pixmap, dpi: f64) -> Result<Vec<u8>, String> {
         out.extend_from_slice(&8u16.to_le_bytes());
     }
     for _ in 0..2 {
-        out.extend_from_slice(&res.to_le_bytes());
-        out.extend_from_slice(&100u32.to_le_bytes());
+        out.extend_from_slice(&res_num.to_le_bytes());
+        out.extend_from_slice(&res_den.to_le_bytes());
     }
     debug_assert_eq!(out.len(), strip_at as usize);
     out.extend_from_slice(&data);
     Ok(out)
+}
+
+/// `dpi` as a TIFF RATIONAL: a denominator of 10000 keeps four decimals, so a
+/// small or fractional resolution is not written as 0, and the fraction is
+/// reduced. A resolution too large for that denominator drops decimals until
+/// the numerator fits.
+fn resolution_rational(dpi: f64) -> (u32, u32) {
+    let dpi = if dpi.is_finite() && dpi > 0.0 {
+        dpi
+    } else {
+        0.0
+    };
+    let mut den: u32 = 10_000;
+    while den > 1 && dpi * den as f64 > u32::MAX as f64 {
+        den /= 10;
+    }
+    let num = (dpi * den as f64).round().min(u32::MAX as f64) as u32;
+    let gcd = {
+        let (mut a, mut b) = (num, den);
+        while b != 0 {
+            (a, b) = (b, a % b);
+        }
+        a.max(1)
+    };
+    (num / gcd, den / gcd)
 }
 
 /// [`encode_tiff`] written to `path`.
@@ -139,9 +163,17 @@ mod tests {
         assert_eq!(field(&b, 277).unwrap().1, 3);
         assert!(field(&b, 338).is_none());
         let xres = field(&b, 282).unwrap().1 as usize;
-        assert_eq!((u32_at(&b, xres), u32_at(&b, xres + 4)), (30000, 100));
+        assert_eq!((u32_at(&b, xres), u32_at(&b, xres + 4)), (300, 1));
         assert_eq!(field(&b, 296).unwrap().1, 2);
         assert_eq!(strip(&b), [10, 20, 30].repeat(6));
+    }
+
+    #[test]
+    fn a_small_or_fractional_resolution_is_kept() {
+        assert_eq!(resolution_rational(0.004), (1, 250));
+        assert_eq!(resolution_rational(72.5), (145, 2));
+        assert_eq!(resolution_rational(96.0), (96, 1));
+        assert_eq!(resolution_rational(1e7), (10_000_000, 1));
     }
 
     #[test]

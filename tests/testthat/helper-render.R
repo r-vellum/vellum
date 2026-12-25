@@ -119,3 +119,25 @@ png_phys <- function(png) {
   }
   NULL
 }
+
+# The tags of a little-endian TIFF's first IFD (raw bytes `b`): a data frame
+# of `tag` and `value`, the value field read as a 32-bit integer (a single
+# SHORT sits in its low bytes).
+tiff_tags <- function(b) {
+  u16 <- function(at) sum(as.integer(b[at:(at + 1L)]) * 256^(0:1))
+  u32 <- function(at) sum(as.numeric(b[at:(at + 3L)]) * 256^(0:3))
+  ifd <- u32(5) + 1
+  e <- ifd + 2 + 12 * (seq_len(u16(ifd)) - 1L)
+  data.frame(
+    tag = vapply(e, u16, numeric(1)),
+    value = vapply(e + 8, u32, numeric(1))
+  )
+}
+
+# A TIFF's XResolution, in dots per inch.
+tiff_dpi <- function(b) {
+  u32 <- function(at) sum(as.numeric(b[at:(at + 3L)]) * 256^(0:3))
+  tags <- tiff_tags(b)
+  at <- tags$value[tags$tag == 282] + 1
+  u32(at) / u32(at + 4)
+}
