@@ -96,7 +96,8 @@ to a connection — without a temp-file round-trip.</p>
 <span>  cvd <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  layer <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"unkeyed"</span>, <span class="st">"keyed"</span>, <span class="st">"unkeyed_below"</span>, <span class="st">"unkeyed_above"</span>, <span class="st">"keyed_flagged"</span><span class="op">)</span>,</span>
 <span>  panels <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  run <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  run <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  dpi <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">vl_scene_pdf</span><span class="op">(</span><span class="va">scene</span><span class="op">)</span></span></code></pre></div>
@@ -137,6 +138,18 @@ warns if you ask for one.</p></dd>
 <dd><p>For <code>vl_scene_png()</code>: which part of the scene to draw,
 as for <code><a href="vl_scene_svg.html">vl_scene_svg()</a></code> (see its <em>Split render</em> section). The <code>"keyed"</code> layer
 has a transparent background, ready to composite over the <code>"unkeyed"</code> one.</p></dd>
+
+
+<dt id="arg-dpi">dpi<a class="anchor" aria-label="anchor" href="#arg-dpi"></a></dt>
+<dd><p>Resolution in dots per inch. For <code><a href="vl_scene.html">vl_scene()</a></code>, the scene's own
+(default 96). For the functions that render a scene (<code><a href="vl_scene.html">vl_render()</a></code>,
+<code><a href="vl_scene_svg.html">vl_scene_svg()</a></code>, <code>vl_scene_png()</code>, <code><a href="vl_scene_raster.html">vl_scene_raster()</a></code> and
+<code><a href="vl_render_frame.html">vl_render_frame()</a></code>), <code>NULL</code> (default) keeps the scene's, and a positive
+number replaces it for that render: a 6 by 4 inch scene at <code>dpi = 300</code>
+is a 1800 by 1200 pixel PNG. The layout does not change with it, since
+absolute units cover more pixels. A raster gains pixels and an SVG's
+<code>width</code> and <code>height</code> attributes, which are pixels, grow with it; a PDF's
+page size in points does not. <code>scale</code> multiplies it.</p></dd>
 
 </dl></div>
     <div class="section level2">

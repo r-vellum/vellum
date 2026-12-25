@@ -129,8 +129,10 @@ modify). <code>vl_render()</code> compiles the scene and writes the output.</p>
 
 <dt id="arg-dpi">dpi<a class="anchor" aria-label="anchor" href="#arg-dpi"></a></dt>
 <dd><p>Resolution in dots per inch. For <code>vl_scene()</code>, the scene's own
-(default 96). For <code>vl_render()</code>, <code>NULL</code> (default) keeps the scene's, and
-a number replaces it for that render: a 6 by 4 inch scene at <code>dpi = 300</code>
+(default 96). For the functions that render a scene (<code>vl_render()</code>,
+<code><a href="vl_scene_svg.html">vl_scene_svg()</a></code>, <code><a href="vl_scene_png.html">vl_scene_png()</a></code>, <code><a href="vl_scene_raster.html">vl_scene_raster()</a></code> and
+<code><a href="vl_render_frame.html">vl_render_frame()</a></code>), <code>NULL</code> (default) keeps the scene's, and a positive
+number replaces it for that render: a 6 by 4 inch scene at <code>dpi = 300</code>
 is a 1800 by 1200 pixel PNG. The layout does not change with it, since
 absolute units cover more pixels. A raster gains pixels and an SVG's
 <code>width</code> and <code>height</code> attributes, which are pixels, grow with it; a PDF's

@@ -15,7 +15,8 @@ vl_scene_svg(
   text = c("native", "outline"),
   layer = c("all", "unkeyed", "keyed", "unkeyed_below", "unkeyed_above", "keyed_flagged"),
   panels = NULL,
-  run = NULL
+  run = NULL,
+  dpi = NULL
 )
 ```
 
@@ -53,6 +54,24 @@ vl_scene_svg(
   For `layer = "keyed_flagged"`: `NULL` (the default) for every flagged
   mark, or a positive integer, the one run of flagged marks to draw (see
   the *Split render* section). Ignored for the other layers.
+
+- dpi:
+
+  Resolution in dots per inch. For
+  [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
+  the scene's own (default 96). For the functions that render a scene
+  ([`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
+  `vl_scene_svg()`,
+  [`vl_scene_png()`](https://r-vellum.github.io/vellum/reference/vl_scene_png.md),
+  [`vl_scene_raster()`](https://r-vellum.github.io/vellum/reference/vl_scene_raster.md)
+  and
+  [`vl_render_frame()`](https://r-vellum.github.io/vellum/reference/vl_render_frame.md)),
+  `NULL` (default) keeps the scene's, and a positive number replaces it
+  for that render: a 6 by 4 inch scene at `dpi = 300` is a 1800 by 1200
+  pixel PNG. The layout does not change with it, since absolute units
+  cover more pixels. A raster gains pixels and an SVG's `width` and
+  `height` attributes, which are pixels, grow with it; a PDF's page size
+  in points does not. `scale` multiplies it.
 
 ## Value
 

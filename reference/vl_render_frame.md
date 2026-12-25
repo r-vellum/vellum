@@ -22,7 +22,8 @@ vl_render_frame(
   frac_alpha = frac,
   text_variant = NULL,
   text = c("native", "outline"),
-  scale = 1
+  scale = 1,
+  dpi = NULL
 )
 ```
 
@@ -81,6 +82,22 @@ vl_render_frame(
   raster gains pixels, and an SVG's `width` and `height` attributes,
   which are pixels, grow with it (its `viewBox` grows too, so the
   drawing is the same); a PDF's page size in points is unchanged.
+
+- dpi:
+
+  Resolution in dots per inch. For
+  [`vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
+  the scene's own (default 96). For the functions that render a scene
+  ([`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
+  [`vl_scene_svg()`](https://r-vellum.github.io/vellum/reference/vl_scene_svg.md),
+  [`vl_scene_png()`](https://r-vellum.github.io/vellum/reference/vl_scene_png.md),
+  [`vl_scene_raster()`](https://r-vellum.github.io/vellum/reference/vl_scene_raster.md)
+  and `vl_render_frame()`), `NULL` (default) keeps the scene's, and a
+  positive number replaces it for that render: a 6 by 4 inch scene at
+  `dpi = 300` is a 1800 by 1200 pixel PNG. The layout does not change
+  with it, since absolute units cover more pixels. A raster gains pixels
+  and an SVG's `width` and `height` attributes, which are pixels, grow
+  with it; a PDF's page size in points does not. `scale` multiplies it.
 
 ## Value
 
