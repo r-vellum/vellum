@@ -144,7 +144,10 @@ batches, and there a later line passes under an earlier head.</p>
 directly: <code><a href="vl_scene.html">vl_render()</a></code>, <code><a href="vl_scene_svg.html">vl_scene_svg()</a></code>, <code><a href="vl_hit_test.html">vl_hit_test()</a></code>, <code><a href="vl_display.html">vl_display()</a></code>
 and the rest convert it with <code>as_vellum()</code> at its default size (7 by 7
 inches). Call <code>as_vellum()</code> yourself, or <code>vl_render_grid()</code>, to choose the
-size.</p>
+size. Each call converts the plot again, and for a ggplot that conversion
+(ggplot2 building and drawing the plot) takes most of the call's time: to
+ask several questions of one plot, such as <code><a href="vl_hit_test.html">vl_hit_test()</a></code> at many
+points, convert it once with <code>s &lt;- as_vellum(p)</code> and pass <code>s</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="data-identity">Data identity<a class="anchor" aria-label="anchor" href="#data-identity"></a></h2>

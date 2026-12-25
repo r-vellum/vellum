@@ -72,7 +72,11 @@ directly:
 [`vl_display()`](https://r-vellum.github.io/vellum/reference/vl_display.md)
 and the rest convert it with `as_vellum()` at its default size (7 by 7
 inches). Call `as_vellum()` yourself, or `vl_render_grid()`, to choose
-the size.
+the size. Each call converts the plot again, and for a ggplot that
+conversion (ggplot2 building and drawing the plot) takes most of the
+call's time: to ask several questions of one plot, such as
+[`vl_hit_test()`](https://r-vellum.github.io/vellum/reference/vl_hit_test.md)
+at many points, convert it once with `s <- as_vellum(p)` and pass `s`.
 
 ## Data identity
 
