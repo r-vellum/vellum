@@ -521,3 +521,32 @@ test_that("vl_render() renders at the dpi it is given, multiplied by scale", {
   vl_render(s, g, dpi = 48)
   expect_match(readLines(g, warn = FALSE)[2], 'width="96" height="48"')
 })
+
+test_that("the scene renderers render at the dpi they are given, as vl_render() does", {
+  s <- vl_scene(2, 1, dpi = 96) |> vl_draw(vl_rect_grob())
+  expect_identical(dim(vl_scene_raster(s, dpi = 150)), c(4L, 300L, 150L))
+  expect_identical(dim(vl_scene_raster(s)), c(4L, 192L, 96L))
+  expect_match(vl_scene_svg(s, dpi = 48), 'width="96" height="48"')
+  expect_identical(png_phys(vl_scene_png(s, dpi = 150))[1], 5906)
+  # scale multiplies it
+  expect_identical(png_phys(vl_scene_png(s, dpi = 150, scale = 2))[1], 11811)
+  expect_identical(
+    vl_scene_png(s, dpi = 192),
+    vl_scene_png(s, scale = 2)
+  )
+  f <- withr::local_tempfile(fileext = ".png")
+  b <- vl_scene(2, 1, dpi = 96) |>
+    vl_draw(vl_rect_grob(width = 0.5, gp = vl_gpar(fill = "red")))
+  vl_render_frame(list(s, b), 1, 0.5, f, dpi = 150)
+  expect_identical(png_phys(f)[1], 5906)
+  vl_render_frame(list(s, b), 1, 0.5, f, dpi = 150, scale = 2)
+  expect_identical(png_phys(f)[1], 11811)
+  for (bad in list(0, -1, "300", c(1, 2), NA)) {
+    expect_error(vl_scene_raster(s, dpi = bad), "dpi")
+    expect_error(vl_scene_svg(s, dpi = bad), "dpi")
+    expect_error(vl_scene_png(s, dpi = bad), "dpi")
+    expect_error(vl_render_frame(list(s, b), 1, 0.5, f, dpi = bad), "dpi")
+  }
+  # checked before the input is converted
+  expect_error(vl_scene_svg(list(), dpi = -1), "dpi")
+})

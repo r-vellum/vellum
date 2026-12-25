@@ -261,8 +261,10 @@ vellum_scene <- S7::new_class(
 #'
 #' @param width,height Page size ([vl_unit()] or numeric inches).
 #' @param dpi Resolution in dots per inch. For `vl_scene()`, the scene's own
-#'   (default 96). For [vl_render()], `NULL` (default) keeps the scene's, and
-#'   a number replaces it for that render: a 6 by 4 inch scene at `dpi = 300`
+#'   (default 96). For the functions that render a scene ([vl_render()],
+#'   [vl_scene_svg()], [vl_scene_png()], [vl_scene_raster()] and
+#'   [vl_render_frame()]), `NULL` (default) keeps the scene's, and a positive
+#'   number replaces it for that render: a 6 by 4 inch scene at `dpi = 300`
 #'   is a 1800 by 1200 pixel PNG. The layout does not change with it, since
 #'   absolute units cover more pixels. A raster gains pixels and an SVG's
 #'   `width` and `height` attributes, which are pixels, grow with it; a PDF's

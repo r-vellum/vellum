@@ -11,7 +11,8 @@ vl_scene_png(
   cvd = "none",
   layer = c("all", "unkeyed", "keyed", "unkeyed_below", "unkeyed_above", "keyed_flagged"),
   panels = NULL,
-  run = NULL
+  run = NULL,
+  dpi = NULL
 )
 
 vl_scene_pdf(scene)
@@ -41,6 +42,16 @@ warns if you ask for one.}
 \item{layer, panels, run}{For \code{vl_scene_png()}: which part of the scene to draw,
 as for \code{\link[=vl_scene_svg]{vl_scene_svg()}} (see its \emph{Split render} section). The \code{"keyed"} layer
 has a transparent background, ready to composite over the \code{"unkeyed"} one.}
+
+\item{dpi}{Resolution in dots per inch. For \code{vl_scene()}, the scene's own
+(default 96). For the functions that render a scene (\code{\link[=vl_render]{vl_render()}},
+\code{\link[=vl_scene_svg]{vl_scene_svg()}}, \code{\link[=vl_scene_png]{vl_scene_png()}}, \code{\link[=vl_scene_raster]{vl_scene_raster()}} and
+\code{\link[=vl_render_frame]{vl_render_frame()}}), \code{NULL} (default) keeps the scene's, and a positive
+number replaces it for that render: a 6 by 4 inch scene at \code{dpi = 300}
+is a 1800 by 1200 pixel PNG. The layout does not change with it, since
+absolute units cover more pixels. A raster gains pixels and an SVG's
+\code{width} and \code{height} attributes, which are pixels, grow with it; a PDF's
+page size in points does not. \code{scale} multiplies it.}
 }
 \value{
 A raw vector: the encoded PNG or PDF document.

@@ -54,12 +54,8 @@ vl_render <- function(
     ))
   }
   text <- match.arg(text)
-  .check_number(dpi, "dpi", min = 0, inclusive = FALSE, allow_null = TRUE)
-  scene <- as_vellum_scene(scene)
-  if (!is.null(dpi)) {
-    scene <- S7::set_props(scene, dpi = as.double(dpi))
-  }
-  scene <- .apply_scale(scene, scale)
+  .check_dpi_arg(dpi)
+  scene <- .apply_scale(.apply_dpi(as_vellum_scene(scene), dpi), scale)
   ext <- tolower(tools::file_ext(path))
   cvd <- .check_cvd(cvd, format = ext)
   s <- .scene_to_backend(scene, debug = debug, cvd = cvd)
@@ -168,19 +164,21 @@ vl_scene_svg <- function(
     "keyed_flagged"
   ),
   panels = NULL,
-  run = NULL
+  run = NULL,
+  dpi = NULL
 ) {
   # the warnings of everything this renders show once (`vl_render_scope()`)
   if (!.in_render_scope()) {
     return(vl_render_scope(
-      vl_scene_svg(scene, text, layer, panels, run)
+      vl_scene_svg(scene, text, layer, panels, run, dpi)
     ))
   }
   text <- match.arg(text)
   layer <- match.arg(layer)
   panels <- .check_panels(panels)
   run <- .check_run(run)
-  scene <- as_vellum_scene(scene)
+  .check_dpi_arg(dpi)
+  scene <- .apply_dpi(as_vellum_scene(scene), dpi)
   s <- .scene_to_backend(scene)
   s$render_svg_string(
     identical(text, "outline"),
@@ -281,11 +279,13 @@ vl_scene_png <- function(
     "keyed_flagged"
   ),
   panels = NULL,
-  run = NULL
+  run = NULL,
+  dpi = NULL
 ) {
   layer <- match.arg(layer)
   panels <- .check_panels(panels)
   run <- .check_run(run)
+  .check_dpi_arg(dpi)
   .scene_bytes(
     scene,
     "png",
@@ -293,7 +293,8 @@ vl_scene_png <- function(
     cvd,
     layer = layer,
     panels = panels,
-    run = run
+    run = run,
+    dpi = dpi
   )
 }
 
@@ -312,15 +313,16 @@ vl_scene_pdf <- function(scene) {
   cvd = "none",
   layer = "all",
   panels = NULL,
-  run = 0L
+  run = 0L,
+  dpi = NULL
 ) {
   # the warnings of everything this renders show once (`vl_render_scope()`)
   if (!.in_render_scope()) {
     return(vl_render_scope(
-      .scene_bytes(scene, kind, scale, cvd, layer, panels, run)
+      .scene_bytes(scene, kind, scale, cvd, layer, panels, run, dpi)
     ))
   }
-  scene <- .apply_scale(as_vellum_scene(scene), scale)
+  scene <- .apply_scale(.apply_dpi(as_vellum_scene(scene), dpi), scale)
   cvd <- .check_cvd(cvd, format = kind)
   s <- .scene_to_backend(scene, cvd = cvd)
   res <- if (identical(kind, "png")) {
@@ -370,6 +372,28 @@ vl_scene_pdf <- function(scene) {
   cvd
 }
 
+# `dpi` (`NULL` or a positive number) for a render, checked as `vl_render()`
+# checks it.
+.check_dpi_arg <- function(dpi, call = parent.frame()) {
+  .check_number(
+    dpi,
+    "dpi",
+    min = 0,
+    inclusive = FALSE,
+    allow_null = TRUE,
+    call = call
+  )
+}
+
+# The scene at resolution `dpi` for one render, or as it is for `NULL`. The
+# layout is unchanged: absolute units cover more pixels.
+.apply_dpi <- function(scene, dpi) {
+  if (is.null(dpi)) {
+    return(scene)
+  }
+  S7::set_props(scene, dpi = as.double(dpi))
+}
+
 .apply_scale <- function(scene, scale) {
   if (length(scale) != 1L || is.na(scale) || !is.numeric(scale) || scale <= 0) {
     cli::cli_abort("{.arg scale} must be a single positive number.")
@@ -417,15 +441,16 @@ vl_scene_pdf <- function(scene) {
 #' dim(vl_scene_raster(s)) # c(4, width_px, height_px)
 #' @importFrom grDevices as.raster
 #' @export
-vl_scene_raster <- function(scene, cvd = "none") {
+vl_scene_raster <- function(scene, cvd = "none", dpi = NULL) {
   # the warnings of everything this renders show once (`vl_render_scope()`)
   if (!.in_render_scope()) {
     return(vl_render_scope(
-      vl_scene_raster(scene, cvd)
+      vl_scene_raster(scene, cvd, dpi)
     ))
   }
   cvd <- .check_cvd(cvd)
-  s <- .scene_to_backend(as_vellum_scene(scene), cvd = cvd)
+  .check_dpi_arg(dpi)
+  s <- .scene_to_backend(.apply_dpi(as_vellum_scene(scene), dpi), cvd = cvd)
   d <- s$dim()
   array(s$rgba(), dim = c(4L, d[1], d[2]))
 }

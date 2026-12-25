@@ -4,7 +4,7 @@
 \alias{vl_scene_raster}
 \title{Read a rendered scene back as pixels}
 \usage{
-vl_scene_raster(scene, cvd = "none")
+vl_scene_raster(scene, cvd = "none", dpi = NULL)
 }
 \arguments{
 \item{scene}{A \code{\link[=vl_scene]{vl_scene()}} (or anything with an \code{\link[=as_vellum_scene]{as_vellum_scene()}} method).}
@@ -18,6 +18,16 @@ simulation is a post-pass over the finished raster using the Machado et al.
 into a one-line change instead of an export-and-upload round trip. \strong{Raster
 output only} — a vector format has no pixels to transform, and \code{vl_render()}
 warns if you ask for one.}
+
+\item{dpi}{Resolution in dots per inch. For \code{vl_scene()}, the scene's own
+(default 96). For the functions that render a scene (\code{\link[=vl_render]{vl_render()}},
+\code{\link[=vl_scene_svg]{vl_scene_svg()}}, \code{\link[=vl_scene_png]{vl_scene_png()}}, \code{\link[=vl_scene_raster]{vl_scene_raster()}} and
+\code{\link[=vl_render_frame]{vl_render_frame()}}), \code{NULL} (default) keeps the scene's, and a positive
+number replaces it for that render: a 6 by 4 inch scene at \code{dpi = 300}
+is a 1800 by 1200 pixel PNG. The layout does not change with it, since
+absolute units cover more pixels. A raster gains pixels and an SVG's
+\code{width} and \code{height} attributes, which are pixels, grow with it; a PDF's
+page size in points does not. \code{scale} multiplies it.}
 }
 \value{
 \code{vl_scene_raster()}: an integer array of dimension \code{c(4, width, height)}.
