@@ -30,7 +30,10 @@
 #' directly: [vl_render()], [vl_scene_svg()], [vl_hit_test()], [vl_display()]
 #' and the rest convert it with `as_vellum()` at its default size (7 by 7
 #' inches). Call `as_vellum()` yourself, or `vl_render_grid()`, to choose the
-#' size.
+#' size. Each call converts the plot again, and for a ggplot that conversion
+#' (ggplot2 building and drawing the plot) takes most of the call's time: to
+#' ask several questions of one plot, such as [vl_hit_test()] at many
+#' points, convert it once with `s <- as_vellum(p)` and pass `s`.
 #'
 #' @section Data identity:
 #' A ggplot whose layer data has a `data_id` or a `tooltip` column (map them
