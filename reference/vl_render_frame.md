@@ -68,7 +68,8 @@ vl_render_frame(
   For SVG and PowerPoint output, how text is written: `"native"`
   (default) emits selectable, editable text referencing system fonts,
   `"outline"` emits glyph outlines (pixel-faithful, identical to the
-  raster/PDF backends, but not selectable). Ignored for PNG/PDF.
+  raster/PDF backends, but not selectable). Ignored for PNG, TIFF and
+  PDF.
 
 - scale:
 

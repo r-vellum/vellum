@@ -111,19 +111,25 @@ vl_render(
 - path:
 
   Output file path; the format is taken from the extension (`.png`,
-  `.svg`, `.pdf`, or `.pptx`). A `.pptx` is a one-slide PowerPoint file
-  of editable shapes at the scene's size (see
+  `.tif`/`.tiff`, `.svg`, `.pdf`, or `.pptx`). A `.pptx` is a one-slide
+  PowerPoint file of editable shapes at the scene's size (see
   [`vl_as_dml()`](https://r-vellum.github.io/vellum/reference/vl_as_dml.md)
   for what that means, and
   [`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md)
-  for several slides); it needs no other package.
+  for several slides); it needs no other package. A TIFF is the same
+  raster as the PNG, Deflate-compressed and declaring the scene's
+  resolution, in RGB when the background is opaque (the form journals
+  ask for) and RGBA otherwise. JPEG is not written: a PNG or TIFF is
+  lossless, and a plot's flat colours and sharp edges are what JPEG
+  compresses worst.
 
 - text:
 
   For SVG and PowerPoint output, how text is written: `"native"`
   (default) emits selectable, editable text referencing system fonts,
   `"outline"` emits glyph outlines (pixel-faithful, identical to the
-  raster/PDF backends, but not selectable). Ignored for PNG/PDF.
+  raster/PDF backends, but not selectable). Ignored for PNG, TIFF and
+  PDF.
 
 - debug:
 
