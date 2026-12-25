@@ -545,7 +545,11 @@ pub fn variable_stroke(
 
 /// Most dash pieces one polyline is cut into; a pattern finer than that (a
 /// dash a fraction of a pixel long on a long line) is drawn solid instead.
-const MAX_DASHES: usize = 100_000;
+pub const MAX_DASHES: usize = 100_000;
+
+/// Half the length of the stub a zero-length dash is drawn as, in px: long
+/// enough to give the stub a direction for its caps, far too short to see.
+const DOT_HALF: f64 = 1e-4;
 
 /// The "on" pieces of an open polyline under a dash pattern, measured in arc
 /// length, as `(x, y, hw, nper)` sub-paths for [`variable_stroke`].
@@ -555,15 +559,20 @@ const MAX_DASHES: usize = 100_000;
 /// along the line. A cut falls inside a segment, where the half-width is
 /// interpolated linearly, so each piece tapers exactly as the whole stroke
 /// does. The vertices inside a piece are kept, so a piece that runs round a
-/// corner keeps its join. An empty or degenerate pattern, or one that would
-/// cut the line into more than `MAX_DASHES` pieces, returns the line whole.
+/// corner keeps its join. A zero-length dash (`lty = "03"`) is a dot: with
+/// `dots`, the round or square cap it would have, a stub too short to see
+/// along the line under the caps; without (butt caps), nothing. An empty or
+/// degenerate pattern returns the line whole; one that would cut the line into
+/// more than `MAX_DASHES` pieces returns `None`.
+#[allow(clippy::type_complexity)]
 pub fn dash_split(
     x: &[f64],
     y: &[f64],
     hw: &[f64],
     dash: &[f64],
     phase: f64,
-) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<i32>) {
+    dots: bool,
+) -> Option<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<i32>)> {
     let n = x.len().min(y.len()).min(hw.len());
     let whole = || {
         (
@@ -580,13 +589,18 @@ pub fn dash_split(
         && period.is_finite()
         && period > 0.0;
     if n < 2 || !valid {
-        return whole();
+        return Some(whole());
     }
     let total: f64 = (1..n)
         .map(|i| (x[i] - x[i - 1]).hypot(y[i] - y[i - 1]))
         .sum();
-    if !total.is_finite() || total / period * dash.len() as f64 > MAX_DASHES as f64 {
-        return whole();
+    if !total.is_finite() {
+        return Some(whole());
+    }
+    // one piece per "on" element of every period the line spans
+    let pieces = (total / period).ceil() * (dash.len() / 2) as f64 + 1.0;
+    if pieces > MAX_DASHES as f64 {
+        return None;
     }
     // Where the pattern stands at the start of the line: element `k`, with
     // `rem` px of it left.
@@ -605,14 +619,16 @@ pub fn dash_split(
     };
     let (mut ox, mut oy, mut ohw, mut nper) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut count = 0i32;
-    let mut push = |px: f64, py: f64, ph: f64, count: &mut i32| {
-        ox.push(px);
-        oy.push(py);
-        ohw.push(ph);
-        *count += 1;
-    };
+    macro_rules! push {
+        ($px:expr, $py:expr, $ph:expr) => {{
+            ox.push($px);
+            oy.push($py);
+            ohw.push($ph);
+            count += 1;
+        }};
+    }
     if k.is_multiple_of(2) {
-        push(x[0], y[0], hw[0], &mut count);
+        push!(x[0], y[0], hw[0]);
     }
     for i in 1..n {
         let (ax, ay, ah) = (x[i - 1], y[i - 1], hw[i - 1]);
@@ -628,18 +644,34 @@ pub fn dash_split(
             let (cx, cy, ch) = (ax + f * (bx - ax), ay + f * (by - ay), ah + f * (bh - ah));
             if k.is_multiple_of(2) {
                 // an "on" element ends here: close its piece
-                push(cx, cy, ch, &mut count);
-                nper.push(count);
+                push!(cx, cy, ch);
+                let m = ox.len();
+                if count == 2 && (ox[m - 1] - ox[m - 2]).hypot(oy[m - 1] - oy[m - 2]) < EPS_PT {
+                    if dots && len > 0.0 {
+                        let (ux, uy) = ((bx - ax) / len, (by - ay) / len);
+                        ox[m - 2] -= DOT_HALF * ux;
+                        oy[m - 2] -= DOT_HALF * uy;
+                        ox[m - 1] += DOT_HALF * ux;
+                        oy[m - 1] += DOT_HALF * uy;
+                        nper.push(count);
+                    } else {
+                        ox.truncate(m - 2);
+                        oy.truncate(m - 2);
+                        ohw.truncate(m - 2);
+                    }
+                } else {
+                    nper.push(count);
+                }
                 count = 0;
             } else {
-                push(cx, cy, ch, &mut count);
+                push!(cx, cy, ch);
             }
             k = (k + 1) % dash.len();
             rem = dash[k];
         }
         rem -= len - t;
         if k.is_multiple_of(2) {
-            push(bx, by, bh, &mut count);
+            push!(bx, by, bh);
         }
     }
     if k.is_multiple_of(2) && count >= 2 {
@@ -650,7 +682,7 @@ pub fn dash_split(
         oy.truncate(keep);
         ohw.truncate(keep);
     }
-    (ox, oy, ohw, nper)
+    Some((ox, oy, ohw, nper))
 }
 
 #[cfg(test)]
@@ -1116,7 +1148,15 @@ mod tests {
 
     #[test]
     fn dash_split_cuts_a_line_into_its_dashes_by_arc_length() {
-        let r = dash_split(&[0.0, 100.0], &[0.0, 0.0], &[1.0, 1.0], &[10.0, 10.0], 0.0);
+        let r = dash_split(
+            &[0.0, 100.0],
+            &[0.0, 0.0],
+            &[1.0, 1.0],
+            &[10.0, 10.0],
+            0.0,
+            true,
+        )
+        .unwrap();
         let p = pieces(&r);
         assert_eq!(p.len(), 5);
         for (i, d) in p.iter().enumerate() {
@@ -1128,7 +1168,15 @@ mod tests {
 
     #[test]
     fn dash_split_interpolates_the_half_width_at_each_cut() {
-        let r = dash_split(&[0.0, 100.0], &[0.0, 0.0], &[0.0, 10.0], &[25.0, 25.0], 0.0);
+        let r = dash_split(
+            &[0.0, 100.0],
+            &[0.0, 0.0],
+            &[0.0, 10.0],
+            &[25.0, 25.0],
+            0.0,
+            true,
+        )
+        .unwrap();
         let p = pieces(&r);
         assert_eq!(p.len(), 2);
         assert!((p[0][0][2] - 0.0).abs() < 1e-9);
@@ -1147,7 +1195,9 @@ mod tests {
             &[1.0, 1.0, 1.0],
             &[15.0, 100.0],
             0.0,
-        );
+            true,
+        )
+        .unwrap();
         let p = pieces(&r);
         assert_eq!(p.len(), 1);
         assert_eq!(p[0].len(), 3);
@@ -1158,7 +1208,15 @@ mod tests {
     #[test]
     fn dash_split_phase_shifts_the_pattern() {
         // a phase of 15 starts half way into the first gap
-        let r = dash_split(&[0.0, 40.0], &[0.0, 0.0], &[1.0, 1.0], &[10.0, 10.0], 15.0);
+        let r = dash_split(
+            &[0.0, 40.0],
+            &[0.0, 0.0],
+            &[1.0, 1.0],
+            &[10.0, 10.0],
+            15.0,
+            true,
+        )
+        .unwrap();
         let p = pieces(&r);
         assert_eq!(p.len(), 2);
         assert!((p[0][0][0] - 5.0).abs() < 1e-9 && (p[0][1][0] - 15.0).abs() < 1e-9);
@@ -1174,25 +1232,102 @@ mod tests {
                 &[1.0, 2.0, 1.0],
                 dash,
                 0.0,
-            );
+                true,
+            )
+            .unwrap();
             assert_eq!(r.3, vec![3]);
             assert_eq!(r.0, vec![0.0, 5.0, 9.0]);
         }
-        // a pattern far finer than a pixel is drawn solid rather than cut
-        // into millions of pieces
-        let r = dash_split(&[0.0, 1e6], &[0.0, 0.0], &[1.0, 1.0], &[0.001, 0.001], 0.0);
-        assert_eq!(r.3, vec![2]);
+        // a pattern far finer than a pixel is refused rather than cut into
+        // millions of pieces
+        let r = dash_split(
+            &[0.0, 1e6],
+            &[0.0, 0.0],
+            &[1.0, 1.0],
+            &[0.001, 0.001],
+            0.0,
+            true,
+        );
+        assert!(r.is_none());
     }
 
     #[test]
     fn dashed_variable_stroke_has_one_outline_per_dash() {
-        let (x, y, hw, nper) =
-            dash_split(&[0.0, 100.0], &[0.0, 0.0], &[0.5, 3.0], &[10.0, 10.0], 0.0);
+        let (x, y, hw, nper) = dash_split(
+            &[0.0, 100.0],
+            &[0.0, 0.0],
+            &[0.5, 3.0],
+            &[10.0, 10.0],
+            0.0,
+            true,
+        )
+        .unwrap();
         let nib = Nib {
             cap: Cap::Butt,
             ..Nib::default()
         };
         let (_, _, onper) = variable_stroke(&x, &y, &nper, &hw, false, &nib);
         assert_eq!(onper.len(), 5);
+    }
+
+    #[test]
+    fn dash_split_counts_pieces_against_the_limit() {
+        // 80,000 dashes of a two-element pattern are within the limit
+        let len = 80_000.0 * 2.0;
+        let r = dash_split(
+            &[0.0, len],
+            &[0.0, 0.0],
+            &[1.0, 1.0],
+            &[1.0, 1.0],
+            0.0,
+            true,
+        );
+        assert_eq!(r.unwrap().3.len(), 80_000);
+        // 120,000 are not
+        let len = 120_000.0 * 2.0;
+        let r = dash_split(
+            &[0.0, len],
+            &[0.0, 0.0],
+            &[1.0, 1.0],
+            &[1.0, 1.0],
+            0.0,
+            true,
+        );
+        assert!(r.is_none());
+    }
+
+    #[test]
+    fn dash_split_draws_a_zero_length_dash_as_a_dot_or_nothing() {
+        // `lty = "03"`: a zero-length dash every 3 px
+        let dots = dash_split(
+            &[0.0, 10.0],
+            &[0.0, 0.0],
+            &[1.0, 1.0],
+            &[0.0, 3.0],
+            0.0,
+            true,
+        )
+        .unwrap();
+        let p = pieces(&dots);
+        assert_eq!(p.len(), 4);
+        for (i, d) in p.iter().enumerate() {
+            assert_eq!(d.len(), 2);
+            let mid = (d[0][0] + d[1][0]) / 2.0;
+            assert!((mid - 3.0 * i as f64).abs() < 1e-9);
+            assert!(d[1][0] > d[0][0]);
+        }
+        let nib = Nib::default();
+        let (_, _, onper) = variable_stroke(&dots.0, &dots.1, &dots.3, &dots.2, false, &nib);
+        assert_eq!(onper.len(), 4);
+        let none = dash_split(
+            &[0.0, 10.0],
+            &[0.0, 0.0],
+            &[1.0, 1.0],
+            &[0.0, 3.0],
+            0.0,
+            false,
+        )
+        .unwrap();
+        assert!(none.3.is_empty() && none.0.is_empty());
     }
 }

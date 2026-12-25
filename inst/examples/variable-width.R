@@ -17,8 +17,9 @@
 # bends and the inner side of each join.
 #
 # A varying-width stroke is an outline that gets filled (no backend can stroke
-# one path at several widths), so the stroke colour paints the ribbon, `lty`
-# does not apply, and PNG/SVG/PDF all get the same geometry.
+# one path at several widths), so the stroke colour paints the ribbon and
+# PNG/SVG/PDF all get the same geometry. A dashed `lty` cuts the line into
+# tapered dashes, the pattern scaled by the line's mean width.
 #
 # Run with:  Rscript inst/examples/variable-width.R  [output.png|.svg|.pdf]
 

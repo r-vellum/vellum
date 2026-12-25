@@ -424,6 +424,50 @@ test_that("a dashed profile draws one tapered outline per dash", {
   expect_lt(ink, 0.65)
 })
 
+test_that("a blank profile draws nothing, as a blank constant line does", {
+  g <- function(lty) {
+    vl_lines_grob(
+      c(0.1, 0.9),
+      c(0.5, 0.5),
+      gp = vl_gpar(col = "black", lwd = 6, lty = lty),
+      lwd_profile = c(0.5, 2)
+    )
+  }
+  expect_identical(nonwhite(sc(g("blank"))), 0L)
+  expect_identical(nonwhite(sc(g(0))), 0L)
+  expect_gt(nonwhite(sc(g("solid"))), 0)
+})
+
+test_that("a zero-length dash on a profile is a dot under round or square caps", {
+  g <- function(lineend) {
+    vl_lines_grob(
+      c(0.1, 0.9),
+      c(0.5, 0.5),
+      gp = vl_gpar(col = "black", lwd = 6, lty = "08", lineend = lineend),
+      lwd_profile = c(1, 1.5)
+    )
+  }
+  subpaths <- function(svg) lengths(regmatches(svg, gregexpr("M", svg)))
+  round <- vl_scene_svg(sc(g("round")))
+  expect_gt(subpaths(round), 5L)
+  expect_gt(nonwhite(sc(g("round"))), 0)
+  expect_gt(nonwhite(sc(g("square"))), nonwhite(sc(g("round"))))
+  expect_identical(nonwhite(sc(g("butt"))), 0L)
+})
+
+test_that("a pattern too fine to cut is drawn solid, with a warning", {
+  g <- vl_lines_grob(
+    c(0.05, 0.95),
+    c(0.5, 0.5),
+    gp = vl_gpar(col = "black", lwd = 0.001, lty = "11"),
+    lwd_profile = c(1, 1)
+  )
+  expect_warning(
+    vl_render(sc(g), withr::local_tempfile(fileext = ".png")),
+    "drawn solid"
+  )
+})
+
 test_that("a dashed profile renders on all three backends", {
   g <- vl_lines_grob(
     c(0.1, 0.4, 0.7, 0.9),

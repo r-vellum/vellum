@@ -328,6 +328,10 @@ pub(super) fn draw_var_stroke<B: RenderBackend>(
     // Painted with the STROKE colour: this is a stroke that happens to be drawn
     // as a fill, so a gradient/pattern `col` paints the ribbon the way it would
     // ramp along the stroke.
+    // A blank line type draws no stroke, as on the constant-width path.
+    if matches!(gp.lty, Lty::Blank) {
+        return;
+    }
     let paint = match (&gp.col_paint, gp.col) {
         (Some(p), _) => resolve_paint(p, vp),
         (None, Some(c)) => ResolvedPaint::Solid(c),
@@ -382,9 +386,22 @@ pub(super) fn draw_var_stroke<B: RenderBackend>(
     // both ends and its joins inside. The pattern scales by the line width, as
     // a constant-width dash does; for a width that varies, by its mean along
     // the line, so the dashes keep one rhythm from the thin end to the thick.
+    // A zero-length dash is a dot under round or square caps, nothing under
+    // butt caps, as a constant-width stroke draws it.
     let dash = var_stroke_dash(gp, &px, &py, &phw);
-    let (px, py, phw, nper) = match &dash {
-        Some((pattern, phase)) => crate::ribbon::dash_split(&px, &py, &phw, pattern, *phase),
+    let split = dash.as_ref().and_then(|(pattern, phase)| {
+        let dots = nib.cap != crate::ribbon::Cap::Butt;
+        let pieces = crate::ribbon::dash_split(&px, &py, &phw, pattern, *phase, dots);
+        if pieces.is_none() {
+            super::draw::note_walk_warning(format!(
+                "a dashed variable-width line would be cut into more than {} dashes, so it is drawn solid",
+                crate::ribbon::MAX_DASHES
+            ));
+        }
+        pieces
+    });
+    let (px, py, phw, nper) = match split {
+        Some(pieces) => pieces,
         None => {
             let n = px.len() as i32;
             (px, py, phw, vec![n])

@@ -460,11 +460,16 @@ is byte-for-byte the output you got before this argument existed.
 
 A varying-width stroke is generated as an outline and \strong{filled} (no backend
 can stroke one path at several widths), so PNG, SVG and PDF all get the same
-geometry -- it degrades nowhere. Two consequences: the stroke colour paints
-the ribbon while \code{lty} and dashing do not apply, and each ribbon is unique
-geometry, so it opts out of the batching fast paths -- fine for the low
-element counts this is meant for, not for a million points. Cannot be
-combined with \code{sketch}. For a profile spread by \strong{arc length} rather than
+geometry -- it degrades nowhere. The stroke colour paints the ribbon. A
+dashed \code{lty} cuts the line into its dashes along its length, each a
+tapered piece with the line's caps and joins; the pattern scales by the
+line's mean width, as a constant-width dash scales by its width. A
+zero-length dash (\code{lty = "03"}) is a dot under round or square caps, and
+a \code{"blank"} \code{lty} draws nothing. A pattern that would cut the line into
+more than 100,000 dashes is drawn solid, with a warning. Each ribbon is
+unique geometry, so it opts out of the batching fast paths -- fine for
+the low element counts this is meant for, not for a million points.
+Cannot be combined with \code{sketch}. For a profile spread by \strong{arc length} rather than
 per vertex, see \code{\link[=vl_stroke_to_path]{vl_stroke_to_path()}}'s \code{along} argument.}
 
 \item{n}{Number of points to sample the curve at (flattened to a polyline).}
