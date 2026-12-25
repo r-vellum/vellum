@@ -1704,6 +1704,20 @@ impl Scene {
         })
     }
 
+    /// Render the scene to a TIFF file (Deflate-compressed RGB, or RGBA when
+    /// the page is not opaque), declaring the scene's resolution. Returns any
+    /// degradation warnings, as `render_png` does.
+    fn render_tiff(&self, path: &str) -> crate::Fallible<Vec<String>> {
+        crate::fallible(|| {
+            let (pm, warnings) = self.raster_with_warnings()?;
+            let out = self.simulate(pm.clone());
+            drop(pm);
+            crate::render::tiff::save_tiff(&out, self.dpi, path)
+                .map_err(|e| crate::r_error(format!("failed to write TIFF: {e}")))?;
+            Ok(warnings)
+        })
+    }
+
     /// Render the scene and return the PNG bytes rather than writing a file.
     /// `list(bytes = <raw>, warnings = <character>)` -- warnings are returned
     /// rather than dropped so the caller can surface them exactly as `vl_render()`

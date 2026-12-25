@@ -31,6 +31,7 @@ mod pdf;
 mod pptx;
 mod raster;
 mod svg;
+pub(crate) mod tiff;
 
 pub use displaylist::{DisplayList, DisplayListBackend};
 pub use dml::{resolve_media, write_media_files, DmlBackend, EMU_PER_INCH};

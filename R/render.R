@@ -3,13 +3,18 @@ NULL
 
 #' @rdname vl_scene
 #' @param path Output file path; the format is taken from the extension (`.png`,
-#'   `.svg`, `.pdf`, or `.pptx`). A `.pptx` is a one-slide PowerPoint file of
-#'   editable shapes at the scene's size (see [vl_as_dml()] for what that means,
-#'   and [vl_pptx_pages()] for several slides); it needs no other package.
+#'   `.tif`/`.tiff`, `.svg`, `.pdf`, or `.pptx`). A `.pptx` is a one-slide
+#'   PowerPoint file of editable shapes at the scene's size (see [vl_as_dml()]
+#'   for what that means, and [vl_pptx_pages()] for several slides); it needs no
+#'   other package. A TIFF is the same raster as the PNG, Deflate-compressed
+#'   and declaring the scene's resolution, in RGB when the background is opaque
+#'   (the form journals ask for) and RGBA otherwise. JPEG is not written: a
+#'   PNG or TIFF is lossless, and a plot's flat colours and sharp edges are
+#'   what JPEG compresses worst.
 #' @param text For SVG and PowerPoint output, how text is written: `"native"`
 #'   (default) emits selectable, editable text referencing system fonts,
 #'   `"outline"` emits glyph outlines (pixel-faithful, identical to the
-#'   raster/PDF backends, but not selectable). Ignored for PNG/PDF.
+#'   raster/PDF backends, but not selectable). Ignored for PNG, TIFF and PDF.
 #' @param debug If `TRUE`, overlay a layout-debug skeleton on the output: each
 #'   viewport region (outlined and labelled by name), its layout track boundaries,
 #'   and its clip region. Built from the resolved scene with [vl_why_size()]; useful
@@ -54,11 +59,13 @@ vl_render <- function(
   warns <- switch(
     ext,
     png = s$render_png(path),
+    tif = ,
+    tiff = s$render_tiff(path),
     svg = s$render_svg(path, identical(text, "outline")),
     pdf = s$render_pdf(path),
     pptx = .write_pptx(list(s), path, text, scene@title),
     cli::cli_abort(
-      "Unsupported output format {.val {ext}}; use .png, .svg, .pdf, or .pptx."
+      "Unsupported output format {.val {ext}}; use .png, .tiff, .svg, .pdf, or .pptx."
     )
   )
   .emit_degrade_warnings(warns)
@@ -342,7 +349,11 @@ vl_scene_pdf <- function(scene) {
     cli::cli_abort("{.arg cvd} must be one of {.or {.val {.CVD_KINDS}}}.")
   }
   cvd <- match.arg(cvd, .CVD_KINDS)
-  if (!identical(cvd, "none") && !is.null(format) && !format %in% c("png")) {
+  if (
+    !identical(cvd, "none") &&
+      !is.null(format) &&
+      !format %in% c("png", "tif", "tiff")
+  ) {
     cli::cli_warn(c(
       "{.arg cvd} simulation applies to raster output only; {.val {format}} is unchanged.",
       i = "Render to {.file .png} (or use {.fn vl_scene_raster}) to see the simulation."

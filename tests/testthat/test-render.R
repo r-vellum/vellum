@@ -441,6 +441,49 @@ test_that("vl_display() needs a scene or a compile function", {
   expect_error(vl_display(compile = "x"), "must be a function")
 })
 
+test_that("vl_render() writes a TIFF of the PNG's pixels at the scene's resolution", {
+  s <- vl_scene(1, 0.5, dpi = 40) |>
+    vl_draw(vl_rect_grob(
+      width = vl_unit(0.5, "npc"),
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  f <- withr::local_tempfile(fileext = ".tiff")
+  vl_render(s, f)
+  b <- readBin(f, "raw", file.size(f))
+  expect_identical(rawToChar(b[1:2]), "II")
+  tags <- tiff_tags(b)
+  val <- function(tag) tags$value[tags$tag == tag]
+  expect_identical(c(val(256), val(257)), c(40, 20)) # width, height
+  expect_identical(val(277), 3) # RGB on an opaque page
+  expect_identical(tiff_dpi(b), 40)
+  strip <- b[val(273) + seq_len(val(279))]
+  px <- memDecompress(strip, "gzip", asChar = FALSE)
+  expect_length(px, 40 * 20 * 3)
+  # the PNG's raster, RGBA by pixel in rows from the top, less its alpha
+  r <- vl_scene_raster(s)
+  expect_identical(as.integer(px), as.vector(r[1:3, , ]))
+  # a .tif extension writes the same file
+  f2 <- withr::local_tempfile(fileext = ".tif")
+  vl_render(s, f2)
+  expect_identical(readBin(f2, "raw", file.size(f2)), b)
+  # colour-vision simulation applies to a TIFF too
+  expect_no_warning(vl_render(s, f2, cvd = "deuteranopia"))
+  expect_false(identical(readBin(f2, "raw", file.size(f2)), b))
+})
+
+test_that("vl_render() writes a transparent page's TIFF as RGBA", {
+  s <- vl_scene(1, 0.5, dpi = 72.5, bg = NA) |>
+    vl_draw(vl_circle_grob(gp = vl_gpar(fill = "red", col = NA)))
+  f <- withr::local_tempfile(fileext = ".tiff")
+  vl_render(s, f)
+  b <- readBin(f, "raw", file.size(f))
+  tags <- tiff_tags(b)
+  expect_identical(tags$value[tags$tag == 277], 4) # samples per pixel
+  expect_identical(tags$value[tags$tag == 338], 2) # unassociated alpha
+  # a fractional resolution is kept
+  expect_identical(tiff_dpi(b), 72.5)
+})
+
 test_that("a PNG declares the scene's resolution in a pHYs chunk", {
   # 300 dpi = 11811 px per metre, which Word, PowerPoint and LaTeX read to place
   # a 2-inch figure at 2 inches.

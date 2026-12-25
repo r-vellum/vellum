@@ -18,7 +18,7 @@ vl_scene_svg(
 \item{text}{For SVG and PowerPoint output, how text is written: \code{"native"}
 (default) emits selectable, editable text referencing system fonts,
 \code{"outline"} emits glyph outlines (pixel-faithful, identical to the
-raster/PDF backends, but not selectable). Ignored for PNG/PDF.}
+raster/PDF backends, but not selectable). Ignored for PNG, TIFF and PDF.}
 
 \item{layer}{Which part of the scene to draw: \code{"all"} (the default), only the
 \code{"keyed"} marks, everything \code{"unkeyed"}, the unkeyed elements painted

@@ -238,6 +238,12 @@ Render the scene to a PNG file. Returns any degradation warnings (none for
 the raster backend today; uniform with the SVG/PDF signatures).
 }
 
+\subsection{Method \code{render_tiff}}{
+Render the scene to a TIFF file (Deflate-compressed RGB, or RGBA when
+the page is not opaque), declaring the scene's resolution. Returns any
+degradation warnings, as \code{render_png} does.
+}
+
 \subsection{Method \code{render_png_raw}}{
 Render the scene and return the PNG bytes rather than writing a file.
 \verb{list(bytes = <raw>, warnings = <character>)} -- warnings are returned
