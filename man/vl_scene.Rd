@@ -34,13 +34,18 @@ vl_render(
   text = c("native", "outline"),
   debug = FALSE,
   scale = 1,
-  cvd = "none"
+  cvd = "none",
+  dpi = NULL
 )
 }
 \arguments{
 \item{width, height}{Page size (\code{\link[=vl_unit]{vl_unit()}} or numeric inches).}
 
-\item{dpi}{Resolution in dots per inch.}
+\item{dpi}{Output resolution in dots per inch for this render. \code{NULL}
+(default) keeps the scene's own (\code{vl_scene(dpi =)}); a number replaces it,
+so a PNG of a 6 by 4 inch scene at \code{dpi = 300} is 1800 by 1200 pixels.
+Like \code{scale}, which multiplies it, it changes nothing about the layout and
+only raster output gains pixels.}
 
 \item{bg}{Background colour (or \code{NA} for transparent).}
 

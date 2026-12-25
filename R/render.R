@@ -30,6 +30,11 @@ NULL
 #'   into a one-line change instead of an export-and-upload round trip. **Raster
 #'   output only** — a vector format has no pixels to transform, and `vl_render()`
 #'   warns if you ask for one.
+#' @param dpi Output resolution in dots per inch for this render. `NULL`
+#'   (default) keeps the scene's own (`vl_scene(dpi =)`); a number replaces it,
+#'   so a PNG of a 6 by 4 inch scene at `dpi = 300` is 1800 by 1200 pixels.
+#'   Like `scale`, which multiplies it, it changes nothing about the layout and
+#'   only raster output gains pixels.
 #' @return `vl_render()`: `path`, invisibly.
 #' @export
 vl_render <- function(
@@ -38,16 +43,22 @@ vl_render <- function(
   text = c("native", "outline"),
   debug = FALSE,
   scale = 1,
-  cvd = "none"
+  cvd = "none",
+  dpi = NULL
 ) {
   # the warnings of everything this renders show once (`vl_render_scope()`)
   if (!.in_render_scope()) {
     return(vl_render_scope(
-      vl_render(scene, path, text, debug, scale, cvd)
+      vl_render(scene, path, text, debug, scale, cvd, dpi)
     ))
   }
   text <- match.arg(text)
-  scene <- .apply_scale(as_vellum_scene(scene), scale)
+  scene <- as_vellum_scene(scene)
+  if (!is.null(dpi)) {
+    .check_number(dpi, "dpi", min = 0, inclusive = FALSE)
+    scene <- S7::set_props(scene, dpi = as.double(dpi))
+  }
+  scene <- .apply_scale(scene, scale)
   ext <- tolower(tools::file_ext(path))
   cvd <- .check_cvd(cvd, format = ext)
   s <- .scene_to_backend(scene, debug = debug, cvd = cvd)
