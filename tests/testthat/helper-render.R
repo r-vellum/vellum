@@ -141,3 +141,16 @@ tiff_dpi <- function(b) {
   at <- tags$value[tags$tag == 282] + 1
   u32(at) / u32(at + 4)
 }
+
+# A JPEG's JFIF density unit and X density, and its frame's width and height
+# (raw bytes `b`): `c(unit, density, width, height)`.
+jpeg_info <- function(b) {
+  u16 <- function(at) sum(as.integer(b[at:(at + 1L)]) * 256^(1:0))
+  stopifnot(identical(rawToChar(b[7:10]), "JFIF"))
+  # walk the marker segments to the baseline frame header (SOF0)
+  at <- 3L
+  while (b[at + 1L] != as.raw(0xC0)) {
+    at <- at + 2L + u16(at + 2L)
+  }
+  c(as.integer(b[14]), u16(15), u16(at + 7L), u16(at + 5L))
+}

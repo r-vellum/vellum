@@ -189,6 +189,11 @@ Authors:    David Tolnay
 License:    MIT OR Apache-2.0
 Repository: https://github.com/dtolnay/itoa
 
+Name:       jpeg-encoder 0.7.1
+Authors:    Volker Ströbel
+License:    (MIT OR Apache-2.0) AND IJG
+Repository: https://github.com/vstroebel/jpeg-encoder
+
 Name:       krilla 0.8.2
 Authors:    Laurenz Stampfl
 License:    MIT OR Apache-2.0

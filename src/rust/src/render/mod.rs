@@ -26,6 +26,7 @@ use crate::units::rotation_about;
 mod displaylist;
 mod dml;
 pub(crate) mod fit;
+pub(crate) mod jpeg;
 mod paths;
 mod pdf;
 mod pptx;

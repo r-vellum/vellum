@@ -1718,6 +1718,21 @@ impl Scene {
         })
     }
 
+    /// Render the scene to a JPEG file of `quality` (1 to 100), flattened on
+    /// white where the page is not opaque, declaring the scene's resolution.
+    /// Returns any degradation warnings, as `render_png` does.
+    fn render_jpeg(&self, path: &str, quality: i32) -> crate::Fallible<Vec<String>> {
+        crate::fallible(|| {
+            let (pm, warnings) = self.raster_with_warnings()?;
+            let out = self.simulate(pm.clone());
+            drop(pm);
+            let quality = quality.clamp(1, 100) as u8;
+            crate::render::jpeg::save_jpeg(&out, self.dpi, quality, path)
+                .map_err(|e| crate::r_error(format!("failed to write JPEG: {e}")))?;
+            Ok(warnings)
+        })
+    }
+
     /// Render the scene and return the PNG bytes rather than writing a file.
     /// `list(bytes = <raw>, warnings = <character>)` -- warnings are returned
     /// rather than dropped so the caller can surface them exactly as `vl_render()`

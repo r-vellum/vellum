@@ -35,7 +35,8 @@ vl_render(
   debug = FALSE,
   scale = 1,
   cvd = "none",
-  dpi = NULL
+  dpi = NULL,
+  quality = 90
 )
 }
 \arguments{
@@ -78,14 +79,18 @@ or \code{NULL} (default) to derive one from the content.}
 \item{n}{Number of viewport levels to ascend.}
 
 \item{path}{Output file path; the format is taken from the extension (\code{.png},
-\code{.tif}/\code{.tiff}, \code{.svg}, \code{.pdf}, or \code{.pptx}). A \code{.pptx} is a one-slide
-PowerPoint file of editable shapes at the scene's size (see \code{\link[=vl_as_dml]{vl_as_dml()}}
-for what that means, and \code{\link[=vl_pptx_pages]{vl_pptx_pages()}} for several slides); it needs no
-other package. A TIFF is the same raster as the PNG, Deflate-compressed
-and declaring the scene's resolution, in RGB when the background is opaque
-(the form journals ask for) and RGBA otherwise. JPEG is not written: a
-PNG or TIFF is lossless, and a plot's flat colours and sharp edges are
-what JPEG compresses worst.}
+\code{.tif}/\code{.tiff}, \code{.jpg}/\code{.jpeg}, \code{.svg}, \code{.pdf}, or \code{.pptx}). A \code{.pptx} is
+a one-slide PowerPoint file of editable shapes at the scene's size (see
+\code{\link[=vl_as_dml]{vl_as_dml()}} for what that means, and \code{\link[=vl_pptx_pages]{vl_pptx_pages()}} for several
+slides); it needs no other package. A TIFF is the same raster as the PNG,
+Deflate-compressed and declaring the scene's resolution, in RGB when the
+background is opaque (the form journals ask for) and RGBA otherwise. A
+JPEG is the same raster again, compressed lossily at \code{quality}; it has no
+transparency, so a transparent or translucent background is flattened on
+white, and its header declares the scene's resolution rounded to whole
+dots per inch. Prefer PNG or TIFF where you can: a plot's flat colours and
+sharp edges are what JPEG compresses worst. The JPEG encoder is based in
+part on the work of the Independent JPEG Group.}
 
 \item{text}{For SVG and PowerPoint output, how text is written: \code{"native"}
 (default) emits selectable, editable text referencing system fonts,
@@ -115,6 +120,12 @@ simulation is a post-pass over the finished raster using the Machado et al.
 into a one-line change instead of an export-and-upload round trip. \strong{Raster
 output only} — a vector format has no pixels to transform, and \code{vl_render()}
 warns if you ask for one.}
+
+\item{quality}{JPEG quality, a whole number from 1 (smallest file) to 100
+(best picture). The default, 90, is higher than the 75 of
+\code{\link[grDevices:jpeg]{grDevices::jpeg()}} and ragg: at 90 and above the colour is not
+subsampled, so thin coloured lines and small text keep their colour and
+edges. Ignored for other formats.}
 }
 \value{
 \code{vl_scene()}, \code{vl_push()}, \code{vl_draw()}, \code{vl_pop()}: a \code{vellum_scene}.

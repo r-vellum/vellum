@@ -244,6 +244,12 @@ the page is not opaque), declaring the scene's resolution. Returns any
 degradation warnings, as \code{render_png} does.
 }
 
+\subsection{Method \code{render_jpeg}}{
+Render the scene to a JPEG file of \code{quality} (1 to 100), flattened on
+white where the page is not opaque, declaring the scene's resolution.
+Returns any degradation warnings, as \code{render_png} does.
+}
+
 \subsection{Method \code{render_png_raw}}{
 Render the scene and return the PNG bytes rather than writing a file.
 \verb{list(bytes = <raw>, warnings = <character>)} -- warnings are returned
