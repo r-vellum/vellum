@@ -46,7 +46,30 @@ head. vellum draws a batch of segments' lines before their heads, so
 looks different from it (a head with a fill of its own, or lines in several
 colours). A grob that would need more than 64 such extra batches keeps its
 batches, and there a later line passes under an earlier head.
+
+Every function that takes a scene also takes a ggplot or a grid grob
+directly: \code{\link[=vl_render]{vl_render()}}, \code{\link[=vl_scene_svg]{vl_scene_svg()}}, \code{\link[=vl_hit_test]{vl_hit_test()}}, \code{\link[=vl_display]{vl_display()}}
+and the rest convert it with \code{as_vellum()} at its default size (7 by 7
+inches). Call \code{as_vellum()} yourself, or \code{vl_render_grid()}, to choose the
+size.
 }
+\section{Data identity}{
+
+A ggplot whose layer data has a \code{data_id} or a \code{tooltip} column (map them
+in \code{aes()}, as for ggiraph) keeps them: each point, rectangle and text
+label drawn from a row carries the row's \code{data_id} as its data key and its
+\code{tooltip} in its metadata, so \code{\link[=vl_scene_model]{vl_scene_model()}}, \code{\link[=vl_hit_test]{vl_hit_test()}},
+\code{\link[=vl_nearest]{vl_nearest()}} and \code{\link[=vl_brush]{vl_brush()}} report them and the SVG has \code{data-key}
+attributes. Map them in \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} rather than in a layer, where
+ggplot2 warns that it ignores an aesthetic its geom does not know; it
+still keeps the column. Only geoms that draw one point, rectangle or label
+per row (\code{geom_point()}, \code{geom_col()}, \code{geom_bar()}, \code{geom_tile()},
+\code{geom_rect()}, \code{geom_text()} and the like, in Cartesian coordinates) carry
+them. Lines, polygons, a stat that summarises rows (a box plot, a density)
+and polar coordinates draw no shape that stands for one row, so their
+marks have no key. A grid grob has no data, so its marks have none either.
+}
+
 \examples{
 \dontrun{
 library(ggplot2)

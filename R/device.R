@@ -26,6 +26,27 @@
 #' colours). A grob that would need more than 64 such extra batches keeps its
 #' batches, and there a later line passes under an earlier head.
 #'
+#' Every function that takes a scene also takes a ggplot or a grid grob
+#' directly: [vl_render()], [vl_scene_svg()], [vl_hit_test()], [vl_display()]
+#' and the rest convert it with `as_vellum()` at its default size (7 by 7
+#' inches). Call `as_vellum()` yourself, or `vl_render_grid()`, to choose the
+#' size.
+#'
+#' @section Data identity:
+#' A ggplot whose layer data has a `data_id` or a `tooltip` column (map them
+#' in `aes()`, as for ggiraph) keeps them: each point, rectangle and text
+#' label drawn from a row carries the row's `data_id` as its data key and its
+#' `tooltip` in its metadata, so [vl_scene_model()], [vl_hit_test()],
+#' [vl_nearest()] and [vl_brush()] report them and the SVG has `data-key`
+#' attributes. Map them in [ggplot2::ggplot()] rather than in a layer, where
+#' ggplot2 warns that it ignores an aesthetic its geom does not know; it
+#' still keeps the column. Only geoms that draw one point, rectangle or label
+#' per row (`geom_point()`, `geom_col()`, `geom_bar()`, `geom_tile()`,
+#' `geom_rect()`, `geom_text()` and the like, in Cartesian coordinates) carry
+#' them. Lines, polygons, a stat that summarises rows (a box plot, a density)
+#' and polar coordinates draw no shape that stands for one row, so their
+#' marks have no key. A grid grob has no data, so its marks have none either.
+#'
 #' @param x A grid grob/gTree/gtable, or a ggplot object.
 #' @param width,height Page size in inches.
 #' @param dpi,bg As in [vl_scene()].
@@ -83,18 +104,101 @@ vl_render_grid <- function(
   vl_render(as_vellum(x, width, height, dpi, bg), path, text = match.arg(text))
 }
 
+# Any function that takes a scene converts a ggplot or a grid grob (a gTree
+# and a gtable are grobs) at `as_vellum()`'s default size.
+S7::method(as_vellum_scene, S7::new_S3_class("ggplot")) <- function(x, ...) {
+  as_vellum(x)
+}
+S7::method(as_vellum_scene, S7::new_S3_class("grob")) <- function(x, ...) {
+  as_vellum(x)
+}
+
 # Coerce supported inputs to a grid grob.
 .as_grid_grob <- function(x) {
   if (inherits(x, "ggplot")) {
     if (!requireNamespace("ggplot2", quietly = TRUE)) {
       cli::cli_abort("{.pkg ggplot2} is needed to render a ggplot.")
     }
+    x$layers <- lapply(x$layers, .gv_identity_layer)
     return(ggplot2::ggplotGrob(x))
   }
   if (inherits(x, c("grob", "gTree", "gDesc"))) {
     return(x)
   }
   cli::cli_abort("{.fn as_vellum} needs a grid grob/gTree or a ggplot object.")
+}
+
+# The layer data columns a mark's identity comes from: `data_id` becomes its
+# data key and `tooltip` its metadata.
+.gv_identity_cols <- c("data_id", "tooltip")
+
+# A copy of `layer` whose geom records, on the grob it draws for each panel,
+# the identity columns of that panel's rows. ggplot2 keeps a column mapped to
+# an aesthetic no geom uses, so the columns reach the geom. The copy inherits
+# from `layer` and the geom from its geom, so the plot itself is not changed.
+.gv_identity_layer <- function(layer) {
+  geom <- layer$geom
+  tagged <- ggplot2::ggproto(
+    NULL,
+    geom,
+    draw_layer = function(self, data, params, layout, coord) {
+      parent <- ggplot2::ggproto_parent(geom, self)
+      grobs <- parent$draw_layer(data, params, layout, coord)
+      if (!any(.gv_identity_cols %in% names(data)) || nrow(data) == 0L) {
+        return(grobs)
+      }
+      # `Geom$draw_layer()` draws one grob per panel, splitting the rows the
+      # same way.
+      panels <- if (nlevels(as.factor(data$PANEL)) > 1L) {
+        split(data, data$PANEL)
+      } else {
+        list(data)
+      }
+      if (length(panels) != length(grobs)) {
+        return(grobs)
+      }
+      Map(.gv_tag_identity, grobs, panels)
+    }
+  )
+  ggplot2::ggproto(NULL, layer, geom = tagged)
+}
+
+# Record on `grob` the identity of the rows of `data` it was drawn from. Only
+# a leaf grob gets it: a gTree (a box plot, a polar-coordinate bar) draws
+# shapes that do not stand one for each row.
+.gv_tag_identity <- function(grob, data) {
+  if (!inherits(grob, "grob") || inherits(grob, "gTree")) {
+    return(grob)
+  }
+  grob$vellum_identity <- list(
+    key = if (!is.null(data$data_id)) as.character(data$data_id),
+    tooltip = if (!is.null(data$tooltip)) as.character(data$tooltip)
+  )
+  grob
+}
+
+# The identity of a leaf's `n` elements, list(key, meta), each NULL when
+# absent; both NULL unless the grob was drawn from `n` rows, one for each
+# element.
+.gv_identity <- function(g, n) {
+  id <- g$vellum_identity
+  none <- list(key = NULL, meta = NULL)
+  if (is.null(id)) {
+    return(none)
+  }
+  ok <- function(v) !is.null(v) && length(v) == n
+  list(
+    key = if (ok(id$key)) id$key,
+    meta = if (ok(id$tooltip)) data.frame(tooltip = id$tooltip)
+  )
+}
+
+# The identity of the elements `idx`.
+.gv_identity_at <- function(id, idx) {
+  list(
+    key = if (!is.null(id$key)) id$key[idx],
+    meta = if (!is.null(id$meta)) id$meta[idx, , drop = FALSE]
+  )
 }
 
 # --- the walk ---------------------------------------------------------------
@@ -940,8 +1044,10 @@ makeContent.vellum_font_probe <- function(x) {
   pad <- .gv_pad(gp)
   box <- .gv_bbox(cx, cy, abs(w) / 2 + pad, abs(h) / 2 + pad)
   per <- .gv_per(gp)
+  id <- .gv_identity(g, n)
   for (idx in .gv_groups(gp, n, bbox = box, per = per)) {
     ec <- .gv_elem_at(gp, per, idx, n)
+    ei <- .gv_identity_at(id, idx)
     .gv_emit(
       acc,
       vl_rect_grob(
@@ -951,7 +1057,9 @@ makeContent.vellum_font_probe <- function(x) {
         .in(abs(h[idx])),
         gp = .gv_gpar_at(gp, idx[1]),
         col = ec$col,
-        fill = ec$fill
+        fill = ec$fill,
+        key = ei$key,
+        meta = ei$meta
       )
     )
   }
@@ -1254,11 +1362,13 @@ makeContent.vellum_font_probe <- function(x) {
     extra$.cex <- ifelse(chr, rep_len(gp$cex, n), 0)
   }
   groups <- .gv_groups(gp, n, extra, bbox = box, per = per)
+  id <- .gv_identity(g, n)
   for (idx in groups) {
     i <- idx[1]
     gpi <- gp
     gpi$fontsize <- (gp$fontsize %||% 12) * (gp$cex %||% 1)
     ec <- .gv_elem_at(gp, per, idx, n)
+    ei <- .gv_identity_at(id, idx)
     .gv_marker(
       acc,
       pch[i],
@@ -1268,7 +1378,9 @@ makeContent.vellum_font_probe <- function(x) {
       .gv_gpar_at(gpi, i),
       col = ec$col,
       fill = ec$fill,
-      cex = rep_len(gp$cex %||% 1, n)[i]
+      cex = rep_len(gp$cex %||% 1, n)[i],
+      key = ei$key,
+      meta = ei$meta
     )
   }
 }
@@ -1326,7 +1438,9 @@ makeContent.vellum_font_probe <- function(x) {
   vgp,
   col = NULL,
   fill = NULL,
-  cex = 1
+  cex = 1,
+  key = NULL,
+  meta = NULL
 ) {
   if (is.na(pch)) {
     return(invisible())
@@ -1362,12 +1476,17 @@ makeContent.vellum_font_probe <- function(x) {
           shape = "square",
           gp = vgp,
           col = NA_character_,
-          fill = col
+          fill = col,
+          key = key,
+          meta = meta
         )
       )
     } else if (nzchar(ch)) {
       vgp@col <- col[1]
-      .gv_emit(acc, vl_text_grob(ch, .in(x), .in(y), gp = vgp))
+      .gv_emit(
+        acc,
+        vl_text_grob(ch, .in(x), .in(y), gp = vgp, key = key, meta = meta)
+      )
     }
     return(invisible())
   }
@@ -1395,7 +1514,9 @@ makeContent.vellum_font_probe <- function(x) {
           shape = part$shape,
           gp = vgp,
           col = paint$col,
-          fill = paint$fill
+          fill = paint$fill,
+          key = key,
+          meta = meta
         )
       )
       next
@@ -1411,7 +1532,9 @@ makeContent.vellum_font_probe <- function(x) {
           .in(x[k] + tri$x * r),
           .in(y[k] + tri$y * r),
           path_id = tri$id,
-          gp = vgp
+          gp = vgp,
+          key = key[k],
+          meta = if (!is.null(meta)) meta[k, , drop = FALSE]
         )
       )
     }
@@ -1513,7 +1636,9 @@ makeContent.vellum_font_probe <- function(x) {
   ) {
     per <- c(per, "col")
   }
+  id <- .gv_identity(g, n)
   for (idx in .gv_groups(gp, n, per = per)) {
+    ei <- .gv_identity_at(id, idx)
     .gv_emit(
       acc,
       vl_text_grob(
@@ -1524,7 +1649,9 @@ makeContent.vellum_font_probe <- function(x) {
         rot = rep_len(rot, n)[idx],
         gp = .gv_gpar_at(gp, idx[1]),
         fontsize = if ("fontsize" %in% per) rep_len(fs, n)[idx],
-        col = if ("col" %in% per) rep_len(col, n)[idx]
+        col = if ("col" %in% per) rep_len(col, n)[idx],
+        key = ei$key,
+        meta = ei$meta
       )
     )
   }
