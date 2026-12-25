@@ -328,6 +328,10 @@ pub(super) fn draw_var_stroke<B: RenderBackend>(
     // Painted with the STROKE colour: this is a stroke that happens to be drawn
     // as a fill, so a gradient/pattern `col` paints the ribbon the way it would
     // ramp along the stroke.
+    // A blank line type draws no stroke, as on the constant-width path.
+    if matches!(gp.lty, Lty::Blank) {
+        return;
+    }
     let paint = match (&gp.col_paint, gp.col) {
         (Some(p), _) => resolve_paint(p, vp),
         (None, Some(c)) => ResolvedPaint::Solid(c),
@@ -377,9 +381,37 @@ pub(super) fn draw_var_stroke<B: RenderBackend>(
         miter: gp.linemitre,
         arc: 0,
     };
+    // A dashed stroke is cut into its dashes along the centre line first, and
+    // each dash becomes a tapered ribbon of its own, with the line's caps at
+    // both ends and its joins inside. The pattern scales by the line width, as
+    // a constant-width dash does; for a width that varies, by its mean along
+    // the line, so the dashes keep one rhythm from the thin end to the thick.
+    // A zero-length dash is a dot under round or square caps, nothing under
+    // butt caps, as a constant-width stroke draws it.
+    let dash = var_stroke_dash(gp, &px, &py, &phw);
+    let split = dash.as_ref().and_then(|(pattern, phase)| {
+        let dots = nib.cap != crate::ribbon::Cap::Butt;
+        let pieces = crate::ribbon::dash_split(&px, &py, &phw, pattern, *phase, dots);
+        if pieces.is_none() {
+            super::draw::note_walk_warning(format!(
+                "a dashed variable-width line would be cut into more than {} dashes, so it is drawn solid",
+                crate::ribbon::MAX_DASHES
+            ));
+        }
+        pieces
+    });
+    let (px, py, phw, nper) = match split {
+        Some(pieces) => pieces,
+        None => {
+            let n = px.len() as i32;
+            (px, py, phw, vec![n])
+        }
+    };
+    if nper.is_empty() {
+        return;
+    }
     // `Node::Lines` is an open polyline; a closed ring comes through `Polygon`.
-    let (ox, oy, onper) =
-        crate::ribbon::variable_stroke(&px, &py, &[px.len() as i32], &phw, false, &nib);
+    let (ox, oy, onper) = crate::ribbon::variable_stroke(&px, &py, &nper, &phw, false, &nib);
     let mut pb = PathBuilder::new();
     let mut at = 0usize;
     for &cnt in &onper {
@@ -397,6 +429,36 @@ pub(super) fn draw_var_stroke<B: RenderBackend>(
         // Non-zero: what `variable_stroke` already unioned the contours under.
         fill_or_hatch(b, &path, t, &paint, FillRule::Winding, clip);
     }
+}
+
+/// The dash pattern of a variable-width stroke in px, and its phase, or `None`
+/// for a solid one. Grid scales a dash pattern by the line width; a stroke whose
+/// half-widths `hw` vary along the polyline `x`, `y` takes its mean full width,
+/// weighted by arc length.
+fn var_stroke_dash(gp: &Gpar, x: &[f64], y: &[f64], hw: &[f64]) -> Option<(Vec<f64>, f64)> {
+    let Lty::Dash(nibs) = &gp.lty else {
+        return None;
+    };
+    let (mut len, mut area) = (0.0, 0.0);
+    for i in 1..x.len().min(y.len()).min(hw.len()) {
+        let l = (x[i] - x[i - 1]).hypot(y[i] - y[i - 1]);
+        len += l;
+        area += l * (hw[i - 1] + hw[i]);
+    }
+    let width = area / len;
+    if !(width.is_finite() && width > 0.0) {
+        return None;
+    }
+    let px: Vec<f32> = nibs.iter().map(|n| n * width as f32).collect();
+    let pattern: Vec<f64> = crate::render::normalize_dash(&px)
+        .into_iter()
+        .map(f64::from)
+        .collect();
+    if pattern.is_empty() {
+        return None;
+    }
+    let phase = gp.dash_phase * width;
+    Some((pattern, if phase.is_finite() { phase } else { 0.0 }))
 }
 
 // A sketched polyline's geometry, stroke and roughness settings.

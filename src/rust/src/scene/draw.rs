@@ -11,6 +11,23 @@ thread_local! {
     static NODE_TIMES: RefCell<Option<Vec<f64>>> = const { RefCell::new(None) };
 }
 
+thread_local! {
+    /// Warnings raised by the draw functions during a walk, which no backend
+    /// records itself (a dashed variable-width line drawn solid). Each walk
+    /// starts with none and returns them with its backend's own.
+    static WALK_WARNINGS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Record a warning for the current walk, once.
+pub(super) fn note_walk_warning(msg: String) {
+    WALK_WARNINGS.with(|w| {
+        let mut w = w.borrow_mut();
+        if !w.contains(&msg) {
+            w.push(msg);
+        }
+    });
+}
+
 /// Start (or stop) collecting per-node render times on this thread.
 pub fn set_profiling(on: bool) {
     NODE_TIMES.with(|t| *t.borrow_mut() = if on { Some(Vec::new()) } else { None });
@@ -127,6 +144,7 @@ impl Scene {
         b: &mut B,
         layer: &LayerFilter,
     ) -> Vec<String> {
+        WALK_WARNINGS.with(|w| w.borrow_mut().clear());
         let resolved = self.resolve_all();
         if layer.layer.needs_order() && layer.above.is_empty() {
             let layer = self.with_paint_order(layer);
@@ -137,7 +155,13 @@ impl Scene {
         } else {
             self.render_nodes(b, &resolved, &self.nodes, Some(&self.meta), layer);
         }
-        b.take_warnings()
+        let mut warnings = b.take_warnings();
+        for w in WALK_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut())) {
+            if !warnings.contains(&w) {
+                warnings.push(w);
+            }
+        }
+        warnings
     }
 
     /// Fill `layer.flagged` for the flagged-marks layer: walk the scene
