@@ -3,14 +3,18 @@ NULL
 
 #' @rdname vl_scene
 #' @param path Output file path; the format is taken from the extension (`.png`,
-#'   `.tif`/`.tiff`, `.svg`, `.pdf`, or `.pptx`). A `.pptx` is a one-slide
-#'   PowerPoint file of editable shapes at the scene's size (see [vl_as_dml()]
-#'   for what that means, and [vl_pptx_pages()] for several slides); it needs no
-#'   other package. A TIFF is the same raster as the PNG, Deflate-compressed
-#'   and declaring the scene's resolution, in RGB when the background is opaque
-#'   (the form journals ask for) and RGBA otherwise. JPEG is not written: a
-#'   PNG or TIFF is lossless, and a plot's flat colours and sharp edges are
-#'   what JPEG compresses worst.
+#'   `.tif`/`.tiff`, `.jpg`/`.jpeg`, `.svg`, `.pdf`, or `.pptx`). A `.pptx` is
+#'   a one-slide PowerPoint file of editable shapes at the scene's size (see
+#'   [vl_as_dml()] for what that means, and [vl_pptx_pages()] for several
+#'   slides); it needs no other package. A TIFF is the same raster as the PNG,
+#'   Deflate-compressed and declaring the scene's resolution, in RGB when the
+#'   background is opaque (the form journals ask for) and RGBA otherwise. A
+#'   JPEG is the same raster again, compressed lossily at `quality`; it has no
+#'   transparency, so a transparent or translucent background is flattened on
+#'   white, and its header declares the scene's resolution rounded to whole
+#'   dots per inch. Prefer PNG or TIFF where you can: a plot's flat colours and
+#'   sharp edges are what JPEG compresses worst. The JPEG encoder is based in
+#'   part on the work of the Independent JPEG Group.
 #' @param text For SVG and PowerPoint output, how text is written: `"native"`
 #'   (default) emits selectable, editable text referencing system fonts,
 #'   `"outline"` emits glyph outlines (pixel-faithful, identical to the
@@ -36,6 +40,11 @@ NULL
 #'   into a one-line change instead of an export-and-upload round trip. **Raster
 #'   output only** — a vector format has no pixels to transform, and `vl_render()`
 #'   warns if you ask for one.
+#' @param quality JPEG quality, a whole number from 1 (smallest file) to 100
+#'   (best picture). The default, 90, is higher than the 75 of
+#'   [grDevices::jpeg()] and ragg: at 90 and above the colour is not
+#'   subsampled, so thin coloured lines and small text keep their colour and
+#'   edges. Ignored for other formats.
 #' @return `vl_render()`: `path`, invisibly.
 #' @export
 vl_render <- function(
@@ -45,16 +54,18 @@ vl_render <- function(
   debug = FALSE,
   scale = 1,
   cvd = "none",
-  dpi = NULL
+  dpi = NULL,
+  quality = 90
 ) {
   # the warnings of everything this renders show once (`vl_render_scope()`)
   if (!.in_render_scope()) {
     return(vl_render_scope(
-      vl_render(scene, path, text, debug, scale, cvd, dpi)
+      vl_render(scene, path, text, debug, scale, cvd, dpi, quality)
     ))
   }
   text <- match.arg(text)
   .check_dpi_arg(dpi)
+  .check_quality(quality)
   scene <- .apply_scale(.apply_dpi(as_vellum_scene(scene), dpi), scale)
   ext <- tolower(tools::file_ext(path))
   cvd <- .check_cvd(cvd, format = ext)
@@ -64,11 +75,13 @@ vl_render <- function(
     png = s$render_png(path),
     tif = ,
     tiff = s$render_tiff(path),
+    jpg = ,
+    jpeg = s$render_jpeg(path, as.integer(quality)),
     svg = s$render_svg(path, identical(text, "outline")),
     pdf = s$render_pdf(path),
     pptx = .write_pptx(list(s), path, text, scene@title),
     cli::cli_abort(
-      "Unsupported output format {.val {ext}}; use .png, .tiff, .svg, .pdf, or .pptx."
+      "Unsupported output format {.val {ext}}; use .png, .tiff, .jpg, .svg, .pdf, or .pptx."
     )
   )
   .emit_degrade_warnings(warns)
@@ -361,7 +374,7 @@ vl_scene_pdf <- function(scene) {
   if (
     !identical(cvd, "none") &&
       !is.null(format) &&
-      !format %in% c("png", "tif", "tiff")
+      !format %in% c("png", "tif", "tiff", "jpg", "jpeg")
   ) {
     cli::cli_warn(c(
       "{.arg cvd} simulation applies to raster output only; {.val {format}} is unchanged.",
@@ -392,6 +405,18 @@ vl_scene_pdf <- function(scene) {
     return(scene)
   }
   S7::set_props(scene, dpi = as.double(dpi))
+}
+
+# A JPEG quality: one whole number from 1 to 100.
+.check_quality <- function(quality, call = parent.frame()) {
+  .check_number(quality, "quality", min = 1, call = call)
+  if (quality > 100 || quality != round(quality)) {
+    cli::cli_abort(
+      "{.arg quality} must be a whole number from 1 to 100, not {quality}.",
+      call = call
+    )
+  }
+  invisible(quality)
 }
 
 .apply_scale <- function(scene, scale) {

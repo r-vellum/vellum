@@ -911,6 +911,79 @@ test_that("the package's parts validate against the PresentationML schema", {
   expect_identical(out[!grepl(" validates$", out)], character())
 })
 
+test_that("a masked group's picture holds the PNG's pixels where it lies", {
+  skip_if_not_installed("png")
+  skip_if_not_installed("xml2")
+  # The picture is drawn on a raster the size of the group, which matches the
+  # page raster to within one anti-aliasing step in a few edge pixels. The
+  # page raster stamps circles as sprites where the picture draws paths, so
+  # the comparison bounds the difference rather than counting pixels; the
+  # Rust tests in region.rs count them.
+  star <- vl_polygon_grob(
+    c(.5, .6, .9, .65, .75, .5, .25, .35, .1, .4),
+    c(.95, .65, .65, .45, .1, .3, .1, .45, .65, .65),
+    gp = vl_gpar(fill = "black")
+  )
+  s <- vl_scene(4, 3, dpi = 96, bg = NA) |>
+    vl_push(vl_viewport(
+      x = 0.7,
+      y = 0.4,
+      width = 0.3,
+      height = 0.4,
+      mask = star
+    )) |>
+    vl_draw(vl_circle_grob(
+      r = 0.45,
+      gp = vl_gpar(fill = "steelblue", col = "black", lwd = 3)
+    )) |>
+    vl_push(vl_viewport(alpha = 0.5)) |>
+    vl_draw(vl_rect_grob(
+      width = 0.6,
+      height = 0.3,
+      gp = vl_gpar(fill = "orange")
+    )) |>
+    vl_draw(vl_rect_grob(
+      width = 0.3,
+      height = 0.6,
+      gp = vl_gpar(fill = "orange")
+    )) |>
+    vl_pop() |>
+    vl_pop()
+  f <- withr::local_tempfile(fileext = ".pptx")
+  suppressWarnings(vl_render(s, f))
+  dir <- withr::local_tempdir()
+  utils::unzip(f, exdir = dir)
+  media <- list.files(dir, "[.]png$", recursive = TRUE, full.names = TRUE)
+  expect_length(media, 1L)
+  pic <- png::readPNG(media[[1]]) * 255
+  slide <- xml2::read_xml(file.path(dir, "ppt", "slides", "slide1.xml"))
+  off <- xml2::xml_find_first(slide, ".//p:pic//a:off")
+  # 9525 EMU per pixel at 96 dpi
+  x0 <- round(as.numeric(xml2::xml_attr(off, "x")) / 9525)
+  y0 <- round(as.numeric(xml2::xml_attr(off, "y")) / 9525)
+  r <- vl_scene_raster(s)
+  page <- aperm(r, c(3, 2, 1))[
+    y0 + seq_len(dim(pic)[1]),
+    x0 + seq_len(dim(pic)[2]),
+  ]
+  # compare premultiplied colour, which is what the raster holds
+  pre <- function(a) {
+    for (k in 1:3) {
+      a[,, k] <- a[,, k] * a[,, 4] / 255
+    }
+    a
+  }
+  d <- abs(pre(pic) - pre(page))
+  # one anti-aliasing step, plus the rounding of the picture's straight
+  # colour; almost every pixel is exact
+  expect_lte(max(d), 16 + 1)
+  expect_lt(mean(d), 0.1)
+  # and nothing of the group lies outside the picture
+  outside <- r[4, , ]
+  outside[x0 + seq_len(dim(pic)[2]), y0 + seq_len(dim(pic)[1])] <- 0
+  expect_identical(max(outside), 0)
+})
+
 test_that("a mark with antialias = FALSE inside a mask is rasterised without anti-aliasing", {
   skip_if_not_installed("png")
   # A masked group goes to PowerPoint as a picture drawn by the raster backend;
@@ -939,8 +1012,9 @@ test_that("a mark with antialias = FALSE inside a mask is rasterised without ant
 })
 
 test_that("a masked group over the raster pixel cap errors in PowerPoint output", {
-  # A mask is drawn through page-sized rasters: at 16800 x 16800 px each one
-  # would take over 1 GB, and a failed allocation aborts the session.
+  # A mask over the whole page is drawn through page-sized rasters: at
+  # 16800 x 16800 px each one would take over 1 GB, and a failed allocation
+  # aborts the session.
   big <- vl_scene(56, 56, dpi = 300)
   plain <- big |> vl_draw(vl_rect_grob(gp = vl_gpar(fill = "black")))
   masked <- big |>

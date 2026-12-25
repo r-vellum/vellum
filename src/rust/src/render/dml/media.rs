@@ -48,11 +48,23 @@ impl DmlBackend {
     /// picture, trimmed to what it actually covers. Returns false when the
     /// region is empty.
     pub(super) fn emit_pixmap_region(&mut self, pm: &Pixmap, b: [f64; 4]) -> bool {
+        self.emit_pixmap_at(pm, RasterRegion::page(pm.width(), pm.height()), b)
+    }
+
+    /// [`Self::emit_pixmap_region`] for a pixmap of `region` of the page:
+    /// `b` is in page px, and the picture lands where the region lies.
+    pub(super) fn emit_pixmap_at(
+        &mut self,
+        pm: &Pixmap,
+        region: RasterRegion,
+        b: [f64; 4],
+    ) -> bool {
         let (pw, ph) = (pm.width() as i64, pm.height() as i64);
-        let x0 = (b[0].floor() as i64).clamp(0, pw);
-        let y0 = (b[1].floor() as i64).clamp(0, ph);
-        let x1 = (b[2].ceil() as i64).clamp(0, pw);
-        let y1 = (b[3].ceil() as i64).clamp(0, ph);
+        let (rx, ry) = (region.x as f64, region.y as f64);
+        let x0 = ((b[0] - rx).floor() as i64).clamp(0, pw);
+        let y0 = ((b[1] - ry).floor() as i64).clamp(0, ph);
+        let x1 = ((b[2] - rx).ceil() as i64).clamp(0, pw);
+        let y1 = ((b[3] - ry).ceil() as i64).clamp(0, ph);
         // Trim to non-transparent pixels.
         let px = pm.pixels();
         let (mut tx0, mut ty0, mut tx1, mut ty1) = (x1, y1, x0, y0);
@@ -82,8 +94,8 @@ impl DmlBackend {
         };
         self.emit_picture(
             png,
-            (tx0 + tx1) as f64 / 2.0,
-            (ty0 + ty1) as f64 / 2.0,
+            rx + (tx0 + tx1) as f64 / 2.0,
+            ry + (ty0 + ty1) as f64 / 2.0,
             cw as f64,
             ch as f64,
             0.0,

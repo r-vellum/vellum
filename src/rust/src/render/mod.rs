@@ -26,10 +26,12 @@ use crate::units::rotation_about;
 mod displaylist;
 mod dml;
 pub(crate) mod fit;
+pub(crate) mod jpeg;
 mod paths;
 mod pdf;
 mod pptx;
 mod raster;
+pub(crate) mod region;
 mod svg;
 pub(crate) mod tiff;
 
@@ -40,6 +42,7 @@ pub(crate) use pdf::is_decorative;
 pub use pdf::{pdf_tag, PdfBackend};
 pub use pptx::{pptx_package, SlidePart};
 pub use raster::RasterBackend;
+pub use region::{mask_to_page, ExtentBackend, RasterRegion, RegionBackend};
 pub use svg::SvgBackend;
 pub(crate) use svg::{doc_id_prefix, resolve_ids, xml_escape, ID_TOKEN};
 
@@ -857,6 +860,29 @@ pub trait RenderBackend {
     /// draws coverage; the vector backends leave it to the viewer.
     fn set_antialias(&mut self, on: bool) {
         let _ = on;
+    }
+
+    /// Whether the walk should measure a compositing group's extent before
+    /// opening it ([`Self::set_group_extent`]). Only the PowerPoint backend,
+    /// which rasterises such groups into a picture of their region, asks.
+    fn wants_group_extent(&self) -> bool {
+        false
+    }
+
+    /// The region the next `begin_group`'s content can reach, or `None` for
+    /// the whole page. Called just before that group's mask is drawn.
+    fn set_group_extent(&mut self, _region: Option<region::RasterRegion>) {}
+
+    /// The region the walk rasterises the next group's mask into, matching
+    /// the raster that group is drawn into. `None`: the whole page.
+    fn mask_region(&self) -> Option<region::RasterRegion> {
+        None
+    }
+
+    /// Whether the walk rasterises masks for this backend. A measuring backend
+    /// that only follows geometry says no, and gets no mask.
+    fn paints_masks(&self) -> bool {
+        true
     }
 }
 

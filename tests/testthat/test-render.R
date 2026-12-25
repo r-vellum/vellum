@@ -484,6 +484,65 @@ test_that("vl_render() writes a transparent page's TIFF as RGBA", {
   expect_identical(tiff_dpi(b), 72.5)
 })
 
+test_that("vl_render() writes a JPEG of the PNG's pixels at the scene's resolution", {
+  s <- vl_scene(1, 0.5, dpi = 40) |>
+    vl_draw(vl_rect_grob(
+      width = vl_unit(0.5, "npc"),
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  f <- withr::local_tempfile(fileext = ".jpg")
+  vl_render(s, f)
+  b <- readBin(f, "raw", file.size(f))
+  expect_identical(b[1:3], as.raw(c(0xFF, 0xD8, 0xFF)))
+  # dots per inch, then width and height
+  expect_identical(jpeg_info(b), c(1, 40, 40, 20))
+  # a .jpeg extension writes the same file
+  f2 <- withr::local_tempfile(fileext = ".jpeg")
+  vl_render(s, f2)
+  expect_identical(readBin(f2, "raw", file.size(f2)), b)
+  # a lower quality is a smaller file
+  vl_render(s, f2, quality = 20)
+  expect_lt(file.size(f2), file.size(f))
+  # colour-vision simulation applies to a JPEG too
+  expect_no_warning(vl_render(s, f2, cvd = "deuteranopia"))
+  expect_false(identical(readBin(f2, "raw", file.size(f2)), b))
+
+  skip_if_not_installed("magick")
+  px <- as.integer(magick::image_data(magick::image_read(f), "rgb"))
+  r <- vl_scene_raster(s)
+  # the PNG's raster, within the loss of the compression
+  png_px <- aperm(r[1:3, , ], c(3, 2, 1))
+  expect_lt(mean(abs(px - png_px)), 3)
+})
+
+test_that("vl_render() flattens a transparent page's JPEG on white", {
+  s <- vl_scene(1, 0.5, dpi = 72.5, bg = NA) |>
+    vl_draw(vl_circle_grob(
+      r = vl_unit(0.2, "npc"),
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  f <- withr::local_tempfile(fileext = ".jpg")
+  vl_render(s, f)
+  b <- readBin(f, "raw", file.size(f))
+  # a fractional resolution is rounded to whole dots per inch
+  expect_identical(jpeg_info(b)[1:2], c(1, 73))
+  skip_if_not_installed("magick")
+  px <- as.integer(magick::image_data(magick::image_read(f), "rgb"))
+  expect_true(all(px[1, 1, ] >= 250)) # the corner is white
+})
+
+test_that("vl_render() checks the JPEG quality", {
+  s <- vl_scene(1, 0.5, dpi = 20) |> vl_draw(vl_rect_grob())
+  f <- withr::local_tempfile(fileext = ".jpg")
+  expect_error(vl_render(s, f, quality = 0), "quality")
+  expect_error(vl_render(s, f, quality = 101), "1 to 100")
+  expect_error(vl_render(s, f, quality = 50.5), "whole number")
+  expect_error(vl_render(s, f, quality = "high"), "quality")
+  # every bound is a valid quality
+  expect_no_error(vl_render(s, f, quality = 1))
+  expect_no_error(vl_render(s, f, quality = 100))
+})
+
 test_that("a PNG declares the scene's resolution in a pHYs chunk", {
   # 300 dpi = 11811 px per metre, which Word, PowerPoint and LaTeX read to place
   # a 2-inch figure at 2 inches.

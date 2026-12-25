@@ -168,7 +168,8 @@ enum GroupKind {
 /// colours (exactly what the group would composite to) and the capture is
 /// thrown away; only when shapes overlap does the picture replace them.
 struct Capture {
-    rb: RasterBackend,
+    /// Draws into the region the group can reach (see `region.rs`).
+    rb: RegionBackend,
     /// Open groups inside the capture, the opening one included.
     depth: usize,
     exclusive: bool,
@@ -203,6 +204,9 @@ pub struct DmlBackend {
     /// backend's `<clipPath>` cache, by the clip's viewport id).
     regions: HashMap<usize, Rc<Region>>,
     capture: Option<Capture>,
+    /// The region the walk measured for the next compositing group, set just
+    /// before its `begin_group`; `None` inside means the whole page.
+    next_extent: Option<Option<RasterRegion>>,
     /// The most pixels a page-sized raster may have (`set_raster_cap`).
     raster_cap: u64,
     /// A raster was left out because the page is over `raster_cap`.
@@ -266,6 +270,7 @@ impl DmlBackend {
             descr: String::new(),
             regions: HashMap::new(),
             capture: None,
+            next_extent: None,
             raster_cap: u64::MAX,
             raster_refused: false,
             mirror: None,

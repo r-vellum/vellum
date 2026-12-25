@@ -328,7 +328,30 @@ impl Scene {
                     if b.geom_sink().is_some() {
                         continue;
                     }
-                    let md = mask.and_then(|m| self.masks.get(m));
+                    let compositing = mask.is_some()
+                        || *alpha < 1.0
+                        || *blend != BlendKind::Normal
+                        || !effect.is_none();
+                    if compositing && b.wants_group_extent() {
+                        let region = if effect.is_none() {
+                            let end = group_end(nodes, i);
+                            let mut ext = ExtentBackend::new();
+                            self.render_nodes(
+                                &mut ext,
+                                resolved,
+                                &nodes[i + 1..end],
+                                None,
+                                &LayerFilter::all(),
+                            );
+                            ext.region(self.w_px, self.h_px)
+                        } else {
+                            None
+                        };
+                        b.set_group_extent(region);
+                    }
+                    let md = mask
+                        .filter(|_| b.paints_masks())
+                        .and_then(|m| self.masks.get(m));
                     let vector = md.is_some_and(|md| {
                         let content = MaskNodes {
                             scene: self,
@@ -338,21 +361,40 @@ impl Scene {
                         b.vector_mask(md.kind, &content)
                     });
                     let ml = md.filter(|_| !vector).map(|md| {
-                        let mut mb = RasterBackend::new(
-                            self.w_px,
-                            self.h_px,
-                            Rgba {
-                                r: 0,
-                                g: 0,
-                                b: 0,
-                                a: 0,
-                            },
-                        );
+                        let clear = Rgba {
+                            r: 0,
+                            g: 0,
+                            b: 0,
+                            a: 0,
+                        };
                         // A mask is the mark's own modulation, not a layer:
                         // its content is always drawn in full.
-                        self.render_nodes(&mut mb, resolved, &md.nodes, None, &LayerFilter::all());
+                        let pixmap = match b.mask_region() {
+                            Some(region) => {
+                                let mut mb = RegionBackend::new(region, clear);
+                                self.render_nodes(
+                                    &mut mb,
+                                    resolved,
+                                    &md.nodes,
+                                    None,
+                                    &LayerFilter::all(),
+                                );
+                                mb.into_pixmap()
+                            }
+                            None => {
+                                let mut mb = RasterBackend::new(self.w_px, self.h_px, clear);
+                                self.render_nodes(
+                                    &mut mb,
+                                    resolved,
+                                    &md.nodes,
+                                    None,
+                                    &LayerFilter::all(),
+                                );
+                                mb.into_pixmap()
+                            }
+                        };
                         MaskLayer {
-                            pixmap: mb.into_pixmap(),
+                            pixmap,
                             kind: md.kind,
                         }
                     });
@@ -501,6 +543,25 @@ impl Scene {
             }
         }
     }
+}
+
+/// The index of the `GroupEnd` that closes the group opened at `start`, or
+/// the end of `nodes` when it is never closed.
+fn group_end(nodes: &[(usize, Node)], start: usize) -> usize {
+    let mut depth = 0usize;
+    for (j, (_, node)) in nodes.iter().enumerate().skip(start) {
+        match node {
+            Node::GroupStart { .. } => depth += 1,
+            Node::GroupEnd => {
+                depth -= 1;
+                if depth == 0 {
+                    return j;
+                }
+            }
+            _ => {}
+        }
+    }
+    nodes.len()
 }
 
 /// A mask's nodes, drawn in full into the target a vector backend builds the
