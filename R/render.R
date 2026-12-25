@@ -18,9 +18,10 @@ NULL
 #'   the device pixels while keeping the **same physical size** — the retina /
 #'   `ggsave(scaling=)` idiom. It multiplies `dpi`, so absolute units (`mm`,
 #'   `pt`, `in`) cover proportionally more pixels and nothing about the layout
-#'   changes; text does not get relatively bigger or smaller. Only raster output
-#'   gains anything: a PDF's page size in points and an SVG's physical size are
-#'   unchanged by construction.
+#'   changes; text does not get relatively bigger or smaller. A raster gains
+#'   pixels, and an SVG's `width` and `height` attributes, which are pixels,
+#'   grow with it (its `viewBox` grows too, so the drawing is the same); a
+#'   PDF's page size in points is unchanged.
 #' @param cvd Simulate a colour-vision deficiency: `"none"` (default),
 #'   `"protanopia"` (red-blind), `"deuteranopia"` (green-blind, the common one
 #'   that breaks red/green encodings), `"tritanopia"` (blue-blind), or
@@ -30,11 +31,6 @@ NULL
 #'   into a one-line change instead of an export-and-upload round trip. **Raster
 #'   output only** — a vector format has no pixels to transform, and `vl_render()`
 #'   warns if you ask for one.
-#' @param dpi Output resolution in dots per inch for this render. `NULL`
-#'   (default) keeps the scene's own (`vl_scene(dpi =)`); a number replaces it,
-#'   so a PNG of a 6 by 4 inch scene at `dpi = 300` is 1800 by 1200 pixels.
-#'   Like `scale`, which multiplies it, it changes nothing about the layout and
-#'   only raster output gains pixels.
 #' @return `vl_render()`: `path`, invisibly.
 #' @export
 vl_render <- function(
@@ -53,9 +49,9 @@ vl_render <- function(
     ))
   }
   text <- match.arg(text)
+  .check_number(dpi, "dpi", min = 0, inclusive = FALSE, allow_null = TRUE)
   scene <- as_vellum_scene(scene)
   if (!is.null(dpi)) {
-    .check_number(dpi, "dpi", min = 0, inclusive = FALSE)
     scene <- S7::set_props(scene, dpi = as.double(dpi))
   }
   scene <- .apply_scale(scene, scale)

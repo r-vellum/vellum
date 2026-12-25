@@ -471,4 +471,10 @@ test_that("vl_render() renders at the dpi it is given, multiplied by scale", {
   expect_identical(dim(png::readPNG(f))[1:2], c(96L, 192L))
   expect_error(vl_render(s, f, dpi = 0), "dpi")
   expect_error(vl_render(s, f, dpi = "300"), "dpi")
+  # checked before the input is converted
+  expect_error(vl_render(list(), f, dpi = -1), "dpi")
+  # an SVG's pixel size follows the dpi
+  g <- withr::local_tempfile(fileext = ".svg")
+  vl_render(s, g, dpi = 48)
+  expect_match(readLines(g, warn = FALSE)[2], 'width="96" height="48"')
 })
