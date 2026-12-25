@@ -401,6 +401,39 @@ test_that("SVG emits a filled path, not a stroked one", {
   expect_match(svg, "fill=", fixed = TRUE)
 })
 
+test_that("a dashed profile draws one tapered outline per dash", {
+  dashed <- function(lty) {
+    vl_lines_grob(
+      c(0.1, 0.9),
+      c(0.5, 0.5),
+      gp = vl_gpar(col = "black", lwd = 4, lty = lty, lineend = "butt"),
+      lwd_profile = c(0.5, 2)
+    )
+  }
+  subpaths <- function(svg) lengths(regmatches(svg, gregexpr("M", svg)))
+  solid <- vl_scene_svg(sc(dashed("solid")))
+  dash <- vl_scene_svg(sc(dashed("44")))
+  expect_identical(subpaths(solid), 1L)
+  # the line is about 300 px long and the dashes 2 x 4 x its mean width
+  # (5 px) long, so it is cut into about 8 dashes
+  expect_gt(subpaths(dash), 5L)
+  expect_no_match(dash, "stroke-dasharray", fixed = TRUE)
+  # half the length is gap, so about half the ink
+  ink <- nonwhite(sc(dashed("44"))) / nonwhite(sc(dashed("solid")))
+  expect_gt(ink, 0.35)
+  expect_lt(ink, 0.65)
+})
+
+test_that("a dashed profile renders on all three backends", {
+  g <- vl_lines_grob(
+    c(0.1, 0.4, 0.7, 0.9),
+    c(0.3, 0.8, 0.3, 0.7),
+    gp = vl_gpar(col = "black", lwd = 8, lty = "F4"),
+    lwd_profile = c(1, 1.5, 1, 0.5)
+  )
+  expect_renders_everywhere(sc(g))
+})
+
 test_that("an all-zero profile is rejected, as it is for vl_stroke_to_path()", {
   # The shared validator's rule: a zero is legal (tapering to a point is the
   # usual reason to want this) but a stroke with no width anywhere is not a
