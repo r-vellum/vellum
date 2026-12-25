@@ -71,14 +71,19 @@ or \code{NULL} (default) to derive one from the content.}
 \item{n}{Number of viewport levels to ascend.}
 
 \item{path}{Output file path; the format is taken from the extension (\code{.png},
-\code{.svg}, \code{.pdf}, or \code{.pptx}). A \code{.pptx} is a one-slide PowerPoint file of
-editable shapes at the scene's size (see \code{\link[=vl_as_dml]{vl_as_dml()}} for what that means,
-and \code{\link[=vl_pptx_pages]{vl_pptx_pages()}} for several slides); it needs no other package.}
+\code{.tif}/\code{.tiff}, \code{.svg}, \code{.pdf}, or \code{.pptx}). A \code{.pptx} is a one-slide
+PowerPoint file of editable shapes at the scene's size (see \code{\link[=vl_as_dml]{vl_as_dml()}}
+for what that means, and \code{\link[=vl_pptx_pages]{vl_pptx_pages()}} for several slides); it needs no
+other package. A TIFF is the same raster as the PNG, Deflate-compressed
+and declaring the scene's resolution, in RGB when the background is opaque
+(the form journals ask for) and RGBA otherwise. JPEG is not written: a
+PNG or TIFF is lossless, and a plot's flat colours and sharp edges are
+what JPEG compresses worst.}
 
 \item{text}{For SVG and PowerPoint output, how text is written: \code{"native"}
 (default) emits selectable, editable text referencing system fonts,
 \code{"outline"} emits glyph outlines (pixel-faithful, identical to the
-raster/PDF backends, but not selectable). Ignored for PNG/PDF.}
+raster/PDF backends, but not selectable). Ignored for PNG, TIFF and PDF.}
 
 \item{debug}{If \code{TRUE}, overlay a layout-debug skeleton on the output: each
 viewport region (outlined and labelled by name), its layout track boundaries,

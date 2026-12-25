@@ -40,7 +40,7 @@ or \code{NULL}.}
 \item{text}{For SVG and PowerPoint output, how text is written: \code{"native"}
 (default) emits selectable, editable text referencing system fonts,
 \code{"outline"} emits glyph outlines (pixel-faithful, identical to the
-raster/PDF backends, but not selectable). Ignored for PNG/PDF.}
+raster/PDF backends, but not selectable). Ignored for PNG, TIFF and PDF.}
 
 \item{scale}{Resolution multiplier (default \code{1}). \code{scale = 2} renders at twice
 the device pixels while keeping the \strong{same physical size} — the retina /
