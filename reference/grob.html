@@ -19,7 +19,7 @@ with vl_render(). Coordinates accept a vl_unit() vector or a bare numeric
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9004</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9005</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -565,11 +565,16 @@ page size you supply. <code>NULL</code> (default) draws an ordinary uniform stro
 is byte-for-byte the output you got before this argument existed.</p>
 <p>A varying-width stroke is generated as an outline and <strong>filled</strong> (no backend
 can stroke one path at several widths), so PNG, SVG and PDF all get the same
-geometry – it degrades nowhere. Two consequences: the stroke colour paints
-the ribbon while <code>lty</code> and dashing do not apply, and each ribbon is unique
-geometry, so it opts out of the batching fast paths – fine for the low
-element counts this is meant for, not for a million points. Cannot be
-combined with <code>sketch</code>. For a profile spread by <strong>arc length</strong> rather than
+geometry – it degrades nowhere. The stroke colour paints the ribbon. A
+dashed <code>lty</code> cuts the line into its dashes along its length, each a
+tapered piece with the line's caps and joins; the pattern scales by the
+line's mean width, as a constant-width dash scales by its width. A
+zero-length dash (<code>lty = "03"</code>) is a dot under round or square caps, and
+a <code>"blank"</code> <code>lty</code> draws nothing. A pattern that would cut the line into
+more than 100,000 dashes is drawn solid, with a warning. Each ribbon is
+unique geometry, so it opts out of the batching fast paths – fine for
+the low element counts this is meant for, not for a million points.
+Cannot be combined with <code>sketch</code>. For a profile spread by <strong>arc length</strong> rather than
 per vertex, see <code><a href="vl_stroke_to_path.html">vl_stroke_to_path()</a></code>'s <code>along</code> argument.</p></dd>
 
 
