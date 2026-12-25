@@ -758,7 +758,8 @@ render <- function(
   text = c("native", "outline"),
   debug = FALSE,
   scale = 1,
-  cvd = "none"
+  cvd = "none",
+  dpi = NULL
 ) {
   .deprecate_alias("render()", "vl_render()")
   .forward_deprecated("vl_render")
