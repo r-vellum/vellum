@@ -38,14 +38,21 @@
 #' label drawn from a row carries the row's `data_id` as its data key and its
 #' `tooltip` in its metadata, so [vl_scene_model()], [vl_hit_test()],
 #' [vl_nearest()] and [vl_brush()] report them and the SVG has `data-key`
-#' attributes. Map them in [ggplot2::ggplot()] rather than in a layer, where
-#' ggplot2 warns that it ignores an aesthetic its geom does not know; it
-#' still keeps the column. Only geoms that draw one point, rectangle or label
-#' per row (`geom_point()`, `geom_col()`, `geom_bar()`, `geom_tile()`,
-#' `geom_rect()`, `geom_text()` and the like, in Cartesian coordinates) carry
-#' them. Lines, polygons, a stat that summarises rows (a box plot, a density)
-#' and polar coordinates draw no shape that stands for one row, so their
-#' marks have no key. A grid grob has no data, so its marks have none either.
+#' attributes. Map them in the layer you want keyed, such as
+#' `geom_point(aes(data_id = id))`. ggplot2 warns there that it ignores an
+#' aesthetic its geom does not know, but it keeps the column; wrap the layer
+#' in [suppressWarnings()] to silence it. Mapped in [ggplot2::ggplot()]
+#' instead, a discrete `data_id` joins every layer's grouping, so a line or a
+#' smoother sees one group per row and draws nothing; set `group = 1` on
+#' those layers if you map it there.
+#'
+#' Only geoms that draw one point, rectangle or label per row carry them:
+#' `geom_point()` (under any coordinates), `geom_text()`, and `geom_col()`,
+#' `geom_bar()`, `geom_tile()` or `geom_rect()` in Cartesian coordinates
+#' (in polar coordinates a rectangle becomes a polygon). Lines, polygons and
+#' a stat that summarises rows (a box plot, a density) draw no shape that
+#' stands for one row, so their marks have no key. A grid grob has no data,
+#' so its marks have none either.
 #'
 #' @param x A grid grob/gTree/gtable, or a ggplot object.
 #' @param width,height Page size in inches.

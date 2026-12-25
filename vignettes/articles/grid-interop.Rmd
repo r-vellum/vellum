@@ -101,19 +101,27 @@ and `vl_brush()` report them:
 ```{r}
 #| label: ggplot-identity
 #| eval: !expr requireNamespace("ggplot2", quietly = TRUE)
-p <- ggplot(
-  mtcars,
-  aes(wt, mpg, data_id = rownames(mtcars), tooltip = paste(cyl, "cylinders"))
-) +
-  geom_point()
+# ggplot2 warns that geom_point() ignores the two aesthetics; it keeps them
+p <- ggplot(mtcars, aes(wt, mpg)) +
+  suppressWarnings(geom_point(aes(
+    data_id = rownames(mtcars),
+    tooltip = paste(cyl, "cylinders")
+  ))) +
+  geom_smooth(method = "lm", formula = y ~ x)
 el <- vl_scene_model(as_vellum(p, width = 6, height = 4))$elements
 head(el[!is.na(el$key), c("key", "mark", "x", "y")])
 ```
 
-Map them in `ggplot()`: mapped in a layer, ggplot2 warns that the geom
-ignores them (it still keeps the column). Only geoms that draw one shape per
-row in Cartesian coordinates carry them; a line, a polygon, a box plot or a
-density has no shape that stands for one row, and its marks have no key.
+Map them in the layer you want keyed, as above. ggplot2 warns there that the
+geom ignores them, but it keeps the column. Mapped in `ggplot()` instead, a
+discrete `data_id` becomes part of every layer's grouping, so the smoother
+would fit one group per car and draw nothing; set `group = 1` on such layers
+if you map it there.
+
+Points (under any coordinates), text labels, and bars, tiles and rectangles
+in Cartesian coordinates carry the identity, one shape per row. A line, a
+polygon, a box plot or a density has no shape that stands for one row, and
+its marks have no key.
 
 Gradient fills (`grid::linearGradient()`, `grid::radialGradient()`, as
 ggplot2 3.5 and later accept for `fill`) become vellum gradients over the same

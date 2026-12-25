@@ -209,10 +209,20 @@ test_that("a ggplot's data_id and tooltip columns key the marks drawn per row", 
   tips <- vapply(keyed$meta, function(r) r$tooltip, "")
   expect_identical(tips, paste("value", d$v[match(keyed$key, d$g)]))
   expect_match(vl_scene_svg(p), 'data-key="b"', fixed = TRUE)
-  # the line draws no shape per row, so it stays unkeyed
-  expect_false(any(el$mark[!is.na(el$key)] == "line"))
   # the plot the user holds is unchanged
   expect_identical(p$layers[[1]]$geom, ggplot2::GeomCol)
+})
+
+test_that("a layer's own data_id keys its points, under polar coordinates too", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(x = 1:3, y = c(2, 1, 3), id = c("a", "b", "c"))
+  p <- ggplot2::ggplot(d, ggplot2::aes(x, y)) +
+    suppressWarnings(ggplot2::geom_point(ggplot2::aes(data_id = id))) +
+    ggplot2::geom_line()
+  el <- vl_scene_model(p)$elements
+  expect_setequal(el$key[!is.na(el$key)], d$id)
+  el <- vl_scene_model(p + ggplot2::coord_polar())$elements
+  expect_setequal(el$key[!is.na(el$key)], d$id)
 })
 
 test_that("a ggplot without identity columns draws as before", {
