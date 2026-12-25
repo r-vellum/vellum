@@ -209,8 +209,35 @@ pub(crate) fn save_tiff(
     dpi: f64,
     path: impl AsRef<std::path::Path>,
 ) -> Result<(), String> {
-    let f = std::fs::File::create(path).map_err(|e| e.to_string())?;
-    write_tiff(pm, dpi, None, std::io::BufWriter::new(f))
+    write_via_temp(path.as_ref(), |w| write_tiff(pm, dpi, None, w))
+}
+
+/// Run `write` on a temporary file beside `path` and move it to `path` once
+/// it succeeds. A failed write (an image too large for TIFF, a full disk)
+/// removes the temporary file and leaves `path` as it was, never a truncated
+/// file whose header points nowhere.
+fn write_via_temp(
+    path: &std::path::Path,
+    write: impl FnOnce(std::io::BufWriter<&mut std::fs::File>) -> Result<(), String>,
+) -> Result<(), String> {
+    let name = path
+        .file_name()
+        .ok_or_else(|| format!("{} is not a file path", path.display()))?;
+    let mut tmp_name = std::ffi::OsString::from(".");
+    tmp_name.push(name);
+    tmp_name.push(format!(".{}.tmp", std::process::id()));
+    let tmp = path.with_file_name(tmp_name);
+    let result = (|| {
+        let mut f = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
+        write(std::io::BufWriter::new(&mut f))?;
+        f.sync_all().map_err(|e| e.to_string())?;
+        drop(f);
+        std::fs::rename(&tmp, path).map_err(|e| e.to_string())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result
 }
 
 #[cfg(test)]
@@ -340,5 +367,26 @@ mod tests {
         let saved = std::fs::read(&path).unwrap();
         std::fs::remove_file(&path).unwrap();
         assert_eq!(saved, encode_tiff(&pm, 150.0).unwrap());
+    }
+
+    #[test]
+    fn a_failed_write_leaves_the_path_as_it_was() {
+        let dir = std::env::temp_dir().join(format!("vellum-tiff-fail-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("plot.tif");
+        let fail = |mut w: std::io::BufWriter<&mut std::fs::File>| {
+            w.write_all(b"II*\0partial").unwrap();
+            Err("image too large for TIFF".to_string())
+        };
+        // no file is left behind
+        assert!(write_via_temp(&path, fail).is_err());
+        assert!(!path.exists());
+        // an earlier file is kept
+        std::fs::write(&path, b"earlier").unwrap();
+        assert!(write_via_temp(&path, fail).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"earlier");
+        // and the temporary file is gone either way
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
