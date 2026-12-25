@@ -20,10 +20,12 @@ const RATIONAL: u16 = 5;
 pub(crate) fn encode_tiff(pm: &Pixmap, dpi: f64) -> Result<Vec<u8>, String> {
     let (w, h) = (pm.width(), pm.height());
     let rgba = super::straight_rgba(pm);
-    let opaque = rgba.chunks_exact(4).all(|p| p[3] == 255);
+    let opaque = rgba.as_chunks::<4>().0.iter().all(|p| p[3] == 255);
     let spp: u16 = if opaque { 3 } else { 4 };
     let samples: Vec<u8> = if opaque {
-        rgba.chunks_exact(4)
+        rgba.as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2]])
             .collect()
     } else {
