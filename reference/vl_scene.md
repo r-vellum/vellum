@@ -38,7 +38,8 @@ vl_render(
   debug = FALSE,
   scale = 1,
   cvd = "none",
-  dpi = NULL
+  dpi = NULL,
+  quality = 90
 )
 ```
 
@@ -118,17 +119,22 @@ vl_render(
 - path:
 
   Output file path; the format is taken from the extension (`.png`,
-  `.tif`/`.tiff`, `.svg`, `.pdf`, or `.pptx`). A `.pptx` is a one-slide
-  PowerPoint file of editable shapes at the scene's size (see
+  `.tif`/`.tiff`, `.jpg`/`.jpeg`, `.svg`, `.pdf`, or `.pptx`). A `.pptx`
+  is a one-slide PowerPoint file of editable shapes at the scene's size
+  (see
   [`vl_as_dml()`](https://r-vellum.github.io/vellum/reference/vl_as_dml.md)
   for what that means, and
   [`vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.md)
   for several slides); it needs no other package. A TIFF is the same
   raster as the PNG, Deflate-compressed and declaring the scene's
   resolution, in RGB when the background is opaque (the form journals
-  ask for) and RGBA otherwise. JPEG is not written: a PNG or TIFF is
-  lossless, and a plot's flat colours and sharp edges are what JPEG
-  compresses worst.
+  ask for) and RGBA otherwise. A JPEG is the same raster again,
+  compressed lossily at `quality`; it has no transparency, so a
+  transparent or translucent background is flattened on white, and its
+  header declares the scene's resolution rounded to whole dots per inch.
+  Prefer PNG or TIFF where you can: a plot's flat colours and sharp
+  edges are what JPEG compresses worst. The JPEG encoder is based in
+  part on the work of the Independent JPEG Group.
 
 - text:
 
@@ -170,6 +176,14 @@ vl_render(
   export-and-upload round trip. **Raster output only** — a vector format
   has no pixels to transform, and `vl_render()` warns if you ask for
   one.
+
+- quality:
+
+  JPEG quality, a whole number from 1 (smallest file) to 100 (best
+  picture). The default, 90, is higher than the 75 of
+  [`grDevices::jpeg()`](https://rdrr.io/r/grDevices/png.html) and ragg:
+  at 90 and above the colour is not subsampled, so thin coloured lines
+  and small text keep their colour and edges. Ignored for other formats.
 
 ## Value
 

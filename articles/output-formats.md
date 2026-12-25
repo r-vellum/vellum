@@ -9,6 +9,8 @@ format *degrades*.
 ``` r
 
 vl_render(scene, "figure.png")  # raster
+vl_render(scene, "figure.tiff") # the same raster, for journals
+vl_render(scene, "figure.jpg")  # the same raster, lossy
 vl_render(scene, "figure.svg")  # vector, web
 vl_render(scene, "figure.pdf")  # vector, print
 vl_render(scene, "figure.pptx") # editable shapes, slides
@@ -26,6 +28,10 @@ vl_render(scene, "figure.pptx") # editable shapes, slides
 | Selectable / editable text | ✗ | ✓ (`text = "native"`) | selectable | editable (`text = "native"`) |
 | Screen-reader structure | ✗ | ✓ (`role`, `data-*`) | ✓ (tagged) | title and alt text only |
 | Faithful without the author’s fonts | ✓ | only with `text = "outline"` | ✓ (embedded) | only with `text = "outline"` |
+
+TIFF and JPEG are the PNG’s raster written another way, so its column
+holds for them too, except that a JPEG has no transparency: a
+transparent background is flattened on white.
 
 A few rows deserve expansion.
 
@@ -147,9 +153,13 @@ blocker for those who need it. Also a new backend: krilla writes PDF and
 nothing else, so this is a PostScript writer from scratch for a
 shrinking audience.
 
-**JPEG / WebP.** No one has asked. PNG is lossless and the right default
-for plots, which are flat colour and hard edges — exactly what JPEG is
-worst at. Straightforward to add if a need appears.
+**WebP.** No one has asked. PNG is lossless and the right default for
+plots. JPEG is written for the journals and upload forms that insist on
+it, at `quality = 90` by default (higher than the 75 of
+[`grDevices::jpeg()`](https://rdrr.io/r/grDevices/png.html), so thin
+coloured lines keep their colour), but a plot’s flat colour and hard
+edges are exactly what lossy compression is worst at: prefer PNG or TIFF
+where you can.
 
 ## Where to go next
 

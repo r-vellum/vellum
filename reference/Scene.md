@@ -255,6 +255,12 @@ Render the scene to a TIFF file (Deflate-compressed RGB, or RGBA when
 the page is not opaque), declaring the scene's resolution. Returns any
 degradation warnings, as `render_png` does.
 
+### Method `render_jpeg`
+
+Render the scene to a JPEG file of `quality` (1 to 100), flattened on
+white where the page is not opaque, declaring the scene's resolution.
+Returns any degradation warnings, as `render_png` does.
+
 ### Method `render_png_raw`
 
 Render the scene and return the PNG bytes rather than writing a file.

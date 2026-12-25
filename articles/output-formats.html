@@ -35,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9003</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9004</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,6 +117,8 @@ format <em>degrades</em>.</p>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.png"</span><span class="op">)</span>  <span class="co"># raster</span></span>
+<span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.tiff"</span><span class="op">)</span> <span class="co"># the same raster, for journals</span></span>
+<span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.jpg"</span><span class="op">)</span>  <span class="co"># the same raster, lossy</span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.svg"</span><span class="op">)</span>  <span class="co"># vector, web</span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.pdf"</span><span class="op">)</span>  <span class="co"># vector, print</span></span>
 <span><span class="fu"><a href="../reference/vl_scene.html">vl_render</a></span><span class="op">(</span><span class="va">scene</span>, <span class="st">"figure.pptx"</span><span class="op">)</span> <span class="co"># editable shapes, slides</span></span></code></pre></div>
@@ -210,6 +212,9 @@ format <em>degrades</em>.</p>
 </tr>
 </tbody>
 </table>
+<p>TIFF and JPEG are the PNG’s raster written another way, so its column
+holds for them too, except that a JPEG has no transparency: a
+transparent background is flattened on white.</p>
 <p>A few rows deserve expansion.</p>
 <p><strong>SVG text is a choice, not a default you can ignore.</strong>
 <code>text = "native"</code> emits real <code>&lt;text&gt;</code> —
@@ -375,10 +380,13 @@ answer.</p>
 and a hard blocker for those who need it. Also a new backend: krilla
 writes PDF and nothing else, so this is a PostScript writer from scratch
 for a shrinking audience.</p>
-<p><strong>JPEG / WebP.</strong> No one has asked. PNG is lossless and
-the right default for plots, which are flat colour and hard edges —
-exactly what JPEG is worst at. Straightforward to add if a need
-appears.</p>
+<p><strong>WebP.</strong> No one has asked. PNG is lossless and the
+right default for plots. JPEG is written for the journals and upload
+forms that insist on it, at <code>quality = 90</code> by default (higher
+than the 75 of <code><a href="https://rdrr.io/r/grDevices/png.html" class="external-link">grDevices::jpeg()</a></code>, so thin coloured lines
+keep their colour), but a plot’s flat colour and hard edges are exactly
+what lossy compression is worst at: prefer PNG or TIFF where you
+can.</p>
 </div>
 <div class="section level2">
 <h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>

@@ -19,7 +19,7 @@ modify). vl_render() compiles the scene and writes the output."><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9003</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9004</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,7 +114,8 @@ modify). <code>vl_render()</code> compiles the scene and writes the output.</p>
 <span>  debug <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  scale <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  cvd <span class="op">=</span> <span class="st">"none"</span>,</span>
-<span>  dpi <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  dpi <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  quality <span class="op">=</span> <span class="fl">90</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -186,14 +187,18 @@ or <code>NULL</code> (default) to derive one from the content.</p></dd>
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
 <dd><p>Output file path; the format is taken from the extension (<code>.png</code>,
-<code>.tif</code>/<code>.tiff</code>, <code>.svg</code>, <code>.pdf</code>, or <code>.pptx</code>). A <code>.pptx</code> is a one-slide
-PowerPoint file of editable shapes at the scene's size (see <code><a href="vl_as_dml.html">vl_as_dml()</a></code>
-for what that means, and <code><a href="vl_pptx_pages.html">vl_pptx_pages()</a></code> for several slides); it needs no
-other package. A TIFF is the same raster as the PNG, Deflate-compressed
-and declaring the scene's resolution, in RGB when the background is opaque
-(the form journals ask for) and RGBA otherwise. JPEG is not written: a
-PNG or TIFF is lossless, and a plot's flat colours and sharp edges are
-what JPEG compresses worst.</p></dd>
+<code>.tif</code>/<code>.tiff</code>, <code>.jpg</code>/<code>.jpeg</code>, <code>.svg</code>, <code>.pdf</code>, or <code>.pptx</code>). A <code>.pptx</code> is
+a one-slide PowerPoint file of editable shapes at the scene's size (see
+<code><a href="vl_as_dml.html">vl_as_dml()</a></code> for what that means, and <code><a href="vl_pptx_pages.html">vl_pptx_pages()</a></code> for several
+slides); it needs no other package. A TIFF is the same raster as the PNG,
+Deflate-compressed and declaring the scene's resolution, in RGB when the
+background is opaque (the form journals ask for) and RGBA otherwise. A
+JPEG is the same raster again, compressed lossily at <code>quality</code>; it has no
+transparency, so a transparent or translucent background is flattened on
+white, and its header declares the scene's resolution rounded to whole
+dots per inch. Prefer PNG or TIFF where you can: a plot's flat colours and
+sharp edges are what JPEG compresses worst. The JPEG encoder is based in
+part on the work of the Independent JPEG Group.</p></dd>
 
 
 <dt id="arg-text">text<a class="anchor" aria-label="anchor" href="#arg-text"></a></dt>
@@ -231,6 +236,14 @@ simulation is a post-pass over the finished raster using the Machado et al.
 into a one-line change instead of an export-and-upload round trip. <strong>Raster
 output only</strong> — a vector format has no pixels to transform, and <code>vl_render()</code>
 warns if you ask for one.</p></dd>
+
+
+<dt id="arg-quality">quality<a class="anchor" aria-label="anchor" href="#arg-quality"></a></dt>
+<dd><p>JPEG quality, a whole number from 1 (smallest file) to 100
+(best picture). The default, 90, is higher than the 75 of
+<code><a href="https://rdrr.io/r/grDevices/png.html" class="external-link">grDevices::jpeg()</a></code> and ragg: at 90 and above the colour is not
+subsampled, so thin coloured lines and small text keep their colour and
+edges. Ignored for other formats.</p></dd>
 
 </dl></div>
     <div class="section level2">

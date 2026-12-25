@@ -15,7 +15,7 @@ S7 layer (vl_scene(), grobs, vl_render()), which compiles to this object."><meta
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9003</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9004</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -350,6 +350,13 @@ the raster backend today; uniform with the SVG/PDF signatures).</p>
 <p>Render the scene to a TIFF file (Deflate-compressed RGB, or RGBA when
 the page is not opaque), declaring the scene's resolution. Returns any
 degradation warnings, as <code>render_png</code> does.</p>
+</div>
+
+<div class="section">
+<h3 id="method-render-jpeg">Method <code>render_jpeg</code><a class="anchor" aria-label="anchor" href="#method-render-jpeg"></a></h3>
+<p>Render the scene to a JPEG file of <code>quality</code> (1 to 100), flattened on
+white where the page is not opaque, declaring the scene's resolution.
+Returns any degradation warnings, as <code>render_png</code> does.</p>
 </div>
 
 <div class="section">

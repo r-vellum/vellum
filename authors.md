@@ -17,14 +17,14 @@ Source:
 [`DESCRIPTION`](https://github.com/r-vellum/vellum/blob/main/DESCRIPTION)
 
 Schoch D (2026). *vellum: Low-Level Graphics with Device-Independent
-Layout and Queryable Scenes*. R package version 0.23.0.9003,
+Layout and Queryable Scenes*. R package version 0.23.0.9004,
 <https://github.com/r-vellum/vellum>.
 
     @Manual{,
       title = {vellum: Low-Level Graphics with Device-Independent Layout and Queryable Scenes},
       author = {David Schoch},
       year = {2026},
-      note = {R package version 0.23.0.9003},
+      note = {R package version 0.23.0.9004},
       url = {https://github.com/r-vellum/vellum},
     }
 
@@ -220,6 +220,11 @@ Layout and Queryable Scenes*. R package version 0.23.0.9003,
     Authors:    David Tolnay
     License:    MIT OR Apache-2.0
     Repository: https://github.com/dtolnay/itoa
+
+    Name:       jpeg-encoder 0.7.1
+    Authors:    Volker Ströbel
+    License:    (MIT OR Apache-2.0) AND IJG
+    Repository: https://github.com/vstroebel/jpeg-encoder
 
     Name:       krilla 0.8.2
     Authors:    Laurenz Stampfl
