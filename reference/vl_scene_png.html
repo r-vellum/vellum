@@ -115,9 +115,10 @@ to a connection — without a temp-file round-trip.</p>
 the device pixels while keeping the <strong>same physical size</strong> — the retina /
 <code>ggsave(scaling=)</code> idiom. It multiplies <code>dpi</code>, so absolute units (<code>mm</code>,
 <code>pt</code>, <code>in</code>) cover proportionally more pixels and nothing about the layout
-changes; text does not get relatively bigger or smaller. Only raster output
-gains anything: a PDF's page size in points and an SVG's physical size are
-unchanged by construction.</p></dd>
+changes; text does not get relatively bigger or smaller. A raster gains
+pixels, and an SVG's <code>width</code> and <code>height</code> attributes, which are pixels,
+grow with it (its <code>viewBox</code> grows too, so the drawing is the same); a
+PDF's page size in points is unchanged.</p></dd>
 
 
 <dt id="arg-cvd">cvd<a class="anchor" aria-label="anchor" href="#arg-cvd"></a></dt>

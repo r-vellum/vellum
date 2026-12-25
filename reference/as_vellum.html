@@ -140,6 +140,35 @@ head. vellum draws a batch of segments' lines before their heads, so
 looks different from it (a head with a fill of its own, or lines in several
 colours). A grob that would need more than 64 such extra batches keeps its
 batches, and there a later line passes under an earlier head.</p>
+<p>Every function that takes a scene also takes a ggplot or a grid grob
+directly: <code><a href="vl_scene.html">vl_render()</a></code>, <code><a href="vl_scene_svg.html">vl_scene_svg()</a></code>, <code><a href="vl_hit_test.html">vl_hit_test()</a></code>, <code><a href="vl_display.html">vl_display()</a></code>
+and the rest convert it with <code>as_vellum()</code> at its default size (7 by 7
+inches). Call <code>as_vellum()</code> yourself, or <code>vl_render_grid()</code>, to choose the
+size.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="data-identity">Data identity<a class="anchor" aria-label="anchor" href="#data-identity"></a></h2>
+
+
+<p>A ggplot whose layer data has a <code>data_id</code> or a <code>tooltip</code> column (map them
+in <code><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes()</a></code>, as for ggiraph) keeps them: each point, rectangle and text
+label drawn from a row carries the row's <code>data_id</code> as its data key and its
+<code>tooltip</code> in its metadata, so <code><a href="vl_scene_model.html">vl_scene_model()</a></code>, <code><a href="vl_hit_test.html">vl_hit_test()</a></code>,
+<code><a href="vl_nearest.html">vl_nearest()</a></code> and <code><a href="vl_brush.html">vl_brush()</a></code> report them and the SVG has <code>data-key</code>
+attributes. Map them in the layer you want keyed, such as
+<code>geom_point(aes(data_id = id))</code>. ggplot2 warns there that it ignores an
+aesthetic its geom does not know, but it keeps the column; wrap the layer
+in <code><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings()</a></code> to silence it. Mapped in <code><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot2::ggplot()</a></code>
+instead, a discrete <code>data_id</code> joins every layer's grouping, so a line or a
+smoother sees one group per row and draws nothing; set <code>group = 1</code> on
+those layers if you map it there.</p>
+<p>Only geoms that draw one point, rectangle or label per row carry them:
+<code><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point()</a></code> (under any coordinates), <code><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text()</a></code>, and <code><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col()</a></code>,
+<code><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_bar()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_tile()</a></code> or <code><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_rect()</a></code> in Cartesian coordinates
+(in polar coordinates a rectangle becomes a polygon). Lines, polygons and
+a stat that summarises rows (a box plot, a density) draw no shape that
+stands for one row, so their marks have no key. A grid grob has no data,
+so its marks have none either.</p>
     </div>
 
     <div class="section level2">

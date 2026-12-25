@@ -85,6 +85,64 @@ vl_render_grid(p, "mtcars.png", width = 6, height = 4)
 vl_render_grid(p, "mtcars.svg", width = 6, height = 4)
 ```
 
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md),
+[`vl_scene_svg()`](https://r-vellum.github.io/vellum/reference/vl_scene_svg.md),
+[`vl_hit_test()`](https://r-vellum.github.io/vellum/reference/vl_hit_test.md),
+[`vl_display()`](https://r-vellum.github.io/vellum/reference/vl_display.md)
+and every other function that takes a scene also take the ggplot (or a
+grid grob) itself. They convert it with
+[`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
+at its default size, 7 by 7 inches, so `vl_render(p, "mtcars.png")`
+works; use
+[`vl_render_grid()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
+or
+[`as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.md)
+to choose the size.
+
+### Data identity
+
+A ggplot carries the identity interactivity needs when its layer data
+has a `data_id` or `tooltip` column, the aesthetics ggiraph uses. Each
+point, rectangle and text label drawn from a row takes the row’s
+`data_id` as its data key and its `tooltip` as metadata, so
+[`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md),
+[`vl_nearest()`](https://r-vellum.github.io/vellum/reference/vl_nearest.md)
+and
+[`vl_brush()`](https://r-vellum.github.io/vellum/reference/vl_brush.md)
+report them:
+
+``` r
+
+# ggplot2 warns that geom_point() ignores the two aesthetics; it keeps them
+p <- ggplot(mtcars, aes(wt, mpg)) +
+  suppressWarnings(geom_point(aes(
+    data_id = rownames(mtcars),
+    tooltip = paste(cyl, "cylinders")
+  ))) +
+  geom_smooth(method = "lm", formula = y ~ x)
+el <- vl_scene_model(as_vellum(p, width = 6, height = 4))$elements
+head(el[!is.na(el$key), c("key", "mark", "x", "y")])
+#>                 key  mark        x        y
+#> 3         Mazda RX4 point 203.2559 160.6973
+#> 4     Mazda RX4 Wag point 234.3228 160.6973
+#> 5        Datsun 710 point 166.7066 141.4131
+#> 6    Hornet 4 Drive point 275.7453 156.4119
+#> 7 Hornet Sportabout point 303.1573 185.3382
+#> 8           Valiant point 305.5939 191.7663
+```
+
+Map them in the layer you want keyed, as above. ggplot2 warns there that
+the geom ignores them, but it keeps the column. Mapped in
+[`ggplot()`](https://ggplot2.tidyverse.org/reference/ggplot.html)
+instead, a discrete `data_id` becomes part of every layer’s grouping, so
+the smoother would fit one group per car and draw nothing; set
+`group = 1` on such layers if you map it there.
+
+Points (under any coordinates), text labels, and bars, tiles and
+rectangles in Cartesian coordinates carry the identity, one shape per
+row. A line, a polygon, a box plot or a density has no shape that stands
+for one row, and its marks have no key.
+
 Gradient fills
 ([`grid::linearGradient()`](https://rdrr.io/r/grid/patterns.html),
 [`grid::radialGradient()`](https://rdrr.io/r/grid/patterns.html), as
@@ -131,9 +189,9 @@ and editable nodes, hit-testing, and a per-element
 [`vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.md)
 (see [Asking a scene what it
 drew](https://r-vellum.github.io/vellum/articles/retained-mode.md)).
-Interop reproduces the *pixels* of a grid scene, but a grammar built
-directly on vellum is what carries the per-element identity that
-interactivity needs.
+Interop reproduces the *pixels* of a grid scene and, for a ggplot, the
+identity of marks drawn one per row; a grammar built directly on vellum
+carries it for every mark.
 
 A native vellum graphics device (so
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and friends

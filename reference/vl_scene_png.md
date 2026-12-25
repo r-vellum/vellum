@@ -39,9 +39,10 @@ vl_scene_pdf(scene)
   device pixels while keeping the **same physical size** — the retina /
   `ggsave(scaling=)` idiom. It multiplies `dpi`, so absolute units
   (`mm`, `pt`, `in`) cover proportionally more pixels and nothing about
-  the layout changes; text does not get relatively bigger or smaller.
-  Only raster output gains anything: a PDF's page size in points and an
-  SVG's physical size are unchanged by construction.
+  the layout changes; text does not get relatively bigger or smaller. A
+  raster gains pixels, and an SVG's `width` and `height` attributes,
+  which are pixels, grow with it (its `viewBox` grows too, so the
+  drawing is the same); a PDF's page size in points is unchanged.
 
 - cvd:
 
