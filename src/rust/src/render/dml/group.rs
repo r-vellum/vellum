@@ -39,6 +39,21 @@ impl RenderBackend for DmlBackend {
     /// The vector shapes leave anti-aliasing to the viewer, but the page
     /// mirror and an open capture rasterise, and must draw the node as the
     /// raster backend would.
+    fn wants_group_extent(&self) -> bool {
+        self.capture.is_none()
+    }
+    fn set_group_extent(&mut self, region: Option<RasterRegion>) {
+        self.next_extent = Some(region);
+    }
+    /// Inside a capture a mask is drawn at the capture's region; a group that
+    /// opens a capture draws its mask at the region just measured for it.
+    fn mask_region(&self) -> Option<RasterRegion> {
+        match (&self.capture, self.next_extent) {
+            (Some(c), _) => Some(c.rb.region()),
+            (None, Some(r)) => Some(r.unwrap_or(RasterRegion::page(self.w, self.h))),
+            (None, None) => None,
+        }
+    }
     fn set_antialias(&mut self, on: bool) {
         if let Some(m) = self.mirror.as_mut() {
             m.set_antialias(on);
@@ -124,8 +139,19 @@ impl RenderBackend for DmlBackend {
         effect: GroupEffect,
     ) {
         self.flush_points();
+        let extent = self.next_extent.take();
+        // The mask was drawn at the region of the raster it modulates; the
+        // page mirror needs it at page size.
+        let mask_at = match &self.capture {
+            Some(c) => Some(c.rb.region()),
+            None => extent.map(|r| r.unwrap_or(RasterRegion::page(self.w, self.h))),
+        };
         if let Some(m) = self.mirror.as_mut() {
-            m.begin_group(copy_mask(&mask), alpha, blend, effect);
+            let page_mask = match (copy_mask(&mask), mask_at) {
+                (Some(ml), Some(r)) => Some(mask_to_page(ml, r, self.w, self.h)),
+                (ml, _) => ml,
+            };
+            m.begin_group(page_mask, alpha, blend, effect);
         }
         let plain =
             mask.is_none() && alpha >= 1.0 && blend == BlendKind::Normal && effect.is_none();
@@ -155,9 +181,11 @@ impl RenderBackend for DmlBackend {
         let reason = group_reason(mask.is_some(), blend, effect);
         let exclusive = mask.is_some() || blend != BlendKind::Normal || !effect.is_none();
         let is_blend = blend != BlendKind::Normal && self.mirror.is_some();
-        let mut rb = RasterBackend::new(
-            self.w,
-            self.h,
+        let region = extent
+            .flatten()
+            .unwrap_or(RasterRegion::page(self.w, self.h));
+        let mut rb = RegionBackend::new(
+            region,
             Rgba {
                 r: 0,
                 g: 0,
@@ -215,14 +243,15 @@ impl RenderBackend for DmlBackend {
                 return;
             }
         }
+        let region = c.rb.region();
         let mut pm = c.rb.into_pixmap();
         if c.blend {
             // The blended result, where the group reaches.
             if let Some(m) = self.mirror.as_ref() {
-                blend_from_mirror(&mut pm, m.page());
+                blend_from_mirror(&mut pm, region, m.page());
             }
         }
-        if self.emit_pixmap_region(&pm, [0.0, 0.0, self.w as f64, self.h as f64]) {
+        if self.emit_pixmap_at(&pm, region, [0.0, 0.0, self.w as f64, self.h as f64]) {
             self.warn(&format!(
                 "{} are drawn as a picture of the region they cover",
                 c.reason
@@ -317,11 +346,14 @@ pub(super) fn group_reason(mask: bool, blend: BlendKind, effect: GroupEffect) ->
 /// anything. The mirror already holds the blended result composited over
 /// everything beneath, so where the group reaches, the picture shows the
 /// mirror as it is (a faint glow included); elsewhere it stays transparent.
-pub(super) fn blend_from_mirror(pm: &mut Pixmap, page: &Pixmap) {
+pub(super) fn blend_from_mirror(pm: &mut Pixmap, region: RasterRegion, page: &Pixmap) {
     let src = page.pixels();
+    let (w, pw) = (pm.width() as usize, page.width() as usize);
     for (i, p) in pm.pixels_mut().iter_mut().enumerate() {
         if p.alpha() > 0 {
-            *p = src[i];
+            let x = region.x as usize + i % w;
+            let y = region.y as usize + i / w;
+            *p = src[y * pw + x];
         }
     }
 }

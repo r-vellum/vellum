@@ -22,7 +22,8 @@ use crate::render::{
     ResolvedPaint, Shadow, StrokeStyle, SvgBackend, TextRun,
 };
 use crate::render::{
-    pptx_package, resolve_media, write_media_files, DmlBackend, SlidePart, EMU_PER_INCH,
+    pptx_package, resolve_media, write_media_files, DmlBackend, ExtentBackend, RegionBackend,
+    SlidePart, EMU_PER_INCH,
 };
 
 use crate::cache::TwoGenCache;
