@@ -545,8 +545,6 @@ impl Scene {
     }
 }
 
-/// A mask's nodes, drawn in full into the target a vector backend builds the
-/// mask in: a mask is the mark's own modulation, not a layer.
 /// The index of the `GroupEnd` that closes the group opened at `start`, or
 /// the end of `nodes` when it is never closed.
 fn group_end(nodes: &[(usize, Node)], start: usize) -> usize {
@@ -566,6 +564,8 @@ fn group_end(nodes: &[(usize, Node)], start: usize) -> usize {
     nodes.len()
 }
 
+/// A mask's nodes, drawn in full into the target a vector backend builds the
+/// mask in: a mask is the mark's own modulation, not a layer.
 struct MaskNodes<'a> {
     scene: &'a Scene,
     resolved: &'a [ResolvedVp],

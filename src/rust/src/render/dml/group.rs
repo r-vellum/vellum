@@ -36,12 +36,13 @@ impl RenderBackend for DmlBackend {
     fn exact_circles(&self) -> bool {
         true
     }
-    /// The vector shapes leave anti-aliasing to the viewer, but the page
-    /// mirror and an open capture rasterise, and must draw the node as the
-    /// raster backend would.
+    /// A group that opens a capture is drawn on a raster of its region, so
+    /// the walk measures it; inside a capture every group shares the
+    /// capture's raster and needs no measuring.
     fn wants_group_extent(&self) -> bool {
         self.capture.is_none()
     }
+    /// Hold the measured region for the `begin_group` that follows.
     fn set_group_extent(&mut self, region: Option<RasterRegion>) {
         self.next_extent = Some(region);
     }
@@ -54,6 +55,9 @@ impl RenderBackend for DmlBackend {
             (None, None) => None,
         }
     }
+    /// The vector shapes leave anti-aliasing to the viewer, but the page
+    /// mirror and an open capture rasterise, and must draw the node as the
+    /// raster backend would.
     fn set_antialias(&mut self, on: bool) {
         if let Some(m) = self.mirror.as_mut() {
             m.set_antialias(on);
