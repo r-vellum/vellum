@@ -493,6 +493,12 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'degradation warnings, as `render_png` does.
 #'}
 #'
+#'\subsection{Method `render_jpeg`}{
+#'Render the scene to a JPEG file of `quality` (1 to 100), flattened on
+#'white where the page is not opaque, declaring the scene's resolution.
+#'Returns any degradation warnings, as `render_png` does.
+#'}
+#'
 #'\subsection{Method `render_png_raw`}{
 #'Render the scene and return the PNG bytes rather than writing a file.
 #'`list(bytes = <raw>, warnings = <character>)` -- warnings are returned
@@ -738,6 +744,8 @@ Scene$dpi <- function() .Call(wrap__Scene__dpi, self)
 Scene$render_png <- function(path) { res <- .Call(wrap__Scene__render_png, self, path); .vl_raise(res) }
 
 Scene$render_tiff <- function(path) { res <- .Call(wrap__Scene__render_tiff, self, path); .vl_raise(res) }
+
+Scene$render_jpeg <- function(path, quality) { res <- .Call(wrap__Scene__render_jpeg, self, path, quality); .vl_raise(res) }
 
 Scene$render_png_raw <- function(layer, panels, run) { res <- .Call(wrap__Scene__render_png_raw, self, layer, panels, run); .vl_raise(res) }
 
