@@ -46,7 +46,37 @@ head. vellum draws a batch of segments' lines before their heads, so
 looks different from it (a head with a fill of its own, or lines in several
 colours). A grob that would need more than 64 such extra batches keeps its
 batches, and there a later line passes under an earlier head.
+
+Every function that takes a scene also takes a ggplot or a grid grob
+directly: \code{\link[=vl_render]{vl_render()}}, \code{\link[=vl_scene_svg]{vl_scene_svg()}}, \code{\link[=vl_hit_test]{vl_hit_test()}}, \code{\link[=vl_display]{vl_display()}}
+and the rest convert it with \code{as_vellum()} at its default size (7 by 7
+inches). Call \code{as_vellum()} yourself, or \code{vl_render_grid()}, to choose the
+size.
 }
+\section{Data identity}{
+
+A ggplot whose layer data has a \code{data_id} or a \code{tooltip} column (map them
+in \code{aes()}, as for ggiraph) keeps them: each point, rectangle and text
+label drawn from a row carries the row's \code{data_id} as its data key and its
+\code{tooltip} in its metadata, so \code{\link[=vl_scene_model]{vl_scene_model()}}, \code{\link[=vl_hit_test]{vl_hit_test()}},
+\code{\link[=vl_nearest]{vl_nearest()}} and \code{\link[=vl_brush]{vl_brush()}} report them and the SVG has \code{data-key}
+attributes. Map them in the layer you want keyed, such as
+\code{geom_point(aes(data_id = id))}. ggplot2 warns there that it ignores an
+aesthetic its geom does not know, but it keeps the column; wrap the layer
+in \code{\link[=suppressWarnings]{suppressWarnings()}} to silence it. Mapped in \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}
+instead, a discrete \code{data_id} joins every layer's grouping, so a line or a
+smoother sees one group per row and draws nothing; set \code{group = 1} on
+those layers if you map it there.
+
+Only geoms that draw one point, rectangle or label per row carry them:
+\code{geom_point()} (under any coordinates), \code{geom_text()}, and \code{geom_col()},
+\code{geom_bar()}, \code{geom_tile()} or \code{geom_rect()} in Cartesian coordinates
+(in polar coordinates a rectangle becomes a polygon). Lines, polygons and
+a stat that summarises rows (a box plot, a density) draw no shape that
+stands for one row, so their marks have no key. A grid grob has no data,
+so its marks have none either.
+}
+
 \examples{
 \dontrun{
 library(ggplot2)

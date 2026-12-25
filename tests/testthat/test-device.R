@@ -164,3 +164,69 @@ test_that("text keeps grid's bold and italic faces", {
   s <- as_vellum(g, 1, 1, dpi = 72)
   expect_equal(.node_children(.materialize(s))[[1]]@gp@fontface, "bold")
 })
+
+test_that("functions that take a scene take a ggplot or a grid grob", {
+  skip_if_not_installed("ggplot2")
+  p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
+  f <- withr::local_tempfile(fileext = ".png")
+  vl_render(p, f)
+  expect_true(file.exists(f))
+  expect_identical(vl_scene_svg(p), vl_scene_svg(as_vellum(p)))
+  g <- grid::rectGrob(
+    width = 0.2,
+    height = 0.2,
+    gp = grid::gpar(fill = "red", col = NA)
+  )
+  # the hit grob is unnamed (NA); nothing is drawn in the corner (NULL)
+  expect_identical(vl_hit_test(g, 0.5, 0.5), NA_character_)
+  expect_null(vl_hit_test(g, 0.05, 0.05))
+  expect_identical(vl_scene_svg(g), vl_scene_svg(as_vellum(g)))
+  expect_s3_class(vl_display(g), "vellum::vellum_scene")
+})
+
+test_that("a ggplot's data_id and tooltip columns key the marks drawn per row", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(
+    g = c("a", "b", "c", "d"),
+    v = c(1, 3, 2, 4),
+    am = c(0, 0, 1, 1)
+  )
+  p <- ggplot2::ggplot(
+    d,
+    ggplot2::aes(g, v, data_id = g, tooltip = paste("value", v))
+  ) +
+    ggplot2::geom_col() +
+    ggplot2::geom_point(shape = 11) +
+    ggplot2::geom_text(ggplot2::aes(label = g)) +
+    ggplot2::geom_line(ggplot2::aes(group = 1)) +
+    ggplot2::facet_wrap(~am)
+  el <- vl_scene_model(p)$elements
+  keyed <- el[!is.na(el$key), ]
+  expect_setequal(unique(keyed$mark), c("rect", "path", "text"))
+  for (m in c("rect", "path", "text")) {
+    expect_setequal(keyed$key[keyed$mark == m], d$g)
+  }
+  tips <- vapply(keyed$meta, function(r) r$tooltip, "")
+  expect_identical(tips, paste("value", d$v[match(keyed$key, d$g)]))
+  expect_match(vl_scene_svg(p), 'data-key="b"', fixed = TRUE)
+  # the plot the user holds is unchanged
+  expect_identical(p$layers[[1]]$geom, ggplot2::GeomCol)
+})
+
+test_that("a layer's own data_id keys its points, under polar coordinates too", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(x = 1:3, y = c(2, 1, 3), id = c("a", "b", "c"))
+  p <- ggplot2::ggplot(d, ggplot2::aes(x, y)) +
+    suppressWarnings(ggplot2::geom_point(ggplot2::aes(data_id = id))) +
+    ggplot2::geom_line()
+  el <- vl_scene_model(p)$elements
+  expect_setequal(el$key[!is.na(el$key)], d$id)
+  el <- vl_scene_model(p + ggplot2::coord_polar())$elements
+  expect_setequal(el$key[!is.na(el$key)], d$id)
+})
+
+test_that("a ggplot without identity columns draws as before", {
+  skip_if_not_installed("ggplot2")
+  p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
+  expect_true(all(is.na(vl_scene_model(as_vellum(p))$elements$key)))
+})

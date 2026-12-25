@@ -84,6 +84,45 @@ vl_render_grid(p, "mtcars.png", width = 6, height = 4)
 vl_render_grid(p, "mtcars.svg", width = 6, height = 4)
 ```
 
+`vl_render()`, `vl_scene_svg()`, `vl_hit_test()`, `vl_display()` and every
+other function that takes a scene also take the ggplot (or a grid grob)
+itself. They convert it with `as_vellum()` at its default size, 7 by 7 inches,
+so `vl_render(p, "mtcars.png")` works; use `vl_render_grid()` or `as_vellum()`
+to choose the size.
+
+### Data identity
+
+A ggplot carries the identity interactivity needs when its layer data has a
+`data_id` or `tooltip` column, the aesthetics ggiraph uses. Each point,
+rectangle and text label drawn from a row takes the row's `data_id` as its
+data key and its `tooltip` as metadata, so `vl_scene_model()`, `vl_nearest()`
+and `vl_brush()` report them:
+
+```{r}
+#| label: ggplot-identity
+#| eval: !expr requireNamespace("ggplot2", quietly = TRUE)
+# ggplot2 warns that geom_point() ignores the two aesthetics; it keeps them
+p <- ggplot(mtcars, aes(wt, mpg)) +
+  suppressWarnings(geom_point(aes(
+    data_id = rownames(mtcars),
+    tooltip = paste(cyl, "cylinders")
+  ))) +
+  geom_smooth(method = "lm", formula = y ~ x)
+el <- vl_scene_model(as_vellum(p, width = 6, height = 4))$elements
+head(el[!is.na(el$key), c("key", "mark", "x", "y")])
+```
+
+Map them in the layer you want keyed, as above. ggplot2 warns there that the
+geom ignores them, but it keeps the column. Mapped in `ggplot()` instead, a
+discrete `data_id` becomes part of every layer's grouping, so the smoother
+would fit one group per car and draw nothing; set `group = 1` on such layers
+if you map it there.
+
+Points (under any coordinates), text labels, and bars, tiles and rectangles
+in Cartesian coordinates carry the identity, one shape per row. A line, a
+polygon, a box plot or a density has no shape that stands for one row, and
+its marks have no key.
+
 Gradient fills (`grid::linearGradient()`, `grid::radialGradient()`, as
 ggplot2 3.5 and later accept for `fill`) become vellum gradients over the same
 box. A gradient with `extend = "none"` pads with its end colours instead of
@@ -112,8 +151,8 @@ to PNG, SVG, PDF, and PowerPoint from the same source).
 Build with the native `vl_scene()` API instead when you want what the retained
 scene graph offers: named and editable nodes, hit-testing, and a per-element
 `vl_scene_model()` (see [Asking a scene what it drew](retained-mode.html)). Interop reproduces
-the *pixels* of a grid scene, but a grammar built directly on vellum is what
-carries the per-element identity that interactivity needs.
+the *pixels* of a grid scene and, for a ggplot, the identity of marks drawn
+one per row; a grammar built directly on vellum carries it for every mark.
 
 A native vellum graphics device (so `plot()` and friends target vellum directly)
 is future work; until then, `as_vellum()` is the bridge.
