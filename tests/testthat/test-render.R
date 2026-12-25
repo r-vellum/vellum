@@ -499,3 +499,25 @@ test_that("a PNG declares the scene's resolution in a pHYs chunk", {
     c(11811, 11811, 1)
   )
 })
+
+test_that("vl_render() renders at the dpi it is given, multiplied by scale", {
+  skip_if_not_installed("png")
+  s <- vl_scene(2, 1, dpi = 96) |> vl_draw(vl_rect_grob())
+  f <- withr::local_tempfile(fileext = ".png")
+  vl_render(s, f, dpi = 150)
+  expect_identical(dim(png::readPNG(f))[1:2], c(150L, 300L))
+  expect_identical(png_phys(f)[1], 5906)
+  vl_render(s, f, dpi = 150, scale = 2)
+  expect_identical(dim(png::readPNG(f))[1:2], c(300L, 600L))
+  # the scene's own dpi when none is given
+  vl_render(s, f)
+  expect_identical(dim(png::readPNG(f))[1:2], c(96L, 192L))
+  expect_error(vl_render(s, f, dpi = 0), "dpi")
+  expect_error(vl_render(s, f, dpi = "300"), "dpi")
+  # checked before the input is converted
+  expect_error(vl_render(list(), f, dpi = -1), "dpi")
+  # an SVG's pixel size follows the dpi
+  g <- withr::local_tempfile(fileext = ".svg")
+  vl_render(s, g, dpi = 48)
+  expect_match(readLines(g, warn = FALSE)[2], 'width="96" height="48"')
+})

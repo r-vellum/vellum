@@ -34,13 +34,20 @@ vl_render(
   text = c("native", "outline"),
   debug = FALSE,
   scale = 1,
-  cvd = "none"
+  cvd = "none",
+  dpi = NULL
 )
 }
 \arguments{
 \item{width, height}{Page size (\code{\link[=vl_unit]{vl_unit()}} or numeric inches).}
 
-\item{dpi}{Resolution in dots per inch.}
+\item{dpi}{Resolution in dots per inch. For \code{vl_scene()}, the scene's own
+(default 96). For \code{\link[=vl_render]{vl_render()}}, \code{NULL} (default) keeps the scene's, and
+a number replaces it for that render: a 6 by 4 inch scene at \code{dpi = 300}
+is a 1800 by 1200 pixel PNG. The layout does not change with it, since
+absolute units cover more pixels. A raster gains pixels and an SVG's
+\code{width} and \code{height} attributes, which are pixels, grow with it; a PDF's
+page size in points does not. \code{scale} multiplies it.}
 
 \item{bg}{Background colour (or \code{NA} for transparent).}
 
@@ -94,9 +101,10 @@ for understanding why elements land where they do. Default \code{FALSE}.}
 the device pixels while keeping the \strong{same physical size} — the retina /
 \code{ggsave(scaling=)} idiom. It multiplies \code{dpi}, so absolute units (\code{mm},
 \code{pt}, \verb{in}) cover proportionally more pixels and nothing about the layout
-changes; text does not get relatively bigger or smaller. Only raster output
-gains anything: a PDF's page size in points and an SVG's physical size are
-unchanged by construction.}
+changes; text does not get relatively bigger or smaller. A raster gains
+pixels, and an SVG's \code{width} and \code{height} attributes, which are pixels,
+grow with it (its \code{viewBox} grows too, so the drawing is the same); a
+PDF's page size in points is unchanged.}
 
 \item{cvd}{Simulate a colour-vision deficiency: \code{"none"} (default),
 \code{"protanopia"} (red-blind), \code{"deuteranopia"} (green-blind, the common one
