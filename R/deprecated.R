@@ -759,7 +759,8 @@ render <- function(
   debug = FALSE,
   scale = 1,
   cvd = "none",
-  dpi = NULL
+  dpi = NULL,
+  quality = 90
 ) {
   .deprecate_alias("render()", "vl_render()")
   .forward_deprecated("vl_render")

@@ -51,7 +51,10 @@ Every function that takes a scene also takes a ggplot or a grid grob
 directly: \code{\link[=vl_render]{vl_render()}}, \code{\link[=vl_scene_svg]{vl_scene_svg()}}, \code{\link[=vl_hit_test]{vl_hit_test()}}, \code{\link[=vl_display]{vl_display()}}
 and the rest convert it with \code{as_vellum()} at its default size (7 by 7
 inches). Call \code{as_vellum()} yourself, or \code{vl_render_grid()}, to choose the
-size.
+size. Each call converts the plot again, and for a ggplot that conversion
+(ggplot2 building and drawing the plot) takes most of the call's time: to
+ask several questions of one plot, such as \code{\link[=vl_hit_test]{vl_hit_test()}} at many
+points, convert it once with \code{s <- as_vellum(p)} and pass \code{s}.
 }
 \section{Data identity}{
 

@@ -25,6 +25,7 @@ gif = '0.14'
 color_quant = '1.1'
 i_overlay = { version = "7.0.3", default-features = false }
 flate2 = "1.1"
+jpeg-encoder = { version = "0.7.1", default-features = false }
 
 [profile.release]
 lto = true
