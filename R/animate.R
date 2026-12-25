@@ -605,7 +605,8 @@ vl_render_frame <- function(
   frac_alpha = frac,
   text_variant = NULL,
   text = c("native", "outline"),
-  scale = 1
+  scale = 1,
+  dpi = NULL
 ) {
   # the warnings of everything this renders show once (`vl_render_scope()`)
   if (!.in_render_scope()) {
@@ -620,11 +621,13 @@ vl_render_frame <- function(
         frac_alpha,
         text_variant,
         text,
-        scale
+        scale,
+        dpi
       )
     ))
   }
   text <- match.arg(text)
+  .check_dpi_arg(dpi)
   if (!is.list(keyframes) || length(keyframes) < 2L) {
     cli::cli_abort("{.arg keyframes} must be a list of at least 2 scenes.")
   }
@@ -651,12 +654,11 @@ vl_render_frame <- function(
       "Unsupported output format {.val {ext}}; use .png, .svg, or .pdf."
     )
   }
-  backend <- function(s) {
-    .scene_to_backend(.apply_scale(as_vellum_scene(s), scale))
+  at_res <- function(s) {
+    .apply_scale(.apply_dpi(as_vellum_scene(s), dpi), scale)
   }
-  scenes <- lapply(keyframes, function(k) {
-    .apply_scale(as_vellum_scene(k), scale)
-  })
+  backend <- function(s) .scene_to_backend(at_res(s))
+  scenes <- lapply(keyframes, at_res)
   # Sized from the scene values, so the check compiles no keyframe beyond the
   # pair it draws.
   .check_keyframe_sizes(lapply(scenes, .scene_px_dim))

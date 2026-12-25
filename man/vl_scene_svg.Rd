@@ -9,7 +9,8 @@ vl_scene_svg(
   text = c("native", "outline"),
   layer = c("all", "unkeyed", "keyed", "unkeyed_below", "unkeyed_above", "keyed_flagged"),
   panels = NULL,
-  run = NULL
+  run = NULL,
+  dpi = NULL
 )
 }
 \arguments{
@@ -33,6 +34,16 @@ inside those panels. Ignored when \code{layer = "all"}.}
 \item{run}{For \code{layer = "keyed_flagged"}: \code{NULL} (the default) for every
 flagged mark, or a positive integer, the one run of flagged marks to draw
 (see the \emph{Split render} section). Ignored for the other layers.}
+
+\item{dpi}{Resolution in dots per inch. For \code{vl_scene()}, the scene's own
+(default 96). For the functions that render a scene (\code{\link[=vl_render]{vl_render()}},
+\code{\link[=vl_scene_svg]{vl_scene_svg()}}, \code{\link[=vl_scene_png]{vl_scene_png()}}, \code{\link[=vl_scene_raster]{vl_scene_raster()}} and
+\code{\link[=vl_render_frame]{vl_render_frame()}}), \code{NULL} (default) keeps the scene's, and a positive
+number replaces it for that render: a 6 by 4 inch scene at \code{dpi = 300}
+is a 1800 by 1200 pixel PNG. The layout does not change with it, since
+absolute units cover more pixels. A raster gains pixels and an SVG's
+\code{width} and \code{height} attributes, which are pixels, grow with it; a PDF's
+page size in points does not. \code{scale} multiplies it.}
 }
 \value{
 A length-1 character vector: the SVG document.

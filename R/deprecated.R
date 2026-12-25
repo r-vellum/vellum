@@ -908,7 +908,8 @@ scene_png <- function(
     "keyed_flagged"
   ),
   panels = NULL,
-  run = NULL
+  run = NULL,
+  dpi = NULL
 ) {
   .deprecate_alias("scene_png()", "vl_scene_png()")
   .forward_deprecated("vl_scene_png")
@@ -917,7 +918,7 @@ scene_png <- function(
 #' @rdname vellum-deprecated
 #' @usage NULL
 #' @export
-scene_raster <- function(scene, cvd = "none") {
+scene_raster <- function(scene, cvd = "none", dpi = NULL) {
   .deprecate_alias("scene_raster()", "vl_scene_raster()")
   .forward_deprecated("vl_scene_raster")
 }
@@ -953,7 +954,8 @@ scene_svg <- function(
     "keyed_flagged"
   ),
   panels = NULL,
-  run = NULL
+  run = NULL,
+  dpi = NULL
 ) {
   .deprecate_alias("scene_svg()", "vl_scene_svg()")
   .forward_deprecated("vl_scene_svg")
