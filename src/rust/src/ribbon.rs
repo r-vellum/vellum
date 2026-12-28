@@ -580,13 +580,25 @@ pub fn dash_pattern(
     Some((pattern, if phase.is_finite() { phase } else { 0.0 }))
 }
 
-/// The dashes of every subpath of a variable-width stroke, as open sub-paths
-/// for [`variable_stroke`], or `None` when the stroke is not dashed (no
-/// pattern, or one that would cut a subpath into more than [`MAX_DASHES`]
-/// pieces: drawn solid). A closed subpath is cut round its whole ring, back to
-/// its first vertex. Each subpath takes its own mean width for the pattern, as
-/// one dashed line does.
-#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+/// A variable-width stroke cut into its dashes: open sub-paths for
+/// [`variable_stroke`], and whether a subpath was left solid because its
+/// pattern would cut it into more than [`MAX_DASHES`] pieces.
+pub struct Dashed {
+    pub x: Vec<f64>,
+    pub y: Vec<f64>,
+    pub hw: Vec<f64>,
+    pub nper: Vec<i32>,
+    pub too_fine: bool,
+}
+
+/// The dashes of every subpath of a variable-width stroke, or `None` when the
+/// stroke is not dashed (no pattern). A closed subpath is cut round its whole
+/// ring, back to its first vertex. Each subpath takes its own mean width for
+/// the pattern, as one dashed line does. A subpath that cannot be cut is kept
+/// whole, as an open run (a ring closed by its first vertex), and the others
+/// are still cut: a degenerate one (no length, no width) and one whose
+/// pattern is too fine (`too_fine`).
+#[allow(clippy::too_many_arguments)]
 pub fn dash_subpaths(
     x: &[f64],
     y: &[f64],
@@ -596,13 +608,19 @@ pub fn dash_subpaths(
     nibs: &[f32],
     phase: f64,
     nib: &Nib,
-) -> Option<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<i32>)> {
+) -> Option<Dashed> {
     if nibs.is_empty() {
         return None;
     }
     let n = x.len().min(y.len()).min(hw.len());
     let dots = nib.cap != Cap::Butt;
-    let (mut ox, mut oy, mut ohw, mut onper) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut out = Dashed {
+        x: Vec::new(),
+        y: Vec::new(),
+        hw: Vec::new(),
+        nper: Vec::new(),
+        too_fine: false,
+    };
     let mut at = 0usize;
     for &cnt in nper {
         let cnt = cnt.max(0) as usize;
@@ -620,14 +638,24 @@ pub fn dash_subpaths(
             sy.push(sy[0]);
             shw.push(shw[0]);
         }
-        let (pattern, ph) = dash_pattern(nibs, phase, &sx, &sy, &shw)?;
-        let (px, py, phw, pn) = dash_split(&sx, &sy, &shw, &pattern, ph, dots)?;
-        ox.extend(px);
-        oy.extend(py);
-        ohw.extend(phw);
-        onper.extend(pn);
+        let split = match dash_pattern(nibs, phase, &sx, &sy, &shw) {
+            Some((pattern, ph)) => {
+                let s = dash_split(&sx, &sy, &shw, &pattern, ph, dots);
+                out.too_fine |= s.is_none();
+                s
+            }
+            None => None,
+        };
+        let (px, py, phw, pn) = split.unwrap_or_else(|| {
+            let m = sx.len() as i32;
+            (sx, sy, shw, vec![m])
+        });
+        out.x.extend(px);
+        out.y.extend(py);
+        out.hw.extend(phw);
+        out.nper.extend(pn);
     }
-    Some((ox, oy, ohw, onper))
+    Some(out)
 }
 
 /// Most dash pieces one polyline is cut into; a pattern finer than that (a
@@ -725,14 +753,11 @@ pub fn dash_split(
         // An element ending exactly at the vertex is cut at the start of the
         // next segment instead, so the line's last point never opens a piece
         // of zero length. On the last segment "exactly" allows for the
-        // rounding error of summing the pattern along the line: a line a whole
-        // number of periods long ends where its next dash would start, and the
-        // constant-width dasher draws no dash there.
-        let end = if i + 1 == n {
-            len - 1e-9 * len.max(1.0)
-        } else {
-            len
-        };
+        // rounding of the pattern, which is scaled in f32 (about 1e-7 of a
+        // period) and summed along the line: a line a whole number of periods
+        // long ends where its next dash would start, and the constant-width
+        // dasher draws no dash there.
+        let end = if i + 1 == n { len - 1e-6 * period } else { len };
         while t + rem < end {
             t += rem;
             let f = if len > 0.0 { t / len } else { 0.0 };
@@ -1403,6 +1428,40 @@ mod tests {
             assert_eq!(p.len(), (len / period).round() as usize, "{len} {dash:?}");
             assert!(p.iter().all(|d| d[0][0] < len - period / 2.0));
         }
+    }
+
+    #[test]
+    fn dash_subpaths_keeps_a_subpath_it_cannot_cut_and_cuts_the_rest() {
+        // a degenerate subpath (two coincident points), then a 100 px line
+        let d = dash_subpaths(
+            &[5.0, 5.0, 0.0, 100.0],
+            &[5.0, 5.0, 0.0, 0.0],
+            &[2, 2],
+            &[1.0, 1.0, 1.0, 1.0],
+            false,
+            &[5.0, 5.0],
+            0.0,
+            &Nib::default(),
+        )
+        .unwrap();
+        assert!(!d.too_fine);
+        assert_eq!(d.nper[0], 2);
+        assert_eq!(d.nper.len(), 1 + 5);
+        // a pattern too fine for one subpath leaves it solid and says so
+        let d = dash_subpaths(
+            &[0.0, 1e6, 0.0, 100.0],
+            &[0.0, 0.0, 5.0, 5.0],
+            &[2, 2],
+            &[0.0005, 0.0005, 1.0, 1.0],
+            false,
+            &[1.0, 1.0],
+            0.0,
+            &Nib::default(),
+        )
+        .unwrap();
+        assert!(d.too_fine);
+        assert_eq!(d.nper[0], 2);
+        assert!(d.nper.len() > 2);
     }
 
     #[test]

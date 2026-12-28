@@ -349,6 +349,28 @@ test_that("a dashed lty cuts a closed ring's profiled outline round the ring", {
   )
 })
 
+test_that("a profiled outline too fine to dash is solid, with a warning", {
+  g <- vl_lines_grob(
+    c(0.05, 0.95),
+    c(0.5, 0.5),
+    gp = vl_gpar(col = "black", lwd = 0.001, lty = "11")
+  )
+  expect_warning(o <- outline(g, lwd_profile = c(1, 1)), "more than 100000")
+  expect_length(o@nper, 1L)
+})
+
+test_that("a degenerate subpath leaves the others of a profiled outline dashed", {
+  p <- vl_path_grob(
+    c(0.5, 0.5, 0.1, 0.9),
+    c(0.2, 0.2, 0.6, 0.6),
+    path_id = c(1, 1, 2, 2),
+    gp = vl_gpar(col = "black", lwd = 6, lty = "44")
+  )
+  o <- outline(p, lwd_profile = 1)
+  # the line, 4.8 periods long, keeps its five dashes
+  expect_identical(length(o@nper), 5L)
+})
+
 test_that("a tapered outline renders on all three backends", {
   o <- filled(outline(zig(), lwd_profile = c(0.15, 1, 0.15)))
   expect_renders_everywhere(white_scene(3, 2) |> vl_draw(o))

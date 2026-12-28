@@ -94,7 +94,8 @@ a ring is therefore two tapers, not one.
 the line's caps, as \code{\link[=vl_lines_grob]{vl_lines_grob()}} draws a dashed \code{lwd_profile} line:
 the pattern scales by the line's mean width, and a closed ring is cut
 round its whole length. A \code{"blank"} \code{lty} strokes nothing, so it is an
-error. Without \code{lwd_profile} the outline is solid whatever the \code{lty}.
+error. A subpath the pattern would cut into more than 100,000 dashes is
+left solid, with a warning. Without \code{lwd_profile} the outline is solid whatever the \code{lty}.
 \item \code{lwd_profile = NULL} is byte-identical to previous versions. A \emph{constant}
 profile such as \code{lwd_profile = 1} is not — it goes through the offsetter, so
 it agrees with tiny-skia's stroker as a picture but not to the last bit.

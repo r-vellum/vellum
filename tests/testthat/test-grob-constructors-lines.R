@@ -455,6 +455,30 @@ test_that("a zero-length dash on a profile is a dot under round or square caps",
   expect_identical(nonwhite(sc(g("butt"))), 0L)
 })
 
+test_that("a dotted line a whole number of periods long opens no dot at its end", {
+  # `lty = "08"` under round caps is a dot every 8 line widths; a line ten
+  # periods long has ten, the last a period before its end. The widths are
+  # ones whose patterns round in single precision. (The constant-width
+  # dasher draws an eleventh dot at the end for some of these widths and not
+  # others, as its own single-precision pattern rounds, so it is no stable
+  # reference here.)
+  dots <- function(lwd) {
+    len <- 80 * lwd / 96 # in
+    g <- vl_lines_grob(
+      vl_unit(c(0.2, 0.2 + len), "in"),
+      vl_unit(c(0.5, 0.5), "npc"),
+      gp = vl_gpar(col = "black", lwd = lwd, lty = "08", lineend = "round"),
+      lwd_profile = c(1, 1)
+    )
+    px <- vl_scene_raster(vl_draw(vl_scene(8, 1, dpi = 96, bg = "white"), g))
+    row <- px[1, , dim(px)[3] %/% 2] < 128
+    sum(diff(c(FALSE, row)) == 1L)
+  }
+  for (lwd in c(3.3, 4.7, 6.1, 7.77)) {
+    expect_identical(dots(lwd), 10L, label = lwd)
+  }
+})
+
 test_that("a pattern too fine to cut is drawn solid, with its own warning", {
   g <- vl_lines_grob(
     c(0.05, 0.95),
@@ -471,6 +495,14 @@ test_that("a pattern too fine to cut is drawn solid, with its own warning", {
   )
   expect_no_match(conditionMessage(w), "could not be fully reproduced")
   expect_no_match(conditionMessage(w), "\001", fixed = TRUE)
+  expect_s3_class(w, "vellum_render_warning")
+  # a batch of renders shows it once
+  paths <- c(
+    withr::local_tempfile(fileext = ".png"),
+    withr::local_tempfile(fileext = ".png")
+  )
+  ws <- testthat::capture_warnings(vl_render_all(list(sc(g), sc(g)), paths))
+  expect_length(grep("is drawn solid", ws), 1L)
 })
 
 test_that("a dashed profile renders on all three backends", {

@@ -420,12 +420,16 @@ vl_scene_pdf <- function(scene) {
     quality == round(quality)
   if (!ok) {
     shown <- if (is.atomic(quality) && length(quality) == 1L) {
-      format(quality)
+      "{.val {quality}}"
     } else {
-      paste0("a ", class(quality)[1], " of length ", length(quality))
+      "{.obj_type_friendly {quality}}"
     }
     cli::cli_abort(
-      "{.arg quality} must be a whole number from 1 to 100, not {shown}.",
+      paste0(
+        "{.arg quality} must be a whole number from 1 to 100, not ",
+        shown,
+        "."
+      ),
       call = call
     )
   }
@@ -451,8 +455,14 @@ vl_scene_pdf <- function(scene) {
   # lead with "\001": no backend draws those as asked, so they are not a
   # backend's degradation and the option that silences those leaves them be.
   walk <- startsWith(warns, "\001")
+  # Raised through the render warnings, so a render scope or a batch of
+  # renders (`vl_render_all()`, its workers too) shows each once.
   for (w in substring(warns[walk], 2L)) {
-    cli::cli_warn("{w}")
+    .render_warn(
+      "{w}",
+      class = "vellum_walk_warning",
+      id = paste0("vellum_walk_warning:", w)
+    )
   }
   warns <- warns[!walk]
   if (length(warns) && isTRUE(getOption("vellum.warn_on_degrade", TRUE))) {

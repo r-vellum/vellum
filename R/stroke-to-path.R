@@ -68,7 +68,8 @@
 #'   the line's caps, as [vl_lines_grob()] draws a dashed `lwd_profile` line:
 #'   the pattern scales by the line's mean width, and a closed ring is cut
 #'   round its whole length. A `"blank"` `lty` strokes nothing, so it is an
-#'   error. Without `lwd_profile` the outline is solid whatever the `lty`.
+#'   error. A subpath the pattern would cut into more than 100,000 dashes is
+#'   left solid, with a warning. Without `lwd_profile` the outline is solid whatever the `lty`.
 #' * `lwd_profile = NULL` is byte-identical to previous versions. A *constant*
 #'   profile such as `lwd_profile = 1` is not — it goes through the offsetter, so
 #'   it agrees with tiny-skia's stroker as a picture but not to the last bit.
@@ -138,7 +139,7 @@ vl_stroke_to_path <- function(
     if (anyNA(dash)) {
       numeric(0)
     } else {
-      rs_stroke_to_path_var(
+      r <- rs_stroke_to_path_var(
         pr$x,
         pr$y,
         pr$nper,
@@ -151,6 +152,13 @@ vl_stroke_to_path <- function(
         as.double(dash),
         as.double(style@dash_phase %||% 0)
       )
+      if (isTRUE(r$too_fine)) {
+        cli::cli_warn(c(
+          "The outline of a dashed line is solid where its dash pattern would cut it into more than 100000 dashes.",
+          i = "Use a coarser {.code lty} or a wider line."
+        ))
+      }
+      r$outline
     }
   }
   if (!length(v)) {
