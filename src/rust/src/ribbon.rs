@@ -496,10 +496,23 @@ pub fn variable_stroke(
     closed: bool,
     nib: &Nib,
 ) -> (Vec<f64>, Vec<f64>, Vec<i32>) {
+    variable_stroke_each(x, y, nper, hw, &vec![closed; nper.len()], nib)
+}
+
+/// [`variable_stroke`] with each sub-path open or closed on its own:
+/// `closed[i]` says whether sub-path `i` is a ring.
+pub fn variable_stroke_each(
+    x: &[f64],
+    y: &[f64],
+    nper: &[i32],
+    hw: &[f64],
+    closed: &[bool],
+    nib: &Nib,
+) -> (Vec<f64>, Vec<f64>, Vec<i32>) {
     let n = x.len().min(y.len()).min(hw.len());
     let mut contours: Vec<Contour> = Vec::new();
     let mut at = 0usize;
-    for &cnt in nper {
+    for (i, &cnt) in nper.iter().enumerate() {
         let cnt = cnt.max(0) as usize;
         let hi = (at + cnt).min(n);
         if cnt >= 2 && at < hi {
@@ -507,7 +520,7 @@ pub fn variable_stroke(
                 &x[at..hi],
                 &y[at..hi],
                 &hw[at..hi],
-                closed,
+                closed.get(i).copied().unwrap_or(false),
                 nib,
             ));
         }
@@ -580,24 +593,27 @@ pub fn dash_pattern(
     Some((pattern, if phase.is_finite() { phase } else { 0.0 }))
 }
 
-/// A variable-width stroke cut into its dashes: open sub-paths for
-/// [`variable_stroke`], and whether a subpath was left solid because its
-/// pattern would cut it into more than [`MAX_DASHES`] pieces.
+/// A stroke cut into its dashes: sub-paths for [`variable_stroke_each`],
+/// whether each is a ring (`closed`: a ring left whole), and whether a
+/// subpath was left solid because its pattern would cut it into more than
+/// [`MAX_DASHES`] pieces.
 pub struct Dashed {
     pub x: Vec<f64>,
     pub y: Vec<f64>,
     pub hw: Vec<f64>,
     pub nper: Vec<i32>,
+    pub closed: Vec<bool>,
     pub too_fine: bool,
 }
 
-/// The dashes of every subpath of a variable-width stroke, or `None` when the
-/// stroke is not dashed (no pattern). A closed subpath is cut round its whole
-/// ring, back to its first vertex. Each subpath takes its own mean width for
-/// the pattern, as one dashed line does. A subpath that cannot be cut is kept
-/// whole, as an open run (a ring closed by its first vertex), and the others
-/// are still cut: a degenerate one (no length, no width) and one whose
-/// pattern is too fine (`too_fine`).
+/// The dashes of every subpath of a stroke, or `None` when the stroke is not
+/// dashed (no pattern). A closed subpath is cut round its whole ring, back to
+/// its first vertex; a dash that runs across that vertex is one piece, which
+/// turns there as at any other corner. Each subpath takes its own mean width
+/// for the pattern, as one dashed line does. A subpath that cannot be cut is
+/// kept whole (a ring stays a ring), and the others are still cut: a
+/// degenerate one (no length, no width) and one whose pattern is too fine
+/// (`too_fine`).
 #[allow(clippy::too_many_arguments)]
 pub fn dash_subpaths(
     x: &[f64],
@@ -619,6 +635,7 @@ pub fn dash_subpaths(
         y: Vec::new(),
         hw: Vec::new(),
         nper: Vec::new(),
+        closed: Vec::new(),
         too_fine: false,
     };
     let mut at = 0usize;
@@ -646,16 +663,76 @@ pub fn dash_subpaths(
             }
             None => None,
         };
-        let (px, py, phw, pn) = split.unwrap_or_else(|| {
-            let m = sx.len() as i32;
-            (sx, sy, shw, vec![m])
-        });
+        let ring = closed && cnt >= 2;
+        let seam = [sx[0], sy[0]];
+        let (px, py, phw, pn, pc) = match split {
+            Some((px, py, phw, pn)) if ring => join_seam(px, py, phw, pn, seam),
+            Some((px, py, phw, pn)) => {
+                let k = pn.len();
+                (px, py, phw, pn, vec![false; k])
+            }
+            None => {
+                let m = sx.len() as i32;
+                (sx, sy, shw, vec![m], vec![ring])
+            }
+        };
         out.x.extend(px);
         out.y.extend(py);
         out.hw.extend(phw);
         out.nper.extend(pn);
+        out.closed.extend(pc);
     }
     Some(out)
+}
+
+/// The dashes of a ring (as [`dash_split`] cuts it from its first vertex,
+/// round to that vertex again) with the dash that runs across that vertex
+/// made one piece: the last piece, when it ends on the vertex, continues
+/// into the first, when that starts on it, so the vertex is a join inside
+/// the dash rather than two caps. A ring whose only piece runs all the way
+/// round is the whole ring. Returns the pieces and whether each is a ring.
+#[allow(clippy::type_complexity)]
+fn join_seam(
+    mut x: Vec<f64>,
+    mut y: Vec<f64>,
+    mut hw: Vec<f64>,
+    mut nper: Vec<i32>,
+    seam: Pt,
+) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<i32>, Vec<bool>) {
+    let k = nper.len();
+    let m = x.len();
+    let on_seam = |i: usize| (x[i] - seam[0]).abs() < EPS_PT && (y[i] - seam[1]).abs() < EPS_PT;
+    if k == 0 || m < 2 {
+        return (x, y, hw, nper, vec![false; k]);
+    }
+    let first = nper[0] as usize;
+    let last = nper[k - 1] as usize;
+    // the first piece starts on the ring's first vertex and the last ends on
+    // it, at its last point
+    if first < 2 || !on_seam(0) || !on_seam(m - 1) {
+        return (x, y, hw, nper, vec![false; k]);
+    }
+    if k == 1 {
+        // one piece from the vertex round to it again: the whole ring
+        return (x, y, hw, nper, vec![true]);
+    }
+    if last < 2 {
+        return (x, y, hw, nper, vec![false; k]);
+    }
+    // move the first piece, less its first point (the vertex the last piece
+    // ends on), to the end of the last
+    let (hx, hy, hh): (Vec<f64>, Vec<f64>, Vec<f64>) = (
+        x.drain(..first).skip(1).collect(),
+        y.drain(..first).skip(1).collect(),
+        hw.drain(..first).skip(1).collect(),
+    );
+    x.extend(hx);
+    y.extend(hy);
+    hw.extend(hh);
+    nper.remove(0);
+    let k = nper.len();
+    nper[k - 1] += first as i32 - 1;
+    (x, y, hw, nper, vec![false; k])
 }
 
 /// Most dash pieces one polyline is cut into; a pattern finer than that (a
@@ -1462,6 +1539,48 @@ mod tests {
         assert!(d.too_fine);
         assert_eq!(d.nper[0], 2);
         assert!(d.nper.len() > 2);
+    }
+
+    #[test]
+    fn dash_subpaths_joins_the_dash_across_a_ring_s_first_vertex() {
+        // a 40 x 40 square, 160 px round: eight periods of 10 on, 10 off,
+        // shifted by half a dash so the first vertex is in the middle of one
+        let sq = |closed: bool, phase: f64, nibs: &[f32]| {
+            dash_subpaths(
+                &[0.0, 40.0, 40.0, 0.0],
+                &[0.0, 0.0, 40.0, 40.0],
+                &[4],
+                &[0.5; 4],
+                closed,
+                nibs,
+                phase,
+                &Nib::default(),
+            )
+            .unwrap()
+        };
+        let d = sq(true, 5.0, &[10.0, 10.0]);
+        assert_eq!(d.nper.len(), 8);
+        assert!(d.closed.iter().all(|c| !c));
+        // the last piece runs from 5 px before the first vertex to 5 px after
+        // it, turning there
+        let k = d.x.len();
+        let m = *d.nper.last().unwrap() as usize;
+        let last: Vec<Pt> = (k - m..k).map(|i| [d.x[i], d.y[i]]).collect();
+        assert_eq!(last.len(), 3);
+        assert!((last[0][0] - 0.0).abs() < 1e-9 && (last[0][1] - 5.0).abs() < 1e-9);
+        assert!(last[1][0].abs() < 1e-9 && last[1][1].abs() < 1e-9);
+        assert!((last[2][0] - 5.0).abs() < 1e-9 && last[2][1].abs() < 1e-9);
+        // a ring off at its first vertex keeps its pieces apart
+        let d = sq(true, 15.0, &[10.0, 10.0]);
+        assert_eq!(d.nper.len(), 8);
+        // a ring the pattern cannot cut stays a ring
+        let d = sq(true, 0.0, &[1e-9, 1e-9]);
+        assert!(d.too_fine);
+        assert_eq!(d.closed, vec![true]);
+        // and its outline has its hole, as an uncut ring's does
+        let nib = Nib::default();
+        let (_, _, n) = variable_stroke_each(&d.x, &d.y, &d.nper, &d.hw, &d.closed, &nib);
+        assert_eq!(n.len(), 2);
     }
 
     #[test]

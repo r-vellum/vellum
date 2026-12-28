@@ -173,12 +173,21 @@ fn rs_take_node_times() -> Vec<f64> {
 /// Expand a stroked polyline into the outline of the stroke, as a fillable path.
 ///
 /// Input and output are device pixels. `nper` gives the point count of each
-/// sub-path in `x`/`y`. Returns `c(n_subpaths, len1, len2, ..., x..., y...)`:
-/// the sub-path lengths followed by the flattened coordinates.
+/// sub-path in `x`/`y`. Returns `list(outline, too_fine)`: `outline` is
+/// `c(n_subpaths, len1, len2, ..., x..., y...)`, the sub-path lengths followed
+/// by the flattened coordinates, and `too_fine` whether a subpath was left
+/// solid because its dash pattern would cut it into more than 100,000 dashes.
 ///
 /// tiny-skia already ships the stroker the rasterizer uses, so this is the exact
 /// same expansion that drawing performs -- not a reimplementation that could
 /// drift from it.
+///
+/// `dash` is the line type's pattern in multiples of the line width (empty for
+/// a solid line) and `phase` its start, in line widths. A dashed stroke is cut
+/// into its dashes by the splitter `rs_stroke_to_path_var()` uses, a closed
+/// subpath round its whole ring, and each dash is stroked as an open
+/// sub-path with the line's caps. A solid stroke takes the path it always
+/// took.
 ///
 /// @keywords internal
 #[extendr]
@@ -193,11 +202,30 @@ fn rs_stroke_to_path(
     cap: i32,
     join: i32,
     miter: f64,
-) -> Vec<f64> {
+    dash: &[f64],
+    phase: f64,
+) -> List {
     use tiny_skia::{LineCap, LineJoin, PathBuilder, Stroke};
+    let n = x.len().min(y.len());
+    let nibs: Vec<f32> = dash.iter().map(|&d| d as f32).collect();
+    let dashed = if nibs.is_empty() {
+        None
+    } else {
+        let nib = crate::ribbon::Nib {
+            cap: crate::ribbon::Cap::from_code(cap),
+            ..crate::ribbon::Nib::default()
+        };
+        let hw = vec![width * 0.5; n];
+        crate::ribbon::dash_subpaths(&x[..n], &y[..n], nper, &hw, closed, &nibs, phase, &nib)
+    };
+    let too_fine = dashed.as_ref().is_some_and(|d| d.too_fine);
+    let (x, y, nper) = match &dashed {
+        Some(d) => (&d.x[..], &d.y[..], &d.nper[..]),
+        None => (x, y, nper),
+    };
     let mut pb = PathBuilder::new();
     let mut at = 0usize;
-    for &cnt in nper {
+    for (i, &cnt) in nper.iter().enumerate() {
         let cnt = cnt.max(0) as usize;
         if at + cnt > x.len().min(y.len()) || cnt < 2 {
             at += cnt;
@@ -207,14 +235,19 @@ fn rs_stroke_to_path(
         for k in 1..cnt {
             pb.line_to(x[at + k] as f32, y[at + k] as f32);
         }
-        if closed {
+        let ring = match &dashed {
+            Some(d) => d.closed.get(i).copied().unwrap_or(false),
+            None => closed,
+        };
+        if ring {
             pb.close();
         }
         at += cnt;
     }
+    let none = || list!(outline = Vec::<f64>::new(), too_fine = too_fine);
     let path = match pb.finish() {
         Some(p) => p,
-        None => return Vec::new(),
+        None => return none(),
     };
     let stroke = Stroke {
         width: width as f32,
@@ -233,7 +266,7 @@ fn rs_stroke_to_path(
     };
     let outline = match path.stroke(&stroke, 1.0) {
         Some(o) => o,
-        None => return Vec::new(),
+        None => return none(),
     };
     // Flatten to polylines: the caller wants coordinates, and a fillable outline
     // of a polyline stroke is straight segments plus arcs, which flatten cleanly.
@@ -284,7 +317,7 @@ fn rs_stroke_to_path(
             out.push(p.1);
         }
     }
-    out
+    list!(outline = out, too_fine = too_fine)
 }
 
 /// Flatten a quadratic segment into line segments at roughly pixel accuracy.
@@ -304,7 +337,8 @@ fn rs_stroke_to_path(
 /// `.encode_lty()` gives it; empty for a solid line) and `phase` its start, in
 /// line widths. A dashed stroke is cut into its dashes along each subpath
 /// first, as a dashed `lwd_profile` line is drawn, and each dash becomes an
-/// open ribbon of its own; a closed subpath is cut round its whole ring. A
+/// open ribbon of its own; a closed subpath is cut round its whole ring, a
+/// dash across its first vertex turning there as at any other corner. A
 /// subpath that cannot be cut (no length, or too fine a pattern) is kept
 /// whole while the others are cut.
 ///
@@ -344,7 +378,7 @@ fn rs_stroke_to_path_var(
     let dashed = crate::ribbon::dash_subpaths(x, y, nper, hw, closed, &nibs, phase, &nib);
     let too_fine = dashed.as_ref().is_some_and(|d| d.too_fine);
     let (ox, oy, onper) = match &dashed {
-        Some(d) => crate::ribbon::variable_stroke(&d.x, &d.y, &d.nper, &d.hw, false, &nib),
+        Some(d) => crate::ribbon::variable_stroke_each(&d.x, &d.y, &d.nper, &d.hw, &d.closed, &nib),
         None => crate::ribbon::variable_stroke(x, y, nper, hw, closed, &nib),
     };
     if onper.is_empty() {

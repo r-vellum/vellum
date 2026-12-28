@@ -54,15 +54,24 @@ rs_cvd_oklab <- function(cols, kind) { res <- .Call(wrap__rs_cvd_oklab, cols, ki
 #' Expand a stroked polyline into the outline of the stroke, as a fillable path.
 #'
 #' Input and output are device pixels. `nper` gives the point count of each
-#' sub-path in `x`/`y`. Returns `c(n_subpaths, len1, len2, ..., x..., y...)`:
-#' the sub-path lengths followed by the flattened coordinates.
+#' sub-path in `x`/`y`. Returns `list(outline, too_fine)`: `outline` is
+#' `c(n_subpaths, len1, len2, ..., x..., y...)`, the sub-path lengths followed
+#' by the flattened coordinates, and `too_fine` whether a subpath was left
+#' solid because its dash pattern would cut it into more than 100,000 dashes.
 #'
 #' tiny-skia already ships the stroker the rasterizer uses, so this is the exact
 #' same expansion that drawing performs -- not a reimplementation that could
 #' drift from it.
 #'
+#' `dash` is the line type's pattern in multiples of the line width (empty for
+#' a solid line) and `phase` its start, in line widths. A dashed stroke is cut
+#' into its dashes by the splitter `rs_stroke_to_path_var()` uses, a closed
+#' subpath round its whole ring, and each dash is stroked as an open
+#' sub-path with the line's caps. A solid stroke takes the path it always
+#' took.
+#'
 #' @keywords internal
-rs_stroke_to_path <- function(x, y, nper, closed, width, cap, join, miter) .Call(wrap__rs_stroke_to_path, x, y, nper, closed, width, cap, join, miter)
+rs_stroke_to_path <- function(x, y, nper, closed, width, cap, join, miter, dash, phase) .Call(wrap__rs_stroke_to_path, x, y, nper, closed, width, cap, join, miter, dash, phase)
 
 #' Flatten a quadratic segment into line segments at roughly pixel accuracy.
 #' Expand a stroke whose width varies along it into a fillable outline.
@@ -81,7 +90,8 @@ rs_stroke_to_path <- function(x, y, nper, closed, width, cap, join, miter) .Call
 #' `.encode_lty()` gives it; empty for a solid line) and `phase` its start, in
 #' line widths. A dashed stroke is cut into its dashes along each subpath
 #' first, as a dashed `lwd_profile` line is drawn, and each dash becomes an
-#' open ribbon of its own; a closed subpath is cut round its whole ring. A
+#' open ribbon of its own; a closed subpath is cut round its whole ring, a
+#' dash across its first vertex turning there as at any other corner. A
 #' subpath that cannot be cut (no length, or too fine a pattern) is kept
 #' whole while the others are cut.
 #'

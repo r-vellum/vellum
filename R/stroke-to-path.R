@@ -66,15 +66,23 @@
 #'   a ring is therefore two tapers, not one.
 #' * A dashed `lty` cuts the ribbon into its dashes, each a tapered piece with
 #'   the line's caps, as [vl_lines_grob()] draws a dashed `lwd_profile` line:
-#'   the pattern scales by the line's mean width, and a closed ring is cut
-#'   round its whole length. A `"blank"` `lty` strokes nothing, so it is an
-#'   error. A subpath the pattern would cut into more than 100,000 dashes is
-#'   left solid, with a warning. Without `lwd_profile` the outline is solid whatever the `lty`.
-#' * `lwd_profile = NULL` is byte-identical to previous versions. A *constant*
-#'   profile such as `lwd_profile = 1` is not — it goes through the offsetter, so
-#'   it agrees with tiny-skia's stroker as a picture but not to the last bit.
+#'   the pattern scales by the line's mean width (see `Dashes` below).
+#' * `lwd_profile = NULL` on a solid line is byte-identical to previous
+#'   versions. A *constant* profile such as `lwd_profile = 1` is not — it goes
+#'   through the offsetter, so it agrees with tiny-skia's stroker as a picture
+#'   but not to the last bit.
 #'   `lineend` and `linejoin` are honoured, but only on the outer silhouette; the
 #'   inner side of a join is the natural overlap either way.
+#' @section Dashes:
+#'
+#' A dashed `lty` (from the grob or `gp`, with its `dash_phase`) cuts the
+#' outline into its dashes, at a constant width or along `lwd_profile`, each
+#' dash with the line's caps; the pattern scales by the line width (its mean,
+#' for a profile), as a drawn line's does. A closed ring is cut round its whole
+#' length from its first vertex, and a dash running across that vertex turns
+#' there as at any other corner. A `"blank"` `lty` strokes nothing, so it is
+#' an error. A subpath the pattern would cut into more than 100,000 dashes is
+#' left solid, with a warning.
 #' @seealso [vl_path_grob()], [grob], [vl_segments_grob()] for per-*element* widths
 #' @examples
 #' zig <- vl_lines_grob(c(0.1, 0.35, 0.6, 0.9), c(0.2, 0.8, 0.2, 0.8),
@@ -128,18 +136,31 @@ vl_stroke_to_path <- function(
   miter <- style@linemitre %||% 10
   # A constant width goes to tiny-skia's stroker, exactly as it always has; a
   # profile goes to vellum's own offsetter. Two entry points rather than a flag,
-  # so no profile value can steer the constant-width case somewhere new.
-  v <- if (is.null(lwd_profile)) {
-    rs_stroke_to_path(xs, ys, nper, closed, lwd_px, cap, join, miter)
+  # so no profile value can steer the constant-width case somewhere new. Both
+  # cut a dashed line type into its dashes with the same splitter, as
+  # `vl_lines_grob()` draws a dashed `lwd_profile` line; a blank one strokes
+  # nothing.
+  dash <- .encode_lty(style@lty) %||% numeric(0)
+  phase <- as.double(style@dash_phase %||% 0)
+  v <- if (anyNA(dash)) {
+    numeric(0)
   } else {
-    pr <- .stp_profile(xs, ys, nper, closed, lwd_px, lwd_profile, along)
-    # The line type cuts the ribbon into its dashes, as `vl_lines_grob()`
-    # draws a dashed `lwd_profile` line; a blank one strokes nothing.
-    dash <- .encode_lty(style@lty) %||% numeric(0)
-    if (anyNA(dash)) {
-      numeric(0)
+    r <- if (is.null(lwd_profile)) {
+      rs_stroke_to_path(
+        xs,
+        ys,
+        nper,
+        closed,
+        lwd_px,
+        cap,
+        join,
+        miter,
+        as.double(dash),
+        phase
+      )
     } else {
-      r <- rs_stroke_to_path_var(
+      pr <- .stp_profile(xs, ys, nper, closed, lwd_px, lwd_profile, along)
+      rs_stroke_to_path_var(
         pr$x,
         pr$y,
         pr$nper,
@@ -150,22 +171,24 @@ vl_stroke_to_path <- function(
         miter,
         0L,
         as.double(dash),
-        as.double(style@dash_phase %||% 0)
+        phase
       )
-      if (isTRUE(r$too_fine)) {
-        cli::cli_warn(c(
-          "The outline of a dashed line is solid where its dash pattern would cut it into more than 100000 dashes.",
-          i = "Use a coarser {.code lty} or a wider line."
-        ))
-      }
-      r$outline
     }
+    if (isTRUE(r$too_fine)) {
+      cli::cli_warn(c(
+        "The outline of a dashed line is solid where its dash pattern would cut it into more than 100000 dashes.",
+        i = "Use a coarser {.code lty} or a wider line."
+      ))
+    }
+    r$outline
   }
   if (!length(v)) {
     cli::cli_abort(c(
       "The stroke expanded to nothing (a zero width, or no geometry).",
       i = if (!is.null(lwd_profile)) {
         "A zero in {.arg lwd_profile} is fine \u2014 that is a taper to a point \u2014 but {.code lwd} must still be positive, {.code lty} not blank, and the grob needs at least two distinct points."
+      } else {
+        "{.code lwd} must be positive, {.code lty} not blank, and the grob needs at least two distinct points."
       }
     ))
   }

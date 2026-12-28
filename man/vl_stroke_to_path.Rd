@@ -92,16 +92,27 @@ ring has no first vertex a reader can see, so the values wrap. \code{c(1, 0)} on
 a ring is therefore two tapers, not one.
 \item A dashed \code{lty} cuts the ribbon into its dashes, each a tapered piece with
 the line's caps, as \code{\link[=vl_lines_grob]{vl_lines_grob()}} draws a dashed \code{lwd_profile} line:
-the pattern scales by the line's mean width, and a closed ring is cut
-round its whole length. A \code{"blank"} \code{lty} strokes nothing, so it is an
-error. A subpath the pattern would cut into more than 100,000 dashes is
-left solid, with a warning. Without \code{lwd_profile} the outline is solid whatever the \code{lty}.
-\item \code{lwd_profile = NULL} is byte-identical to previous versions. A \emph{constant}
-profile such as \code{lwd_profile = 1} is not — it goes through the offsetter, so
-it agrees with tiny-skia's stroker as a picture but not to the last bit.
+the pattern scales by the line's mean width (see \code{Dashes} below).
+\item \code{lwd_profile = NULL} on a solid line is byte-identical to previous
+versions. A \emph{constant} profile such as \code{lwd_profile = 1} is not — it goes
+through the offsetter, so it agrees with tiny-skia's stroker as a picture
+but not to the last bit.
 \code{lineend} and \code{linejoin} are honoured, but only on the outer silhouette; the
 inner side of a join is the natural overlap either way.
 }
+}
+
+\section{Dashes}{
+
+
+A dashed \code{lty} (from the grob or \code{gp}, with its \code{dash_phase}) cuts the
+outline into its dashes, at a constant width or along \code{lwd_profile}, each
+dash with the line's caps; the pattern scales by the line width (its mean,
+for a profile), as a drawn line's does. A closed ring is cut round its whole
+length from its first vertex, and a dash running across that vertex turns
+there as at any other corner. A \code{"blank"} \code{lty} strokes nothing, so it is
+an error. A subpath the pattern would cut into more than 100,000 dashes is
+left solid, with a warning.
 }
 
 \examples{

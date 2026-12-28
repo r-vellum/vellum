@@ -349,6 +349,85 @@ test_that("a dashed lty cuts a closed ring's profiled outline round the ring", {
   )
 })
 
+test_that("a dashed lty cuts a constant-width outline into the dashes the line draws", {
+  g <- function(lty) {
+    vl_lines_grob(
+      c(0.1, 0.9),
+      c(0.5, 0.5),
+      gp = vl_gpar(col = "black", lwd = 8, lty = lty)
+    )
+  }
+  dashed <- outline(g("44"))
+  expect_gt(length(dashed@nper), 3L)
+  expect_lt(ink(dashed), 0.75 * ink(outline(g("solid"))))
+  # the outline inks what the line itself draws
+  vl_clear_render_cache()
+  r <- vl_scene_raster(
+    vl_scene(3, 2, dpi = 100, bg = "white") |> vl_draw(g("44"))
+  )
+  expect_equal(ink(dashed), mean(r[1, , ] < 250), tolerance = 0.05)
+  # and what the profiled outline of the same width inks
+  expect_equal(
+    ink(dashed),
+    ink(outline(g("44"), lwd_profile = 1)),
+    tolerance = 0.02
+  )
+  # the gp override's lty counts too, and a blank one strokes nothing
+  expect_equal(
+    ink(outline(g("solid"), gp = vl_gpar(lwd = 8, lty = "44"))),
+    ink(dashed),
+    tolerance = 0.02
+  )
+  expect_error(outline(g("blank")), "expanded to nothing")
+  # a solid lty takes the solid expansion
+  expect_identical(outline(g("solid")), outline(g(1)))
+})
+
+test_that("a dash across a ring's first vertex turns there as at any other corner", {
+  # 144 x 96 px at 96 dpi, 480 px round: ten periods of 24 px on, 24 off,
+  # shifted by half a dash so every corner, the first vertex too, falls in
+  # the middle of one
+  ring <- vl_polygon_grob(
+    c(0.25, 0.75, 0.75, 0.25),
+    c(0.25, 0.25, 0.75, 0.75),
+    gp = vl_gpar(
+      col = "black",
+      lwd = 6,
+      lty = "44",
+      dash_phase = 2,
+      lineend = "butt",
+      linejoin = "mitre"
+    )
+  )
+  # inside a winding path: the winding number of its contours about (px, py)
+  inside <- function(o, px, py) {
+    x <- vctrs::field(o@x, "value")
+    y <- vctrs::field(o@y, "value")
+    wn <- 0
+    for (idx in split(seq_along(x), rep(seq_along(o@nper), o@nper))) {
+      xs <- x[idx]
+      ys <- y[idx]
+      j <- c(seq_along(xs)[-1], 1L)
+      up <- ys <= py & ys[j] > py
+      down <- ys > py & ys[j] <= py
+      side <- (xs[j] - xs) * (py - ys) - (px - xs) * (ys[j] - ys)
+      wn <- wn + sum(up & side > 0) - sum(down & side < 0)
+    }
+    wn != 0
+  }
+  hw <- 3 / 96 * 25.4
+  seam <- c(0.25 * 3 * 25.4, 0.25 * 2 * 25.4)
+  corner <- c(0.75 * 3 * 25.4, 0.25 * 2 * 25.4)
+  for (profile in list(NULL, 1)) {
+    o <- outline(ring, lwd_profile = profile)
+    # ten dashes, the one across the first vertex among them
+    expect_length(o@nper, 10L)
+    # the mitred outer corner is drawn at the first vertex as at the next
+    expect_true(inside(o, seam[1] - 0.8 * hw, seam[2] - 0.8 * hw))
+    expect_true(inside(o, corner[1] + 0.8 * hw, corner[2] - 0.8 * hw))
+  }
+})
+
 test_that("a profiled outline too fine to dash is solid, with a warning", {
   g <- vl_lines_grob(
     c(0.05, 0.95),
