@@ -36,8 +36,9 @@ the line. `arc <= 0` means "auto" (about one point per pixel of arc).
 in line widths. A dashed stroke is cut into its dashes along each
 subpath first, as a dashed `lwd_profile` line is drawn, and each dash
 becomes an open ribbon of its own; a closed subpath is cut round its
-whole ring. A subpath that cannot be cut (no length, or too fine a
-pattern) is kept whole while the others are cut.
+whole ring, a dash across its first vertex turning there as at any other
+corner. A subpath that cannot be cut (no length, or too fine a pattern)
+is kept whole while the others are cut.
 
 This is a separate entry point rather than a flag on `rs_stroke_to_path`
 because the two are genuinely different generators – tiny-skia's stroker

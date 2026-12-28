@@ -126,18 +126,25 @@ Four consequences worth knowing:
   with the line's caps, as
   [`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   draws a dashed `lwd_profile` line: the pattern scales by the line's
-  mean width, and a closed ring is cut round its whole length. A
-  `"blank"` `lty` strokes nothing, so it is an error. A subpath the
-  pattern would cut into more than 100,000 dashes is left solid, with a
-  warning. Without `lwd_profile` the outline is solid whatever the
-  `lty`.
+  mean width (see `Dashes` below).
 
-- `lwd_profile = NULL` is byte-identical to previous versions. A
-  *constant* profile such as `lwd_profile = 1` is not — it goes through
-  the offsetter, so it agrees with tiny-skia's stroker as a picture but
-  not to the last bit. `lineend` and `linejoin` are honoured, but only
-  on the outer silhouette; the inner side of a join is the natural
-  overlap either way.
+- `lwd_profile = NULL` on a solid line is byte-identical to previous
+  versions. A *constant* profile such as `lwd_profile = 1` is not — it
+  goes through the offsetter, so it agrees with tiny-skia's stroker as a
+  picture but not to the last bit. `lineend` and `linejoin` are
+  honoured, but only on the outer silhouette; the inner side of a join
+  is the natural overlap either way.
+
+## Dashes
+
+A dashed `lty` (from the grob or `gp`, with its `dash_phase`) cuts the
+outline into its dashes, at a constant width or along `lwd_profile`,
+each dash with the line's caps; the pattern scales by the line width
+(its mean, for a profile), as a drawn line's does. A closed ring is cut
+round its whole length from its first vertex, and a dash running across
+that vertex turns there as at any other corner. A `"blank"` `lty`
+strokes nothing, so it is an error. A subpath the pattern would cut into
+more than 100,000 dashes is left solid, with a warning.
 
 ## See also
 
