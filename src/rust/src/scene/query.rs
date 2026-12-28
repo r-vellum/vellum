@@ -1188,6 +1188,33 @@ impl Scene {
         )
     }
 
+    /// Device-px boxes along every line and segment node: each straight piece
+    /// between consecutive vertices, cut into runs at most `step` px long, the
+    /// stroke's half width added on each side. A line's node box spans its
+    /// whole run, and even one straight piece's box spans the rectangle its
+    /// diagonal crosses; short runs leave the room on either side free.
+    /// Columns: `node` (index in draw order, as in `lint_table()`),
+    /// `x0,y0,x1,y1` (y-down).
+    pub(super) fn build_stroke_piece_table(&self, step: f64) -> List {
+        let rec = self.recording();
+        let mut node_ix: Vec<i32> = Vec::new();
+        let (mut x0, mut y0, mut x1, mut y1) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for (ni, (_, node)) in self.nodes.iter().enumerate() {
+            if !matches!(node, Node::Lines(_) | Node::Segments(_)) {
+                continue;
+            }
+            let Some(els) = rec.get(ni) else { continue };
+            for b in els.iter().flat_map(|parts| stroke_piece_boxes(parts, step)) {
+                node_ix.push(ni as i32);
+                x0.push(b.0);
+                y0.push(b.1);
+                x1.push(b.2);
+                y1.push(b.3);
+            }
+        }
+        list!(node = node_ix, x0 = x0, y0 = y0, x1 = x1, y1 = y1)
+    }
+
     /// The topmost drawn node covering device pixel `(x, y)`, by its index in
     /// `nodes`, or `None`. Body of the `hit_test` R method (see the
     /// `#[extendr]` impl in `ffi.rs`).
@@ -1220,6 +1247,48 @@ impl Scene {
     }
 }
 
+/// The boxes along a recorded element's stroked pieces: each pair of
+/// consecutive finite vertices, cut into equal runs at most `step` px long (no
+/// cut for a `step` that is not a positive number), each run's box grown by
+/// half the stroke width. A non-finite vertex is a break, so no run spans it.
+fn stroke_piece_boxes(parts: &[Part], step: f64) -> Vec<(f64, f64, f64, f64)> {
+    let mut out = Vec::new();
+    for p in parts {
+        let Part::Stroke { pts, width } = p else {
+            continue;
+        };
+        let hw = if width.is_finite() {
+            width.max(0.0) / 2.0
+        } else {
+            0.0
+        };
+        for w in pts.windows(2) {
+            let ((ax, ay), (bx, by)) = (w[0], w[1]);
+            if !(ax.is_finite() && ay.is_finite() && bx.is_finite() && by.is_finite()) {
+                continue;
+            }
+            let len = (bx - ax).hypot(by - ay);
+            let runs = if step.is_finite() && step > 0.0 {
+                ((len / step).ceil() as usize).max(1)
+            } else {
+                1
+            };
+            for r in 0..runs {
+                let (f0, f1) = (r as f64 / runs as f64, (r + 1) as f64 / runs as f64);
+                let (x0, y0) = (ax + f0 * (bx - ax), ay + f0 * (by - ay));
+                let (x1, y1) = (ax + f1 * (bx - ax), ay + f1 * (by - ay));
+                out.push((
+                    x0.min(x1) - hw,
+                    y0.min(y1) - hw,
+                    x0.max(x1) + hw,
+                    y0.max(y1) + hw,
+                ));
+            }
+        }
+    }
+    out
+}
+
 /// The distinct colours of a per-element colour vector that paint anything
 /// once the group `alpha` is folded in, in first-appearance order.
 fn painting_colours(v: &[Rgba], alpha: f64) -> Vec<Rgba> {
@@ -1240,7 +1309,44 @@ fn joined_rgba(v: &[Rgba]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::glyph_lines;
+    use super::{glyph_lines, stroke_piece_boxes};
+    use crate::geom::Part;
+
+    #[test]
+    fn a_stroke_gives_boxes_along_each_piece_grown_by_half_its_width() {
+        let parts = [Part::Stroke {
+            pts: vec![
+                (0.0, 0.0),
+                (10.0, 20.0),
+                (f64::NAN, 5.0),
+                (30.0, 5.0),
+                (40.0, 5.0),
+            ],
+            width: 2.0,
+        }];
+        assert_eq!(
+            stroke_piece_boxes(&parts, 0.0),
+            vec![(-1.0, -1.0, 11.0, 21.0), (29.0, 4.0, 41.0, 6.0)]
+        );
+        // a step cuts each piece into equal runs no longer than it
+        assert_eq!(
+            stroke_piece_boxes(&parts, 12.0),
+            vec![
+                (-1.0, -1.0, 6.0, 11.0),
+                (4.0, 9.0, 11.0, 21.0),
+                (29.0, 4.0, 41.0, 6.0)
+            ]
+        );
+        assert!(stroke_piece_boxes(
+            &[Part::Disc {
+                cx: 0.0,
+                cy: 0.0,
+                r: 1.0
+            }],
+            1.0
+        )
+        .is_empty());
+    }
 
     #[test]
     fn glyphs_split_into_lines_where_the_baseline_drops() {

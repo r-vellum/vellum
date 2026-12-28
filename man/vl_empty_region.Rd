@@ -39,6 +39,12 @@ The approximation is deliberate: the exact maximal empty rectangle over n
 boxes is superquadratic, and nothing is placed to sub-pixel tolerance. Raise
 \code{grid} to trade time for precision. Boxes are rounded outward, so the result
 is conservative — it will never claim space that is in fact occupied.
+
+Points count one box per point, so a scatter leaves room between its
+points; lines and segments count short runs along each piece, about one
+grid cell long and as wide as the stroke, so the room beside a diagonal
+line is free. Every other grob counts its whole box: a polygon, a path or a
+raster occupies its bounding box, a text label its box.
 }
 \examples{
 set.seed(1)

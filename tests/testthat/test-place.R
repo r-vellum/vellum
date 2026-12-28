@@ -567,6 +567,44 @@ test_that("the empty region never claims occupied space", {
   expect_false(any(hit))
 })
 
+test_that("the empty region finds the room between a scatter's points", {
+  # Points in the four corners: their batch's box is the whole page, but the
+  # middle is empty.
+  s <- white_scene(4, 3, dpi = 96) |>
+    vl_draw(vl_points_grob(
+      c(0.05, 0.95, 0.05, 0.95),
+      c(0.05, 0.05, 0.95, 0.95),
+      gp = vl_gpar(fill = "grey30", col = NA)
+    ))
+  r <- vl_empty_region(s)
+  expect_gt(r[["x1"]] - r[["x0"]], 0.8)
+  expect_gt(r[["y1"]] - r[["y0"]], 0.5)
+})
+
+test_that("the empty region finds the room beside a diagonal line or segment", {
+  # A line across the page's diagonal (y = x in npc) leaves a triangle free on
+  # either side; the region found lies wholly in one of them.
+  for (g in list(
+    vl_lines_grob(c(0, 0.5, 1), c(0, 0.5, 1)),
+    vl_segments_grob(0, 0, 1, 1)
+  )) {
+    s <- white_scene(4, 3, dpi = 96) |> vl_draw(g)
+    r <- vl_empty_region(s)
+    expect_gt((r[["x1"]] - r[["x0"]]) * (r[["y1"]] - r[["y0"]]), 0.15)
+    expect_true(r[["y0"]] >= r[["x1"]] || r[["y1"]] <= r[["x0"]])
+  }
+})
+
+test_that("the empty region keeps a polygon's whole box occupied", {
+  diamond <- white_scene(4, 3, dpi = 96) |>
+    vl_draw(vl_polygon_grob(
+      c(0.5, 1, 0.5, 0),
+      c(0, 0.5, 1, 0.5),
+      gp = vl_gpar(fill = "grey")
+    ))
+  expect_equal(unname(vl_empty_region(diamond)), c(0, 0, 0, 0))
+})
+
 test_that("an empty page gives the whole page, a full one gives nothing", {
   blank <- white_scene(4, 3, dpi = 96)
   r <- vl_empty_region(blank)

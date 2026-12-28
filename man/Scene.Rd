@@ -397,6 +397,15 @@ the extent of the element's recorded outline, so a sector's box is its
 wedge (centre included for a pie slice), not the outer-radius disc.
 }
 
+\subsection{Method \code{stroke_piece_table}}{
+Device-px boxes along the line and segment nodes: each straight piece
+between consecutive vertices, cut into runs at most \code{step} px long (not
+cut when \code{step} is not a positive number), grown by half the stroke
+width. Columns: \code{node} (index in draw order, as in \code{lint_table()}) and
+\verb{x0,y0,x1,y1} (y-down). \code{vl_empty_region()} reads it so the room beside
+a line counts as free.
+}
+
 \subsection{Method \code{pixel}}{
 Render and return the RGBA of device pixel \verb{(x, y)} as \code{c(r, g, b, a)}.
 }

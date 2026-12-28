@@ -32,6 +32,35 @@
   rbind(if (nrow(el)) el[, cols, drop = FALSE], rest)
 }
 
+# The boxes `vl_empty_region()` counts as occupied, in device px.
+#
+# A node's box is the union of everything it draws, so a scatter's points
+# node covers its whole cloud and a line covers the box of its whole run, and
+# no room would ever be found between points or beside a line. Points
+# therefore count one box per point (its recorded disc or shape) and lines
+# and segments one box per run of at most `step` px along each straight
+# piece (one box per piece would still cover the rectangle a diagonal
+# crosses), grown by half the stroke width. Every other kind keeps its node
+# box: a bar's or a label's box is already close to its ink.
+.occupancy_boxes <- function(nodes, backend, step) {
+  cols <- c("x0", "y0", "x1", "y1")
+  # A points grob compiles to a batch of circles or of markers, by shape.
+  marks <- nodes$kind %in% c("points", "circle")
+  strokes <- nodes$kind %in% c("lines", "segments")
+  out <- nodes[!(marks | strokes), cols, drop = FALSE]
+  if (any(marks | strokes)) {
+    el <- as.data.frame(backend$element_table(), stringsAsFactors = FALSE)
+    el <- el[el$node %in% nodes$node[marks], cols, drop = FALSE]
+    pc <- as.data.frame(
+      backend$stroke_piece_table(step),
+      stringsAsFactors = FALSE
+    )
+    pc <- pc[pc$node %in% nodes$node[strokes], cols, drop = FALSE]
+    out <- rbind(out, el, pc)
+  }
+  out[rowSums(!is.finite(as.matrix(out))) == 0, , drop = FALSE]
+}
+
 # Rows whose `name` is in `which`; NULL falls back to `default`.
 .pick_nodes <- function(nodes, which, default) {
   if (is.null(which)) {
@@ -524,6 +553,12 @@ vl_repel <- function(
 #' `grid` to trade time for precision. Boxes are rounded outward, so the result
 #' is conservative — it will never claim space that is in fact occupied.
 #'
+#' Points count one box per point, so a scatter leaves room between its
+#' points; lines and segments count short runs along each piece, about one
+#' grid cell long and as wide as the stroke, so the room beside a diagonal
+#' line is free. Every other grob counts its whole box: a polygon, a path or a
+#' raster occupies its bounding box, a text label its box.
+#'
 #' @inheritParams vl_place
 #' @param within Region to search, as `c(x0, y0, x1, y1)` in `npc` of the page.
 #'   Defaults to the whole page.
@@ -561,14 +596,19 @@ vl_empty_region <- function(
   }
   # npc (y up) -> device px (y down).
   dev <- c(reg[1] * w, (1 - reg[4]) * h, reg[3] * w, (1 - reg[2]) * h)
-  boxes <- if (nrow(nodes)) {
-    as.numeric(t(as.matrix(nodes[, c("x0", "y0", "x1", "y1")])))
-  } else {
-    numeric(0)
-  }
   ar <- (dev[3] - dev[1]) / max(dev[4] - dev[2], 1e-9)
   nx <- max(1L, as.integer(if (ar >= 1) grid else grid * ar))
   ny <- max(1L, as.integer(if (ar >= 1) grid / ar else grid))
+  # Runs along a line one grid cell long resolve it as finely as the grid can;
+  # never under a pixel, so a tiny `within` does not cut a long line into
+  # millions of runs.
+  cell <- max(1, min((dev[3] - dev[1]) / nx, (dev[4] - dev[2]) / ny))
+  occ <- .occupancy_boxes(nodes, b, cell)
+  boxes <- if (nrow(occ)) {
+    as.numeric(t(as.matrix(occ)))
+  } else {
+    numeric(0)
+  }
   r <- rs_largest_empty_rect(boxes, dev, nx, ny)
   if (all(r == 0)) {
     return(c(x0 = 0, y0 = 0, x1 = 0, y1 = 0))

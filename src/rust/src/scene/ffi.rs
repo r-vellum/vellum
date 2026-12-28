@@ -2023,6 +2023,16 @@ impl Scene {
         self.build_element_table()
     }
 
+    /// Device-px boxes along the line and segment nodes: each straight piece
+    /// between consecutive vertices, cut into runs at most `step` px long (not
+    /// cut when `step` is not a positive number), grown by half the stroke
+    /// width. Columns: `node` (index in draw order, as in `lint_table()`) and
+    /// `x0,y0,x1,y1` (y-down). `vl_empty_region()` reads it so the room beside
+    /// a line counts as free.
+    fn stroke_piece_table(&self, step: f64) -> List {
+        self.build_stroke_piece_table(step)
+    }
+
     /// Render and return the RGBA of device pixel `(x, y)` as `c(r, g, b, a)`.
     fn pixel(&self, x: i32, y: i32) -> crate::Fallible<Vec<i32>> {
         crate::fallible(|| {
