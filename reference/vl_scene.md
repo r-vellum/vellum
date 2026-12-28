@@ -189,7 +189,8 @@ vl_render(
   picture). The default, 90, is higher than the 75 of
   [`grDevices::jpeg()`](https://rdrr.io/r/grDevices/png.html) and ragg:
   at 90 and above the colour is not subsampled, so thin coloured lines
-  and small text keep their colour and edges. Ignored for other formats.
+  and small text keep their colour and edges. Ignored for other formats,
+  and not checked for them either.
 
 ## Value
 

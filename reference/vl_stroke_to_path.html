@@ -23,7 +23,7 @@ it."><meta property="og:image" content="https://r-vellum.github.io/vellum/logo.p
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9005</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9006</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -125,7 +125,8 @@ bare numeric means).</p></dd>
 
 <dt id="arg-gp">gp<a class="anchor" aria-label="anchor" href="#arg-gp"></a></dt>
 <dd><p>Optional <code><a href="vl_gpar.html">vl_gpar()</a></code> overriding the grob's own for the stroke
-parameters (<code>lwd</code>, <code>lineend</code>, <code>linejoin</code>, <code>linemitre</code>).</p></dd>
+parameters (<code>lwd</code>, <code>lty</code>, <code>dash_phase</code>, <code>lineend</code>, <code>linejoin</code>,
+<code>linemitre</code>).</p></dd>
 
 
 <dt id="arg-lwd-profile">lwd_profile<a class="anchor" aria-label="anchor" href="#arg-lwd-profile"></a></dt>
@@ -178,7 +179,7 @@ hulls of successive pairs of end discs, so <code>lwd_profile</code> builds that 
 rather than offsetting each vertex along its normal. The distinction matters
 at a taper: an offset boundary would cut <em>into</em> the end disc and the tip would
 come out waisted rather than pointed.</p>
-<p>Three consequences worth knowing:</p><ul><li><p>Width varies linearly <strong>between vertices</strong>, so a profile is only as smooth
+<p>Four consequences worth knowing:</p><ul><li><p>Width varies linearly <strong>between vertices</strong>, so a profile is only as smooth
 as the polyline under it. <code><a href="grob.html">vl_bezier_grob()</a></code> and <code><a href="grob.html">vl_spline_grob()</a></code> flatten to a
 polyline before this function sees them, so a profile rides the flattened
 points — prefer <code>along = "arclength"</code> there, and raise their <code>n</code> if a taper
@@ -186,6 +187,12 @@ looks faceted.</p></li>
 <li><p>On a closed <code><a href="grob.html">vl_polygon_grob()</a></code> or <code><a href="grob.html">vl_path_grob()</a></code> the profile is <strong>cyclic</strong>: a
 ring has no first vertex a reader can see, so the values wrap. <code>c(1, 0)</code> on
 a ring is therefore two tapers, not one.</p></li>
+<li><p>A dashed <code>lty</code> cuts the ribbon into its dashes, each a tapered piece with
+the line's caps, as <code><a href="grob.html">vl_lines_grob()</a></code> draws a dashed <code>lwd_profile</code> line:
+the pattern scales by the line's mean width, and a closed ring is cut
+round its whole length. A <code>"blank"</code> <code>lty</code> strokes nothing, so it is an
+error. A subpath the pattern would cut into more than 100,000 dashes is
+left solid, with a warning. Without <code>lwd_profile</code> the outline is solid whatever the <code>lty</code>.</p></li>
 <li><p><code>lwd_profile = NULL</code> is byte-identical to previous versions. A <em>constant</em>
 profile such as <code>lwd_profile = 1</code> is not — it goes through the offsetter, so
 it agrees with tiny-skia's stroker as a picture but not to the last bit.

@@ -5,9 +5,15 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Flatten a quadratic segment into line segments at roughly pixel accuracy. Expand a stroke whose width varies along it into a fillable outline. — rs_stroke_to_path_var"><meta name="description" content="Input and output are device pixels, and the return uses the same flat
-encoding as rs_stroke_to_path: c(n_subpaths, len1, len2, ..., x..., y...)."><meta property="og:description" content="Input and output are device pixels, and the return uses the same flat
-encoding as rs_stroke_to_path: c(n_subpaths, len1, len2, ..., x..., y...)."><meta property="og:image" content="https://r-vellum.github.io/vellum/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Flatten a quadratic segment into line segments at roughly pixel accuracy. Expand a stroke whose width varies along it into a fillable outline. — rs_stroke_to_path_var"><meta name="description" content="Input and output are device pixels. Returns list(outline, too_fine):
+outline in the same flat encoding as rs_stroke_to_path,
+c(n_subpaths, len1, len2, ..., x..., y...), and too_fine, whether a
+subpath was left solid because its dash pattern would cut it into more
+than 100,000 dashes."><meta property="og:description" content="Input and output are device pixels. Returns list(outline, too_fine):
+outline in the same flat encoding as rs_stroke_to_path,
+c(n_subpaths, len1, len2, ..., x..., y...), and too_fine, whether a
+subpath was left solid because its dash pattern would cut it into more
+than 100,000 dashes."><meta property="og:image" content="https://r-vellum.github.io/vellum/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +21,7 @@ encoding as rs_stroke_to_path: c(n_subpaths, len1, len2, ..., x..., y...)."><met
 
     <a class="navbar-brand me-2" href="../index.html">vellum</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9005</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.23.0.9006</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,13 +81,28 @@ encoding as rs_stroke_to_path: c(n_subpaths, len1, len2, ..., x..., y...)."><met
     </div>
 
     <div class="ref-description section level2">
-    <p>Input and output are device pixels, and the return uses the same flat
-encoding as <code><a href="rs_stroke_to_path.html">rs_stroke_to_path</a></code>: <code>c(n_subpaths, len1, len2, ..., x..., y...)</code>.</p>
+    <p>Input and output are device pixels. Returns <code>list(outline, too_fine)</code>:
+<code>outline</code> in the same flat encoding as <code><a href="rs_stroke_to_path.html">rs_stroke_to_path</a></code>,
+<code>c(n_subpaths, len1, len2, ..., x..., y...)</code>, and <code>too_fine</code>, whether a
+subpath was left solid because its dash pattern would cut it into more
+than 100,000 dashes.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">rs_stroke_to_path_var</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">nper</span>, <span class="va">closed</span>, <span class="va">hw</span>, <span class="va">cap</span>, <span class="va">join</span>, <span class="va">miter</span>, <span class="va">arc</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">rs_stroke_to_path_var</span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  <span class="va">y</span>,</span>
+<span>  <span class="va">nper</span>,</span>
+<span>  <span class="va">closed</span>,</span>
+<span>  <span class="va">hw</span>,</span>
+<span>  <span class="va">cap</span>,</span>
+<span>  <span class="va">join</span>,</span>
+<span>  <span class="va">miter</span>,</span>
+<span>  <span class="va">arc</span>,</span>
+<span>  <span class="va">dash</span>,</span>
+<span>  <span class="va">phase</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -89,6 +110,13 @@ encoding as <code><a href="rs_stroke_to_path.html">rs_stroke_to_path</a></code>:
     <p><code>hw</code> is the <strong>half</strong>-width at each vertex, parallel to <code>x</code>/<code>y</code>, so the caller
 owns every question about how a width profile is positioned along the line.
 <code>arc &lt;= 0</code> means "auto" (about one point per pixel of arc).</p>
+<p><code>dash</code> is the line type's pattern in multiples of the line width (as
+<code>.encode_lty()</code> gives it; empty for a solid line) and <code>phase</code> its start, in
+line widths. A dashed stroke is cut into its dashes along each subpath
+first, as a dashed <code>lwd_profile</code> line is drawn, and each dash becomes an
+open ribbon of its own; a closed subpath is cut round its whole ring. A
+subpath that cannot be cut (no length, or too fine a pattern) is kept
+whole while the others are cut.</p>
 <p>This is a separate entry point rather than a flag on <code>rs_stroke_to_path</code>
 because the two are genuinely different generators – tiny-skia's stroker
 versus our own offsetter (see <code>ribbon.rs</code>). Keeping them apart means a scene

@@ -47,8 +47,8 @@ vl_stroke_to_path(
 
   Optional
   [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md)
-  overriding the grob's own for the stroke parameters (`lwd`, `lineend`,
-  `linejoin`, `linemitre`).
+  overriding the grob's own for the stroke parameters (`lwd`, `lty`,
+  `dash_phase`, `lineend`, `linejoin`, `linemitre`).
 
 - lwd_profile:
 
@@ -103,7 +103,7 @@ that union rather than offsetting each vertex along its normal. The
 distinction matters at a taper: an offset boundary would cut *into* the
 end disc and the tip would come out waisted rather than pointed.
 
-Three consequences worth knowing:
+Four consequences worth knowing:
 
 - Width varies linearly **between vertices**, so a profile is only as
   smooth as the polyline under it.
@@ -121,6 +121,16 @@ Three consequences worth knowing:
   the profile is **cyclic**: a ring has no first vertex a reader can
   see, so the values wrap. `c(1, 0)` on a ring is therefore two tapers,
   not one.
+
+- A dashed `lty` cuts the ribbon into its dashes, each a tapered piece
+  with the line's caps, as
+  [`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  draws a dashed `lwd_profile` line: the pattern scales by the line's
+  mean width, and a closed ring is cut round its whole length. A
+  `"blank"` `lty` strokes nothing, so it is an error. A subpath the
+  pattern would cut into more than 100,000 dashes is left solid, with a
+  warning. Without `lwd_profile` the outline is solid whatever the
+  `lty`.
 
 - `lwd_profile = NULL` is byte-identical to previous versions. A
   *constant* profile such as `lwd_profile = 1` is not — it goes through
