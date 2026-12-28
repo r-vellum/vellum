@@ -35,7 +35,8 @@ owns every question about how a width profile is positioned along the line.
 \code{.encode_lty()} gives it; empty for a solid line) and \code{phase} its start, in
 line widths. A dashed stroke is cut into its dashes along each subpath
 first, as a dashed \code{lwd_profile} line is drawn, and each dash becomes an
-open ribbon of its own; a closed subpath is cut round its whole ring. A
+open ribbon of its own; a closed subpath is cut round its whole ring, a
+dash across its first vertex turning there as at any other corner. A
 subpath that cannot be cut (no length, or too fine a pattern) is kept
 whole while the others are cut.
 
