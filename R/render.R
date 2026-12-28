@@ -44,7 +44,7 @@ NULL
 #'   (best picture). The default, 90, is higher than the 75 of
 #'   [grDevices::jpeg()] and ragg: at 90 and above the colour is not
 #'   subsampled, so thin coloured lines and small text keep their colour and
-#'   edges. Ignored for other formats.
+#'   edges. Ignored for other formats, and not checked for them either.
 #' @return `vl_render()`: `path`, invisibly.
 #' @export
 vl_render <- function(
@@ -64,10 +64,12 @@ vl_render <- function(
     ))
   }
   text <- match.arg(text)
-  .check_dpi_arg(dpi)
-  .check_quality(quality)
-  scene <- .apply_scale(.apply_dpi(as_vellum_scene(scene), dpi), scale)
   ext <- tolower(tools::file_ext(path))
+  if (ext %in% c("jpg", "jpeg")) {
+    .check_quality(quality)
+  }
+  .check_dpi_arg(dpi)
+  scene <- .apply_scale(.apply_dpi(as_vellum_scene(scene), dpi), scale)
   cvd <- .check_cvd(cvd, format = ext)
   s <- .scene_to_backend(scene, debug = debug, cvd = cvd)
   warns <- switch(
@@ -407,12 +409,27 @@ vl_scene_pdf <- function(scene) {
   S7::set_props(scene, dpi = as.double(dpi))
 }
 
-# A JPEG quality: one whole number from 1 to 100.
+# A JPEG quality: one whole number from 1 to 100. Every value outside that
+# (a fraction, 0, 101, NA, a string, a vector) gets the same message.
 .check_quality <- function(quality, call = parent.frame()) {
-  .check_number(quality, "quality", min = 1, call = call)
-  if (quality > 100 || quality != round(quality)) {
+  ok <- is.numeric(quality) &&
+    length(quality) == 1L &&
+    is.finite(quality) &&
+    quality >= 1 &&
+    quality <= 100 &&
+    quality == round(quality)
+  if (!ok) {
+    shown <- if (is.atomic(quality) && length(quality) == 1L) {
+      "{.val {quality}}"
+    } else {
+      "{.obj_type_friendly {quality}}"
+    }
     cli::cli_abort(
-      "{.arg quality} must be a whole number from 1 to 100, not {quality}.",
+      paste0(
+        "{.arg quality} must be a whole number from 1 to 100, not ",
+        shown,
+        "."
+      ),
       call = call
     )
   }
@@ -433,8 +450,23 @@ vl_scene_pdf <- function(scene) {
 # honoured) as one R warning, unless the user has opted out. The successor-note
 # principle: an unsupported feature should fail *visibly*, not silently degrade.
 .emit_degrade_warnings <- function(warns) {
+  warns <- as.character(warns)
+  # The render walk's own warnings (a dashed variable-width line drawn solid)
+  # lead with "\001": no backend draws those as asked, so they are not a
+  # backend's degradation and the option that silences those leaves them be.
+  walk <- startsWith(warns, "\001")
+  # Raised through the render warnings, so a render scope or a batch of
+  # renders (`vl_render_all()`, its workers too) shows each once.
+  for (w in substring(warns[walk], 2L)) {
+    .render_warn(
+      "{w}",
+      class = "vellum_walk_warning",
+      id = paste0("vellum_walk_warning:", w)
+    )
+  }
+  warns <- warns[!walk]
   if (length(warns) && isTRUE(getOption("vellum.warn_on_degrade", TRUE))) {
-    msgs <- as.character(warns)
+    msgs <- warns
     names(msgs) <- rep("*", length(msgs))
     cli::cli_warn(c(
       "This render could not be fully reproduced on the target backend:",

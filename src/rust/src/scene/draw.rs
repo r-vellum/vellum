@@ -18,8 +18,14 @@ thread_local! {
     static WALK_WARNINGS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
+/// Leads every walk warning in a render's warnings, so R can tell it from a
+/// backend's: a backend warning says what that format could not reproduce,
+/// a walk warning what no format draws as asked.
+pub const WALK_WARNING_TAG: char = '\u{1}';
+
 /// Record a warning for the current walk, once.
 pub(super) fn note_walk_warning(msg: String) {
+    let msg = format!("{WALK_WARNING_TAG}{msg}");
     WALK_WARNINGS.with(|w| {
         let mut w = w.borrow_mut();
         if !w.contains(&msg) {

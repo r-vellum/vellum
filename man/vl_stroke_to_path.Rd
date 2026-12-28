@@ -25,7 +25,8 @@ bare numeric means).}
 \item{dpi}{Resolution to resolve the stroke width against.}
 
 \item{gp}{Optional \code{\link[=vl_gpar]{vl_gpar()}} overriding the grob's own for the stroke
-parameters (\code{lwd}, \code{lineend}, \code{linejoin}, \code{linemitre}).}
+parameters (\code{lwd}, \code{lty}, \code{dash_phase}, \code{lineend}, \code{linejoin},
+\code{linemitre}).}
 
 \item{lwd_profile}{Optional numeric vector of multipliers of \code{lwd}, describing
 how the width varies along the line: \code{c(1, 0.2)} tapers a ribbon to a fifth
@@ -79,7 +80,7 @@ rather than offsetting each vertex along its normal. The distinction matters
 at a taper: an offset boundary would cut \emph{into} the end disc and the tip would
 come out waisted rather than pointed.
 
-Three consequences worth knowing:
+Four consequences worth knowing:
 \itemize{
 \item Width varies linearly \strong{between vertices}, so a profile is only as smooth
 as the polyline under it. \code{vl_bezier_grob()} and \code{vl_spline_grob()} flatten to a
@@ -89,6 +90,12 @@ looks faceted.
 \item On a closed \code{vl_polygon_grob()} or \code{vl_path_grob()} the profile is \strong{cyclic}: a
 ring has no first vertex a reader can see, so the values wrap. \code{c(1, 0)} on
 a ring is therefore two tapers, not one.
+\item A dashed \code{lty} cuts the ribbon into its dashes, each a tapered piece with
+the line's caps, as \code{\link[=vl_lines_grob]{vl_lines_grob()}} draws a dashed \code{lwd_profile} line:
+the pattern scales by the line's mean width, and a closed ring is cut
+round its whole length. A \code{"blank"} \code{lty} strokes nothing, so it is an
+error. A subpath the pattern would cut into more than 100,000 dashes is
+left solid, with a warning. Without \code{lwd_profile} the outline is solid whatever the \code{lty}.
 \item \code{lwd_profile = NULL} is byte-identical to previous versions. A \emph{constant}
 profile such as \code{lwd_profile = 1} is not — it goes through the offsetter, so
 it agrees with tiny-skia's stroker as a picture but not to the last bit.

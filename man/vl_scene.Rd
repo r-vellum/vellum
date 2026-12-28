@@ -127,7 +127,7 @@ warns if you ask for one.}
 (best picture). The default, 90, is higher than the 75 of
 \code{\link[grDevices:jpeg]{grDevices::jpeg()}} and ragg: at 90 and above the colour is not
 subsampled, so thin coloured lines and small text keep their colour and
-edges. Ignored for other formats.}
+edges. Ignored for other formats, and not checked for them either.}
 }
 \value{
 \code{vl_scene()}, \code{vl_push()}, \code{vl_draw()}, \code{vl_pop()}: a \code{vellum_scene}.
