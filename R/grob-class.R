@@ -522,7 +522,7 @@ grob_text <- S7::new_class(
     y = .unit_prop(),
     just = S7::new_property(
       S7::class_character,
-      default = c("centre", "centre")
+      default = quote(c("centre", "centre"))
     ),
     rot = S7::new_property(S7::class_double, default = 0),
     # Width-constrained text. `width`/`height` are absolute millimetres (see
@@ -550,7 +550,7 @@ grob_textpath <- S7::new_class(
     y = .unit_prop(),
     just = S7::new_property(
       S7::class_character,
-      default = c("centre", "centre")
+      default = quote(c("centre", "centre"))
     ),
     # Baseline shift perpendicular to the path, in points (+ = left of travel).
     offset = S7::new_property(S7::class_double, default = 0)
