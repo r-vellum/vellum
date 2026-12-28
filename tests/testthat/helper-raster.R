@@ -26,3 +26,16 @@ ink_box <- function(x, thresh = 200, channels = 1:3) {
   }
   c(x0 = min(cols), x1 = max(cols), y0 = min(rows), y1 = max(rows))
 }
+
+# Inked (not white) pixels of a scene inside a region `vl_empty_region()`
+# returned (npc, y up).
+ink_inside <- function(s, r) {
+  px <- vl_scene_raster(s)
+  w <- dim(px)[2]
+  h <- dim(px)[3]
+  cols <- seq(floor(r[["x0"]] * w) + 1L, ceiling(r[["x1"]] * w))
+  rows <- seq(floor((1 - r[["y1"]]) * h) + 1L, ceiling((1 - r[["y0"]]) * h))
+  cols <- cols[cols >= 1L & cols <= w]
+  rows <- rows[rows >= 1L & rows <= h]
+  sum(px[1, cols, rows] < 255)
+}

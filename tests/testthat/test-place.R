@@ -595,22 +595,6 @@ test_that("the empty region finds the room beside a diagonal line or segment", {
   }
 })
 
-# Inked (not white) pixels inside a region `vl_empty_region()` returned, one pixel in
-# from its edges (antialiasing may tint the pixels along them).
-ink_inside <- function(s, r) {
-  px <- vl_scene_raster(s)
-  w <- dim(px)[2]
-  h <- dim(px)[3]
-  cols <- seq(floor(r[["x0"]] * w) + 2L, ceiling(r[["x1"]] * w) - 1L)
-  rows <- seq(
-    floor((1 - r[["y1"]]) * h) + 2L,
-    ceiling((1 - r[["y0"]]) * h) - 1L
-  )
-  cols <- cols[cols >= 1L & cols <= w]
-  rows <- rows[rows >= 1L & rows <= h]
-  sum(px[1, cols, rows] < 255)
-}
-
 test_that("the empty region leaves out the strokes of points", {
   set.seed(3)
   x <- runif(25)
@@ -640,13 +624,27 @@ test_that("the empty region leaves out the strokes of points", {
 })
 
 test_that("the empty region leaves out a mitred join's spike", {
+  # a sharp hairpin: its mitre reaches far past the stroke's own width
   s <- vl_scene(4, 3, dpi = 96) |>
     vl_draw(vl_lines_grob(
-      c(0.1, 0.5, 0.9, 0.5, 0.1),
-      c(0.2, 0.25, 0.5, 0.75, 0.8),
-      gp = vl_gpar(col = "black", lwd = 12, linejoin = "mitre", linemitre = 20)
+      c(0.1, 0.5, 0.12),
+      c(0.5, 0.52, 0.54),
+      gp = vl_gpar(col = "black", lwd = 20, linejoin = "mitre", linemitre = 50)
     ))
   expect_identical(ink_inside(s, vl_empty_region(s, grid = 300)), 0L)
+})
+
+test_that("the empty region leaves out the corners of square caps", {
+  # on a diagonal, a square cap's corner reaches sqrt(2) half-widths from
+  # the end
+  gp <- vl_gpar(col = "black", lwd = 20, lineend = "square")
+  for (g in list(
+    vl_segments_grob(0.3, 0.3, 0.6, 0.7, gp = gp),
+    vl_lines_grob(c(0.3, 0.6), c(0.3, 0.7), gp = gp)
+  )) {
+    s <- vl_scene(4, 3, dpi = 96) |> vl_draw(g)
+    expect_identical(ink_inside(s, vl_empty_region(s, grid = 300)), 0L)
+  }
 })
 
 test_that("the empty region cuts a far-reaching line only where it searches", {
