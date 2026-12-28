@@ -567,6 +567,107 @@ test_that("the empty region never claims occupied space", {
   expect_false(any(hit))
 })
 
+test_that("the empty region finds the room between a scatter's points", {
+  # Points in the four corners: their batch's box is the whole page, but the
+  # middle is empty.
+  s <- white_scene(4, 3, dpi = 96) |>
+    vl_draw(vl_points_grob(
+      c(0.05, 0.95, 0.05, 0.95),
+      c(0.05, 0.05, 0.95, 0.95),
+      gp = vl_gpar(fill = "grey30", col = NA)
+    ))
+  r <- vl_empty_region(s)
+  expect_gt(r[["x1"]] - r[["x0"]], 0.8)
+  expect_gt(r[["y1"]] - r[["y0"]], 0.5)
+})
+
+test_that("the empty region finds the room beside a diagonal line or segment", {
+  # A line across the page's diagonal (y = x in npc) leaves a triangle free on
+  # either side; the region found lies wholly in one of them.
+  for (g in list(
+    vl_lines_grob(c(0, 0.5, 1), c(0, 0.5, 1)),
+    vl_segments_grob(0, 0, 1, 1)
+  )) {
+    s <- white_scene(4, 3, dpi = 96) |> vl_draw(g)
+    r <- vl_empty_region(s)
+    expect_gt((r[["x1"]] - r[["x0"]]) * (r[["y1"]] - r[["y0"]]), 0.15)
+    expect_true(r[["y0"]] >= r[["x1"]] || r[["y1"]] <= r[["x0"]])
+  }
+})
+
+test_that("the empty region leaves out the strokes of points", {
+  set.seed(3)
+  x <- runif(25)
+  y <- runif(25)
+  for (shape in c("circle", "square", "triangle", "plus", "cross", "star")) {
+    for (join in c("round", "mitre")) {
+      s <- vl_scene(4, 3, dpi = 96) |>
+        vl_draw(vl_points_grob(
+          x,
+          y,
+          shape = shape,
+          gp = vl_gpar(col = "black", fill = "grey", lwd = 10, linejoin = join)
+        ))
+      r <- vl_empty_region(s, grid = 300)
+      expect_identical(ink_inside(s, r), 0L, label = paste(shape, join))
+    }
+  }
+  # a batch of circles counts its stroke too
+  s <- vl_scene(4, 3, dpi = 96) |>
+    vl_draw(vl_circle_grob(
+      x,
+      y,
+      r = vl_unit(1, "mm"),
+      gp = vl_gpar(col = "black", lwd = 8)
+    ))
+  expect_identical(ink_inside(s, vl_empty_region(s, grid = 300)), 0L)
+})
+
+test_that("the empty region leaves out a mitred join's spike", {
+  # a sharp hairpin: its mitre reaches far past the stroke's own width
+  s <- vl_scene(4, 3, dpi = 96) |>
+    vl_draw(vl_lines_grob(
+      c(0.1, 0.5, 0.12),
+      c(0.5, 0.52, 0.54),
+      gp = vl_gpar(col = "black", lwd = 20, linejoin = "mitre", linemitre = 50)
+    ))
+  expect_identical(ink_inside(s, vl_empty_region(s, grid = 300)), 0L)
+})
+
+test_that("the empty region leaves out the corners of square caps", {
+  # on a diagonal, a square cap's corner reaches sqrt(2) half-widths from
+  # the end
+  gp <- vl_gpar(col = "black", lwd = 20, lineend = "square")
+  for (g in list(
+    vl_segments_grob(0.3, 0.3, 0.6, 0.7, gp = gp),
+    vl_lines_grob(c(0.3, 0.6), c(0.3, 0.7), gp = gp)
+  )) {
+    s <- vl_scene(4, 3, dpi = 96) |> vl_draw(g)
+    expect_identical(ink_inside(s, vl_empty_region(s, grid = 300)), 0L)
+  }
+})
+
+test_that("the empty region cuts a far-reaching line only where it searches", {
+  s <- vl_scene(4, 3, dpi = 96) |>
+    vl_draw(vl_lines_grob(c(-2e4, 2e4), c(-2e4, 2e4)))
+  b <- .scene_to_backend(s)
+  d <- b$dim()
+  occ <- as.data.frame(b$occupancy_table(c(0, 0, d[1], d[2]), 1))
+  expect_lt(nrow(occ), 2 * sum(d))
+  r <- vl_empty_region(s)
+  expect_true(r[["y0"]] >= r[["x1"]] - 0.02 || r[["y1"]] <= r[["x0"]] + 0.02)
+})
+
+test_that("the empty region keeps a polygon's whole box occupied", {
+  diamond <- white_scene(4, 3, dpi = 96) |>
+    vl_draw(vl_polygon_grob(
+      c(0.5, 1, 0.5, 0),
+      c(0, 0.5, 1, 0.5),
+      gp = vl_gpar(fill = "grey")
+    ))
+  expect_equal(unname(vl_empty_region(diamond)), c(0, 0, 0, 0))
+})
+
 test_that("an empty page gives the whole page, a full one gives nothing", {
   blank <- white_scene(4, 3, dpi = 96)
   r <- vl_empty_region(blank)

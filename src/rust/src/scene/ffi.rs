@@ -2023,6 +2023,18 @@ impl Scene {
         self.build_element_table()
     }
 
+    /// Device-px boxes of what the scene's points, lines and segments ink,
+    /// inside the search rectangle `rect` (`c(x0, y0, x1, y1)`, device px):
+    /// one per point, grown by its stroke; runs at most `step` px long along
+    /// each straight piece of a line or segment, grown by half the stroke
+    /// width, and a box round each mitred join's spike. Columns: `node` (index
+    /// in draw order, as in `lint_table()`) and `x0,y0,x1,y1` (y-down).
+    /// `vl_empty_region()` reads it so the room between points and beside a
+    /// line counts as free.
+    fn occupancy_table(&self, rect: &[f64], step: f64) -> List {
+        self.build_occupancy_table(rect, step)
+    }
+
     /// Render and return the RGBA of device pixel `(x, y)` as `c(r, g, b, a)`.
     fn pixel(&self, x: i32, y: i32) -> crate::Fallible<Vec<i32>> {
         crate::fallible(|| {

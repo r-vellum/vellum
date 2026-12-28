@@ -397,6 +397,17 @@ the extent of the element's recorded outline, so a sector's box is its
 wedge (centre included for a pie slice), not the outer-radius disc.
 }
 
+\subsection{Method \code{occupancy_table}}{
+Device-px boxes of what the scene's points, lines and segments ink,
+inside the search rectangle \code{rect} (\code{c(x0, y0, x1, y1)}, device px):
+one per point, grown by its stroke; runs at most \code{step} px long along
+each straight piece of a line or segment, grown by half the stroke
+width, and a box round each mitred join's spike. Columns: \code{node} (index
+in draw order, as in \code{lint_table()}) and \verb{x0,y0,x1,y1} (y-down).
+\code{vl_empty_region()} reads it so the room between points and beside a
+line counts as free.
+}
+
 \subsection{Method \code{pixel}}{
 Render and return the RGBA of device pixel \verb{(x, y)} as \code{c(r, g, b, a)}.
 }

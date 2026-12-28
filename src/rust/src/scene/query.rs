@@ -1188,6 +1188,86 @@ impl Scene {
         )
     }
 
+    /// Device-px boxes of what the marks and strokes of the scene ink, for
+    /// `vl_empty_region()`, inside the search rectangle `rect` (`x0, y0, x1,
+    /// y1`). A point (a batch of markers or circles) gives one box per element,
+    /// its recorded disc grown by its stroke: half its width, times what a
+    /// glyph's corner or a square cap can add. A line or segment gives boxes
+    /// along each straight piece, clipped to `rect` and cut into runs at most
+    /// `step` px long, grown by half the stroke width, plus the box of each
+    /// mitred join's spike and, under square caps, a box round each end where
+    /// the cap's corners reach. A line's node box spans its whole run, and even one
+    /// piece's box spans the rectangle its diagonal crosses; short runs leave
+    /// the room beside it free. Columns: `node` (index in draw order, as in
+    /// `lint_table()`), `x0,y0,x1,y1` (y-down).
+    pub(super) fn build_occupancy_table(&self, rect: &[f64], step: f64) -> List {
+        let rec = self.recording();
+        let resolved = self.resolve_all();
+        let rect = match rect {
+            [a, b, c, d] if [a, b, c, d].iter().all(|v| v.is_finite()) => (*a, *b, *c, *d),
+            _ => (0.0, 0.0, self.w_px as f64, self.h_px as f64),
+        };
+        let mut node_ix: Vec<i32> = Vec::new();
+        let (mut x0, mut y0, mut x1, mut y1) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for (ni, (vp_id, node)) in self.nodes.iter().enumerate() {
+            let is_mark = matches!(node, Node::Markers(_) | Node::Circles(_));
+            let is_stroke = matches!(node, Node::Lines(_) | Node::Segments(_));
+            if !(is_mark || is_stroke) {
+                continue;
+            }
+            let Some(els) = rec.get(ni) else { continue };
+            let rv = &resolved[*vp_id];
+            let acc = match node.gp() {
+                Some(g) => rv.gp_acc.apply(g),
+                None => rv.gp_acc.clone(),
+            };
+            let gp = acc.resolve();
+            let mitre = matches!(gp.linejoin, crate::color::LineJoin::Mitre);
+            let mut push = |b: (f64, f64, f64, f64)| {
+                node_ix.push(ni as i32);
+                x0.push(b.0);
+                y0.push(b.1);
+                x1.push(b.2);
+                y1.push(b.3);
+            };
+            if is_mark {
+                let node_lwd = gp.lwd_px(self.dpi) as f64;
+                let st = node.elem_style();
+                // A glyph's corner reaches past its disc by half the stroke
+                // width times this: a mitred star's point (the sharpest, 36
+                // degrees) up to the mitre limit, else a square or a square
+                // cap's corner.
+                let reach = if matches!(node, Node::Markers(_)) && mitre {
+                    gp.linemitre.clamp(1.0, 1.0 / (18f64).to_radians().sin())
+                } else {
+                    1.0
+                }
+                .max(std::f64::consts::SQRT_2);
+                for (ei, parts) in els.iter().enumerate() {
+                    let Some(bb) = parts_bbox(parts) else {
+                        continue;
+                    };
+                    let lwd = st
+                        .and_then(|s| s.lwd.get(ei))
+                        .filter(|w| w.is_finite())
+                        .map(|w| w.max(0.0) * self.dpi / 96.0)
+                        .unwrap_or(node_lwd);
+                    let g = lwd.max(0.0) / 2.0 * reach;
+                    push((bb.0 - g, bb.1 - g, bb.2 + g, bb.3 + g));
+                }
+            } else {
+                let limit = mitre.then_some(gp.linemitre);
+                let square = matches!(gp.lineend, crate::color::LineCap::Square);
+                for parts in els.iter() {
+                    for b in stroke_piece_boxes(parts, step, rect, limit, square) {
+                        push(b);
+                    }
+                }
+            }
+        }
+        list!(node = node_ix, x0 = x0, y0 = y0, x1 = x1, y1 = y1)
+    }
+
     /// The topmost drawn node covering device pixel `(x, y)`, by its index in
     /// `nodes`, or `None`. Body of the `hit_test` R method (see the
     /// `#[extendr]` impl in `ffi.rs`).
@@ -1220,6 +1300,174 @@ impl Scene {
     }
 }
 
+/// Most runs one straight piece is cut into. A piece is clipped to the
+/// search rectangle first, so this only bounds a degenerate `step`.
+const MAX_RUNS: usize = 100_000;
+
+/// The part of the segment `a`-`b` inside the box `r` (`x0, y0, x1, y1`), or
+/// `None` when it misses the box (Liang-Barsky).
+fn clip_segment(
+    a: (f64, f64),
+    b: (f64, f64),
+    r: (f64, f64, f64, f64),
+) -> Option<((f64, f64), (f64, f64))> {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let (mut t0, mut t1) = (0.0f64, 1.0f64);
+    for (p, q) in [
+        (-dx, a.0 - r.0),
+        (dx, r.2 - a.0),
+        (-dy, a.1 - r.1),
+        (dy, r.3 - a.1),
+    ] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return None;
+            }
+        } else {
+            let t = q / p;
+            if p < 0.0 {
+                t0 = t0.max(t);
+            } else {
+                t1 = t1.min(t);
+            }
+        }
+    }
+    if t0 > t1 || t0.is_nan() || t1.is_nan() {
+        return None;
+    }
+    Some((
+        (a.0 + t0 * dx, a.1 + t0 * dy),
+        (a.0 + t1 * dx, a.1 + t1 * dy),
+    ))
+}
+
+/// The boxes along a recorded element's stroked pieces inside the box `rect`:
+/// each pair of consecutive finite vertices, clipped to `rect` (grown by half
+/// the stroke width), cut into equal runs at most `step` px long (no cut for
+/// a `step` that is not a positive number), each run's box grown by half the
+/// stroke width. A non-finite vertex is a break, so no run spans it. With a
+/// mitre limit, each join whose mitre stays within it adds the box of its
+/// spike: from the stroke's outer corners at the vertex to the tip, half the
+/// width over the sine of half the join's angle out along the bisector. With
+/// `square` caps, each end of a run of vertices adds a box half the width
+/// times sqrt(2) round it, where a square cap's corners reach.
+fn stroke_piece_boxes(
+    parts: &[Part],
+    step: f64,
+    rect: (f64, f64, f64, f64),
+    mitre_limit: Option<f64>,
+    square: bool,
+) -> Vec<(f64, f64, f64, f64)> {
+    let inside =
+        |b: &(f64, f64, f64, f64)| b.2 >= rect.0 && b.0 <= rect.2 && b.3 >= rect.1 && b.1 <= rect.3;
+    let fin = |p: (f64, f64)| p.0.is_finite() && p.1.is_finite();
+    let mut out = Vec::new();
+    for p in parts {
+        let Part::Stroke { pts, width } = p else {
+            continue;
+        };
+        let hw = if width.is_finite() {
+            width.max(0.0) / 2.0
+        } else {
+            0.0
+        };
+        let grown = (rect.0 - hw, rect.1 - hw, rect.2 + hw, rect.3 + hw);
+        for w in pts.windows(2) {
+            if !(fin(w[0]) && fin(w[1])) {
+                continue;
+            }
+            let Some(((ax, ay), (bx, by))) = clip_segment(w[0], w[1], grown) else {
+                continue;
+            };
+            let len = (bx - ax).hypot(by - ay);
+            let runs = if step.is_finite() && step > 0.0 && len.is_finite() {
+                ((len / step).ceil().min(MAX_RUNS as f64) as usize).max(1)
+            } else {
+                1
+            };
+            for r in 0..runs {
+                let (f0, f1) = (r as f64 / runs as f64, (r + 1) as f64 / runs as f64);
+                let (x0, y0) = (ax + f0 * (bx - ax), ay + f0 * (by - ay));
+                let (x1, y1) = (ax + f1 * (bx - ax), ay + f1 * (by - ay));
+                out.push((
+                    x0.min(x1) - hw,
+                    y0.min(y1) - hw,
+                    x0.max(x1) + hw,
+                    y0.max(y1) + hw,
+                ));
+            }
+        }
+        if square {
+            let c = hw * std::f64::consts::SQRT_2;
+            let n = pts.len();
+            for i in 0..n {
+                let v = pts[i];
+                let start = i == 0 || !fin(pts[i - 1]);
+                let end = i + 1 == n || !fin(pts[i + 1]);
+                if !fin(v) || !(start || end) {
+                    continue;
+                }
+                let b = (v.0 - c, v.1 - c, v.0 + c, v.1 + c);
+                if inside(&b) {
+                    out.push(b);
+                }
+            }
+        }
+        let Some(limit) = mitre_limit else { continue };
+        for w in pts.windows(3) {
+            let (a, v, b) = (w[0], w[1], w[2]);
+            if !(fin(a) && fin(v) && fin(b)) {
+                continue;
+            }
+            let (ux, uy, wx, wy) = (a.0 - v.0, a.1 - v.1, b.0 - v.0, b.1 - v.1);
+            let (lu, lw) = (ux.hypot(uy), wx.hypot(wy));
+            if !(lu > 0.0 && lw > 0.0) {
+                continue;
+            }
+            let cos = ((ux * wx + uy * wy) / (lu * lw)).clamp(-1.0, 1.0);
+            let sin_half = ((1.0 - cos) / 2.0).sqrt();
+            let ratio = 1.0 / sin_half;
+            // past the limit the join is bevelled, inside the stroke's boxes
+            if !(ratio.is_finite() && ratio <= limit) {
+                continue;
+            }
+            // the spike points away from both neighbours, along the bisector
+            let (ux, uy, wx, wy) = (ux / lu, uy / lu, wx / lw, wy / lw);
+            let (sx, sy) = (-(ux + wx), -(uy + wy));
+            let sl = sx.hypot(sy);
+            if sl.is_nan() || sl <= 1e-12 {
+                continue; // a straight join has no spike
+            }
+            let (dx, dy) = (sx / sl, sy / sl);
+            let e = hw * ratio;
+            // each segment's outer corner at the vertex: its normal on the
+            // spike's side
+            let corner = |nx: f64, ny: f64| {
+                let k = if nx * dx + ny * dy < 0.0 { -hw } else { hw };
+                (v.0 + k * nx, v.1 + k * ny)
+            };
+            let pts3 = [
+                (v.0 + e * dx, v.1 + e * dy),
+                corner(-uy, ux),
+                corner(-wy, wx),
+            ];
+            let bx = pts3.iter().fold(
+                (
+                    f64::INFINITY,
+                    f64::INFINITY,
+                    f64::NEG_INFINITY,
+                    f64::NEG_INFINITY,
+                ),
+                |a, p| (a.0.min(p.0), a.1.min(p.1), a.2.max(p.0), a.3.max(p.1)),
+            );
+            if inside(&bx) {
+                out.push(bx);
+            }
+        }
+    }
+    out
+}
+
 /// The distinct colours of a per-element colour vector that paint anything
 /// once the group `alpha` is folded in, in first-appearance order.
 fn painting_colours(v: &[Rgba], alpha: f64) -> Vec<Rgba> {
@@ -1240,7 +1488,113 @@ fn joined_rgba(v: &[Rgba]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::glyph_lines;
+    use super::{clip_segment, glyph_lines, stroke_piece_boxes};
+    use crate::geom::Part;
+
+    const PAGE: (f64, f64, f64, f64) = (-1e3, -1e3, 1e3, 1e3);
+
+    #[test]
+    fn a_stroke_gives_boxes_along_each_piece_grown_by_half_its_width() {
+        let parts = [Part::Stroke {
+            pts: vec![
+                (0.0, 0.0),
+                (10.0, 20.0),
+                (f64::NAN, 5.0),
+                (30.0, 5.0),
+                (40.0, 5.0),
+            ],
+            width: 2.0,
+        }];
+        assert_eq!(
+            stroke_piece_boxes(&parts, 0.0, PAGE, None, false),
+            vec![(-1.0, -1.0, 11.0, 21.0), (29.0, 4.0, 41.0, 6.0)]
+        );
+        // a step cuts each piece into equal runs no longer than it
+        assert_eq!(
+            stroke_piece_boxes(&parts, 12.0, PAGE, None, false),
+            vec![
+                (-1.0, -1.0, 6.0, 11.0),
+                (4.0, 9.0, 11.0, 21.0),
+                (29.0, 4.0, 41.0, 6.0)
+            ]
+        );
+        let disc = [Part::Disc {
+            cx: 0.0,
+            cy: 0.0,
+            r: 1.0,
+        }];
+        assert!(stroke_piece_boxes(&disc, 1.0, PAGE, None, false).is_empty());
+    }
+
+    #[test]
+    fn a_stroke_is_cut_only_inside_the_search_rectangle() {
+        // a line far longer than the rectangle is clipped to it before it is
+        // cut, so its runs stay few
+        let parts = [Part::Stroke {
+            pts: vec![(-1e7, 5.0), (1e7, 5.0)],
+            width: 2.0,
+        }];
+        let b = stroke_piece_boxes(&parts, 1.0, (0.0, 0.0, 10.0, 10.0), None, false);
+        assert_eq!(b.len(), 12);
+        assert!(b.iter().all(|r| r.0 >= -2.0 && r.2 <= 12.0));
+        // one that misses it gives nothing
+        let away = [Part::Stroke {
+            pts: vec![(0.0, 50.0), (10.0, 50.0)],
+            width: 2.0,
+        }];
+        assert!(stroke_piece_boxes(&away, 1.0, (0.0, 0.0, 10.0, 10.0), None, false).is_empty());
+    }
+
+    #[test]
+    fn a_mitred_join_adds_a_box_round_its_spike() {
+        // a right angle: the mitre reaches sqrt(2) half-widths from the corner
+        let parts = [Part::Stroke {
+            pts: vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)],
+            width: 2.0,
+        }];
+        let plain = stroke_piece_boxes(&parts, 0.0, PAGE, None, false);
+        let mitred = stroke_piece_boxes(&parts, 0.0, PAGE, Some(10.0), false);
+        assert_eq!(mitred.len(), plain.len() + 1);
+        // its box runs from the outer corners, (10, -1) and (11, 0), to the
+        // tip, sqrt(2) half-widths out along the bisector at (11, -1)
+        let spike = *mitred.last().unwrap();
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        assert!(near(spike.0, 10.0) && near(spike.1, -1.0));
+        assert!(near(spike.2, 11.0) && near(spike.3, 0.0));
+        // a limit below the join's ratio bevels it: no spike
+        assert_eq!(
+            stroke_piece_boxes(&parts, 0.0, PAGE, Some(1.2), false).len(),
+            plain.len()
+        );
+    }
+
+    #[test]
+    fn square_caps_add_a_box_round_each_end() {
+        let parts = [Part::Stroke {
+            pts: vec![
+                (0.0, 0.0),
+                (10.0, 10.0),
+                (f64::NAN, 0.0),
+                (20.0, 0.0),
+                (30.0, 0.0),
+            ],
+            width: 2.0,
+        }];
+        let plain = stroke_piece_boxes(&parts, 0.0, PAGE, None, false);
+        let capped = stroke_piece_boxes(&parts, 0.0, PAGE, None, true);
+        // four ends: both of each run either side of the break
+        assert_eq!(capped.len(), plain.len() + 4);
+        let c = std::f64::consts::SQRT_2;
+        assert!((capped[plain.len()].0 + c).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_segment_is_clipped_to_a_box() {
+        let r = (0.0, 0.0, 10.0, 10.0);
+        let c = clip_segment((-5.0, 5.0), (15.0, 5.0), r).unwrap();
+        assert_eq!(c, ((0.0, 5.0), (10.0, 5.0)));
+        assert!(clip_segment((-5.0, 20.0), (15.0, 20.0), r).is_none());
+    }
 
     #[test]
     fn glyphs_split_into_lines_where_the_baseline_drops() {

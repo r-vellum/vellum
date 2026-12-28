@@ -657,6 +657,17 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'wedge (centre included for a pie slice), not the outer-radius disc.
 #'}
 #'
+#'\subsection{Method `occupancy_table`}{
+#'Device-px boxes of what the scene's points, lines and segments ink,
+#'inside the search rectangle `rect` (`c(x0, y0, x1, y1)`, device px):
+#'one per point, grown by its stroke; runs at most `step` px long along
+#'each straight piece of a line or segment, grown by half the stroke
+#'width, and a box round each mitred join's spike. Columns: `node` (index
+#'in draw order, as in `lint_table()`) and `x0,y0,x1,y1` (y-down).
+#'`vl_empty_region()` reads it so the room between points and beside a
+#'line counts as free.
+#'}
+#'
 #'\subsection{Method `pixel`}{
 #'Render and return the RGBA of device pixel `(x, y)` as `c(r, g, b, a)`.
 #'}
@@ -793,6 +804,8 @@ Scene$lasso_table <- function(xs, ys, mode) { res <- .Call(wrap__Scene__lasso_ta
 Scene$font_table <- function() .Call(wrap__Scene__font_table, self)
 
 Scene$element_table <- function() .Call(wrap__Scene__element_table, self)
+
+Scene$occupancy_table <- function(rect, step) .Call(wrap__Scene__occupancy_table, self, rect, step)
 
 Scene$pixel <- function(x, y) { res <- .Call(wrap__Scene__pixel, self, x, y); .vl_raise(res) }
 
