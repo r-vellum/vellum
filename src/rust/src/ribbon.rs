@@ -644,6 +644,10 @@ pub fn dash_subpaths(
         if at + cnt > n {
             break;
         }
+        if cnt == 0 {
+            // an empty subpath draws nothing and has no first vertex
+            continue;
+        }
         let (mut sx, mut sy, mut shw) = (
             x[at..at + cnt].to_vec(),
             y[at..at + cnt].to_vec(),
@@ -1581,6 +1585,26 @@ mod tests {
         let nib = Nib::default();
         let (_, _, n) = variable_stroke_each(&d.x, &d.y, &d.nper, &d.hw, &d.closed, &nib);
         assert_eq!(n.len(), 2);
+    }
+
+    #[test]
+    fn dash_subpaths_skips_an_empty_subpath() {
+        for closed in [false, true] {
+            let d = dash_subpaths(
+                &[0.0, 30.0, 30.0, 50.0, 80.0, 80.0],
+                &[0.0, 0.0, 30.0, 50.0, 50.0, 80.0],
+                &[3, 0, 3],
+                &[1.0; 6],
+                closed,
+                &[5.0, 5.0],
+                0.0,
+                &Nib::default(),
+            )
+            .unwrap();
+            assert!(d.nper.iter().all(|&c| c >= 2));
+            assert_eq!(d.nper.len(), d.closed.len());
+            assert_eq!(d.nper.iter().sum::<i32>() as usize, d.x.len());
+        }
     }
 
     #[test]

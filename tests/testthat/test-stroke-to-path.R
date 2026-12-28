@@ -428,6 +428,22 @@ test_that("a dash across a ring's first vertex turns there as at any other corne
   }
 })
 
+test_that("a dashed outline skips an empty subpath", {
+  g <- vl_path_grob(
+    c(0.1, 0.4, 0.4, 0.6, 0.9, 0.9),
+    c(0.1, 0.1, 0.4, 0.6, 0.6, 0.9),
+    path_id = rep(1:2, each = 3),
+    gp = vl_gpar(col = "black", lwd = 5, lty = "44")
+  )
+  g@nper <- c(3L, 0L, 3L)
+  whole <- S7::set_props(g, nper = c(3L, 3L))
+  for (profile in list(NULL, 1)) {
+    o <- outline(g, lwd_profile = profile)
+    expect_gt(length(o@nper), 2L)
+    expect_identical(o, outline(whole, lwd_profile = profile))
+  }
+})
+
 test_that("a profiled outline too fine to dash is solid, with a warning", {
   g <- vl_lines_grob(
     c(0.05, 0.95),
