@@ -2023,14 +2023,16 @@ impl Scene {
         self.build_element_table()
     }
 
-    /// Device-px boxes along the line and segment nodes: each straight piece
-    /// between consecutive vertices, cut into runs at most `step` px long (not
-    /// cut when `step` is not a positive number), grown by half the stroke
-    /// width. Columns: `node` (index in draw order, as in `lint_table()`) and
-    /// `x0,y0,x1,y1` (y-down). `vl_empty_region()` reads it so the room beside
-    /// a line counts as free.
-    fn stroke_piece_table(&self, step: f64) -> List {
-        self.build_stroke_piece_table(step)
+    /// Device-px boxes of what the scene's points, lines and segments ink,
+    /// inside the search rectangle `rect` (`c(x0, y0, x1, y1)`, device px):
+    /// one per point, grown by its stroke; runs at most `step` px long along
+    /// each straight piece of a line or segment, grown by half the stroke
+    /// width, and a box round each mitred join's spike. Columns: `node` (index
+    /// in draw order, as in `lint_table()`) and `x0,y0,x1,y1` (y-down).
+    /// `vl_empty_region()` reads it so the room between points and beside a
+    /// line counts as free.
+    fn occupancy_table(&self, rect: &[f64], step: f64) -> List {
+        self.build_occupancy_table(rect, step)
     }
 
     /// Render and return the RGBA of device pixel `(x, y)` as `c(r, g, b, a)`.

@@ -37,26 +37,23 @@
 # A node's box is the union of everything it draws, so a scatter's points
 # node covers its whole cloud and a line covers the box of its whole run, and
 # no room would ever be found between points or beside a line. Points
-# therefore count one box per point (its recorded disc or shape) and lines
-# and segments one box per run of at most `step` px along each straight
-# piece (one box per piece would still cover the rectangle a diagonal
-# crosses), grown by half the stroke width. Every other kind keeps its node
-# box: a bar's or a label's box is already close to its ink.
-.occupancy_boxes <- function(nodes, backend, step) {
+# therefore count one box per point, grown by its stroke, and lines and
+# segments one box per run of at most `step` px along each straight piece
+# inside the search rectangle `rect` (one box per piece would still cover the
+# rectangle a diagonal crosses), grown by half the stroke width, with a box
+# round each mitred join's spike. Every other kind keeps its node box: a
+# bar's or a label's box is already close to its ink.
+.occupancy_boxes <- function(nodes, backend, rect, step) {
   cols <- c("x0", "y0", "x1", "y1")
   # A points grob compiles to a batch of circles or of markers, by shape.
-  marks <- nodes$kind %in% c("points", "circle")
-  strokes <- nodes$kind %in% c("lines", "segments")
-  out <- nodes[!(marks | strokes), cols, drop = FALSE]
-  if (any(marks | strokes)) {
-    el <- as.data.frame(backend$element_table(), stringsAsFactors = FALSE)
-    el <- el[el$node %in% nodes$node[marks], cols, drop = FALSE]
-    pc <- as.data.frame(
-      backend$stroke_piece_table(step),
+  fine <- nodes$kind %in% c("points", "circle", "lines", "segments")
+  out <- nodes[!fine, cols, drop = FALSE]
+  if (any(fine)) {
+    occ <- as.data.frame(
+      backend$occupancy_table(as.double(rect), as.double(step)),
       stringsAsFactors = FALSE
     )
-    pc <- pc[pc$node %in% nodes$node[strokes], cols, drop = FALSE]
-    out <- rbind(out, el, pc)
+    out <- rbind(out, occ[occ$node %in% nodes$node[fine], cols, drop = FALSE])
   }
   out[rowSums(!is.finite(as.matrix(out))) == 0, , drop = FALSE]
 }
@@ -553,11 +550,12 @@ vl_repel <- function(
 #' `grid` to trade time for precision. Boxes are rounded outward, so the result
 #' is conservative — it will never claim space that is in fact occupied.
 #'
-#' Points count one box per point, so a scatter leaves room between its
-#' points; lines and segments count short runs along each piece, about one
-#' grid cell long and as wide as the stroke, so the room beside a diagonal
-#' line is free. Every other grob counts its whole box: a polygon, a path or a
-#' raster occupies its bounding box, a text label its box.
+#' Points count one box per point, their stroke included, so a scatter
+#' leaves room between its points; lines and segments count short runs along
+#' each piece, about one grid cell long and as wide as the stroke (a mitred
+#' join's spike included), so the room beside a diagonal line is free. Every
+#' other grob counts its whole box: a polygon, a path or a raster occupies
+#' its bounding box, a text label its box.
 #'
 #' @inheritParams vl_place
 #' @param within Region to search, as `c(x0, y0, x1, y1)` in `npc` of the page.
@@ -603,7 +601,7 @@ vl_empty_region <- function(
   # never under a pixel, so a tiny `within` does not cut a long line into
   # millions of runs.
   cell <- max(1, min((dev[3] - dev[1]) / nx, (dev[4] - dev[2]) / ny))
-  occ <- .occupancy_boxes(nodes, b, cell)
+  occ <- .occupancy_boxes(nodes, b, dev, cell)
   boxes <- if (nrow(occ)) {
     as.numeric(t(as.matrix(occ)))
   } else {
