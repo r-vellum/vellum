@@ -5,7 +5,19 @@
 \title{Flatten a quadratic segment into line segments at roughly pixel accuracy.
 Expand a stroke whose width varies along it into a fillable outline.}
 \usage{
-rs_stroke_to_path_var(x, y, nper, closed, hw, cap, join, miter, arc)
+rs_stroke_to_path_var(
+  x,
+  y,
+  nper,
+  closed,
+  hw,
+  cap,
+  join,
+  miter,
+  arc,
+  dash,
+  phase
+)
 }
 \description{
 Input and output are device pixels, and the return uses the same flat
@@ -15,6 +27,12 @@ encoding as \code{\link{rs_stroke_to_path}}: \code{c(n_subpaths, len1, len2, ...
 \code{hw} is the \strong{half}-width at each vertex, parallel to \code{x}/\code{y}, so the caller
 owns every question about how a width profile is positioned along the line.
 \code{arc <= 0} means "auto" (about one point per pixel of arc).
+
+\code{dash} is the line type's pattern in multiples of the line width (as
+\code{.encode_lty()} gives it; empty for a solid line) and \code{phase} its start, in
+line widths. A dashed stroke is cut into its dashes along each subpath
+first, as a dashed \code{lwd_profile} line is drawn, and each dash becomes an
+open ribbon of its own; a closed subpath is cut round its whole ring.
 
 This is a separate entry point rather than a flag on \code{rs_stroke_to_path}
 because the two are genuinely different generators -- tiny-skia's stroker

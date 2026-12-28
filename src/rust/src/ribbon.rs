@@ -543,6 +543,93 @@ pub fn variable_stroke(
     (kx, ky, knper)
 }
 
+/// The dash pattern of a variable-width stroke in px, and its phase, or `None`
+/// for a solid one. `nibs` is the line type's pattern in multiples of the line
+/// width and `phase` its start in line widths, as grid scales a dash pattern
+/// by the line width; a stroke whose half-widths `hw` vary along the polyline
+/// `x`, `y` takes its mean full width, weighted by arc length.
+pub fn dash_pattern(
+    nibs: &[f32],
+    phase: f64,
+    x: &[f64],
+    y: &[f64],
+    hw: &[f64],
+) -> Option<(Vec<f64>, f64)> {
+    if nibs.is_empty() {
+        return None;
+    }
+    let (mut len, mut area) = (0.0, 0.0);
+    for i in 1..x.len().min(y.len()).min(hw.len()) {
+        let l = (x[i] - x[i - 1]).hypot(y[i] - y[i - 1]);
+        len += l;
+        area += l * (hw[i - 1] + hw[i]);
+    }
+    let width = area / len;
+    if !(width.is_finite() && width > 0.0) {
+        return None;
+    }
+    let px: Vec<f32> = nibs.iter().map(|n| n * width as f32).collect();
+    let pattern: Vec<f64> = crate::render::normalize_dash(&px)
+        .into_iter()
+        .map(f64::from)
+        .collect();
+    if pattern.is_empty() {
+        return None;
+    }
+    let phase = phase * width;
+    Some((pattern, if phase.is_finite() { phase } else { 0.0 }))
+}
+
+/// The dashes of every subpath of a variable-width stroke, as open sub-paths
+/// for [`variable_stroke`], or `None` when the stroke is not dashed (no
+/// pattern, or one that would cut a subpath into more than [`MAX_DASHES`]
+/// pieces: drawn solid). A closed subpath is cut round its whole ring, back to
+/// its first vertex. Each subpath takes its own mean width for the pattern, as
+/// one dashed line does.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub fn dash_subpaths(
+    x: &[f64],
+    y: &[f64],
+    nper: &[i32],
+    hw: &[f64],
+    closed: bool,
+    nibs: &[f32],
+    phase: f64,
+    nib: &Nib,
+) -> Option<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<i32>)> {
+    if nibs.is_empty() {
+        return None;
+    }
+    let n = x.len().min(y.len()).min(hw.len());
+    let dots = nib.cap != Cap::Butt;
+    let (mut ox, mut oy, mut ohw, mut onper) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut at = 0usize;
+    for &cnt in nper {
+        let cnt = cnt.max(0) as usize;
+        if at + cnt > n {
+            break;
+        }
+        let (mut sx, mut sy, mut shw) = (
+            x[at..at + cnt].to_vec(),
+            y[at..at + cnt].to_vec(),
+            hw[at..at + cnt].to_vec(),
+        );
+        at += cnt;
+        if closed && cnt >= 2 {
+            sx.push(sx[0]);
+            sy.push(sy[0]);
+            shw.push(shw[0]);
+        }
+        let (pattern, ph) = dash_pattern(nibs, phase, &sx, &sy, &shw)?;
+        let (px, py, phw, pn) = dash_split(&sx, &sy, &shw, &pattern, ph, dots)?;
+        ox.extend(px);
+        oy.extend(py);
+        ohw.extend(phw);
+        onper.extend(pn);
+    }
+    Some((ox, oy, ohw, onper))
+}
+
 /// Most dash pieces one polyline is cut into; a pattern finer than that (a
 /// dash a fraction of a pixel long on a long line) is drawn solid instead.
 pub const MAX_DASHES: usize = 100_000;
@@ -637,8 +724,16 @@ pub fn dash_split(
         let mut t = 0.0;
         // An element ending exactly at the vertex is cut at the start of the
         // next segment instead, so the line's last point never opens a piece
-        // of zero length.
-        while t + rem < len {
+        // of zero length. On the last segment "exactly" allows for the
+        // rounding error of summing the pattern along the line: a line a whole
+        // number of periods long ends where its next dash would start, and the
+        // constant-width dasher draws no dash there.
+        let end = if i + 1 == n {
+            len - 1e-9 * len.max(1.0)
+        } else {
+            len
+        };
+        while t + rem < end {
             t += rem;
             let f = if len > 0.0 { t / len } else { 0.0 };
             let (cx, cy, ch) = (ax + f * (bx - ax), ay + f * (by - ay), ah + f * (bh - ah));
@@ -1294,6 +1389,20 @@ mod tests {
             true,
         );
         assert!(r.is_none());
+    }
+
+    #[test]
+    fn dash_split_opens_no_dash_at_the_end_of_a_line_a_whole_number_of_periods_long() {
+        // 0.3 px periods summed ten times fall short of 3.0 by a rounding
+        // error; the dot that would start at the end is not drawn, as the
+        // constant-width dasher does not draw it
+        for (len, dash) in [(3.0, [0.0, 0.3]), (30.0, [1.0, 2.0]), (0.7, [0.05, 0.02])] {
+            let r = dash_split(&[0.0, len], &[0.0, 0.0], &[1.0, 1.0], &dash, 0.0, true).unwrap();
+            let p = pieces(&r);
+            let period = dash[0] + dash[1];
+            assert_eq!(p.len(), (len / period).round() as usize, "{len} {dash:?}");
+            assert!(p.iter().all(|d| d[0][0] < len - period / 2.0));
+        }
     }
 
     #[test]

@@ -294,6 +294,61 @@ test_that("stroke_to_path rejects an unusable profile", {
   expect_error(outline(zig(), lwd_profile = 1, along = "bogus"))
 })
 
+test_that("a dashed lty cuts a profiled outline into the dashes the line draws", {
+  g <- function(lty) {
+    vl_lines_grob(
+      c(0.1, 0.9),
+      c(0.5, 0.5),
+      gp = vl_gpar(col = "black", lwd = 8, lty = lty)
+    )
+  }
+  dashed <- outline(g("44"), lwd_profile = c(1, 0.5))
+  solid <- outline(g("solid"), lwd_profile = c(1, 0.5))
+  expect_gt(length(dashed@nper), 3L)
+  expect_lt(ink(dashed), 0.75 * ink(solid))
+  # the outline inks what the line itself draws
+  drawn <- vl_lines_grob(
+    c(0.1, 0.9),
+    c(0.5, 0.5),
+    gp = vl_gpar(col = "black", lwd = 8, lty = "44"),
+    lwd_profile = c(1, 0.5)
+  )
+  vl_clear_render_cache()
+  r <- vl_scene_raster(
+    vl_scene(3, 2, dpi = 100, bg = "white") |> vl_draw(drawn)
+  )
+  expect_equal(ink(dashed), mean(r[1, , ] < 250), tolerance = 0.05)
+  # the gp override's lty counts too, and a blank one strokes nothing
+  expect_equal(
+    ink(outline(
+      g("solid"),
+      gp = vl_gpar(lwd = 8, lty = "44"),
+      lwd_profile = c(1, 0.5)
+    )),
+    ink(dashed),
+    tolerance = 0.02
+  )
+  expect_error(outline(g("blank"), lwd_profile = 1), "expanded to nothing")
+})
+
+test_that("a dashed lty cuts a closed ring's profiled outline round the ring", {
+  ring <- vl_polygon_grob(
+    c(0.25, 0.75, 0.75, 0.25),
+    c(0.25, 0.25, 0.75, 0.75),
+    gp = vl_gpar(col = "black", lwd = 6, lty = "44")
+  )
+  o <- outline(ring, lwd_profile = 1)
+  expect_gt(length(o@nper), 8L)
+  expect_lt(
+    ink(o),
+    0.75 *
+      ink(outline(
+        S7::set_props(ring, gp = vl_gpar(col = "black", lwd = 6)),
+        lwd_profile = 1
+      ))
+  )
+})
+
 test_that("a tapered outline renders on all three backends", {
   o <- filled(outline(zig(), lwd_profile = c(0.15, 1, 0.15)))
   expect_renders_everywhere(white_scene(3, 2) |> vl_draw(o))

@@ -455,17 +455,22 @@ test_that("a zero-length dash on a profile is a dot under round or square caps",
   expect_identical(nonwhite(sc(g("butt"))), 0L)
 })
 
-test_that("a pattern too fine to cut is drawn solid, with a warning", {
+test_that("a pattern too fine to cut is drawn solid, with its own warning", {
   g <- vl_lines_grob(
     c(0.05, 0.95),
     c(0.5, 0.5),
     gp = vl_gpar(col = "black", lwd = 0.001, lty = "11"),
     lwd_profile = c(1, 1)
   )
-  expect_warning(
+  # every backend draws it solid, so it is no backend's degradation: no
+  # degradation header, and the option that silences those leaves it be
+  withr::local_options(vellum.warn_on_degrade = FALSE)
+  w <- expect_warning(
     vl_render(sc(g), withr::local_tempfile(fileext = ".png")),
-    "drawn solid"
+    "is drawn solid"
   )
+  expect_no_match(conditionMessage(w), "could not be fully reproduced")
+  expect_no_match(conditionMessage(w), "\001", fixed = TRUE)
 })
 
 test_that("a dashed profile renders on all three backends", {

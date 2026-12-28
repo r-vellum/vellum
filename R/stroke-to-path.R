@@ -27,7 +27,8 @@
 #' @param width,height Page size in inches to resolve the geometry against.
 #' @param dpi Resolution to resolve the stroke width against.
 #' @param gp Optional [vl_gpar()] overriding the grob's own for the stroke
-#'   parameters (`lwd`, `lineend`, `linejoin`, `linemitre`).
+#'   parameters (`lwd`, `lty`, `dash_phase`, `lineend`, `linejoin`,
+#'   `linemitre`).
 #' @param lwd_profile Optional numeric vector of multipliers of `lwd`, describing
 #'   how the width varies along the line: `c(1, 0.2)` tapers a ribbon to a fifth
 #'   of its width, `c(0, 1, 0)` is a leaf, `c(1, 0, 1)` is pinched to nothing in
@@ -53,7 +54,7 @@
 #' at a taper: an offset boundary would cut *into* the end disc and the tip would
 #' come out waisted rather than pointed.
 #'
-#' Three consequences worth knowing:
+#' Four consequences worth knowing:
 #'
 #' * Width varies linearly **between vertices**, so a profile is only as smooth
 #'   as the polyline under it. `vl_bezier_grob()` and `vl_spline_grob()` flatten to a
@@ -63,6 +64,11 @@
 #' * On a closed `vl_polygon_grob()` or `vl_path_grob()` the profile is **cyclic**: a
 #'   ring has no first vertex a reader can see, so the values wrap. `c(1, 0)` on
 #'   a ring is therefore two tapers, not one.
+#' * A dashed `lty` cuts the ribbon into its dashes, each a tapered piece with
+#'   the line's caps, as [vl_lines_grob()] draws a dashed `lwd_profile` line:
+#'   the pattern scales by the line's mean width, and a closed ring is cut
+#'   round its whole length. A `"blank"` `lty` strokes nothing, so it is an
+#'   error. Without `lwd_profile` the outline is solid whatever the `lty`.
 #' * `lwd_profile = NULL` is byte-identical to previous versions. A *constant*
 #'   profile such as `lwd_profile = 1` is not — it goes through the offsetter, so
 #'   it agrees with tiny-skia's stroker as a picture but not to the last bit.
@@ -126,23 +132,32 @@ vl_stroke_to_path <- function(
     rs_stroke_to_path(xs, ys, nper, closed, lwd_px, cap, join, miter)
   } else {
     pr <- .stp_profile(xs, ys, nper, closed, lwd_px, lwd_profile, along)
-    rs_stroke_to_path_var(
-      pr$x,
-      pr$y,
-      pr$nper,
-      closed,
-      pr$hw,
-      cap,
-      join,
-      miter,
-      0L
-    )
+    # The line type cuts the ribbon into its dashes, as `vl_lines_grob()`
+    # draws a dashed `lwd_profile` line; a blank one strokes nothing.
+    dash <- .encode_lty(style@lty) %||% numeric(0)
+    if (anyNA(dash)) {
+      numeric(0)
+    } else {
+      rs_stroke_to_path_var(
+        pr$x,
+        pr$y,
+        pr$nper,
+        closed,
+        pr$hw,
+        cap,
+        join,
+        miter,
+        0L,
+        as.double(dash),
+        as.double(style@dash_phase %||% 0)
+      )
+    }
   }
   if (!length(v)) {
     cli::cli_abort(c(
       "The stroke expanded to nothing (a zero width, or no geometry).",
       i = if (!is.null(lwd_profile)) {
-        "A zero in {.arg lwd_profile} is fine \u2014 that is a taper to a point \u2014 but {.code lwd} must still be positive and the grob needs at least two distinct points."
+        "A zero in {.arg lwd_profile} is fine \u2014 that is a taper to a point \u2014 but {.code lwd} must still be positive, {.code lty} not blank, and the grob needs at least two distinct points."
       }
     ))
   }

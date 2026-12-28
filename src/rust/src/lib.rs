@@ -297,6 +297,12 @@ fn rs_stroke_to_path(
 /// owns every question about how a width profile is positioned along the line.
 /// `arc <= 0` means "auto" (about one point per pixel of arc).
 ///
+/// `dash` is the line type's pattern in multiples of the line width (as
+/// `.encode_lty()` gives it; empty for a solid line) and `phase` its start, in
+/// line widths. A dashed stroke is cut into its dashes along each subpath
+/// first, as a dashed `lwd_profile` line is drawn, and each dash becomes an
+/// open ribbon of its own; a closed subpath is cut round its whole ring.
+///
 /// This is a separate entry point rather than a flag on `rs_stroke_to_path`
 /// because the two are genuinely different generators -- tiny-skia's stroker
 /// versus our own offsetter (see `ribbon.rs`). Keeping them apart means a scene
@@ -316,6 +322,8 @@ fn rs_stroke_to_path_var(
     join: i32,
     miter: f64,
     arc: i32,
+    dash: &[f64],
+    phase: f64,
 ) -> Vec<f64> {
     let nib = crate::ribbon::Nib {
         cap: crate::ribbon::Cap::from_code(cap),
@@ -327,7 +335,12 @@ fn rs_stroke_to_path_var(
         },
         arc: if arc > 0 { arc as usize } else { 0 },
     };
-    let (ox, oy, onper) = crate::ribbon::variable_stroke(x, y, nper, hw, closed, &nib);
+    let nibs: Vec<f32> = dash.iter().map(|&d| d as f32).collect();
+    let dashed = crate::ribbon::dash_subpaths(x, y, nper, hw, closed, &nibs, phase, &nib);
+    let (ox, oy, onper) = match &dashed {
+        Some((dx, dy, dhw, dn)) => crate::ribbon::variable_stroke(dx, dy, dn, dhw, false, &nib),
+        None => crate::ribbon::variable_stroke(x, y, nper, hw, closed, &nib),
+    };
     if onper.is_empty() {
         return Vec::new();
     }
