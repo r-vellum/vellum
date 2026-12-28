@@ -325,13 +325,13 @@ pub(super) fn draw_var_stroke<B: RenderBackend>(
     clip: &Clip,
     vp: &Vp,
 ) {
-    // Painted with the STROKE colour: this is a stroke that happens to be drawn
-    // as a fill, so a gradient/pattern `col` paints the ribbon the way it would
-    // ramp along the stroke.
     // A blank line type draws no stroke, as on the constant-width path.
     if matches!(gp.lty, Lty::Blank) {
         return;
     }
+    // Painted with the STROKE colour: this is a stroke that happens to be drawn
+    // as a fill, so a gradient/pattern `col` paints the ribbon the way it would
+    // ramp along the stroke.
     let paint = match (&gp.col_paint, gp.col) {
         (Some(p), _) => resolve_paint(p, vp),
         (None, Some(c)) => ResolvedPaint::Solid(c),
@@ -394,7 +394,7 @@ pub(super) fn draw_var_stroke<B: RenderBackend>(
         let pieces = crate::ribbon::dash_split(&px, &py, &phw, pattern, *phase, dots);
         if pieces.is_none() {
             super::draw::note_walk_warning(format!(
-                "a dashed variable-width line would be cut into more than {} dashes, so it is drawn solid",
+                "A dashed variable-width line is drawn solid: its dash pattern would cut it into more than {} dashes. Use a coarser `lty` or a wider line.",
                 crate::ribbon::MAX_DASHES
             ));
         }
@@ -432,33 +432,12 @@ pub(super) fn draw_var_stroke<B: RenderBackend>(
 }
 
 /// The dash pattern of a variable-width stroke in px, and its phase, or `None`
-/// for a solid one. Grid scales a dash pattern by the line width; a stroke whose
-/// half-widths `hw` vary along the polyline `x`, `y` takes its mean full width,
-/// weighted by arc length.
+/// for a solid one (see [`crate::ribbon::dash_pattern`]).
 fn var_stroke_dash(gp: &Gpar, x: &[f64], y: &[f64], hw: &[f64]) -> Option<(Vec<f64>, f64)> {
     let Lty::Dash(nibs) = &gp.lty else {
         return None;
     };
-    let (mut len, mut area) = (0.0, 0.0);
-    for i in 1..x.len().min(y.len()).min(hw.len()) {
-        let l = (x[i] - x[i - 1]).hypot(y[i] - y[i - 1]);
-        len += l;
-        area += l * (hw[i - 1] + hw[i]);
-    }
-    let width = area / len;
-    if !(width.is_finite() && width > 0.0) {
-        return None;
-    }
-    let px: Vec<f32> = nibs.iter().map(|n| n * width as f32).collect();
-    let pattern: Vec<f64> = crate::render::normalize_dash(&px)
-        .into_iter()
-        .map(f64::from)
-        .collect();
-    if pattern.is_empty() {
-        return None;
-    }
-    let phase = gp.dash_phase * width;
-    Some((pattern, if phase.is_finite() { phase } else { 0.0 }))
+    crate::ribbon::dash_pattern(nibs, gp.dash_phase, x, y, hw)
 }
 
 // A sketched polyline's geometry, stroke and roughness settings.

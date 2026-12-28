@@ -290,12 +290,23 @@ fn rs_stroke_to_path(
 /// Flatten a quadratic segment into line segments at roughly pixel accuracy.
 /// Expand a stroke whose width varies along it into a fillable outline.
 ///
-/// Input and output are device pixels, and the return uses the same flat
-/// encoding as [`rs_stroke_to_path`]: `c(n_subpaths, len1, len2, ..., x..., y...)`.
+/// Input and output are device pixels. Returns `list(outline, too_fine)`:
+/// `outline` in the same flat encoding as [`rs_stroke_to_path`],
+/// `c(n_subpaths, len1, len2, ..., x..., y...)`, and `too_fine`, whether a
+/// subpath was left solid because its dash pattern would cut it into more
+/// than 100,000 dashes.
 ///
 /// `hw` is the **half**-width at each vertex, parallel to `x`/`y`, so the caller
 /// owns every question about how a width profile is positioned along the line.
 /// `arc <= 0` means "auto" (about one point per pixel of arc).
+///
+/// `dash` is the line type's pattern in multiples of the line width (as
+/// `.encode_lty()` gives it; empty for a solid line) and `phase` its start, in
+/// line widths. A dashed stroke is cut into its dashes along each subpath
+/// first, as a dashed `lwd_profile` line is drawn, and each dash becomes an
+/// open ribbon of its own; a closed subpath is cut round its whole ring. A
+/// subpath that cannot be cut (no length, or too fine a pattern) is kept
+/// whole while the others are cut.
 ///
 /// This is a separate entry point rather than a flag on `rs_stroke_to_path`
 /// because the two are genuinely different generators -- tiny-skia's stroker
@@ -316,7 +327,9 @@ fn rs_stroke_to_path_var(
     join: i32,
     miter: f64,
     arc: i32,
-) -> Vec<f64> {
+    dash: &[f64],
+    phase: f64,
+) -> List {
     let nib = crate::ribbon::Nib {
         cap: crate::ribbon::Cap::from_code(cap),
         join: crate::ribbon::Join::from_code(join),
@@ -327,9 +340,15 @@ fn rs_stroke_to_path_var(
         },
         arc: if arc > 0 { arc as usize } else { 0 },
     };
-    let (ox, oy, onper) = crate::ribbon::variable_stroke(x, y, nper, hw, closed, &nib);
+    let nibs: Vec<f32> = dash.iter().map(|&d| d as f32).collect();
+    let dashed = crate::ribbon::dash_subpaths(x, y, nper, hw, closed, &nibs, phase, &nib);
+    let too_fine = dashed.as_ref().is_some_and(|d| d.too_fine);
+    let (ox, oy, onper) = match &dashed {
+        Some(d) => crate::ribbon::variable_stroke(&d.x, &d.y, &d.nper, &d.hw, false, &nib),
+        None => crate::ribbon::variable_stroke(x, y, nper, hw, closed, &nib),
+    };
     if onper.is_empty() {
-        return Vec::new();
+        return list!(outline = Vec::<f64>::new(), too_fine = too_fine);
     }
     let mut out = Vec::with_capacity(1 + onper.len() + ox.len() + oy.len());
     out.push(onper.len() as f64);
@@ -338,7 +357,7 @@ fn rs_stroke_to_path_var(
     }
     out.extend_from_slice(&ox);
     out.extend_from_slice(&oy);
-    out
+    list!(outline = out, too_fine = too_fine)
 }
 
 fn flatten_quad(out: &mut Vec<(f64, f64)>, c: tiny_skia::Point, p: tiny_skia::Point) {

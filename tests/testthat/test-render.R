@@ -531,16 +531,33 @@ test_that("vl_render() flattens a transparent page's JPEG on white", {
   expect_true(all(px[1, 1, ] >= 250)) # the corner is white
 })
 
-test_that("vl_render() checks the JPEG quality", {
+test_that("vl_render() checks the JPEG quality with one message", {
   s <- vl_scene(1, 0.5, dpi = 20) |> vl_draw(vl_rect_grob())
   f <- withr::local_tempfile(fileext = ".jpg")
-  expect_error(vl_render(s, f, quality = 0), "quality")
-  expect_error(vl_render(s, f, quality = 101), "1 to 100")
-  expect_error(vl_render(s, f, quality = 50.5), "whole number")
-  expect_error(vl_render(s, f, quality = "high"), "quality")
+  msg <- "must be a whole number from 1 to 100"
+  for (q in list(0, 101, 50.5, NA_real_, Inf, "high", c(50, 60))) {
+    expect_error(vl_render(s, f, quality = q), msg)
+  }
   # every bound is a valid quality
   expect_no_error(vl_render(s, f, quality = 1))
   expect_no_error(vl_render(s, f, quality = 100))
+})
+
+test_that("vl_render() checks the quality before it builds the scene", {
+  bad <- structure(list(), class = "not_a_scene")
+  expect_error(
+    vl_render(bad, withr::local_tempfile(fileext = ".jpeg"), quality = 0),
+    "quality"
+  )
+})
+
+test_that("vl_render() ignores the quality for formats other than JPEG", {
+  s <- vl_scene(1, 0.5, dpi = 20) |> vl_draw(vl_rect_grob())
+  for (ext in c(".png", ".svg", ".pdf")) {
+    expect_no_condition(
+      vl_render(s, withr::local_tempfile(fileext = ext), quality = 0)
+    )
+  }
 })
 
 test_that("a PNG declares the scene's resolution in a pHYs chunk", {
