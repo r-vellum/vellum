@@ -183,7 +183,7 @@ cloud <- vl_scene(5, 3.2, dpi = 96, bg = "white") |>
 gap <- vl_empty_region(cloud, grid = 260)
 round(gap, 3)
 #>    x0    y0    x1    y1 
-#> 0.719 0.000 1.000 1.000
+#> 0.635 0.000 1.000 0.801
 ```
 
 That composes neatly with width-constrained text

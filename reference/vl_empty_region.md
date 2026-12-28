@@ -57,6 +57,13 @@ sub-pixel tolerance. Raise `grid` to trade time for precision. Boxes are
 rounded outward, so the result is conservative — it will never claim
 space that is in fact occupied.
 
+Points count one box per point, their stroke included, so a scatter
+leaves room between its points; lines and segments count short runs
+along each piece, about one grid cell long and as wide as the stroke (a
+mitred join's spike included), so the room beside a diagonal line is
+free. Every other grob counts its whole box: a polygon, a path or a
+raster occupies its bounding box, a text label its box.
+
 ## Examples
 
 ``` r

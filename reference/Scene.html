@@ -521,6 +521,18 @@ wedge (centre included for a pie slice), not the outer-radius disc.</p>
 </div>
 
 <div class="section">
+<h3 id="method-occupancy-table">Method <code>occupancy_table</code><a class="anchor" aria-label="anchor" href="#method-occupancy-table"></a></h3>
+<p>Device-px boxes of what the scene's points, lines and segments ink,
+inside the search rectangle <code>rect</code> (<code>c(x0, y0, x1, y1)</code>, device px):
+one per point, grown by its stroke; runs at most <code>step</code> px long along
+each straight piece of a line or segment, grown by half the stroke
+width, and a box round each mitred join's spike. Columns: <code>node</code> (index
+in draw order, as in <code>lint_table()</code>) and <code>x0,y0,x1,y1</code> (y-down).
+<code><a href="vl_empty_region.html">vl_empty_region()</a></code> reads it so the room between points and beside a
+line counts as free.</p>
+</div>
+
+<div class="section">
 <h3 id="method-pixel">Method <code>pixel</code><a class="anchor" aria-label="anchor" href="#method-pixel"></a></h3>
 <p>Render and return the RGBA of device pixel <code>(x, y)</code> as <code>c(r, g, b, a)</code>.</p>
 </div>
