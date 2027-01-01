@@ -57,6 +57,14 @@ vl_unit <- function(values, units = "npc", data = NULL) {
   if (length(values) == 0L) {
     return(new_unit())
   }
+  # One core unit for the whole vector is the common case: skip recycling the
+  # name to every element and matching it element by element.
+  if (length(units) == 1L) {
+    code <- .unit_codes[as.character(units)]
+    if (!is.na(code)) {
+      return(new_unit(values, rep_len(unname(code), length(values))))
+    }
+  }
   units <- vctrs::vec_recycle(as.character(units), length(values))
 
   known <- c(
@@ -439,6 +447,27 @@ Ops.vellum_unit <- function(e1, e2) {
   if (.Generic %in% c("<", ">", "<=", ">=") && !missing(e2)) {
     if (vl_is_unit(e1) && vl_is_unit(e2)) {
       .check_unit_orderable(vctrs::vec_c(e1, e2))
+    }
+  }
+  NextMethod()
+}
+
+# `c()` of units joins the three fields directly when every input is a unit
+# (or NULL) and no input is named. vctrs' own `c()` resolves a common type and
+# restores each input in turn, which costs about 100 times more on the short
+# vectors layouts build track by track. Anything else (a number, a named input)
+# goes to vctrs, which combines or rejects it as before.
+#' @export
+c.vellum_unit <- function(...) {
+  x <- list(...)
+  if (is.null(names(x))) {
+    x <- x[!vapply(x, is.null, logical(1))]
+    if (all(vapply(x, inherits, logical(1), "vellum_unit"))) {
+      return(new_unit(
+        unlist(lapply(x, vctrs::field, "value"), use.names = FALSE),
+        unlist(lapply(x, vctrs::field, "unit"), use.names = FALSE),
+        unlist(lapply(x, vctrs::field, "offset"), use.names = FALSE)
+      ))
     }
   }
   NextMethod()
