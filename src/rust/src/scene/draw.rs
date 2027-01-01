@@ -340,6 +340,7 @@ impl Scene {
                     if b.caches_subrasters() && layer.is_all() {
                         if let Some(Some(key)) = sub_stack.pop() {
                             if let Some(pm) = b.subraster_end() {
+                                let pm = std::rc::Rc::new(pm);
                                 subraster_put(key, pm.clone());
                                 b.composite_subraster(&pm);
                             }

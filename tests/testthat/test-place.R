@@ -508,6 +508,123 @@ test_that("a single label never moves", {
   expect_identical(vl_scene_png(vl_repel(s)), vl_scene_png(s))
 })
 
+# The solve of `vl_place()` twice: as it runs, and with every label meeting
+# every obstacle that does not contain it, as a loop over all pairs would.
+# Returns both as lists of centres and clear flags.
+solve_reach_and_all <- function(scene, padding = 1, max_shift = 10) {
+  b <- .scene_to_backend(scene)
+  nodes <- .resolved_nodes(scene, b)
+  lab <- nodes[nodes$kind == "text", , drop = FALSE]
+  all_obs <- .obstacle_boxes(scene, b)
+  obs <- all_obs[!(all_obs$node %in% lab$node), , drop = FALSE]
+  st <- .place_setup(
+    lab,
+    obs,
+    dim = b$dim(),
+    pad = padding / 25.4 * scene@dpi,
+    cap = max_shift / 25.4 * scene@dpi
+  )
+  solve <- function(st) {
+    pos <- .place_relax(st, 200, 0.1)
+    pos <- .place_repair(st, pos$cx, pos$cy)
+    c(pos, list(clear = .place_clear(st, pos$cx, pos$cy)))
+  }
+  every <- st
+  every$live <- lapply(seq_len(nrow(lab)), function(i) {
+    which(
+      !(obs$x0 <= lab$x0[i] &
+        obs$x1 >= lab$x1[i] &
+        obs$y0 <= lab$y0[i] &
+        obs$y1 >= lab$y1[i])
+    )
+  })
+  list(reach = solve(st), every = solve(every), kept = lengths(st$live))
+}
+
+test_that("an obstacle out of a label's reach is left out without changing the result", {
+  # Two labels on top of each other, so both passes move them, and a square
+  # walked out from beside them until no position within `max_shift` can
+  # touch it.
+  kept <- integer(0)
+  for (x in seq(0.52, 0.9, by = 0.02)) {
+    s <- white_scene(4, 3, dpi = 96) |>
+      vl_draw(vl_rect_grob(x, 0.5, 0.03, 0.05, name = "box")) |>
+      vl_draw(vl_text_grob(
+        c("first label", "second"),
+        x = 0.45,
+        y = 0.5,
+        gp = vl_gpar(fontsize = 9),
+        name = "lab"
+      ))
+    got <- solve_reach_and_all(s, max_shift = 5)
+    expect_identical(got$reach, got$every)
+    kept <- c(kept, got$kept[1])
+  }
+  # the walk crosses the edge of the reach: the square starts in it and ends
+  # out of it
+  expect_equal(kept[1], 1L)
+  expect_equal(kept[length(kept)], 0L)
+})
+
+test_that("a negative padding solves as it does against every obstacle", {
+  # With padding below zero the first ring radius is negative, and its
+  # candidates sit on the far side of the anchor, further out than a tiny
+  # `max_shift`.
+  set.seed(12)
+  s <- white_scene(3, 2, dpi = 96) |>
+    vl_draw(vl_points_grob(
+      runif(25),
+      runif(25),
+      size = vl_unit(runif(25, 2, 10), "mm"),
+      name = "pts"
+    )) |>
+    vl_draw(vl_rect_grob(
+      runif(6),
+      runif(6),
+      width = runif(6, .02, .2),
+      height = runif(6, .02, .2),
+      name = "rc"
+    )) |>
+    vl_draw(vl_text_grob(
+      rep(c("x", "i", "wide label"), 4),
+      x = runif(12),
+      y = runif(12),
+      gp = vl_gpar(fontsize = 5),
+      name = "a"
+    )) |>
+    vl_draw(vl_text_grob(
+      rep(c("BIG", "o"), 3),
+      x = runif(6),
+      y = runif(6),
+      gp = vl_gpar(fontsize = 22),
+      name = "b"
+    ))
+  got <- solve_reach_and_all(s, padding = -1.5, max_shift = 0.1)
+  expect_identical(got$reach, got$every)
+})
+
+test_that("max_shift must be a single non-negative number", {
+  s <- anchored(3)
+  expect_error(vl_place(s, max_shift = -1), "max_shift")
+  expect_error(vl_place(s, max_shift = NA_real_), "max_shift")
+  expect_error(vl_place(s, max_shift = c(1, 2)), "max_shift")
+  expect_no_error(vl_place(s, max_shift = 0))
+  expect_no_error(vl_place(s, padding = -0.5))
+})
+
+test_that("label pushes add up in the order a plain loop adds them", {
+  # 1e16 + 1 rounds back to 1e16, so adding the ones one at a time after it
+  # leaves 1e16, while adding them together first would give 1e16 + 2.
+  who <- c(1L, 1L, 1L, 2L, 3L, 3L)
+  val <- c(1e16, 1, 1, 5, 1, 1e16)
+  loop <- c(0, 0, 0)
+  for (k in seq_along(who)) {
+    loop[who[k]] <- loop[who[k]] + val[k]
+  }
+  expect_identical(.place_fold(c(0, 0, 0), who, val), loop)
+  expect_identical(.place_fold(c(1, 2), integer(0), numeric(0)), c(1, 2))
+})
+
 test_that("obstacles are per element, not per batch", {
   # A batched mark is one node whose box is the union of every element. If the
   # solver used that, a scatter would read as one panel-sized obstacle and no
