@@ -426,8 +426,7 @@ vec_cast.vellum_unit.vellum_unit <- function(x, to, ...) x
 # `base + mm` unit is equal only to the same base, value and offset.
 #' @exportS3Method vctrs::vec_proxy_equal
 vec_proxy_equal.vellum_unit <- function(x, ...) {
-  n <- .unit_norm(x)
-  data.frame(code = n$code, value = n$value, offset = n$offset)
+  vctrs::new_data_frame(.unit_norm(x)[c("code", "value", "offset")])
 }
 
 # An ordering exists only among absolute units, or among plain units of one
@@ -446,7 +445,9 @@ vec_proxy_compare.vellum_unit <- function(x, ...) {
 Ops.vellum_unit <- function(e1, e2) {
   if (.Generic %in% c("<", ">", "<=", ">=") && !missing(e2)) {
     if (vl_is_unit(e1) && vl_is_unit(e2)) {
-      .check_unit_orderable(vctrs::vec_c(e1, e2))
+      a <- .unit_norm(e1)
+      b <- .unit_norm(e2)
+      .check_norm_orderable(c(a$code, b$code), c(a$offset, b$offset))
     }
   }
   NextMethod()
@@ -492,8 +493,13 @@ c.vellum_unit <- function(...) {
 
 .check_unit_orderable <- function(x, call = NULL) {
   n <- .unit_norm(x)
-  kinds <- unique(n$code[!is.na(n$code)])
-  compound <- n$code != -1L & !is.na(n$offset) & n$offset != 0
+  .check_norm_orderable(n$code, n$offset, call = call)
+}
+
+# The check on normal-form codes and offsets (see `.unit_norm()`).
+.check_norm_orderable <- function(code, offset, call = NULL) {
+  kinds <- unique(code[!is.na(code)])
+  compound <- code != -1L & !is.na(offset) & offset != 0
   if (length(kinds) <= 1L && !any(compound)) {
     return(invisible())
   }
