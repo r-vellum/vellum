@@ -26,6 +26,19 @@ test_that("c(), [ and slicing work", {
   expect_equal(format(u[2]), "2mm")
 })
 
+test_that("c() of units keeps each field, offsets included, as vctrs combines them", {
+  a <- vl_unit(1:2, "npc")
+  b <- vl_unit(3, "null")
+  comp <- vl_unit(0.5, "native") + vl_unit(2, "mm")
+  got <- c(a, NULL, b, comp, vl_unit(double(), "mm"))
+  expect_identical(got, vctrs::vec_c(a, b, comp, vl_unit(double(), "mm")))
+  expect_identical(vctrs::field(got, "offset"), c(0, 0, 0, 2))
+  expect_identical(c(vl_unit(double()), vl_unit(double())), new_unit())
+  # inputs that are not all units still go through vctrs
+  expect_error(c(a, 1), class = "vctrs_error_ptype2")
+  expect_error(c(x = a))
+})
+
 test_that("arithmetic: scalar scale, same-unit add/sub, unary minus", {
   expect_equal(format(vl_unit(2, "npc") * 3), "6npc")
   expect_equal(format(3 * vl_unit(2, "mm")), "6mm")

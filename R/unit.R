@@ -404,6 +404,27 @@ vec_ptype_abbr.vellum_unit <- function(x, ...) "unit"
 vec_ptype2.vellum_unit.vellum_unit <- function(x, y, ...) new_unit()
 vec_cast.vellum_unit.vellum_unit <- function(x, to, ...) x
 
+# `c()` of units joins the three fields directly when every input is a unit
+# (or NULL) and no input is named. vctrs' own `c()` resolves a common type and
+# restores each input in turn, which costs about 100 times more on the short
+# vectors layouts build track by track. Anything else (a number, a named input)
+# goes to vctrs, which combines or rejects it as before.
+#' @export
+c.vellum_unit <- function(...) {
+  x <- list(...)
+  if (is.null(names(x))) {
+    x <- x[!vapply(x, is.null, logical(1))]
+    if (all(vapply(x, inherits, logical(1), "vellum_unit"))) {
+      return(new_unit(
+        unlist(lapply(x, vctrs::field, "value"), use.names = FALSE),
+        unlist(lapply(x, vctrs::field, "unit"), use.names = FALSE),
+        unlist(lapply(x, vctrs::field, "offset"), use.names = FALSE)
+      ))
+    }
+  }
+  NextMethod()
+}
+
 #' @export
 #' @method vec_arith vellum_unit
 vec_arith.vellum_unit <- function(op, x, y, ...) {
