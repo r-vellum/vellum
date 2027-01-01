@@ -133,6 +133,14 @@ vl_place <- function(
   pull = 0.1
 ) {
   scene <- as_vellum_scene(scene)
+  if (
+    !is.numeric(max_shift) ||
+      length(max_shift) != 1L ||
+      is.na(max_shift) ||
+      max_shift < 0
+  ) {
+    cli::cli_abort("{.arg max_shift} must be a single non-negative number.")
+  }
   b <- .scene_to_backend(scene)
   nodes <- .resolved_nodes(scene, b)
   dpi <- scene@dpi
@@ -273,12 +281,13 @@ vl_place <- function(
   #
   # Each label also keeps only the obstacles it can reach. Relaxation holds a
   # label within `cap` of its anchor and then clamps it into its bound; the
-  # repair rings reach at most the larger of `cap` and the first radius from
-  # the clamped anchor. An obstacle that overlaps no box centred in that
-  # span never meets the label, so dropping it changes no result, and it
-  # takes the solve from labels x obstacles to labels x nearby obstacles. The
-  # 1 px slack absorbs rounding in the radial clamp.
-  ring_reach <- pmax(cap, pmin(hw, hh))
+  # repair rings reach at most the larger of `cap` and the size of the first
+  # radius (negative when the padding is) from the clamped anchor. An
+  # obstacle that overlaps no box centred in that span never meets the
+  # label, so dropping it changes no result, and it takes the solve from
+  # labels x obstacles to labels x nearby obstacles. The 1 px slack absorbs
+  # rounding in the radial clamp.
+  ring_reach <- pmax(cap, abs(pmin(hw, hh)))
   reach_x0 <- pmin(pmin(pmax(ax - cap, lo_x), hi_x), hx - ring_reach) - hw - 1
   reach_x1 <- pmax(pmin(pmax(ax + cap, lo_x), hi_x), hx + ring_reach) + hw + 1
   reach_y0 <- pmin(pmin(pmax(ay - cap, lo_y), hi_y), hy - ring_reach) - hh - 1
@@ -551,14 +560,16 @@ vl_place <- function(
       if (length(ok)) {
         # Only the labels and obstacles within this ring's reach can meet a
         # candidate on it; the 1 px slack absorbs rounding in the candidate
-        # positions.
+        # positions. A negative padding can make the first radius negative,
+        # which puts its candidates on the far side of the anchor, so the
+        # reach is its size.
         o <- others[which(
-          abs(cx[others] - st$hx[i]) < rad + st$hw[others] + st$hw[i] + 1 &
-            abs(cy[others] - st$hy[i]) < rad + st$hh[others] + st$hh[i] + 1
+          abs(cx[others] - st$hx[i]) < abs(rad) + st$hw[others] + st$hw[i] + 1 &
+            abs(cy[others] - st$hy[i]) < abs(rad) + st$hh[others] + st$hh[i] + 1
         )]
         j <- near[which(
-          abs(st$ox[near] - st$hx[i]) < rad + st$ohw[near] + st$hw[i] + 1 &
-            abs(st$oy[near] - st$hy[i]) < rad + st$ohh[near] + st$hh[i] + 1
+          abs(st$ox[near] - st$hx[i]) < abs(rad) + st$ohw[near] + st$hw[i] + 1 &
+            abs(st$oy[near] - st$hy[i]) < abs(rad) + st$ohh[near] + st$hh[i] + 1
         )]
         ok <- ok[!.place_hits(st, cx, cy, i, px[ok], py[ok], o, j)]
         ok <- ok[!is.na(ok)]
