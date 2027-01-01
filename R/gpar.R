@@ -1,3 +1,7 @@
+# The shared empty gpar that `vl_gpar()` returns when called with no
+# arguments.
+.empty_gpar <- new.env(parent = emptyenv())
+
 #' Graphical parameters
 #'
 #' Builds a set of graphical parameters attached to a grob or viewport. Any field
@@ -135,6 +139,13 @@ vl_gpar <- S7::new_class(
     dash_phase = NULL,
     fontweight = NULL
   ) {
+    # Every grob and viewport constructor defaults to `gp = vl_gpar()`, so the
+    # empty set is built once and shared: building and validating it costs
+    # more than the rest of a simple grob's construction, and a gpar is never
+    # modified in place, so one copy serves every caller.
+    if (nargs() == 0L && !is.null(.empty_gpar$gp)) {
+      return(.empty_gpar$gp)
+    }
     if (!is.null(col) && !.is_paint(col)) {
       .check_colour(col, "col")
     }
@@ -159,7 +170,7 @@ vl_gpar <- S7::new_class(
     .check_lineheight(lineheight)
     fontface <- .check_fontface(fontface, "fontface")
     fontweight <- .check_fontweight(fontweight, "fontweight")
-    S7::new_object(
+    out <- S7::new_object(
       S7::S7_object(),
       col = col,
       fill = fill,
@@ -182,6 +193,10 @@ vl_gpar <- S7::new_class(
       crisp = crisp,
       dash_phase = dash_phase
     )
+    if (nargs() == 0L) {
+      .empty_gpar$gp <- out
+    }
+    out
   },
   validator = function(self) {
     x <- self@cex

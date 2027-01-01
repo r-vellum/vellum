@@ -2,6 +2,7 @@
 //! `cache = TRUE` viewport's rasterised subtree.
 
 use super::*;
+use std::rc::Rc;
 
 // --- repaint-boundary sub-raster cache --------------------------------------
 // Persistent (thread-local, process-lifetime) memo of a `cache = TRUE`
@@ -12,6 +13,8 @@ use super::*;
 // cache (font.rs). A captured layer is page-sized (position baked), so a moved
 // boundary keys differently and re-renders, while an unchanged, unmoved boundary
 // hits across renders — what makes highlight/animation partial redraw cheap.
+// A layer is held behind an `Rc`, so a hit shares it instead of copying a
+// page of pixels: it is only ever composited, never drawn into.
 #[derive(PartialEq, Eq, Hash, Clone)]
 pub(super) struct SubKey {
     nid: u64,
@@ -32,7 +35,7 @@ pub(super) struct SubKey {
 }
 
 thread_local! {
-    static SUBRASTER_CACHE: RefCell<TwoGenCache<SubKey, Pixmap>> = RefCell::new(
+    static SUBRASTER_CACHE: RefCell<TwoGenCache<SubKey, Rc<Pixmap>>> = RefCell::new(
         TwoGenCache::with_budget(SUBRASTER_CAP, SUBRASTER_BUDGET, |pm| pm.data().len())
     );
     static SUBRASTER_STATS: RefCell<(i64, i64)> = const { RefCell::new((0, 0)) }; // (hits, misses)
@@ -105,7 +108,7 @@ pub(super) fn subraster_key(
     })
 }
 
-pub(super) fn subraster_get(key: &SubKey) -> Option<Pixmap> {
+pub(super) fn subraster_get(key: &SubKey) -> Option<Rc<Pixmap>> {
     SUBRASTER_CACHE.with(|c| {
         let hit = c.borrow_mut().get(key);
         SUBRASTER_STATS.with(|s| {
@@ -120,7 +123,7 @@ pub(super) fn subraster_get(key: &SubKey) -> Option<Pixmap> {
     })
 }
 
-pub(super) fn subraster_put(key: SubKey, pm: Pixmap) {
+pub(super) fn subraster_put(key: SubKey, pm: Rc<Pixmap>) {
     SUBRASTER_CACHE.with(|c| c.borrow_mut().insert(key, pm));
 }
 

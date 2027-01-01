@@ -273,52 +273,120 @@ fn mul255(a: u32, b: u32) -> u32 {
     (t + (t >> 8)) >> 8
 }
 
+/// The smallest rectangle of `src` holding every pixel with non-zero alpha,
+/// as `(x0, y0, x1, y1)` (end-exclusive), or `None` for a fully transparent
+/// pixmap. An anti-aliased disc sprite keeps a transparent border for its
+/// sub-pixel phases; blitting only this rectangle skips it.
+fn opaque_span(src: &Pixmap) -> Option<(u32, u32, u32, u32)> {
+    let w = src.width() as usize;
+    let (mut x0, mut y0, mut x1, mut y1) = (usize::MAX, usize::MAX, 0, 0);
+    for (py, row) in src.data().chunks_exact(w * 4).enumerate() {
+        for (px, p) in row.as_chunks::<4>().0.iter().enumerate() {
+            if p[3] != 0 {
+                x0 = x0.min(px);
+                x1 = x1.max(px + 1);
+                y0 = y0.min(py);
+                y1 = y1.max(py + 1);
+            }
+        }
+    }
+    (x0 < x1).then_some((x0 as u32, y0 as u32, x1 as u32, y1 as u32))
+}
+
+/// Source-over of one premultiplied pixel `s` (alpha `sa`) onto `d`.
+#[inline]
+fn over_px(d: &mut [u8], sr: u32, sg: u32, sb: u32, sa: u32) {
+    let inv = 255 - sa;
+    d[0] = (sr + mul255(d[0] as u32, inv)).min(255) as u8;
+    d[1] = (sg + mul255(d[1] as u32, inv)).min(255) as u8;
+    d[2] = (sb + mul255(d[2] as u32, inv)).min(255) as u8;
+    d[3] = (sa + mul255(d[3] as u32, inv)).min(255) as u8;
+}
+
 /// Source-over blit of the premultiplied `src` onto `dst` with its top-left at
 /// the integer pixel `(x, y)`, coverage scaled by the page-sized `mask` when
-/// given. A plain byte loop: tiny-skia's `draw_pixmap` runs its general
-/// (shader + high-precision) pipeline per call, which dominated stamping 1e5+
-/// small sprites.
-fn blit_over(dst: &mut Pixmap, x: i32, y: i32, src: &Pixmap, mask: Option<&Mask>) {
+/// given. Only the `span` rectangle of `src` (from [`opaque_span`]) is read;
+/// the pixels outside it are transparent and would leave `dst` unchanged.
+///
+/// A plain byte loop: tiny-skia's `draw_pixmap` runs its general (shader +
+/// high-precision) pipeline per call, which dominated stamping 1e5+ small
+/// sprites. It walks row slices so the inner loop needs no bounds checks,
+/// and copies an opaque source pixel outright: over full alpha the blend
+/// leaves exactly the source.
+fn blit_over(
+    dst: &mut Pixmap,
+    x: i32,
+    y: i32,
+    src: &Pixmap,
+    span: (u32, u32, u32, u32),
+    mask: Option<&Mask>,
+) {
     let (dw, dh) = (dst.width() as i32, dst.height() as i32);
-    let (sw, sh) = (src.width() as i32, src.height() as i32);
-    let x0 = x.max(0);
-    let y0 = y.max(0);
-    let x1 = (x + sw).min(dw);
-    let y1 = (y + sh).min(dh);
+    let sw = src.width() as i32;
+    let (sx0, sy0, sx1, sy1) = (span.0 as i32, span.1 as i32, span.2 as i32, span.3 as i32);
+    let x0 = (x + sx0).max(0);
+    let y0 = (y + sy0).max(0);
+    let x1 = (x + sx1).min(dw);
+    let y1 = (y + sy1).min(dh);
     if x0 >= x1 || y0 >= y1 {
         return;
     }
+    let cols = (x1 - x0) as usize;
     let sd = src.data();
     let md = mask.map(|m| m.data());
     let dd = dst.data_mut();
     for py in y0..y1 {
-        let srow = ((py - y) * sw) as usize;
-        let drow = (py * dw) as usize;
-        for px in x0..x1 {
-            let si = (srow + (px - x) as usize) * 4;
-            let mut sa = sd[si + 3] as u32;
-            if sa == 0 {
-                continue;
-            }
-            let (mut sr, mut sg, mut sb) = (sd[si] as u32, sd[si + 1] as u32, sd[si + 2] as u32);
-            if let Some(md) = md {
-                let m = md[drow + px as usize] as u32;
-                if m == 0 {
-                    continue;
-                }
-                if m < 255 {
-                    sr = mul255(sr, m);
-                    sg = mul255(sg, m);
-                    sb = mul255(sb, m);
-                    sa = mul255(sa, m);
+        let si = (((py - y) * sw + (x0 - x)) * 4) as usize;
+        let di = ((py * dw + x0) * 4) as usize;
+        let srow = &sd[si..si + cols * 4];
+        let drow = &mut dd[di..di + cols * 4];
+        match md {
+            None => {
+                for (s, d) in srow
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .zip(drow.as_chunks_mut::<4>().0)
+                {
+                    match s[3] {
+                        0 => {}
+                        255 => *d = *s,
+                        sa => over_px(d, s[0] as u32, s[1] as u32, s[2] as u32, sa as u32),
+                    }
                 }
             }
-            let di = (drow + px as usize) * 4;
-            let inv = 255 - sa;
-            dd[di] = (sr + mul255(dd[di] as u32, inv)).min(255) as u8;
-            dd[di + 1] = (sg + mul255(dd[di + 1] as u32, inv)).min(255) as u8;
-            dd[di + 2] = (sb + mul255(dd[di + 2] as u32, inv)).min(255) as u8;
-            dd[di + 3] = (sa + mul255(dd[di + 3] as u32, inv)).min(255) as u8;
+            Some(md) => {
+                let mi = (py * dw + x0) as usize;
+                let mrow = &md[mi..mi + cols];
+                for ((s, d), &m) in srow
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .zip(drow.as_chunks_mut::<4>().0)
+                    .zip(mrow)
+                {
+                    let sa = s[3] as u32;
+                    if sa == 0 || m == 0 {
+                        continue;
+                    }
+                    if m == 255 {
+                        if sa == 255 {
+                            *d = *s;
+                        } else {
+                            over_px(d, s[0] as u32, s[1] as u32, s[2] as u32, sa);
+                        }
+                    } else {
+                        let m = m as u32;
+                        over_px(
+                            d,
+                            mul255(s[0] as u32, m),
+                            mul255(s[1] as u32, m),
+                            mul255(s[2] as u32, m),
+                            mul255(sa, m),
+                        );
+                    }
+                }
+            }
         }
     }
 }
@@ -850,7 +918,10 @@ impl RasterBackend {
         if bytes > SPRITE_BUDGET {
             return false;
         }
-        let mut sprites: Vec<Option<Pixmap>> = vec![None; phases * paints.len()];
+        // Each phase sprite with the rectangle of it that holds any ink; a
+        // sprite with none is `None` and draws nothing.
+        type Sprite = Option<(Pixmap, (u32, u32, u32, u32))>;
+        let mut sprites: Vec<Option<Sprite>> = vec![None; phases * paints.len()];
         let mask = self.mask_for(clip);
         let target = self.targets.last_mut().expect("at least the page target");
         let p = SPRITE_PHASES as f64;
@@ -875,11 +946,11 @@ impl RasterBackend {
             let slot = k * phases + (py * SPRITE_PHASES + px) as usize;
             if sprites[slot].is_none() {
                 let pen = sc.zip(style);
-                sprites[slot] =
-                    phased_circle_sprite(r[0], fc, pen, dim, c0, px as f64 / p, py as f64 / p);
+                let sp = phased_circle_sprite(r[0], fc, pen, dim, c0, px as f64 / p, py as f64 / p);
+                sprites[slot] = Some(sp.and_then(|sp| opaque_span(&sp).map(|span| (sp, span))));
             }
-            if let Some(sp) = &sprites[slot] {
-                blit_over(target, ix as i32, iy as i32, sp, mask.as_deref());
+            if let Some(Some((sp, span))) = &sprites[slot] {
+                blit_over(target, ix as i32, iy as i32, sp, *span, mask.as_deref());
             }
         }
         true
@@ -1598,5 +1669,116 @@ mod tests {
     fn a_plain_group_of_normal_content_draws_as_without_it() {
         let red = rgba(255, 0, 0, 100);
         assert_eq!(render(&[(1.0, BlendKind::Normal)], red), render(&[], red));
+    }
+
+    // The per-pixel source-over every sprite blit has to match: the whole
+    // sprite, every pixel bounds-checked, coverage scaled by the mask.
+    fn blit_reference(dst: &mut Pixmap, x: i32, y: i32, src: &Pixmap, mask: Option<&Mask>) {
+        let (dw, dh) = (dst.width() as i32, dst.height() as i32);
+        let sw = src.width() as i32;
+        let md = mask.map(|m| m.data().to_vec());
+        let sd = src.data().to_vec();
+        let dd = dst.data_mut();
+        for py in y.max(0)..(y + src.height() as i32).min(dh) {
+            for px in x.max(0)..(x + sw).min(dw) {
+                let si = (((py - y) * sw + (px - x)) * 4) as usize;
+                let m = md
+                    .as_ref()
+                    .map_or(255, |md| md[(py * dw + px) as usize] as u32);
+                let s = [0, 1, 2, 3].map(|c| mul255(sd[si + c] as u32, m));
+                let di = ((py * dw + px) * 4) as usize;
+                let inv = 255 - s[3];
+                for c in 0..4 {
+                    dd[di + c] = (s[c] + mul255(dd[di + c] as u32, inv)).min(255) as u8;
+                }
+            }
+        }
+    }
+
+    // A page of varied, valid premultiplied pixels.
+    fn busy_page(w: u32, h: u32) -> Pixmap {
+        let mut pm = Pixmap::new(w, h).unwrap();
+        for (i, p) in pm.data_mut().as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let a = (i * 37 % 256) as u8;
+            p[3] = a;
+            for (c, k) in [11, 5, 3].into_iter().enumerate() {
+                p[c] = ((i * k % 256) as u16 % (a as u16 + 1)) as u8;
+            }
+        }
+        pm
+    }
+
+    #[test]
+    fn a_sprite_blit_matches_per_pixel_source_over() {
+        let (w, h) = (23, 17);
+        let mut mask = Mask::new(w, h).unwrap();
+        for (i, m) in mask.data_mut().iter_mut().enumerate() {
+            *m = [0, 255, 90, 255, 1, 254][i % 6];
+        }
+        let fill = Some(rgba(200, 40, 90, 255));
+        let translucent = Some(rgba(10, 200, 250, 120));
+        let pen = StrokeStyle {
+            width: 1.5,
+            dash: Vec::new(),
+            cap: LineCap::Butt,
+            join: LineJoin::Mitre,
+            miter: 4.0,
+            crisp: false,
+            paint: None,
+            phase: 0.0,
+        };
+        let sprites = [
+            phased_circle_sprite(4.0, fill, None, 12, 6.0, 0.0, 0.0).unwrap(),
+            phased_circle_sprite(4.0, fill, None, 12, 6.0, 0.25, 0.75).unwrap(),
+            phased_circle_sprite(
+                3.0,
+                translucent,
+                Some((rgba(0, 0, 0, 255), &pen)),
+                12,
+                6.0,
+                0.5,
+                0.5,
+            )
+            .unwrap(),
+        ];
+        for sp in &sprites {
+            let span = opaque_span(sp).unwrap();
+            // A transparent border is trimmed, and no ink is left outside the span.
+            assert!(span.2 - span.0 < sp.width() || span.3 - span.1 < sp.height());
+            for (px, p) in sp.data().as_chunks::<4>().0.iter().enumerate() {
+                let (x, y) = ((px as u32) % sp.width(), (px as u32) / sp.width());
+                if x < span.0 || x >= span.2 || y < span.1 || y >= span.3 {
+                    assert_eq!(p[3], 0);
+                }
+            }
+            // Inside, at every edge of the page and off it entirely.
+            for &(x, y) in &[
+                (5, 3),
+                (-4, -5),
+                (16, 10),
+                (-7, 9),
+                (20, -2),
+                (30, 30),
+                (-12, 0),
+            ] {
+                for m in [None, Some(&mask)] {
+                    let mut got = busy_page(w, h);
+                    let mut want = got.clone();
+                    blit_over(&mut got, x, y, sp, span, m);
+                    blit_reference(&mut want, x, y, sp, m);
+                    assert_eq!(
+                        got.data(),
+                        want.data(),
+                        "at ({x}, {y}), mask {}",
+                        m.is_some()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_fully_transparent_sprite_has_no_span() {
+        assert_eq!(opaque_span(&Pixmap::new(6, 4).unwrap()), None);
     }
 }
