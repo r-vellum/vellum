@@ -232,7 +232,7 @@
   if (is.null(k)) {
     return(character(0))
   }
-  k <- as.character(k)
+  k <- .key_text(k)
   k[is.na(k)] <- ""
   rep_len(k, n)
 }
@@ -251,7 +251,7 @@
   if (is.null(k) || length(k) == 0L) {
     return("")
   }
-  k <- as.character(k[[1L]])
+  k <- .key_text(k[[1L]])
   if (is.na(k)) "" else k
 }
 
