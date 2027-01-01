@@ -90,7 +90,26 @@ jobs:
           extra-packages: any::rcmdcheck
           needs: check
 
+      # R CMD build would install the package, compiling the crate, only to
+      # build the vignettes, and R CMD check then compiles it again for its
+      # own install. So the tarball is built without vignettes and the check
+      # skips them (it would warn that inst/doc is missing); the next step
+      # renders them against the package the check installed.
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
-          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+          build_args: 'c("--no-manual","--no-build-vignettes")'
+          args: 'c("--no-manual","--as-cran","--ignore-vignettes")'
+
+      # The vignettes' code runs here, against the check's installed copy of
+      # the package, so a broken vignette still fails this job.
+      - name: Render the vignettes
+        run: |
+          .libPaths(c(file.path("check", "vellum.Rcheck"), .libPaths()))
+          stopifnot(packageDescription("vellum")$Version == read.dcf("DESCRIPTION")[, "Version"])
+          out <- tempfile("vignettes")
+          for (f in list.files("vignettes", pattern = "[.]Rmd$", full.names = TRUE)) {
+            message("Rendering ", f)
+            rmarkdown::render(f, output_dir = out, intermediates_dir = out, quiet = TRUE, envir = new.env())
+          }
+        shell: Rscript {0}
