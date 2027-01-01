@@ -106,7 +106,9 @@ one per facet for a faceted plot whose package defines a method.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Pages may differ in size — each carries its own page box — so a landscape
-figure can sit between two portrait ones.</p>
+figure can sit between two portrait ones. As in <code><a href="vl_scene.html">vl_render()</a></code>, a page side
+over 200 inches (14,400 pt) is valid PDF that Adobe Acrobat and some other
+viewers shrink or refuse.</p>
 <p>Tagging follows each page's own metadata, exactly as it does for a
 single-page render (see the <a href="https://r-vellum.github.io/vellum/articles/accessible-output.html">accessible output article</a>):
 the pages are drawn by the same code, so a document cannot drift from a
