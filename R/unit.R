@@ -55,6 +55,12 @@
 #' @export
 vl_unit <- function(values, units = "npc", data = NULL) {
   values <- vctrs::vec_cast(values, double())
+  # A unit has no names: kept inside the value field they would be invisible
+  # to `names()` and make units with and without them incompatible. Checked
+  # first, as clearing absent names would still copy the values.
+  if (!is.null(names(values))) {
+    names(values) <- NULL
+  }
   if (length(values) == 0L) {
     return(new_unit())
   }

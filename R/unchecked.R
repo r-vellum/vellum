@@ -179,6 +179,10 @@ new_vl_unit <- function(values, units = "npc") {
   ) {
     return(vl_unit(values, units))
   }
+  # As in `vl_unit()`, a unit keeps no names.
+  if (!is.null(names(values))) {
+    names(values) <- NULL
+  }
   new_unit(values, rep_len(unname(code), n))
 }
 
