@@ -342,3 +342,44 @@ test_that("strwidth units recycle a vector label element-wise", {
     "length 1 or 3"
   )
 })
+
+test_that("absolute units compare by length across mm, in and pt", {
+  u <- vl_unit(c(20, 1, 30), c("mm", "in", "pt"))
+  expect_identical(format(max(u)), "1in")
+  expect_identical(format(min(u)), "30pt")
+  expect_identical(format(range(u)), c("30pt", "1in"))
+  expect_identical(format(sort(u)), c("30pt", "20mm", "1in"))
+  expect_true(vl_unit(1, "in") > vl_unit(20, "mm"))
+  expect_true(vl_unit(20, "mm") < vl_unit(1, "in"))
+  expect_true(vl_unit(1, "in") == vl_unit(25.4, "mm"))
+  expect_true(vl_unit(72, "pt") == vl_unit(1, "in"))
+  expect_false(vl_unit(1, "in") != vl_unit(25.4, "mm"))
+})
+
+test_that("units of one relative kind compare by value", {
+  u <- vl_unit(c(0.5, 0.2, 0.8), "npc")
+  expect_identical(format(max(u)), "0.8npc")
+  expect_true(vl_unit(0.5, "native") > vl_unit(0.2, "native"))
+})
+
+test_that("ordering a relative unit against another kind is an error", {
+  expect_error(
+    vl_unit(0.5, "npc") > vl_unit(3, "mm"),
+    "Can't order.*mix"
+  )
+  expect_error(max(vl_unit(c(0.5, 3), c("npc", "mm"))), "Can't order")
+  expect_error(
+    sort(vl_unit(c(0.5, 3), c("npc", "native"))),
+    "Can't order"
+  )
+  expect_error(
+    max(vl_unit(c(1, 2), "npc") + vl_unit(2, "mm")),
+    "absolute\\s+offset"
+  )
+})
+
+test_that("a relative unit is not equal to an absolute one", {
+  expect_false(vl_unit(0.5, "npc") == vl_unit(0.5, "mm"))
+  u <- vl_unit(c(1, 25.4, 1), c("in", "mm", "npc"))
+  expect_identical(format(unique(u)), c("1in", "1npc"))
+})
