@@ -534,10 +534,16 @@ vl_font_metrics <- function(
       index = font$index
     )
     g <- sh$shape
-    by_id <- split(seq_len(nrow(g)), g$metric_id) # glyph rows per shaped string
+    # Glyph rows per shaped string, one list element per string (empty for a
+    # string with no glyphs), so the loop indexes by position: a lookup by
+    # name scans the names and makes filling the cache quadratic.
+    by_id <- split(
+      seq_len(nrow(g)),
+      factor(g$metric_id, levels = seq_along(miss))
+    )
     for (j in seq_along(miss)) {
-      r <- by_id[[as.character(j)]]
-      entry <- if (is.null(r)) {
+      r <- by_id[[j]]
+      entry <- if (length(r) == 0L) {
         list(w = sh$metrics$width[j], h = sh$metrics$height[j], n = 0L)
       } else {
         list(
