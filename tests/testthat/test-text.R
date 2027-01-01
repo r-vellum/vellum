@@ -865,3 +865,22 @@ test_that("SVG and PPTX name the font text in a missing family was drawn in", {
     typeface(pptx_slide(mk("")))
   )
 })
+
+test_that("shaping a batch of new strings gives each its own glyphs", {
+  # Strings shaped together in one miss batch, some with no glyphs, get the
+  # same entries as strings shaped one at a time.
+  labs <- c(paste0("batch", 1:30, "q"), "", " ", paste0("tail", 1:5, "z"))
+  batch <- .shape_cached(labs, "", FALSE, "normal", 13.25)
+  rm(
+    list = setdiff(ls(.shape_cache, all.names = TRUE), ".n"),
+    envir = .shape_cache
+  )
+  .shape_cache$.n <- 0L
+  one <- lapply(labs, function(l) {
+    .shape_cached(l, "", FALSE, "normal", 13.25)[[1]]
+  })
+  expect_identical(batch, one)
+  expect_identical(batch[[31]]$n, 0L)
+  expect_gt(batch[[30]]$n, 0L)
+  expect_gt(batch[[33]]$n, 0L)
+})
