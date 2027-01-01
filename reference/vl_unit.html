@@ -146,6 +146,11 @@ native position shifted right by exactly 2 mm at render, at any scale or
 aspect. Mixing two <em>different</em> position bases (e.g. <code>"npc"</code> and <code>"native"</code>)
 still errors, as it cannot be reduced to one unit. <code>unit * scalar</code> scales the
 base value and the offset together.</p>
+<p>Comparison: <code>==</code>, <code>&lt;</code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code>, <code><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort()</a></code> and friends compare lengths.
+Absolute units compare in millimetres, so <code>vl_unit(1, "in") == vl_unit(25.4, "mm")</code> is <code>TRUE</code> and <code>max(vl_unit(c(20, 1), c("mm", "in")))</code> is <code>1in</code>. Units
+of one relative kind (all <code>"npc"</code>, say) compare by value. Ordering units that
+mix relative kinds, or a relative kind with absolute units, is an error:
+they have no order until the unit is rendered. Such units are never equal.</p>
     </div>
 
     <div class="section level2">
