@@ -526,6 +526,23 @@ S7::method(as.raster, vellum_scene) <- function(x, ...) {
   grDevices::as.raster(aperm(arr, c(3, 2, 1)) / 255) # -> [y, x, channel] in 0..1
 }
 
+# The scene's pixels as a `nativeRaster`: one packed RGBA integer per pixel,
+# row by row. A `raster` from `as.raster()` holds a hex string per pixel and
+# goes through a double array on the way, several times the memory.
+.native_raster <- function(scene) {
+  if (!.in_render_scope()) {
+    return(vl_render_scope(.native_raster(scene)))
+  }
+  s <- .scene_to_backend(as_vellum_scene(scene))
+  d <- s$dim()
+  structure(
+    s$rgba_packed(),
+    dim = c(d[2L], d[1L]),
+    class = "nativeRaster",
+    channels = 4L
+  )
+}
+
 #' Display a scene in the active graphics device
 #'
 #' `vl_display()` re-renders `scene` to fill the current graphics device and draws it
@@ -561,6 +578,15 @@ S7::method(as.raster, vellum_scene) <- function(x, ...) {
 #' knitr's default `dev = "png"` device (which misreports its pixel density);
 #' outside knitting the scene's authored [vl_scene()] `dpi` is honored unless the
 #' live device reports a trustworthy higher density (e.g. a resized Plots pane).
+#'
+#' On a vector device (`pdf()`, `cairo_pdf()`, `svg()`, `postscript()`,
+#' svglite, or a knitr chunk with `dev = "pdf"`) the scene is still embedded as
+#' one raster image, drawn at 300 dpi (or the higher dpi it would otherwise
+#' use) so it stays sharp in print. A page too large for 25 million pixels at
+#' 300 dpi gets the highest dpi that fits. Cairo's `Cairo()` device and
+#' `quartz(type = "pdf")` cannot be told apart from screen devices, so they
+#' keep the authored dpi. For true vector output write the scene with
+#' [vl_render()] to a `.pdf` or `.svg` path instead.
 #'
 #' @param scene A [vl_scene()] or anything with an [as_vellum_scene()] method.
 #'   May be omitted when `compile` is given.
@@ -687,6 +713,67 @@ vl_display <- function(scene, ..., compile = NULL) {
 }
 .scene_size_cap <- 2L
 
+# Pick the dpi to re-render a displayed scene at. Priority: (1) the
+# knitr/Quarto chunk dpi the user set and expects to win; (2) the live device's
+# pixel density, but only when it's trustworthy; (3) the scene's authored dpi.
+# grDevices::png (knitr's default device) hard-wires dev.size("px") to
+# size_in * 72 and ignores its own res=, so the ratio pins at 72 there
+# regardless of the real resolution -- treat a ratio of 72 as "device
+# misreports" and fall through to the authored dpi rather than clamping the
+# render to 72 and upscaling a soft bitmap. A vector device (pdf, svg,
+# postscript, ...) also reports 72 px per inch, yet keeps the embedded raster
+# for print, so there the dpi is raised to 300, but only as far as the image
+# stays within `.display_max_px` pixels: a large page at 300 dpi would take
+# gigabytes. The raise never lowers the dpi the display would otherwise use.
+.display_dpi <- function(scene_dpi, w_in = 7, h_in = 7) {
+  knit_dpi <- if (isTRUE(getOption("knitr.in.progress"))) {
+    knitr::opts_current$get("dpi")
+  } else {
+    NULL
+  }
+  dev_dpi <- tryCatch(
+    {
+      d <- grDevices::dev.size("in")
+      p <- grDevices::dev.size("px")
+      r <- round(p[1] / d[1])
+      if (r <= 72) NA_real_ else min(r, 300)
+    },
+    error = function(e) NA_real_
+  )
+  dpi <- knit_dpi %||% (if (is.na(dev_dpi)) scene_dpi else max(72, dev_dpi))
+  if (.on_vector_device()) {
+    cap <- sqrt(.display_max_px / (w_in * h_in))
+    dpi <- max(dpi, min(300, floor(cap)))
+  }
+  dpi
+}
+
+# The largest image, in pixels, a vector device's dpi raise may produce.
+.display_max_px <- 25e6
+
+# Devices that keep an embedded raster as it is, for print. Cairo's
+# `Cairo()` and `quartz(type = "pdf")` report the same names whatever file
+# type they write, so they cannot be told apart from screen devices and keep
+# the authored dpi.
+.vector_devices <- c(
+  "pdf",
+  "cairo_pdf",
+  "svg",
+  "cairo_ps",
+  "postscript",
+  "xfig",
+  "pictex",
+  "devSVG",
+  "svglite",
+  "tikz output",
+  "devEMF",
+  "win.metafile"
+)
+
+.on_vector_device <- function() {
+  names(grDevices::dev.cur()) %in% .vector_devices
+}
+
 #' @exportS3Method grid::makeContent
 makeContent.vellum_scene_grob <- function(x) {
   w_in <- grid::convertWidth(grid::unit(1, "npc"), "inches", valueOnly = TRUE)
@@ -702,28 +789,7 @@ makeContent.vellum_scene_grob <- function(x) {
   } else {
     .scene_for_size(x$compile, x$cache, w_in, h_in)
   }
-  # Pick the dpi to re-render at. Priority: (1) the knitr/Quarto chunk dpi the
-  # user set and expects to win; (2) the live device's pixel density, but only
-  # when it's trustworthy; (3) the scene's authored dpi. grDevices::png (knitr's
-  # default device) hard-wires dev.size("px") to size_in * 72 and ignores its own
-  # res=, so the ratio pins at 72 there regardless of the real resolution — treat
-  # a ratio of 72 as "device misreports" and fall through to the authored dpi
-  # rather than clamping the render to 72 and upscaling a soft bitmap.
-  knit_dpi <- if (isTRUE(getOption("knitr.in.progress"))) {
-    knitr::opts_current$get("dpi")
-  } else {
-    NULL
-  }
-  dev_dpi <- tryCatch(
-    {
-      d <- grDevices::dev.size("in")
-      p <- grDevices::dev.size("px")
-      r <- round(p[1] / d[1])
-      if (r <= 72) NA_real_ else min(r, 300)
-    },
-    error = function(e) NA_real_
-  )
-  dpi <- knit_dpi %||% (if (is.na(dev_dpi)) scene@dpi else max(72, dev_dpi))
+  dpi <- .display_dpi(scene@dpi, w_in, h_in)
   # A YAML `dpi: 150` chunk option arrives as an integer; @dpi is <double>.
   dpi <- as.double(dpi)
   s2 <- S7::set_props(
@@ -736,7 +802,7 @@ makeContent.vellum_scene_grob <- function(x) {
     x,
     grid::gList(
       grid::rasterGrob(
-        as.raster(s2),
+        .native_raster(s2),
         width = grid::unit(1, "npc"),
         height = grid::unit(1, "npc"),
         interpolate = TRUE

@@ -62,6 +62,12 @@ native position shifted right by exactly 2 mm at render, at any scale or
 aspect. Mixing two \emph{different} position bases (e.g. \code{"npc"} and \code{"native"})
 still errors, as it cannot be reduced to one unit. \code{unit * scalar} scales the
 base value and the offset together.
+
+Comparison: \code{==}, \code{<}, \code{max()}, \code{sort()} and friends compare lengths.
+Absolute units compare in millimetres, so \code{vl_unit(1, "in") == vl_unit(25.4, "mm")} is \code{TRUE} and \code{max(vl_unit(c(20, 1), c("mm", "in")))} is \verb{1in}. Units
+of one relative kind (all \code{"npc"}, say) compare by value. Ordering units that
+mix relative kinds, or a relative kind with absolute units, is an error:
+they have no order until the unit is rendered. Such units are never equal.
 }
 \examples{
 vl_unit(1:3, "native")
