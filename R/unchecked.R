@@ -4,15 +4,19 @@
 #' Internal API for vellumplot: these functions may change or go away without
 #' notice, and other code should not use them.
 #'
-#' `new_vl_gpar()`, `new_vl_unit()`, `new_vl_viewport()` and `new_vl_text_grob()`
-#' take the arguments of [vl_gpar()], [vl_unit()], [vl_viewport()] and
-#' [vl_text_grob()] and build the same object, but skip the argument checks and
-#' the S7 validation. A caller that builds many of them from inputs it has
-#' already checked (a plot's axes, gridlines and panels) saves most of their
-#' cost. A wrong input is not caught here; it fails later, at render time, or
-#' draws something other than intended. `new_vl_unit()` and `new_vl_text_grob()`
-#' hand anything beyond their plain case (a derived unit, a text grob set in a
-#' box or styled per label) to the checked constructor. Once per session they
+#' `new_vl_gpar()`, `new_vl_unit()`, `new_vl_viewport()`, `new_vl_text_grob()`,
+#' `new_vl_lines_grob()` and `new_vl_path_grob()` take the arguments of
+#' [vl_gpar()], [vl_unit()], [vl_viewport()], [vl_text_grob()],
+#' [vl_lines_grob()] and [vl_path_grob()] and build the same object, but skip
+#' the argument checks and the S7 validation. A caller that builds many of them
+#' from inputs it has already checked (a plot's axes, gridlines and panels, or
+#' thousands of lines in one layer) saves most of their cost. A wrong input is
+#' not caught here; it fails later, at render time, or draws something other
+#' than intended. `new_vl_unit()`, `new_vl_text_grob()`, `new_vl_lines_grob()`
+#' and `new_vl_path_grob()` hand anything beyond their plain case (a derived
+#' unit, a text grob set in a box or styled per label, a line with an arrow,
+#' caps, an offset or a width profile, coordinates of unequal lengths) to the
+#' checked constructor. Once per session they
 #' are compared with the checked constructors on default inputs; if they build
 #' anything else (an S7 release that stores objects differently, say), every
 #' call goes to the checked constructor.
@@ -20,6 +24,8 @@
 #' @inheritParams vl_gpar
 #' @inheritParams vl_viewport
 #' @inheritParams vl_text_grob
+#' @inheritParams vl_lines_grob
+#' @inheritParams vl_path_grob
 #' @param values,units As in [vl_unit()].
 #' @return As the checked constructor.
 #' @keywords internal
@@ -62,7 +68,12 @@ NULL
       identical(new_vl_gpar(), vl_gpar()) &&
         identical(new_vl_unit(c(1, 2), "mm"), vl_unit(c(1, 2), "mm")) &&
         identical(new_vl_viewport(), vl_viewport()) &&
-        identical(new_vl_text_grob("a"), vl_text_grob("a")),
+        identical(new_vl_text_grob("a"), vl_text_grob("a")) &&
+        identical(new_vl_lines_grob(0:1, 0:1), vl_lines_grob(0:1, 0:1)) &&
+        identical(
+          new_vl_path_grob(c(0, 1, 1), c(0, 0, 1), path_id = c(1, 2, 1)),
+          vl_path_grob(c(0, 1, 1), c(0, 0, 1), path_id = c(1, 2, 1))
+        ),
       error = function(e) FALSE
     )
     .unchecked$ok <- ok
@@ -370,6 +381,172 @@ new_vl_text_grob <- function(
       efontsize = NULL,
       efontface = NULL,
       efontfamily = NULL
+    )
+  )
+}
+
+# `x` and `y` as units of one length, or NULL when they are not the plain
+# case the unchecked grob constructors build themselves (lengths that need
+# recycling, or no points).
+.unchecked_xy <- function(x, y, default_units) {
+  x <- .as_unit_fast(x, default_units)
+  y <- .as_unit_fast(y, default_units)
+  n <- vctrs::vec_size(x)
+  if (!n || vctrs::vec_size(y) != n) {
+    return(NULL)
+  }
+  list(x = x, y = y)
+}
+
+#' @rdname vellum-unchecked
+#' @export
+new_vl_lines_grob <- function(
+  x,
+  y,
+  arrow = NULL,
+  start_cap = NULL,
+  end_cap = NULL,
+  offset = NULL,
+  sketch = NULL,
+  lwd_profile = NULL,
+  gp = new_vl_gpar(),
+  name = NULL,
+  vp = NULL,
+  id = NULL,
+  role = NULL,
+  key = NULL,
+  meta = NULL,
+  default_units = "npc"
+) {
+  xy <- if (
+    .unchecked_ok() &&
+      is.null(arrow) &&
+      is.null(start_cap) &&
+      is.null(end_cap) &&
+      is.null(offset) &&
+      is.null(lwd_profile) &&
+      length(id) <= 1L &&
+      (is.null(key) || length(key) == 1L) &&
+      is.null(meta) &&
+      is.character(default_units)
+  ) {
+    .unchecked_xy(x, y, default_units)
+  }
+  if (is.null(xy)) {
+    return(vl_lines_grob(
+      x,
+      y,
+      arrow = arrow,
+      start_cap = start_cap,
+      end_cap = end_cap,
+      offset = offset,
+      sketch = sketch,
+      lwd_profile = lwd_profile,
+      gp = gp,
+      name = name,
+      vp = vp,
+      id = id,
+      role = role,
+      key = key,
+      meta = meta,
+      default_units = default_units
+    ))
+  }
+  .s7_build(
+    grob_lines,
+    list(
+      name = name,
+      gp = gp,
+      vp = vp,
+      id = id,
+      role = role,
+      keys = if (!is.null(key)) as.character(key),
+      meta = NULL,
+      x = xy$x,
+      y = xy$y,
+      arrow = NULL,
+      start_cap = NULL,
+      end_cap = NULL,
+      offset = NULL,
+      sketch = sketch,
+      lwd_profile = NULL
+    )
+  )
+}
+
+#' @rdname vellum-unchecked
+#' @export
+new_vl_path_grob <- function(
+  x,
+  y,
+  path_id = NULL,
+  rule = "winding",
+  sketch = NULL,
+  gp = new_vl_gpar(),
+  name = NULL,
+  vp = NULL,
+  id = NULL,
+  role = NULL,
+  key = NULL,
+  meta = NULL,
+  default_units = "npc"
+) {
+  xy <- if (
+    .unchecked_ok() &&
+      length(rule) == 1L &&
+      rule %in% c("winding", "evenodd") &&
+      length(id) <= 1L &&
+      (is.null(key) || length(key) == 1L) &&
+      is.null(meta) &&
+      is.character(default_units)
+  ) {
+    .unchecked_xy(x, y, default_units)
+  }
+  n <- if (!is.null(xy)) vctrs::vec_size(xy$x)
+  if (is.null(xy) || !(is.null(path_id) || length(path_id) == n)) {
+    return(vl_path_grob(
+      x,
+      y,
+      path_id = path_id,
+      rule = rule,
+      sketch = sketch,
+      gp = gp,
+      name = name,
+      vp = vp,
+      id = id,
+      role = role,
+      key = key,
+      meta = meta,
+      default_units = default_units
+    ))
+  }
+  nper <- n
+  if (!is.null(path_id)) {
+    # each sub-path's points together, in first-appearance order, as
+    # `vl_path_grob()` gathers them
+    grp <- match(path_id, unique(path_id))
+    if (is.unsorted(grp)) {
+      ord <- order(grp, seq_along(grp))
+      xy$x <- xy$x[ord]
+      xy$y <- xy$y[ord]
+    }
+    nper <- tabulate(grp)
+  }
+  .s7_build(
+    grob_path,
+    list(
+      name = name,
+      gp = gp,
+      vp = vp,
+      id = id,
+      role = role,
+      keys = if (!is.null(key)) as.character(key),
+      meta = NULL,
+      x = xy$x,
+      y = xy$y,
+      nper = as.integer(nper),
+      rule = rule,
+      sketch = sketch
     )
   )
 }

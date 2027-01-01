@@ -105,6 +105,75 @@ test_that("new_vl_text_grob() builds the grob vl_text_grob() builds", {
   )
 })
 
+test_that("new_vl_lines_grob() builds the grob vl_lines_grob() builds", {
+  gp <- vl_gpar(col = "steelblue", lwd = 2, lty = "dashed", alpha = 0.5)
+  expect_identical(new_vl_lines_grob(0:1, 0:1), vl_lines_grob(0:1, 0:1))
+  expect_identical(
+    new_vl_lines_grob(
+      vl_unit(c(1, 2, 3), "native"),
+      vl_unit(c(3, 1, 2), "native"),
+      sketch = vl_sketch(seed = 2),
+      gp = gp,
+      name = "line-1",
+      id = "series-a",
+      key = "a"
+    ),
+    vl_lines_grob(
+      vl_unit(c(1, 2, 3), "native"),
+      vl_unit(c(3, 1, 2), "native"),
+      sketch = vl_sketch(seed = 2),
+      gp = gp,
+      name = "line-1",
+      id = "series-a",
+      key = "a"
+    )
+  )
+  expect_identical(
+    new_vl_lines_grob(c(1, 2), c(3, 4), default_units = "mm"),
+    vl_lines_grob(c(1, 2), c(3, 4), default_units = "mm")
+  )
+  # a summed unit, as a marker offset from a data position builds
+  sx <- vl_unit(c(1, 2), "native") + vl_unit(c(0.5, -0.5), "mm")
+  expect_identical(new_vl_lines_grob(sx, 1:2), vl_lines_grob(sx, 1:2))
+  # an arrow, a width profile or recycled coordinates: built by vl_lines_grob()
+  expect_identical(
+    new_vl_lines_grob(0:1, 0:1, arrow = vl_arrow()),
+    vl_lines_grob(0:1, 0:1, arrow = vl_arrow())
+  )
+  expect_identical(
+    new_vl_lines_grob(0:2, 0:2, lwd_profile = c(1, 2, 1)),
+    vl_lines_grob(0:2, 0:2, lwd_profile = c(1, 2, 1))
+  )
+  expect_identical(new_vl_lines_grob(0:2, 0.5), vl_lines_grob(0:2, 0.5))
+  expect_error(new_vl_lines_grob(0:2, 0:1), "same length")
+})
+
+test_that("new_vl_path_grob() builds the grob vl_path_grob() builds", {
+  gp <- vl_gpar(col = "grey20", fill = NA)
+  x <- c(0, 1, 1, 0.2, 0.8, 0.5)
+  y <- c(0, 0, 1, 0.1, 0.1, 0.6)
+  expect_identical(new_vl_path_grob(x, y), vl_path_grob(x, y))
+  # sub-paths in order, and interleaved ones gathered
+  for (pid in list(
+    rep(1:2, each = 3),
+    c(1, 2, 1, 2, 1, 2),
+    c("b", "a", "b", "a", "a", "b")
+  )) {
+    expect_identical(
+      new_vl_path_grob(x, y, path_id = pid, rule = "evenodd", gp = gp),
+      vl_path_grob(x, y, path_id = pid, rule = "evenodd", gp = gp)
+    )
+  }
+  sx <- vl_unit(rep(0.5, 6), "npc") + vl_unit(x, "mm")
+  expect_identical(
+    new_vl_path_grob(sx, y, path_id = rep(1:2, each = 3), key = "k"),
+    vl_path_grob(sx, y, path_id = rep(1:2, each = 3), key = "k")
+  )
+  # an id per point (the deprecated grouping) or a misfit path_id: checked
+  expect_error(new_vl_path_grob(x, y, path_id = 1:2), "one value per point")
+  expect_error(new_vl_path_grob(x, y, rule = "nonzero"), "rule")
+})
+
 test_that("scenes drawn from the unchecked constructors render as the checked ones", {
   mk <- function(gpar, viewport, text) {
     vl_scene(2, 1, dpi = 72) |>
@@ -127,6 +196,29 @@ test_that("scenes drawn from the unchecked constructors render as the checked on
   )
 })
 
+test_that("lines and paths from the unchecked constructors render as the checked ones", {
+  mk <- function(lines, path) {
+    vl_scene(2, 1, dpi = 72) |>
+      vl_push(vl_viewport(xscale = c(0, 10), yscale = c(0, 10))) |>
+      vl_draw(lines(
+        vl_unit(c(1, 4, 9), "native"),
+        vl_unit(c(2, 8, 3), "native"),
+        gp = vl_gpar(col = "steelblue", lwd = 2)
+      )) |>
+      vl_draw(path(
+        vl_unit(rep(5, 6), "native") + vl_unit(c(0, 2, -2, 0, 2, -2), "mm"),
+        vl_unit(rep(5, 6), "native") + vl_unit(c(2, -1, -1, -2, 1, 1), "mm"),
+        path_id = rep(1:2, each = 3),
+        gp = vl_gpar(col = "firebrick", fill = NA)
+      )) |>
+      vl_pop()
+  }
+  expect_identical(
+    vl_scene_svg(mk(new_vl_lines_grob, new_vl_path_grob)),
+    vl_scene_svg(mk(vl_lines_grob, vl_path_grob))
+  )
+})
+
 test_that("the unchecked constructors store the attributes in the checked ones' order", {
   # identical() compares attributes as a set; the order shows in a
   # serialised scene and in hashes of it
@@ -136,6 +228,11 @@ test_that("the unchecked constructors store the attributes in the checked ones' 
   same_order(new_vl_gpar(col = "red", lwd = 2), vl_gpar(col = "red", lwd = 2))
   same_order(new_vl_viewport(row = 1, col = 2), vl_viewport(row = 1, col = 2))
   same_order(new_vl_text_grob("a", rot = 90), vl_text_grob("a", rot = 90))
+  same_order(new_vl_lines_grob(0:1, 0:1), vl_lines_grob(0:1, 0:1))
+  same_order(
+    new_vl_path_grob(0:2, 0:2, path_id = c(1, 1, 2)),
+    vl_path_grob(0:2, 0:2, path_id = c(1, 1, 2))
+  )
 })
 
 test_that("the unchecked constructors match the checked ones in this session", {
@@ -156,6 +253,8 @@ test_that("the unchecked constructors use the checked ones when they would diffe
   expect_identical(new_vl_gpar(col = "red"), vl_gpar(col = "red"))
   expect_identical(new_vl_viewport(name = "a"), vl_viewport(name = "a"))
   expect_identical(new_vl_text_grob("a"), vl_text_grob("a"))
+  expect_identical(new_vl_lines_grob(0:1, 0:1), vl_lines_grob(0:1, 0:1))
+  expect_identical(new_vl_path_grob(0:2, 0:2), vl_path_grob(0:2, 0:2))
   expect_error(new_vl_unit(1, "furlong"))
   expect_identical(new_vl_unit(c(1, 2), "mm"), vl_unit(c(1, 2), "mm"))
   # the answer is kept for the session
