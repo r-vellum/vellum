@@ -582,6 +582,13 @@ rs_math_layout <- function(src, path, face, size, display) .Call(wrap__rs_math_l
 #'`[r, g, b, a, ...]` (top-left origin, x fastest).
 #'}
 #'
+#'\subsection{Method `rgba_packed`}{
+#'Render and return the whole image as one packed RGBA integer per pixel
+#'(red in the low byte, alpha in the high byte), row-major from the
+#'top-left: the layout of an R `nativeRaster`, at a quarter of the
+#'memory of `rgba()`.
+#'}
+#'
 #'\subsection{Method `content_bbox`}{
 #'Render and return the tight bounding box of non-transparent content as
 #'`c(min_x, min_y, max_x, max_y)` (device px, inclusive), or an empty vector
@@ -794,6 +801,8 @@ Scene$display_list_raw <- function(panels, version, keys, precision) { res <- .C
 Scene$render_pdf <- function(path) { res <- .Call(wrap__Scene__render_pdf, self, path); .vl_raise(res) }
 
 Scene$rgba <- function() { res <- .Call(wrap__Scene__rgba, self); .vl_raise(res) }
+
+Scene$rgba_packed <- function() { res <- .Call(wrap__Scene__rgba_packed, self); .vl_raise(res) }
 
 Scene$content_bbox <- function() { res <- .Call(wrap__Scene__content_bbox, self); .vl_raise(res) }
 

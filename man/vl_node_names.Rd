@@ -15,7 +15,7 @@ vl_edit_node(scene, name, ..., all = FALSE, default_units = "npc")
 \arguments{
 \item{scene}{A \code{\link[=vl_scene]{vl_scene()}} (or anything with an \code{\link[=as_vellum_scene]{as_vellum_scene()}} method).}
 
-\item{name}{A node name (set via the \code{name} argument of a grob/viewport).}
+\item{name}{A node name, one string (set via the \code{name} argument of a grob/viewport).}
 
 \item{...}{Properties to set, e.g. \code{gp = vl_gpar(col = "red")}.}
 
