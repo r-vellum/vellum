@@ -711,8 +711,8 @@ vl_font_metrics <- function(
 # until it holds the longest candidate that fits. Where the shaped width grows
 # with each added word, that is the break an exhaustive search over every
 # prefix finds. Bidirectional text or a zero-width joiner can shape a longer
-# prefix narrower than a shorter one; there the window keeps the first run of
-# words that fits, not a longer one further on.
+# prefix narrower than a shorter one; there the window can stop at a shorter
+# run of words than the longest one that fits.
 #
 # A word that cannot fit on a line of its own is placed anyway rather than being
 # broken: hyphenation needs a dictionary, and a silently clipped label is worse
