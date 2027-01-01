@@ -15,9 +15,10 @@ vl_is_unit(x)
 \item{units}{Character vector of unit names, recycled against \code{values}.}
 
 \item{data}{Optional list supplying context for derived units:
-\code{label}, \code{fontfamily}, \code{fontface}, \code{fontweight}, \code{fontsize}, \code{lineheight}. \code{label} is
-recycled to the length of \code{values} (it must have length 1 or that length),
-so each string unit measures its own label. Or a grob (or
+\code{label}, \code{fontfamily}, \code{fontface}, \code{fontweight}, \code{fontsize}, \code{cex},
+\code{lineheight}. \code{label} and the font fields except \code{fontweight} are
+recycled to the length of \code{values} (each must have length 1 or that
+length), so each unit measures its own label in its own font, as in grid. Or a grob (or
 \code{list(grob = )}): \code{"grobwidth"} / \code{"grobheight"} measure it, and
 \code{"char"} / \code{"line"} take the font size, \code{cex} and \code{lineheight} of its own
 \code{gp} (the first element of a vector one). A \code{\link[=vl_text_grob]{vl_text_grob()}} with a font

@@ -30,9 +30,10 @@
 #' @param values Numeric vector of magnitudes.
 #' @param units Character vector of unit names, recycled against `values`.
 #' @param data Optional list supplying context for derived units:
-#'   `label`, `fontfamily`, `fontface`, `fontweight`, `fontsize`, `lineheight`. `label` is
-#'   recycled to the length of `values` (it must have length 1 or that length),
-#'   so each string unit measures its own label. Or a grob (or
+#'   `label`, `fontfamily`, `fontface`, `fontweight`, `fontsize`, `cex`,
+#'   `lineheight`. `label` and the font fields except `fontweight` are
+#'   recycled to the length of `values` (each must have length 1 or that
+#'   length), so each unit measures its own label in its own font, as in grid. Or a grob (or
 #'   `list(grob = )`): `"grobwidth"` / `"grobheight"` measure it, and
 #'   `"char"` / `"line"` take the font size, `cex` and `lineheight` of its own
 #'   `gp` (the first element of a vector one). A [vl_text_grob()] with a font
@@ -92,7 +93,13 @@ vl_unit <- function(values, units = "npc", data = NULL) {
       }
       data$label <- rep_len(as.character(data$label), length(values))[derived]
     }
-    out_val[derived] <- .resolve_to_mm(values[derived], units[derived], data)
+    out_val[derived] <- .resolve_to_mm(
+      values[derived],
+      units[derived],
+      data,
+      at = which(derived),
+      n = length(values)
+    )
     out_code[derived] <- .unit_codes[["mm"]]
   }
   new_unit(out_val, out_code)
@@ -276,8 +283,17 @@ as_unit <- function(x, default = "npc") {
 
 # Resolve derived units (cm/char/line/strwidth/strheight/grobwidth/grobheight)
 # to millimetres. `data` is a list (label + font fields) for the string/font
-# kinds, or a grob (or `list(grob =)`) for grobwidth/grobheight.
-.resolve_to_mm <- function(values, units, data) {
+# kinds, or a grob (or `list(grob =)`) for grobwidth/grobheight. `values` are
+# the elements `at` of a unit vector of length `n`; the font fields of a `data`
+# list are recycled to `n` and taken at `at`, so each element measures with its
+# own size, face and family, as grid does.
+.resolve_to_mm <- function(
+  values,
+  units,
+  data,
+  at = seq_along(values),
+  n = length(values)
+) {
   is_grob <- !is.null(data) && S7::S7_inherits(data, grob)
   # `cex` multiplies `fontsize` (grid semantics), so `char`/`line`/`strwidth`/
   # `strheight` all scale with it -- see `.gp_fontsize()`. A grob (`data`
@@ -292,25 +308,44 @@ as_unit <- function(x, default = "npc") {
     data$grob
   }
   fields <- if (is_grob) NULL else data
+  call <- rlang::caller_env()
+  elem <- function(nm, default) {
+    x <- fields[[nm]] %||% default
+    if (!length(x) %in% c(1L, n)) {
+      cli::cli_abort(
+        "{.arg data${nm}} must have length 1 or {n} (the length of {.arg values}), not {length(x)}.",
+        call = call
+      )
+    }
+    rep_len(x, n)[at]
+  }
   fontsize <- if (
     is.null(g) || !is.null(fields$fontsize) || !is.null(fields$cex)
   ) {
-    (fields$fontsize %||% 12)[1] * (fields$cex %||% 1)[1]
+    elem("fontsize", 12) * elem("cex", 1)
   } else {
-    .gp_fontsize(g@gp)[1]
+    rep(.gp_fontsize(g@gp)[1], length(values))
   }
   lineheight <- if (is.null(g) || !is.null(fields$lineheight)) {
-    (fields$lineheight %||% .LINEHEIGHT)[1]
+    elem("lineheight", .LINEHEIGHT)
   } else {
-    .gp_lineheight(g@gp)[1]
+    rep(.gp_lineheight(g@gp)[1], length(values))
   }
-  family <- if (is_grob) "" else (data$fontfamily %||% "")[1]
-  face <- if (is_grob) {
-    "plain"
+  family <- if (is_grob) {
+    rep("", length(values))
   } else {
-    .face_weight(
-      (data$fontface %||% "plain")[1],
-      .check_fontweight(data$fontweight, "data$fontweight")
+    as.character(elem("fontfamily", ""))
+  }
+  face <- if (is_grob) {
+    rep("plain", length(values))
+  } else {
+    weight <- .check_fontweight(data$fontweight, "data$fontweight")
+    vapply(
+      as.character(elem("fontface", "plain")),
+      .face_weight,
+      "",
+      fontweight = weight,
+      USE.NAMES = FALSE
     )
   }
   # Measure the grob once (its extent is shared across all grobwidth/grobheight
@@ -333,8 +368,8 @@ as_unit <- function(x, default = "npc") {
       switch(
         units[i],
         cm = v * 10,
-        char = v * fontsize / 72 * 25.4,
-        line = v * fontsize * lineheight / 72 * 25.4,
+        char = v * fontsize[i] / 72 * 25.4,
+        line = v * fontsize[i] * lineheight[i] / 72 * 25.4,
         strwidth = {
           if (is.null(data$label)) {
             cli::cli_abort(
@@ -342,7 +377,8 @@ as_unit <- function(x, default = "npc") {
             )
           }
           lab <- data$label[(i - 1L) %% length(data$label) + 1L]
-          v * .text_metric(lab, family, face, fontsize, 1, "mm", "width")
+          v *
+            .text_metric(lab, family[i], face[i], fontsize[i], 1, "mm", "width")
         },
         strheight = {
           if (is.null(data$label)) {
@@ -351,17 +387,17 @@ as_unit <- function(x, default = "npc") {
             )
           }
           lab <- data$label[(i - 1L) %% length(data$label) + 1L]
-          .check_lineheight(lineheight, "data$lineheight", call = NULL)
+          .check_lineheight(lineheight[i], "data$lineheight", call = NULL)
           v *
             .text_metric(
               lab,
-              family,
-              face,
-              fontsize,
+              family[i],
+              face[i],
+              fontsize[i],
               1,
               "mm",
               "height",
-              lineheight = lineheight %||% .LINEHEIGHT
+              lineheight = lineheight[i]
             )
         },
         grobwidth = v * ext[1],

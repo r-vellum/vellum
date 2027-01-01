@@ -342,3 +342,49 @@ test_that("strwidth units recycle a vector label element-wise", {
     "length 1 or 3"
   )
 })
+
+test_that("font fields in data recycle per element like label", {
+  v <- function(u) vctrs::field(u, "value")
+  sw <- vl_unit(
+    c(1, 1),
+    "strwidth",
+    data = list(label = c("abc", "abc"), fontsize = c(8, 24))
+  )
+  expect_equal(
+    v(sw),
+    vl_strwidth(c("abc", "abc"), fontsize = c(8, 24), unit = "mm")
+  )
+  expect_gt(v(sw)[2], 2 * v(sw)[1])
+  ch <- vl_unit(c(1, 1), "char", data = list(fontsize = c(8, 24)))
+  expect_equal(v(ch), c(8, 24) / 72 * 25.4)
+  # core and derived units mixed: the fields line up with the full vector
+  mix <- vl_unit(
+    c(1, 1, 1),
+    c("mm", "char", "char"),
+    data = list(fontsize = c(99, 10, 10), cex = c(1, 1, 2))
+  )
+  expect_equal(v(mix), c(1, 10 / 72 * 25.4, 20 / 72 * 25.4))
+  bold <- vl_unit(
+    c(1, 1),
+    "strwidth",
+    data = list(label = "abc", fontface = c("plain", "bold"))
+  )
+  expect_equal(v(bold)[1], vl_strwidth("abc", unit = "mm"))
+  expect_equal(
+    v(bold)[2],
+    vl_strwidth("abc", fontface = "bold", unit = "mm")
+  )
+  lh <- vl_unit(
+    c(1, 1),
+    "strheight",
+    data = list(label = "a\nb", lineheight = c(1, 2))
+  )
+  expect_gt(v(lh)[2], v(lh)[1])
+})
+
+test_that("a font field of the wrong length in data is an error", {
+  expect_error(
+    vl_unit(c(1, 1, 1), "char", data = list(fontsize = c(8, 24))),
+    "`data\\$fontsize` must have length 1 or 3"
+  )
+})
