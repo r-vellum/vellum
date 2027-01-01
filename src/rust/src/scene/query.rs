@@ -49,7 +49,10 @@ fn text_extent_bbox(node: &Node, parts: &[Part]) -> Option<(f64, f64, f64, f64)>
     // The label's lines that draw glyphs, one per run of glyphs; a label
     // wrapped into a box has more runs than lines, and then every run takes
     // the label's direction.
-    let lines: Vec<&str> = label.split('\n').filter(|l| !l.is_empty()).collect();
+    let lines: Vec<&str> = crate::bidi::label_lines(label)
+        .into_iter()
+        .filter(|l| !l.is_empty())
+        .collect();
     let per_line = lines.len() == runs.len();
     let (mut u0, mut u1) = (f64::INFINITY, f64::NEG_INFINITY);
     for (k, run) in runs.iter().enumerate() {

@@ -763,7 +763,7 @@ impl RenderBackend for SvgBackend {
         // would silently collapse onto one line -- which it did until wrapped
         // text made that a headline feature rather than a corner case.
         let lines = line_runs(run);
-        let label_lines: Vec<&str> = run.label.split('\n').collect();
+        let label_lines = crate::bidi::label_lines(run.label);
         // Per-line native text needs the label split to agree with the glyph
         // grouping. When it doesn't, outlines are the honest fallback: they carry
         // no such assumption and already place every glyph by its own baseline.

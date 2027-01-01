@@ -407,3 +407,42 @@ test_that("a label over 10,000 bytes compiles", {
   other <- .shape_cached(paste0(long, "x"), "", FALSE, "normal", 12)
   expect_false(identical(other[[1]]$n, a[[1]]$n))
 })
+
+test_that("a label breaks at CR, CRLF and the Unicode line and paragraph separators", {
+  expect_identical(
+    .label_lines("a\r\n\nb\rc\u2028d\u2029e"),
+    c("a", "", "b", "c", "d", "e")
+  )
+  ref <- "ab\ncdef"
+  gp <- vl_gpar(fontsize = 9)
+  for (sep in c("\r", "\r\n", "\u2028", "\u2029")) {
+    lab <- paste0("ab", sep, "cdef")
+    info <- sprintf("separator U+%04X", utf8ToInt(sep)[1])
+    expect_equal(
+      mm(vl_text_grob(lab, gp = gp)),
+      mm(vl_text_grob(ref, gp = gp)),
+      info = info
+    )
+    expect_equal(
+      vl_grob_width(vl_text_grob(lab, gp = gp)),
+      vl_grob_width(vl_text_grob(ref, gp = gp)),
+      info = info
+    )
+    expect_equal(
+      vl_strheight(lab, fontsize = 9),
+      vl_strheight(ref, fontsize = 9),
+      info = info
+    )
+    expect_equal(
+      vl_strwidth(lab, fontsize = 9),
+      vl_strwidth(ref, fontsize = 9),
+      info = info
+    )
+    # Drawn, it is the same two lines: native SVG text sets each on its own,
+    # without the separator.
+    s <- vl_scene(2, 1) |> vl_draw(vl_text_grob(lab, gp = gp))
+    r <- vl_scene(2, 1) |> vl_draw(vl_text_grob(ref, gp = gp))
+    expect_identical(svg_text(s), svg_text(r), info = info)
+    expect_identical(vl_md(lab), vl_md(ref), info = info)
+  }
+})
