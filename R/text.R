@@ -708,10 +708,17 @@ vl_font_metrics <- function(
 #
 # The break decision is made on the *shaped* width of each candidate line, not
 # on a sum of per-word advances, so kerning and any active OpenType feature are
-# accounted for and a line can never render wider than it measured. Candidates
-# for one output line are shaped in a single batched call; they are short,
-# repeat heavily across a figure, and go through the same cache as everything
-# else.
+# accounted for and a line can never render wider than it measured.
+#
+# Shaping every prefix of the remaining words for each line is cubic in the
+# paragraph length, so the words are shaped once and their advances, joined by
+# the width of a space, give an estimate of where the line breaks. Only a few
+# candidate lines around that estimate are shaped; the window moves up or down
+# until it holds the longest candidate that fits. Where the shaped width grows
+# with each added word, that is the break an exhaustive search over every
+# prefix finds. Bidirectional text or a zero-width joiner can shape a longer
+# prefix narrower than a shorter one; there the window can stop at a shorter
+# run of words than the longest one that fits.
 #
 # A word that cannot fit on a line of its own is placed anyway rather than being
 # broken: hyphenation needs a dictionary, and a silently clipped label is worse
@@ -725,6 +732,14 @@ vl_font_metrics <- function(
   size,
   features = NULL
 ) {
+  shaped_w <- function(x) {
+    vapply(
+      .shape_cached(x, family, italic, weight, size, features),
+      `[[`,
+      double(1),
+      "w"
+    )
+  }
   out <- character(0)
   for (para in .label_lines(label)) {
     words <- strsplit(para, "[ \t]+")[[1]]
@@ -733,25 +748,44 @@ vl_font_metrics <- function(
       out <- c(out, "") # a blank line is a paragraph break, and must survive
       next
     }
+    n <- length(words)
+    word_w <- shaped_w(words)
+    space_w <- shaped_w(" ")
     i <- 1L
-    while (i <= length(words)) {
-      j <- seq.int(i, length(words))
-      cand <- vapply(
-        j,
-        function(k) paste(words[i:k], collapse = " "),
-        character(1)
-      )
-      w <- vapply(
-        .shape_cached(cand, family, italic, weight, size, features),
-        `[[`,
-        double(1),
-        "w"
-      )
-      # Widths grow with each added word, so the fitting candidates are a prefix.
-      ok <- which(w <= width)
-      take <- if (length(ok)) max(ok) else 1L
-      out <- c(out, cand[take])
-      i <- i + take
+    while (i <= n) {
+      est <- cumsum(word_w[i:n] + space_w) - space_w
+      k <- i - 1L + max(1L, sum(est <= width))
+      lo <- max(i, k - 1L)
+      hi <- min(n, k + 1L)
+      step <- 2L
+      take <- NA_integer_ # the longest candidate known to fit so far
+      repeat {
+        m <- lo:hi
+        cand <- vapply(
+          m,
+          function(e) paste(words[i:e], collapse = " "),
+          character(1)
+        )
+        ok <- m[shaped_w(cand) <= width]
+        if (length(ok) == length(m) && hi < n) {
+          take <- hi
+          lo <- hi + 1L
+          hi <- min(n, hi + step)
+        } else if (!length(ok) && lo > i && is.na(take)) {
+          hi <- lo - 1L
+          lo <- max(i, lo - step)
+        } else {
+          if (length(ok)) {
+            take <- max(ok)
+          } else if (is.na(take)) {
+            take <- i
+          }
+          break
+        }
+        step <- step * 2L
+      }
+      out <- c(out, paste(words[i:take], collapse = " "))
+      i <- take + 1L
     }
   }
   out
