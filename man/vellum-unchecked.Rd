@@ -432,9 +432,9 @@ than intended. \code{new_vl_unit()}, \code{new_vl_text_grob()}, \code{new_vl_lin
 and \code{new_vl_path_grob()} hand anything beyond their plain case (a derived
 unit, a text grob set in a box or styled per label, a line with an arrow,
 caps, an offset or a width profile, coordinates of unequal lengths) to the
-checked constructor. Once per session they
-are compared with the checked constructors on default inputs; if they build
-anything else (an S7 release that stores objects differently, say), every
-call goes to the checked constructor.
+checked constructor. Once per session they are compared with the checked
+constructors on default inputs; if they build anything else (an S7 release
+that stores objects differently, say), every call goes to the checked
+constructor.
 }
 \keyword{internal}

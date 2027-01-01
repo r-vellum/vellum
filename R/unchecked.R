@@ -16,10 +16,10 @@
 #' and `new_vl_path_grob()` hand anything beyond their plain case (a derived
 #' unit, a text grob set in a box or styled per label, a line with an arrow,
 #' caps, an offset or a width profile, coordinates of unequal lengths) to the
-#' checked constructor. Once per session they
-#' are compared with the checked constructors on default inputs; if they build
-#' anything else (an S7 release that stores objects differently, say), every
-#' call goes to the checked constructor.
+#' checked constructor. Once per session they are compared with the checked
+#' constructors on default inputs; if they build anything else (an S7 release
+#' that stores objects differently, say), every call goes to the checked
+#' constructor.
 #'
 #' @inheritParams vl_gpar
 #' @inheritParams vl_viewport
@@ -460,7 +460,7 @@ new_vl_lines_grob <- function(
       vp = vp,
       id = id,
       role = role,
-      keys = if (!is.null(key)) as.character(key),
+      keys = if (!is.null(key)) .key_text(key),
       meta = NULL,
       x = xy$x,
       y = xy$y,
@@ -540,7 +540,7 @@ new_vl_path_grob <- function(
       vp = vp,
       id = id,
       role = role,
-      keys = if (!is.null(key)) as.character(key),
+      keys = if (!is.null(key)) .key_text(key),
       meta = NULL,
       x = xy$x,
       y = xy$y,

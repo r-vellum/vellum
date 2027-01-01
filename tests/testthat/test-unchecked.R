@@ -135,6 +135,12 @@ test_that("new_vl_lines_grob() builds the grob vl_lines_grob() builds", {
   # a summed unit, as a marker offset from a data position builds
   sx <- vl_unit(c(1, 2), "native") + vl_unit(c(0.5, -0.5), "mm")
   expect_identical(new_vl_lines_grob(sx, 1:2), vl_lines_grob(sx, 1:2))
+  # a whole double key is written in full, as the checked constructor writes it
+  expect_identical(
+    new_vl_lines_grob(0:1, 0:1, key = 1e5),
+    vl_lines_grob(0:1, 0:1, key = 1e5)
+  )
+  expect_identical(new_vl_lines_grob(0:1, 0:1, key = 1e5)@keys, "100000")
   # an arrow, a width profile or recycled coordinates: built by vl_lines_grob()
   expect_identical(
     new_vl_lines_grob(0:1, 0:1, arrow = vl_arrow()),
@@ -168,6 +174,10 @@ test_that("new_vl_path_grob() builds the grob vl_path_grob() builds", {
   expect_identical(
     new_vl_path_grob(sx, y, path_id = rep(1:2, each = 3), key = "k"),
     vl_path_grob(sx, y, path_id = rep(1:2, each = 3), key = "k")
+  )
+  expect_identical(
+    new_vl_path_grob(x, y, key = 1e5),
+    vl_path_grob(x, y, key = 1e5)
   )
   # an id per point (the deprecated grouping) or a misfit path_id: checked
   expect_error(new_vl_path_grob(x, y, path_id = 1:2), "one value per point")
