@@ -304,8 +304,8 @@ grob_points <- S7::new_class(
   # Guard the shape here too (not only in points_grob): an unknown shape reaching
   # the compile method would otherwise map to NA and fail with a cryptic `if(NA)`.
   validator = function(self) {
-    bad <- setdiff(unique(self@shape), names(.marker_codes))
-    if (length(bad)) {
+    if (anyNA(match(self@shape, names(.marker_codes)))) {
+      bad <- setdiff(unique(self@shape), names(.marker_codes))
       sprintf("unknown point shape(s): %s", paste(bad, collapse = ", "))
     }
   }

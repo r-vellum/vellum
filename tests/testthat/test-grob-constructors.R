@@ -209,6 +209,18 @@ test_that("grob constructors coerce numerics to units and recycle", {
 
 test_that("point shape is validated (constructor and S7 class)", {
   expect_error(vl_points_grob(0.5, 0.5, shape = "pentagon"), "shape")
+  # one unknown shape among many is named; a missing one is refused
+  expect_error(
+    vl_points_grob(
+      1:4 / 5,
+      0.5,
+      shape = c("circle", "pentagon", "square", "circle")
+    ),
+    "pentagon"
+  )
+  expect_error(vl_points_grob(0.5, 0.5, shape = NA), "shape")
+  g <- vl_points_grob(1:2 / 3, 0.5, shape = c("circle", "square"))
+  expect_error(g@shape <- c("circle", "pentagon"), "pentagon")
   # a bad shape reaching the class directly is caught too (was a cryptic if(NA))
   expect_error(
     grob_points(
