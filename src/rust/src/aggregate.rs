@@ -84,15 +84,17 @@ impl GridBounds {
         }
         let mut col = cf as usize;
         let mut row = rf as usize;
+        // The max edge folds in; a point past it does not. Tested through the
+        // scale's sign, so reversed limits (`x1 < x0`) keep the same rule.
         if col >= self.nx {
-            if px <= self.x1 {
+            if (px - self.x1) * self.sx <= 0.0 {
                 col = self.nx - 1; // include the max edge
             } else {
                 return None;
             }
         }
         if row >= self.ny {
-            if py >= self.y0 {
+            if (self.y0 - py) * self.sy <= 0.0 {
                 row = self.ny - 1;
             } else {
                 return None;
@@ -574,4 +576,31 @@ extendr_module! {
     fn rs_aggregate_segments;
     fn rs_aggregate_lines;
     fn rs_attractor;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_point_on_the_max_edge_falls_in_the_last_cell() {
+        let gb = GridBounds::new(4, 2, 0.0, 10.0, 0.0, 1.0).unwrap();
+        assert_eq!(gb.cell(10.0, 0.0), Some((3, 1)));
+        assert_eq!(gb.cell(0.0, 1.0), Some((0, 0)));
+        assert_eq!(gb.cell(10.000001, 0.5), None);
+        assert_eq!(gb.cell(5.0, -0.000001), None);
+        assert_eq!(gb.cell(f64::NAN, 0.5), None);
+    }
+
+    #[test]
+    fn reversed_limits_leave_out_points_past_either_edge() {
+        let gb = GridBounds::new(4, 2, 10.0, 0.0, 1.0, 0.0).unwrap();
+        // x runs 10 -> 0 left to right, y runs 0 (top) -> 1 (bottom).
+        assert_eq!(gb.cell(10.0, 0.0), Some((0, 0)));
+        assert_eq!(gb.cell(0.0, 1.0), Some((3, 1)));
+        assert_eq!(gb.cell(-5.0, 0.5), None);
+        assert_eq!(gb.cell(15.0, 0.5), None);
+        assert_eq!(gb.cell(5.0, 2.0), None);
+        assert_eq!(gb.cell(5.0, -1.0), None);
+    }
 }
