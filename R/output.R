@@ -6,7 +6,9 @@
 #' figures, one facet per page, an animation as a contact sheet.
 #'
 #' Pages may differ in size — each carries its own page box — so a landscape
-#' figure can sit between two portrait ones.
+#' figure can sit between two portrait ones. As in [vl_render()], a page side
+#' over 200 inches (14,400 pt) is valid PDF that Adobe Acrobat and some other
+#' viewers shrink or refuse.
 #'
 #' Tagging follows each page's own metadata, exactly as it does for a
 #' single-page render (see the [accessible output
