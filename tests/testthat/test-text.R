@@ -865,3 +865,38 @@ test_that("SVG and PPTX name the font text in a missing family was drawn in", {
     typeface(pptx_slide(mk("")))
   )
 })
+
+test_that("wrapping breaks each line after the longest run of words that fits", {
+  # The break for each line is the one an exhaustive search over every prefix
+  # of the remaining words finds, for a paragraph long enough that the
+  # estimate from word widths must be corrected up and down.
+  set.seed(3)
+  pool <- c("a", "I", "Wavy", "AVATAR", "office", "To", "kerning", "WAW", "yo")
+  words <- sample(pool, 150, TRUE)
+  txt <- paste(words, collapse = " ")
+  exhaustive <- function(words, width) {
+    out <- character(0)
+    i <- 1L
+    while (i <= length(words)) {
+      cand <- vapply(
+        i:length(words),
+        function(k) paste(words[i:k], collapse = " "),
+        character(1)
+      )
+      w <- vapply(
+        .shape_cached(cand, "", FALSE, "normal", 11),
+        `[[`,
+        double(1),
+        "w"
+      )
+      take <- max(c(1L, which(w <= width)))
+      out <- c(out, cand[take])
+      i <- i + take
+    }
+    out
+  }
+  for (width in c(3, 40, 97.5, 180, 1e4)) {
+    got <- .wrap_label(txt, width, "", FALSE, "normal", 11)
+    expect_identical(got, exhaustive(words, width))
+  }
+})
