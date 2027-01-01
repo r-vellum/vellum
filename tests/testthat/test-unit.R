@@ -29,6 +29,17 @@ test_that("vl_unit() with one unit name builds what a recycled name builds", {
   expect_error(vl_unit(1:3, "furlong"), "Unknown unit")
 })
 
+test_that("vl_unit() drops names given with the values", {
+  named <- vl_unit(c(a = 1, b = 2), "mm")
+  expect_identical(named, vl_unit(c(1, 2), "mm"))
+  mixed <- vl_unit(c(a = 1, b = 2), c("mm", "char"))
+  expect_identical(mixed, vl_unit(c(1, 2), c("mm", "char")))
+  measured <- vl_unit(c(a = 1), "strwidth", list(label = "x"))
+  expect_null(names(vctrs::field(measured, "value")))
+  # Named and unnamed units combine.
+  expect_length(vctrs::vec_c(named, vl_unit(3, "mm")), 3L)
+})
+
 test_that("format / print show value+unit", {
   expect_equal(format(vl_unit(c(1, 2), c("npc", "mm"))), c("1npc", "2mm"))
 })
