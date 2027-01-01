@@ -508,6 +508,19 @@ test_that("a single label never moves", {
   expect_identical(vl_scene_png(vl_repel(s)), vl_scene_png(s))
 })
 
+test_that("label pushes add up in the order a plain loop adds them", {
+  # 1e16 + 1 rounds back to 1e16, so adding the ones one at a time after it
+  # leaves 1e16, while adding them together first would give 1e16 + 2.
+  who <- c(1L, 1L, 1L, 2L, 3L, 3L)
+  val <- c(1e16, 1, 1, 5, 1, 1e16)
+  loop <- c(0, 0, 0)
+  for (k in seq_along(who)) {
+    loop[who[k]] <- loop[who[k]] + val[k]
+  }
+  expect_identical(.place_fold(c(0, 0, 0), who, val), loop)
+  expect_identical(.place_fold(c(1, 2), integer(0), numeric(0)), c(1, 2))
+})
+
 test_that("obstacles are per element, not per batch", {
   # A batched mark is one node whose box is the union of every element. If the
   # solver used that, a scatter would read as one panel-sized obstacle and no

@@ -136,8 +136,6 @@ vl_place <- function(
   b <- .scene_to_backend(scene)
   nodes <- .resolved_nodes(scene, b)
   dpi <- scene@dpi
-  pad <- padding / 25.4 * dpi
-  cap <- max_shift / 25.4 * dpi
 
   # Labels come from the per-NODE table: a vectorised text grob compiles to one
   # node per label, so its node box is already the label's box -- and the node
@@ -148,29 +146,58 @@ vl_place <- function(
   all_obs <- .obstacle_boxes(scene, b)
   is_obs <- .pick_nodes(all_obs, avoid, !(all_obs$node %in% lab$node))
   obs <- all_obs[is_obs, , drop = FALSE]
-  empty <- data.frame(
-    name = character(0),
-    index = integer(0),
-    x0 = numeric(0),
-    y0 = numeric(0),
-    x1 = numeric(0),
-    y1 = numeric(0),
-    dx = numeric(0),
-    dy = numeric(0),
-    resolved = logical(0)
-  )
   if (!nrow(lab)) {
-    return(empty)
+    return(data.frame(
+      name = character(0),
+      index = integer(0),
+      x0 = numeric(0),
+      y0 = numeric(0),
+      x1 = numeric(0),
+      y1 = numeric(0),
+      dx = numeric(0),
+      dy = numeric(0),
+      resolved = logical(0)
+    ))
   }
 
+  st <- .place_setup(
+    lab,
+    obs,
+    dim = b$dim(),
+    pad = padding / 25.4 * dpi,
+    cap = max_shift / 25.4 * dpi
+  )
+  pos <- .place_relax(st, max_iter, pull)
+  pos <- .place_repair(st, pos$cx, pos$cy)
+  clear <- .place_clear(st, pos$cx, pos$cy)
+
+  data.frame(
+    name = lab$name,
+    index = unlist(lapply(rle(lab$name)$lengths, seq_len), use.names = FALSE),
+    x0 = lab$x0,
+    y0 = lab$y0,
+    x1 = lab$x1,
+    y1 = lab$y1,
+    # Device y grows downward; a unit offset is in user space, where it grows up.
+    dx = (pos$cx - st$ax) / dpi * 25.4,
+    dy = -(pos$cy - st$ay) / dpi * 25.4,
+    resolved = clear,
+    row.names = NULL,
+    stringsAsFactors = FALSE
+  )
+}
+
+# The fixed geometry of a placement problem, in device px: each label's
+# padded half-extents, anchor, the bound it must stay inside and the
+# obstacles it can meet, plus each obstacle's centre and half-extents. `pad`
+# and `cap` (the travel budget) are in px too.
+.place_setup <- function(lab, obs, dim, pad, cap) {
   # Half-extents, padded. The solver works on centres; boxes are reconstructed
   # from centre +- half-extent throughout.
   hw <- (lab$x1 - lab$x0) / 2 + pad
   hh <- (lab$y1 - lab$y0) / 2 + pad
   ax <- (lab$x0 + lab$x1) / 2
   ay <- (lab$y0 + lab$y1) / 2
-  cx <- ax
-  cy <- ay
 
   # Keep labels on the page.
   #
@@ -186,7 +213,6 @@ vl_place <- function(
   # not. A label centred outside the region was put there on purpose: its
   # bound is widened to include its anchor, so it is left where the author
   # put it.
-  dim <- .scene_to_backend(scene)$dim()
   clip_lo_x <- pmax(0, lab$clip_x0)
   clip_lo_y <- pmax(0, lab$clip_y0)
   clip_hi_x <- pmin(dim[1], lab$clip_x1)
@@ -207,24 +233,16 @@ vl_place <- function(
   bad <- !is.finite(lo_y) | !is.finite(hi_y) | lo_y > hi_y
   lo_y[bad] <- ay[bad]
   hi_y[bad] <- ay[bad]
-  # Start inside the bound, so a label with nothing to collide with still
-  # comes in from the edge.
-  cx <- pmin(pmax(cx, lo_x), hi_x)
-  cy <- pmin(pmax(cy, lo_y), hi_y)
-  in_bounds <- function(px, py, i) {
-    px >= lo_x[i] & px <= hi_x[i] & py >= lo_y[i] & py <= hi_y[i]
-  }
+  # The anchor brought inside the bound. Relaxation starts here, so a label
+  # with nothing to collide with still comes in from the edge, and the repair
+  # rings centre here, as a label at the border has to come in from it anyway.
+  hx <- pmin(pmax(ax, lo_x), hi_x)
+  hy <- pmin(pmax(ay, lo_y), hi_y)
 
-  # Resolve collisions to just BEYOND contact. Pushing to exactly zero overlap
-  # leaves every separation on a floating-point knife edge, where "do these
-  # boxes touch" is decided by the last bit of the arithmetic -- so labels the
-  # solver had in fact separated still reported as colliding.
-  eps <- 0.5
   ohw <- (obs$x1 - obs$x0) / 2
   ohh <- (obs$y1 - obs$y0) / 2
   ox <- (obs$x0 + obs$x1) / 2
   oy <- (obs$y0 + obs$y1) / 2
-  n <- nrow(lab)
 
   # An obstacle a label cannot escape is not an obstacle -- it is background.
   #
@@ -252,7 +270,20 @@ vl_place <- function(
   #
   # Naming an obstacle explicitly via `avoid` does not bypass this. An obstacle
   # that contains the label cannot be avoided by moving the label, whoever asked.
-  contains_label <- function(i) {
+  #
+  # Each label also keeps only the obstacles it can reach. Relaxation holds a
+  # label within `cap` of its anchor and then clamps it into its bound; the
+  # repair rings reach at most the larger of `cap` and the first radius from
+  # the clamped anchor. An obstacle that overlaps no box centred in that
+  # span never meets the label, so dropping it changes no result, and it
+  # takes the solve from labels x obstacles to labels x nearby obstacles. The
+  # 1 px slack absorbs rounding in the radial clamp.
+  ring_reach <- pmax(cap, pmin(hw, hh))
+  reach_x0 <- pmin(pmin(pmax(ax - cap, lo_x), hi_x), hx - ring_reach) - hw - 1
+  reach_x1 <- pmax(pmin(pmax(ax + cap, lo_x), hi_x), hx + ring_reach) + hw + 1
+  reach_y0 <- pmin(pmin(pmax(ay - cap, lo_y), hi_y), hy - ring_reach) - hh - 1
+  reach_y1 <- pmax(pmin(pmax(ay + cap, lo_y), hi_y), hy + ring_reach) + hh + 1
+  live <- lapply(seq_len(nrow(lab)), function(i) {
     if (!nrow(obs)) {
       return(integer(0))
     }
@@ -260,19 +291,75 @@ vl_place <- function(
       obs$x1 >= lab$x1[i] &
       obs$y0 <= lab$y0[i] &
       obs$y1 >= lab$y1[i]
-    which(!inside)
-  }
-  live <- lapply(seq_len(n), contains_label)
+    reach <- c(reach_x0[i], reach_x1[i], reach_y0[i], reach_y1[i])
+    if (!all(is.finite(reach))) {
+      return(which(!inside))
+    }
+    which(
+      !inside &
+        ox + ohw > reach[1] &
+        ox - ohw < reach[2] &
+        oy + ohh > reach[3] &
+        oy - ohh < reach[4]
+    )
+  })
 
-  # Force relaxation. Overlaps are resolved along the axis of *least* separation
-  # (the minimum-translation direction), which moves a label out of a collision
-  # the short way instead of drifting it diagonally.
-  #
-  # The best configuration seen is remembered and returned. Relaxation on a
-  # crowded page does not converge monotonically -- a label that has just come
-  # clear gets eased back toward its anchor and can re-collide -- so without
-  # this the answer depends on which point of the oscillation `max_iter` happens
-  # to land on, and can be worse than an earlier state.
+  list(
+    n = nrow(lab),
+    cap = cap,
+    hw = hw,
+    hh = hh,
+    ax = ax,
+    ay = ay,
+    hx = hx,
+    hy = hy,
+    lo_x = lo_x,
+    hi_x = hi_x,
+    lo_y = lo_y,
+    hi_y = hi_y,
+    ox = ox,
+    oy = oy,
+    ohw = ohw,
+    ohh = ohh,
+    live = live
+  )
+}
+
+# Force relaxation over the problem `st` from `.place_setup()`. Returns the
+# best label centres seen, as `list(cx, cy)`.
+#
+# Overlaps are resolved along the axis of *least* separation (the
+# minimum-translation direction), which moves a label out of a collision the
+# short way instead of drifting it diagonally.
+#
+# The best configuration seen is remembered and returned. Relaxation on a
+# crowded page does not converge monotonically -- a label that has just come
+# clear gets eased back toward its anchor and can re-collide -- so without
+# this the answer depends on which point of the oscillation `max_iter` happens
+# to land on, and can be worse than an earlier state.
+.place_relax <- function(st, max_iter, pull) {
+  n <- st$n
+  hw <- st$hw
+  hh <- st$hh
+  ax <- st$ax
+  ay <- st$ay
+  ox <- st$ox
+  oy <- st$oy
+  ohw <- st$ohw
+  ohh <- st$ohh
+  live <- st$live
+  cap <- st$cap
+  # Resolve collisions to just BEYOND contact. Pushing to exactly zero overlap
+  # leaves every separation on a floating-point knife edge, where "do these
+  # boxes touch" is decided by the last bit of the arithmetic -- so labels the
+  # solver had in fact separated still reported as colliding.
+  eps <- 0.5
+  pl <- rep(seq_len(n), lengths(live))
+  pj <- unlist(live, use.names = FALSE)
+  lim_x <- hw[pl] + ohw[pj]
+  lim_y <- hh[pl] + ohh[pj]
+  cx <- st$hx
+  cy <- st$hy
   best_cx <- cx
   best_cy <- cy
   best_pen <- Inf
@@ -315,36 +402,30 @@ vl_place <- function(
         }
       }
     }
-    # Label vs obstacle: only the label yields.
-    if (nrow(obs)) {
-      for (i in seq_len(n)) {
-        j <- live[[i]]
-        if (!length(j)) {
-          next
+    # Label vs obstacle: only the label yields. Every (label, obstacle) pair
+    # is tested at once; the pushes are then added in pair order, one label's
+    # after another's, the order a loop over labels would add them in.
+    if (length(pl)) {
+      dx <- cx[pl] - ox[pj]
+      dy <- cy[pl] - oy[pj]
+      ox_ <- lim_x - abs(dx)
+      oy_ <- lim_y - abs(dy)
+      hit <- which(ox_ > 0 & oy_ > 0)
+      if (length(hit)) {
+        ox_ <- ox_[hit]
+        oy_ <- oy_[hit]
+        on_x <- ox_ < oy_
+        push <- ifelse(on_x, sign(dx[hit]), sign(dy[hit]))
+        push[push == 0] <- 1
+        step <- push * (ifelse(on_x, ox_, oy_) + eps)
+        who <- pl[hit]
+        fx <- .place_fold(fx, who[on_x], step[on_x])
+        fy <- .place_fold(fy, who[!on_x], step[!on_x])
+        hit_any[who] <- TRUE
+        for (v in pmin(ox_, oy_)) {
+          pen <- pen + v
         }
-        dx <- cx[i] - ox[j]
-        dy <- cy[i] - oy[j]
-        ox_ <- (hw[i] + ohw[j]) - abs(dx)
-        oy_ <- (hh[i] + ohh[j]) - abs(dy)
-        hit <- which(ox_ > 0 & oy_ > 0)
-        for (k in hit) {
-          if (ox_[k] < oy_[k]) {
-            push <- sign(dx[k])
-            if (push == 0) {
-              push <- 1
-            }
-            fx[i] <- fx[i] + push * (ox_[k] + eps)
-          } else {
-            push <- sign(dy[k])
-            if (push == 0) {
-              push <- 1
-            }
-            fy[i] <- fy[i] + push * (oy_[k] + eps)
-          }
-          hit_any[i] <- TRUE
-          pen <- pen + min(ox_[k], oy_[k])
-          moved <- TRUE
-        }
+        moved <- TRUE
       }
     }
     # Score by total overlap DEPTH, not by a count of collisions. A count
@@ -385,56 +466,89 @@ vl_place <- function(
     }
     # ...and to the page/clip region, so a collision is never resolved by
     # pushing a label out of sight.
-    cx <- pmin(pmax(cx, lo_x), hi_x)
-    cy <- pmin(pmax(cy, lo_y), hi_y)
+    cx <- pmin(pmax(cx, st$lo_x), st$hi_x)
+    cy <- pmin(pmax(cy, st$lo_y), st$hi_y)
   }
+  list(cx = best_cx, cy = best_cy)
+}
 
-  cx <- best_cx
-  cy <- best_cy
-
-  # Greedy repair. Relaxation is a local method: it slides a label out of the
-  # collision it is in, and cannot consider that the far side of its anchor was
-  # free all along. For each label still colliding, try candidate positions on a
-  # ring of directions and radii around the anchor and take the nearest one that
-  # is clear -- which is how dedicated label placers work, and what local
-  # relaxation on its own reliably misses.
-  hits <- function(i, px, py, obstacles = TRUE) {
-    others <- setdiff(seq_len(n), i)
-    lab_hit <- length(others) > 0 &&
-      any(
-        abs(cx[others] - px) < (hw[others] + hw[i]) - 1e-9 &
-          abs(cy[others] - py) < (hh[others] + hh[i]) - 1e-9
-      )
-    j <- if (obstacles) live[[i]] else integer(0)
-    obs_hit <- length(j) > 0 &&
-      any(
-        abs(ox[j] - px) < (ohw[j] + hw[i]) - 1e-9 &
-          abs(oy[j] - py) < (ohh[j] + hh[i]) - 1e-9
-      )
-    lab_hit || obs_hit
+# `acc` with each `val` added to `acc[who]`, one at a time in the order
+# given, as a loop would add them; `who` runs in non-decreasing order. The
+# k-th value of every label is added in one vector step, so the loop runs
+# once per value of the busiest label rather than once per value, and each
+# label's sum is rounded exactly as the plain loop rounds it.
+.place_fold <- function(acc, who, val) {
+  if (!length(who)) {
+    return(acc)
   }
+  rank <- sequence(rle(who)$lengths)
+  for (k in split(seq_along(who), rank)) {
+    acc[who[k]] <- acc[who[k]] + val[k]
+  }
+  acc
+}
+
+# Whether label `i`, centred at each of the candidate points `px`, `py`,
+# would overlap another label (at centres `cx`, `cy`) or one of the
+# obstacles `j`. One logical per candidate.
+.place_hits <- function(st, cx, cy, i, px, py, j = st$live[[i]]) {
+  o <- seq_len(st$n)[-i]
+  lab_hit <- if (length(o)) {
+    colSums(
+      abs(outer(cx[o], px, "-")) < (st$hw[o] + st$hw[i]) - 1e-9 &
+        abs(outer(cy[o], py, "-")) < (st$hh[o] + st$hh[i]) - 1e-9
+    ) >
+      0
+  } else {
+    logical(length(px))
+  }
+  obs_hit <- if (length(j)) {
+    colSums(
+      abs(outer(st$ox[j], px, "-")) < (st$ohw[j] + st$hw[i]) - 1e-9 &
+        abs(outer(st$oy[j], py, "-")) < (st$ohh[j] + st$hh[i]) - 1e-9
+    ) >
+      0
+  } else {
+    logical(length(px))
+  }
+  lab_hit | obs_hit
+}
+
+# Greedy repair. Relaxation is a local method: it slides a label out of the
+# collision it is in, and cannot consider that the far side of its anchor was
+# free all along. For each label still colliding, try candidate positions on a
+# ring of directions and radii around the anchor and take the nearest one that
+# is clear -- which is how dedicated label placers work, and what local
+# relaxation on its own reliably misses. Returns the centres as
+# `list(cx, cy)`.
+.place_repair <- function(st, cx, cy) {
   ang <- seq(0, 2 * pi, length.out = 17)[-17]
   # The nearest candidate on the rings around label `i`'s anchor that is
   # clear (of other labels and, with `obstacles`, of the marks too), or NULL.
-  # The rings centre on the anchor brought inside the bound, as a label at
-  # the border has to come in from it anyway.
-  hx <- pmin(pmax(ax, lo_x), hi_x)
-  hy <- pmin(pmax(ay, lo_y), hi_y)
   ring <- function(i, obstacles) {
+    near <- if (obstacles) st$live[[i]] else integer(0)
     # Radii from just-clear to the travel budget. Nearest-first, so a label
     # never moves further than it has to. A wide label clears a neighbour
     # above or below it at about its height, so the rings start there.
-    for (rad in seq(min(hw[i], hh[i]), cap, length.out = 12)) {
-      px <- hx[i] + rad * cos(ang)
-      py <- hy[i] + rad * sin(ang)
+    for (rad in seq(min(st$hw[i], st$hh[i]), st$cap, length.out = 12)) {
+      px <- st$hx[i] + rad * cos(ang)
+      py <- st$hy[i] + rad * sin(ang)
       ok <- which(
-        in_bounds(px, py, i) &
-          !vapply(
-            seq_along(ang),
-            function(k) hits(i, px[k], py[k], obstacles),
-            logical(1)
-          )
+        px >= st$lo_x[i] &
+          px <= st$hi_x[i] &
+          py >= st$lo_y[i] &
+          py <= st$hi_y[i]
       )
+      if (length(ok)) {
+        # Only the obstacles within this ring's reach can meet a candidate on
+        # it; the 1 px slack absorbs rounding in the candidate positions.
+        j <- near[which(
+          abs(st$ox[near] - st$hx[i]) < rad + st$ohw[near] + st$hw[i] + 1 &
+            abs(st$oy[near] - st$hy[i]) < rad + st$ohh[near] + st$hh[i] + 1
+        )]
+        ok <- ok[!.place_hits(st, cx, cy, i, px[ok], py[ok], j)]
+        ok <- ok[!is.na(ok)]
+      }
       if (length(ok)) {
         # Among the clear candidates at this radius, the one closest to where
         # relaxation had already pushed the label -- so the two passes agree
@@ -445,14 +559,14 @@ vl_place <- function(
     }
     NULL
   }
-  for (i in seq_len(n)) {
-    if (!hits(i, cx[i], cy[i])) {
+  for (i in seq_len(st$n)) {
+    if (!.place_hits(st, cx, cy, i, cx[i], cy[i])) {
       next
     }
     # Where no spot is clear of everything, one clear of the other labels
     # still beats overprinting them: a label over a mark stays legible.
     at <- ring(i, TRUE)
-    if (is.null(at) && hits(i, cx[i], cy[i], FALSE)) {
+    if (is.null(at) && .place_hits(st, cx, cy, i, cx[i], cy[i], integer(0))) {
       at <- ring(i, FALSE)
     }
     if (!is.null(at)) {
@@ -460,40 +574,29 @@ vl_place <- function(
       cy[i] <- at[2]
     }
   }
+  list(cx = cx, cy = cy)
+}
 
-  # Did each label end up clear of everything?
-  clear <- vapply(
-    seq_len(n),
+# Whether each label at centres `cx`, `cy` ends up clear of every other label
+# and of every obstacle it can meet.
+.place_clear <- function(st, cx, cy) {
+  vapply(
+    seq_len(st$n),
     function(i) {
-      others <- setdiff(seq_len(n), i)
+      o <- seq_len(st$n)[-i]
       lab_hit <- any(
-        abs(cx[others] - cx[i]) < (hw[others] + hw[i]) &
-          abs(cy[others] - cy[i]) < (hh[others] + hh[i])
+        abs(cx[o] - cx[i]) < (st$hw[o] + st$hw[i]) &
+          abs(cy[o] - cy[i]) < (st$hh[o] + st$hh[i])
       )
-      j <- live[[i]]
+      j <- st$live[[i]]
       obs_hit <- length(j) > 0 &&
         any(
-          abs(ox[j] - cx[i]) < (ohw[j] + hw[i]) &
-            abs(oy[j] - cy[i]) < (ohh[j] + hh[i])
+          abs(st$ox[j] - cx[i]) < (st$ohw[j] + st$hw[i]) &
+            abs(st$oy[j] - cy[i]) < (st$ohh[j] + st$hh[i])
         )
       !(lab_hit || obs_hit)
     },
     logical(1)
-  )
-
-  data.frame(
-    name = lab$name,
-    index = unlist(lapply(rle(lab$name)$lengths, seq_len), use.names = FALSE),
-    x0 = lab$x0,
-    y0 = lab$y0,
-    x1 = lab$x1,
-    y1 = lab$y1,
-    # Device y grows downward; a unit offset is in user space, where it grows up.
-    dx = (cx - ax) / dpi * 25.4,
-    dy = -(cy - ay) / dpi * 25.4,
-    resolved = clear,
-    row.names = NULL,
-    stringsAsFactors = FALSE
   )
 }
 
