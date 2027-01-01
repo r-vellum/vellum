@@ -27,3 +27,5 @@
 ^Rplots\.pdf$
 ^tests/testthat/Rplots\.pdf$
 ^inst/benchmarks$
+^inst/fonts/STIXTwoMath-Regular\.otf$
+^tools/math-font\.sh$
