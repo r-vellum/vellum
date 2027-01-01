@@ -444,12 +444,13 @@ test_that("path_grob takes a semantic id and groups rings by path_id", {
 })
 
 test_that("an id with one value per point still groups rings, with a warning", {
-  withr::local_options(rlib_warning_verbosity = "verbose")
+  withr::local_options(lifecycle_verbosity = "warning")
   x <- c(0.1, 0.9, 0.9, 0.1, 0.4, 0.6, 0.6, 0.4)
   y <- c(0.1, 0.1, 0.9, 0.9, 0.4, 0.4, 0.6, 0.6)
   expect_warning(
     old <- vl_path_grob(x, y, id = rep(1:2, each = 4)),
-    class = "vellum_deprecated_path_id"
+    "path_id",
+    class = "lifecycle_warning_deprecated"
   )
   new <- vl_path_grob(x, y, path_id = rep(1:2, each = 4))
   expect_identical(old, new)

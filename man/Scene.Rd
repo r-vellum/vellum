@@ -312,6 +312,13 @@ Render and return the whole image as row-major RGBA bytes
 \verb{[r, g, b, a, ...]} (top-left origin, x fastest).
 }
 
+\subsection{Method \code{rgba_packed}}{
+Render and return the whole image as one packed RGBA integer per pixel
+(red in the low byte, alpha in the high byte), row-major from the
+top-left: the layout of an R \code{nativeRaster}, at a quarter of the
+memory of \code{rgba()}.
+}
+
 \subsection{Method \code{content_bbox}}{
 Render and return the tight bounding box of non-transparent content as
 \code{c(min_x, min_y, max_x, max_y)} (device px, inclusive), or an empty vector
