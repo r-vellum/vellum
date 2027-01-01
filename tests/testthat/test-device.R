@@ -230,3 +230,25 @@ test_that("a ggplot without identity columns draws as before", {
   p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
   expect_true(all(is.na(vl_scene_model(as_vellum(p))$elements$key)))
 })
+
+test_that("as_vellum() leaves the user's active graphics device current", {
+  f1 <- withr::local_tempfile(fileext = ".png")
+  f2 <- withr::local_tempfile(fileext = ".png")
+  grDevices::png(f1)
+  d1 <- grDevices::dev.cur()
+  grDevices::png(f2)
+  d2 <- grDevices::dev.cur()
+  on.exit(
+    {
+      grDevices::dev.off(d2)
+      grDevices::dev.off(d1)
+    },
+    add = TRUE
+  )
+  grDevices::dev.set(d2)
+  as_vellum(grid::rectGrob())
+  expect_identical(grDevices::dev.cur(), d2)
+  grDevices::dev.set(d1)
+  as_vellum(grid::rectGrob())
+  expect_identical(grDevices::dev.cur(), d1)
+})

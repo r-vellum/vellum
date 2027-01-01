@@ -70,8 +70,17 @@
 #' @export
 as_vellum <- function(x, width = 7, height = 7, dpi = 96, bg = "white") {
   grob <- .as_grid_grob(x)
+  # `dev.off()` makes the next open device current, not the one that was, so
+  # the user's active device is set back explicitly.
+  old_dev <- grDevices::dev.cur()
   grDevices::pdf(nullfile(), width = width, height = height)
-  on.exit(grDevices::dev.off(), add = TRUE)
+  on.exit(
+    {
+      grDevices::dev.off()
+      if (old_dev > 1L) grDevices::dev.set(old_dev)
+    },
+    add = TRUE
+  )
   grid::grid.newpage()
   acc <- new.env(parent = emptyenv())
   acc$grobs <- vector("list", 64L)
