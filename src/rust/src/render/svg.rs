@@ -1810,12 +1810,18 @@ pub(crate) fn xml_escape(s: &str) -> Cow<'_, str> {
     // Fast path: the overwhelming majority of keys / ids / labels contain none of
     // the XML metacharacters or forbidden characters, so return the input
     // untouched (no allocation).
+    // U+FFFE/U+FFFF encode as EF BF BE/BF, so the three-byte window check
+    // runs only when the first scan met an 0xEF lead byte.
     let b = s.as_bytes();
-    let plain = !b.iter().any(|&c| {
+    let mut lead_ef = false;
+    let special = b.iter().any(|&c| {
+        lead_ef |= c == 0xEF;
         matches!(c, b'&' | b'<' | b'>' | b'"') || (c < 0x20 && !matches!(c, b'\t' | b'\n' | b'\r'))
-    }) && !b
-        .windows(3)
-        .any(|w| w[0] == 0xEF && w[1] == 0xBF && w[2] >= 0xBE);
+    });
+    let plain = !special
+        && !(lead_ef
+            && b.windows(3)
+                .any(|w| w[0] == 0xEF && w[1] == 0xBF && w[2] >= 0xBE));
     if plain {
         return Cow::Borrowed(s);
     }
@@ -1869,6 +1875,24 @@ mod tests {
         // Characters that merely share a UTF-8 lead byte with U+FFFE stay.
         assert_eq!(xml_escape("\u{FFFD}\u{FF01}"), "\u{FFFD}\u{FF01}");
         assert!(matches!(xml_escape("plain"), Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn text_without_escapes_is_borrowed_whatever_its_script() {
+        for s in [
+            "plain",
+            "",
+            "caf\u{e9} \u{4e2d}\u{6587}",
+            "\u{FFFD}\u{FF01}x",
+            "a\tb\nc\rd",
+        ] {
+            assert!(matches!(xml_escape(s), Cow::Borrowed(_)), "{s:?}");
+        }
+        // A forbidden noncharacter anywhere, even after an allowed 0xEF-led
+        // character or at the very end, still takes the escaping path.
+        assert_eq!(xml_escape("\u{FF01}\u{FFFE}"), "\u{FF01}");
+        assert_eq!(xml_escape("end\u{FFFF}"), "end");
+        assert_eq!(xml_escape("\u{FFFF}<"), "&lt;");
     }
 
     fn num(v: f64, dec: u32) -> String {
