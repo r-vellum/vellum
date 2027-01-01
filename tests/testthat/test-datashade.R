@@ -442,3 +442,90 @@ test_that("a line/segment to a far off-canvas outlier is clipped, not walked cel
   expect_equal(near, far)
   expect_true(all(is.finite(far)))
 })
+
+test_that("datashade aggregators mirror their grid under reversed limits", {
+  nx <- 8L
+  ny <- 5L
+  grid <- function(g) matrix(g, nrow = ny, ncol = nx, byrow = TRUE)
+  # Segments and a polyline that run past the limits on every side.
+  x0 <- c(-3, 2, 0.5, 9)
+  y0 <- c(0.2, -1, 0.5, 0.9)
+  x1 <- c(12, 7, 9.5, 11)
+  y1 <- c(0.8, 2, 0.5, -0.5)
+  seg <- function(xl, yl) {
+    grid(rs_aggregate_segments(
+      x0,
+      y0,
+      x1,
+      y1,
+      NULL,
+      nx,
+      ny,
+      xl[1],
+      xl[2],
+      yl[1],
+      yl[2]
+    ))
+  }
+  ref <- seg(c(0, 10), c(0, 1))
+  expect_gt(sum(ref), 0)
+  expect_equal(seg(c(10, 0), c(0, 1)), ref[, nx:1])
+  expect_equal(seg(c(0, 10), c(1, 0)), ref[ny:1, ])
+  expect_equal(seg(c(10, 0), c(1, 0)), ref[ny:1, nx:1])
+
+  lx <- c(-3, 2, 5, 9, 13)
+  ly <- c(0.5, -1, 0.7, 0.3, 1.6)
+  lin <- function(xl, yl) {
+    grid(rs_aggregate_lines(
+      lx,
+      ly,
+      NULL,
+      NULL,
+      nx,
+      ny,
+      xl[1],
+      xl[2],
+      yl[1],
+      yl[2]
+    ))
+  }
+  ref <- lin(c(0, 10), c(0, 1))
+  expect_gt(sum(ref), 0)
+  expect_equal(lin(c(10, 0), c(0, 1)), ref[, nx:1])
+  expect_equal(lin(c(0, 10), c(1, 0)), ref[ny:1, ])
+
+  # Points on, inside and past both edges, in two categories, none on an
+  # interior cell boundary (those go to the higher cell in grid order).
+  px <- c(-5, 0, 3, 10, 15, 5.3, 5.3, 5.3)
+  py <- c(0.5, 0.5, 0.5, 0.5, 0.5, -1, 2, 1)
+  cat <- c(0L, 1L, 0L, 1L, 0L, 1L, 0L, 1L)
+  pts <- function(xl, yl) {
+    g <- rs_aggregate_2d_cat(
+      px,
+      py,
+      cat,
+      2L,
+      NULL,
+      nx,
+      ny,
+      xl[1],
+      xl[2],
+      yl[1],
+      yl[2]
+    )
+    list(grid(g[seq_len(nx * ny)]), grid(g[nx * ny + seq_len(nx * ny)]))
+  }
+  ref <- pts(c(0, 10), c(0, 1))
+  # Only the four points inside the limits (edges included) are counted.
+  expect_equal(sum(ref[[1]]) + sum(ref[[2]]), 4)
+  rev_x <- pts(c(10, 0), c(0, 1))
+  rev_y <- pts(c(0, 10), c(1, 0))
+  for (k in 1:2) {
+    expect_equal(rev_x[[k]], ref[[k]][, nx:1])
+    expect_equal(rev_y[[k]], ref[[k]][ny:1, ])
+  }
+  plain <- function(xl, yl) {
+    grid(rs_aggregate_2d(px, py, NULL, nx, ny, xl[1], xl[2], yl[1], yl[2]))
+  }
+  expect_equal(plain(c(10, 0), c(1, 0)), (ref[[1]] + ref[[2]])[ny:1, nx:1])
+})
