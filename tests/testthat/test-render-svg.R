@@ -660,3 +660,18 @@ test_that("a named colourless text grob keeps following SVG output well-nested",
   # ...and the whole document parses as balanced XML (unbalanced <g> throws).
   expect_no_error(xml2::read_xml(txt))
 })
+
+test_that("control characters in labels, keys, names and titles are dropped from SVG", {
+  skip_if_not_installed("xml2")
+  s <- vl_scene(2, 2, title = "t\002itle") |>
+    vl_draw(vl_text_grob(
+      paste0("a\001b\033c", "\uFFFE", "d"),
+      key = "k\003ey",
+      name = "n\004m"
+    ))
+  txt <- svg_text(s)
+  expect_false(grepl("[\001-\010\013\014\016-\037]", txt))
+  doc <- xml2::read_xml(txt)
+  expect_match(xml2::xml_text(doc), "abcd")
+  expect_match(txt, 'data-key="key"')
+})
