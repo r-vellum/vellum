@@ -7,9 +7,9 @@
 //! * [`largest_empty_rect`] — where is there room to put something?
 //! * [`convex_hull`] / [`concave_hull`] — what region does this group occupy?
 //!
-//! Repulsion itself stays on the R side: it runs over tens or hundreds of
-//! boxes, not millions, and its cost is dominated by the single geometry
-//! capture that feeds it.
+//! Repulsion itself stays on the R side. It runs over tens or hundreds of
+//! labels, each tested only against the obstacles within its travel budget,
+//! with every label-obstacle pair tested in one vector step per iteration.
 
 /// Every pair of overlapping boxes, as flat 0-based index pairs.
 ///
