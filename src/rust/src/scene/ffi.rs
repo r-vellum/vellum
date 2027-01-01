@@ -2356,6 +2356,101 @@ mod tests {
         assert_eq!(s.pixel(10, 10).0.unwrap(), vec![0, 0, 0, 255]);
     }
 
+    fn plain_label(x: f64, y: f64, rot: f64) -> Node {
+        let mut gp = PartialGpar::inherit_all();
+        gp.col = crate::color::Inh::Set(Some(Rgba::BLACK));
+        let npc = Unit {
+            kind: crate::units::UnitKind::Npc,
+            off_mm: 0.0,
+        };
+        Node::Text(TextNode {
+            x,
+            y,
+            xu: npc,
+            yu: npc,
+            rot,
+            hjust: 0.5,
+            vjust: 0.5,
+            w: 10.0,
+            h: 10.0,
+            gid: Vec::new(),
+            gx: Vec::new(),
+            gy: Vec::new(),
+            gsize: Vec::new(),
+            gpath: Vec::new(),
+            gface: Vec::new(),
+            gcol: Vec::new(),
+            rules: Vec::new(),
+            gtext: String::new(),
+            spans: Vec::new(),
+            halo: None,
+            label: "Hi".to_string(),
+            family: "sans".to_string(),
+            primary: String::new(),
+            face: "plain".to_string(),
+            size: 12.0,
+            lineheight: crate::render::LINEHEIGHT,
+            tpath: None,
+            key: None,
+            gp,
+        })
+    }
+
+    #[test]
+    fn a_label_at_a_non_finite_point_or_angle_is_not_drawn() {
+        let mut s = scene(2.0, 2.0, 72.0);
+        s.emit_node(plain_label(0.5, 0.5, 0.0));
+        for (x, y, rot) in [
+            (f64::NAN, 0.5, 0.0),
+            (0.5, f64::INFINITY, 0.0),
+            (0.5, 0.5, f64::NEG_INFINITY),
+            (0.5, 0.5, f64::NAN),
+        ] {
+            s.emit_node(plain_label(x, y, rot));
+        }
+        let svg = s.svg_string(false, "");
+        assert_eq!(svg.matches("<text").count(), 1, "{svg}");
+        assert!(!svg.contains("NaN") && !svg.contains("inf"), "{svg}");
+        let (xml, _, _) = s.dml_parts(0, 0, false).unwrap();
+        assert_eq!(xml.matches("txBox=\"1\"").count(), 1, "{xml}");
+    }
+
+    #[test]
+    fn a_line_width_past_f32_range_strokes_nothing() {
+        let mut s = scene(1.0, 1.0, 72.0);
+        let mut gp = PartialGpar::inherit_all();
+        gp.col = crate::color::Inh::Set(Some(Rgba::BLACK));
+        gp.lwd = crate::color::Inh::Set(1e300);
+        let npc = Unit {
+            kind: crate::units::UnitKind::Npc,
+            off_mm: 0.0,
+        };
+        s.emit_node(Node::Lines(LinesNode {
+            x: vec![0.0, 1.0],
+            y: vec![0.0, 1.0],
+            xu: vec![npc, npc],
+            yu: vec![npc, npc],
+            scap: None,
+            ecap: None,
+            off: None,
+            arrow: None,
+            sketch: None,
+            hw: None,
+            gp,
+            key: None,
+        }));
+        let svg = s.svg_string(false, "");
+        assert!(!svg.contains("inf") && !svg.contains("<path"), "{svg}");
+    }
+
+    #[test]
+    fn a_viewport_angle_past_f32_range_keeps_a_finite_transform() {
+        let t = crate::units::rotation_about(1e40, 10.0, 10.0);
+        for v in [t.sx, t.kx, t.ky, t.sy, t.tx, t.ty] {
+            assert!(v.is_finite(), "{t:?}");
+        }
+    }
+
     #[test]
     fn a_refused_raster_returns_its_error() {
         // 20000 x 20000 px is under the per-side cap but over the area cap.

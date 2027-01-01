@@ -50,6 +50,35 @@ test_that("outlined text matches across backends", {
   )
 })
 
+test_that("labels at non-finite points or angles are left out on every backend", {
+  s <- parity_page() |>
+    vl_draw(vl_text_grob(
+      c("Hi", "Hi", "Hi", "Hi", "Hi"),
+      x = c(0.2, NaN, NA, Inf, 0.8),
+      y = c(0.3, NaN, 0.5, 0.5, 0.7),
+      gp = vl_gpar(fontsize = 24, col = "black")
+    )) |>
+    vl_draw(vl_text_grob(
+      "Hi",
+      x = 0.5,
+      y = 0.5,
+      rot = Inf,
+      gp = vl_gpar(fontsize = 24, col = "black")
+    ))
+  expect_backend_parity(
+    s,
+    parity_dpi,
+    mismatch = 0.04,
+    colour = 40,
+    label = "non-finite text"
+  )
+  svg <- vl_scene_svg(s)
+  expect_length(gregexpr("<text", svg, fixed = TRUE)[[1]], 2L)
+  expect_false(grepl("NaN|inf", svg))
+  slide <- pptx_slide(s)
+  expect_length(gregexpr('txBox="1"', slide, fixed = TRUE)[[1]], 2L)
+})
+
 test_that("even and odd dash patterns match across backends", {
   s <- parity_page() |>
     vl_draw(vl_lines_grob(
