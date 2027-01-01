@@ -65,6 +65,6 @@ vl_profile_render(s)
 #> • raster 0.024 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • circle - 2000 elem 0.0045 s 99.4%
+#> • circle - 2000 elem 0.0046 s 99.4%
 #> • text - 1 elem 0.0000 s 0.6%
 ```
