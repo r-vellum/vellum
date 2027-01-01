@@ -672,7 +672,8 @@ impl RenderBackend for SvgBackend {
         stroke: &StrokeStyle,
         clip: &Clip,
     ) {
-        if stroke.width <= 0.0 {
+        // Written so a NaN or infinite width is skipped too, as on PDF.
+        if !(stroke.width > 0.0 && stroke.width.is_finite()) {
             return;
         }
         // Far geometry is cut to the page first, as on PNG.

@@ -54,7 +54,10 @@ pub(super) fn fill_paint_then_stroke<B: RenderBackend>(
 /// Build a device-space [`StrokeStyle`] from a resolved gpar. The dash nibbles are
 /// scaled by the line width (grid's convention, so thicker lines get longer dashes).
 pub(super) fn stroke_style(gp: &Gpar, vp: &Vp) -> StrokeStyle {
+    // A width past f32 range (an `lwd` of 1e300 is finite in R) strokes
+    // nothing, the same on every backend, rather than writing `inf`.
     let width = gp.lwd_px(vp.dpi);
+    let width = if width.is_finite() { width } else { 0.0 };
     // `blank` suppresses the stroke (width 0 -> backends skip it). A dash pattern
     // scales by the line width (grid convention).
     let (width, dash) = match &gp.lty {

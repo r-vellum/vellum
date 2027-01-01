@@ -1314,8 +1314,14 @@ pub(super) fn draw_text<B: RenderBackend>(
         dpi: vp.dpi,
     };
     match tpath {
-        // Ordinary label: one run at one anchor, exactly as before.
-        None => b.draw_text(&run, t, clip),
+        // Ordinary label: one run at one anchor. A label at a non-finite
+        // point or angle has no place on the page, so it is left out here for
+        // every backend at once, as the other marks drop such elements.
+        None => {
+            if run.ax.is_finite() && run.ay.is_finite() && run.rot.is_finite() {
+                b.draw_text(&run, t, clip);
+            }
+        }
         // Set along a curve: fan the run out into one single-glyph
         // run per glyph, each at its own point and tangent angle.
         // Every backend then draws it through the path it already
