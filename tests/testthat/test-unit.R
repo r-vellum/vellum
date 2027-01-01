@@ -459,3 +459,31 @@ test_that("a relative unit is not equal to an absolute one", {
   u <- vl_unit(c(1, 25.4, 1), c("in", "mm", "npc"))
   expect_identical(format(unique(u)), c("1in", "1npc"))
 })
+
+test_that("vl_unit(data =) reads a numeric fontface as grid's face code", {
+  sw <- function(face) {
+    vctrs::field(
+      vl_unit(1, "strwidth", list(label = "Wide label", fontface = face)),
+      "value"
+    )
+  }
+  faces <- c("plain", "bold", "italic", "bold.italic")
+  for (i in 1:4) {
+    expect_equal(sw(i), sw(faces[i]), info = faces[i])
+  }
+  # bold is wider than plain, so the face reached the measurement
+  expect_gt(sw(2), sw(1))
+  # one face per value, by number
+  expect_equal(
+    vctrs::field(
+      vl_unit(
+        c(1, 1),
+        "strwidth",
+        list(label = "Wide label", fontface = c(1, 2))
+      ),
+      "value"
+    ),
+    c(sw(1), sw(2))
+  )
+  expect_error(sw(5), "whole number in 1 to 4")
+})
