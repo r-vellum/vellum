@@ -6,6 +6,8 @@
 \alias{new_vl_unit}
 \alias{new_vl_viewport}
 \alias{new_vl_text_grob}
+\alias{new_vl_lines_grob}
+\alias{new_vl_path_grob}
 \title{Constructors without argument checks (internal API)}
 \usage{
 new_vl_gpar(
@@ -82,6 +84,41 @@ new_vl_text_grob(
   fontsize = NULL,
   fontface = NULL,
   fontfamily = NULL,
+  default_units = "npc"
+)
+
+new_vl_lines_grob(
+  x,
+  y,
+  arrow = NULL,
+  start_cap = NULL,
+  end_cap = NULL,
+  offset = NULL,
+  sketch = NULL,
+  lwd_profile = NULL,
+  gp = new_vl_gpar(),
+  name = NULL,
+  vp = NULL,
+  id = NULL,
+  role = NULL,
+  key = NULL,
+  meta = NULL,
+  default_units = "npc"
+)
+
+new_vl_path_grob(
+  x,
+  y,
+  path_id = NULL,
+  rule = "winding",
+  sketch = NULL,
+  gp = new_vl_gpar(),
+  name = NULL,
+  vp = NULL,
+  id = NULL,
+  role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 )
 }
@@ -312,6 +349,69 @@ Ignored by raster/PDF. Character or integer keys are used as they are; a
 whole double key below 2^53 is written in full, without an exponent (\code{1e5}
 is \code{"100000"}), and any other double as by \code{\link[=as.character]{as.character()}} (\code{0.1 + 0.2}
 is \code{"0.3"}).}
+
+\item{arrow}{A \code{\link[=vl_arrow]{vl_arrow()}} spec to draw heads on the line/segment ends, or
+\code{NULL} for none.}
+
+\item{start_cap, end_cap}{Optional \strong{absolute-length} \code{\link[=vl_unit]{vl_unit()}}s (\code{mm}/\code{cm}/
+\verb{in}/\code{pt}; a bare numeric is taken as \code{mm}) that shorten the drawn line
+inward from its start/end by that physical amount, resolved \strong{at render} in
+device space — so the gap is exact at any size, dpi, and aspect ratio, with
+no reliance on the native scale. For \code{\link[=vl_segments_grob]{vl_segments_grob()}} the caps are
+per-element (scalar or length-n, recycled like the coordinates); for
+\code{\link[=vl_lines_grob]{vl_lines_grob()}} a single (scalar) cap trims each end of the whole polyline.
+\code{NULL} (default) leaves the endpoint untouched. When a \code{\link[=vl_arrow]{vl_arrow()}} is also
+present its head is placed at the \emph{capped} end, so the tip lands on the
+boundary (e.g. a node marker) rather than under it. This is what lets a
+directed edge stop at a node's radius. See the acceptance notes in the
+package for the degenerate cases (a cap \code{>=} the segment length draws
+nothing; a zero-length segment is skipped).}
+
+\item{offset}{Optional \strong{absolute-length} \code{\link[=vl_unit]{vl_unit()}} (\code{mm}/\code{cm}/\verb{in}/\code{pt}; a bare
+numeric is \code{mm}) that shifts the line \strong{perpendicular} to its own direction by
+that physical amount, resolved \strong{at render} in device space. The sign picks
+the side (\code{+} left of the direction of travel, \verb{−} right). For
+\code{\link[=vl_segments_grob]{vl_segments_grob()}} it is per-element (scalar or length-n) — passing a vector
+spreads parallel/reciprocal edges by a fixed physical spacing that tracks mm
+node sizes at any figure size; for \code{\link[=vl_lines_grob]{vl_lines_grob()}} a single (scalar) offset
+rigidly translates the whole polyline along the perpendicular of its overall
+direction. Applied \strong{before} \code{start_cap}/\code{end_cap} and the arrowhead (offset,
+then cap, then head). \code{NULL}/\code{0} (default) leaves the geometry untouched.}
+
+\item{sketch}{Optional \code{\link[=vl_sketch]{vl_sketch()}} spec for a hand-drawn look; \code{NULL} = crisp.}
+
+\item{lwd_profile}{For \code{\link[=vl_lines_grob]{vl_lines_grob()}}, an optional numeric vector of \strong{one
+width multiplier per vertex}, turning the polyline into a variable-width
+stroke that tapers smoothly between vertices. Each value scales the resolved
+\code{lwd}, so \code{c(1, 2, 0)} runs from the nominal width, through double, to a
+point. Resolved \strong{at render}, inside the grob's viewport, so the taper is
+correct at any figure size and moves with a panel that is laid out later --
+which is the difference from \code{\link[=vl_stroke_to_path]{vl_stroke_to_path()}}, whose outline is baked at a
+page size you supply. \code{NULL} (default) draws an ordinary uniform stroke, and
+is byte-for-byte the output you got before this argument existed.
+
+A varying-width stroke is generated as an outline and \strong{filled} (no backend
+can stroke one path at several widths), so PNG, SVG and PDF all get the same
+geometry -- it degrades nowhere. The stroke colour paints the ribbon. A
+dashed \code{lty} cuts the line into its dashes along its length, each a
+tapered piece with the line's caps and joins; the pattern scales by the
+line's mean width, as a constant-width dash scales by its width. A
+zero-length dash (\code{lty = "03"}) is a dot under round or square caps, and
+a \code{"blank"} \code{lty} draws nothing. A pattern that would cut the line into
+more than 100,000 dashes is drawn solid, with a warning. Each ribbon is
+unique geometry, so it opts out of the batching fast paths -- fine for
+the low element counts this is meant for, not for a million points.
+Cannot be combined with \code{sketch}. For a profile spread by \strong{arc length} rather than
+per vertex, see \code{\link[=vl_stroke_to_path]{vl_stroke_to_path()}}'s \code{along} argument.}
+
+\item{path_id}{\strong{\code{vl_path_grob()} only}: groups points (one value per point)
+into closed sub-paths, as \code{id} does in grid's \code{\link[grid:pathGrob]{grid::pathGrob()}}: all
+points sharing a \code{path_id} form one sub-path (so a hole is a separate
+\code{path_id}), in first-appearance order. \code{NULL} makes a single sub-path. Before it existed,
+\code{id} did this; an \code{id} with one value per point still does, with a
+deprecation warning.}
+
+\item{rule}{Fill rule: \code{"winding"} (non-zero, default) or \code{"evenodd"}.}
 }
 \value{
 As the checked constructor.
@@ -320,17 +420,21 @@ As the checked constructor.
 Internal API for vellumplot: these functions may change or go away without
 notice, and other code should not use them.
 
-\code{new_vl_gpar()}, \code{new_vl_unit()}, \code{new_vl_viewport()} and \code{new_vl_text_grob()}
-take the arguments of \code{\link[=vl_gpar]{vl_gpar()}}, \code{\link[=vl_unit]{vl_unit()}}, \code{\link[=vl_viewport]{vl_viewport()}} and
-\code{\link[=vl_text_grob]{vl_text_grob()}} and build the same object, but skip the argument checks and
-the S7 validation. A caller that builds many of them from inputs it has
-already checked (a plot's axes, gridlines and panels) saves most of their
-cost. A wrong input is not caught here; it fails later, at render time, or
-draws something other than intended. \code{new_vl_unit()} and \code{new_vl_text_grob()}
-hand anything beyond their plain case (a derived unit, a text grob set in a
-box or styled per label) to the checked constructor. Once per session they
-are compared with the checked constructors on default inputs; if they build
-anything else (an S7 release that stores objects differently, say), every
-call goes to the checked constructor.
+\code{new_vl_gpar()}, \code{new_vl_unit()}, \code{new_vl_viewport()}, \code{new_vl_text_grob()},
+\code{new_vl_lines_grob()} and \code{new_vl_path_grob()} take the arguments of
+\code{\link[=vl_gpar]{vl_gpar()}}, \code{\link[=vl_unit]{vl_unit()}}, \code{\link[=vl_viewport]{vl_viewport()}}, \code{\link[=vl_text_grob]{vl_text_grob()}},
+\code{\link[=vl_lines_grob]{vl_lines_grob()}} and \code{\link[=vl_path_grob]{vl_path_grob()}} and build the same object, but skip
+the argument checks and the S7 validation. A caller that builds many of them
+from inputs it has already checked (a plot's axes, gridlines and panels, or
+thousands of lines in one layer) saves most of their cost. A wrong input is
+not caught here; it fails later, at render time, or draws something other
+than intended. \code{new_vl_unit()}, \code{new_vl_text_grob()}, \code{new_vl_lines_grob()}
+and \code{new_vl_path_grob()} hand anything beyond their plain case (a derived
+unit, a text grob set in a box or styled per label, a line with an arrow,
+caps, an offset or a width profile, coordinates of unequal lengths) to the
+checked constructor. Once per session they are compared with the checked
+constructors on default inputs; if they build anything else (an S7 release
+that stores objects differently, say), every call goes to the checked
+constructor.
 }
 \keyword{internal}
