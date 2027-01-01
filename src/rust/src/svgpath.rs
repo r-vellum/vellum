@@ -590,7 +590,11 @@ mod tests {
 
     #[test]
     fn a_number_after_closepath_ends_the_path() {
-        for d in ["M0 0 L1 1 L1 0 Z 1", "M0 0 L1 1 L1 0 z.", "M0 0 L1 1 L1 0 Z -2 3"] {
+        for d in [
+            "M0 0 L1 1 L1 0 Z 1",
+            "M0 0 L1 1 L1 0 z.",
+            "M0 0 L1 1 L1 0 Z -2 3",
+        ] {
             let p = parse(d);
             assert_eq!(p.nper, vec![3], "{d}");
             assert_eq!(p.closed, vec![true], "{d}");
@@ -599,7 +603,12 @@ mod tests {
 
     #[test]
     fn a_sign_or_point_without_digits_ends_the_path() {
-        for d in ["M0 0 L1 1 -", "M0 0 L1 1 +", "M0 0 L1 1 .", "M0 0 L1 1 L-.e"] {
+        for d in [
+            "M0 0 L1 1 -",
+            "M0 0 L1 1 +",
+            "M0 0 L1 1 .",
+            "M0 0 L1 1 L-.e",
+        ] {
             assert_eq!(parse(d).nper, vec![2], "{d}");
         }
     }
