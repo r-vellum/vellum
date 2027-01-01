@@ -59,9 +59,12 @@ live device reports a trustworthy higher density (e.g. a resized Plots pane).
 
 On a vector device (\code{pdf()}, \code{cairo_pdf()}, \code{svg()}, \code{postscript()},
 svglite, or a knitr chunk with \code{dev = "pdf"}) the scene is still embedded as
-one raster image, drawn at no less than 300 dpi so it stays sharp in print.
-For true vector output write the scene with \code{\link[=vl_render]{vl_render()}} to a \code{.pdf} or
-\code{.svg} path instead.
+one raster image, drawn at 300 dpi (or the higher dpi it would otherwise
+use) so it stays sharp in print. A page too large for 25 million pixels at
+300 dpi gets the highest dpi that fits. Cairo's \code{Cairo()} device and
+\code{quartz(type = "pdf")} cannot be told apart from screen devices, so they
+keep the authored dpi. For true vector output write the scene with
+\code{\link[=vl_render]{vl_render()}} to a \code{.pdf} or \code{.svg} path instead.
 }
 \examples{
 \dontrun{

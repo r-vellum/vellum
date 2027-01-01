@@ -326,8 +326,15 @@ test_that("vl_display() renders at 300 dpi or more on a vector device", {
   f <- withr::local_tempfile(fileext = ".pdf")
   grDevices::pdf(f, 4, 3)
   on.exit(grDevices::dev.off(), add = TRUE)
-  expect_identical(.display_dpi(96), 300)
-  expect_identical(.display_dpi(600), 600)
+  expect_identical(.display_dpi(96, 4, 3), 300)
+  expect_identical(.display_dpi(600, 4, 3), 600)
+  # a page too large for the pixel cap at 300 dpi gets the highest dpi that
+  # fits, and never less than it would have had
+  big <- .display_dpi(96, 33, 23)
+  expect_lt(big, 300)
+  expect_lte(33 * 23 * big^2, .display_max_px)
+  expect_gt(33 * 23 * (big + 1)^2, .display_max_px)
+  expect_identical(.display_dpi(50, 200, 200), 50)
   # a knitr chunk with dev = "pdf" keeps knitr's default dpi of 72
   withr::local_options(knitr.in.progress = TRUE)
   local_mocked_bindings(
@@ -336,7 +343,7 @@ test_that("vl_display() renders at 300 dpi or more on a vector device", {
     }),
     .package = "knitr"
   )
-  expect_identical(.display_dpi(96), 300)
+  expect_identical(.display_dpi(96, 4, 3), 300)
 })
 
 test_that("vl_display() keeps the authored dpi on a png device", {
@@ -352,22 +359,41 @@ test_that("vl_display() keeps the authored dpi on a png device", {
   expect_identical(.display_dpi(96), 96)
 })
 
-test_that("a scene printed into pdf() embeds a raster of at least 300 dpi", {
-  seen <- NULL
-  real <- .display_dpi
-  local_mocked_bindings(
-    .display_dpi = function(scene_dpi) {
-      seen <<- real(scene_dpi)
-      seen
-    }
-  )
+test_that("a scene printed into pdf() embeds a 300 dpi image", {
   s <- vl_scene(4, 3, bg = "white", dpi = 96) |>
     vl_draw(vl_rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
   f <- withr::local_tempfile(fileext = ".pdf")
   grDevices::pdf(f, 4, 3)
   print(s)
   grDevices::dev.off()
-  expect_gte(seen, 300)
+  bytes <- readBin(f, "raw", file.size(f))
+  bytes[bytes == as.raw(0)] <- as.raw(32)
+  pdf_text <- rawToChar(bytes)
+  expect_true(grepl("/Width 1200\\b", pdf_text, useBytes = TRUE))
+  expect_true(grepl("/Height 900\\b", pdf_text, useBytes = TRUE))
+})
+
+test_that("a displayed scene is drawn from a native raster of its pixels", {
+  s <- vl_scene(0.1, 0.05, dpi = 100, bg = "white") |>
+    vl_draw(vl_rect_grob(
+      x = 0.25,
+      width = 0.5,
+      gp = vl_gpar(fill = "red", col = NA)
+    ))
+  nr <- .native_raster(s)
+  expect_s3_class(nr, "nativeRaster")
+  expect_identical(dim(nr), c(5L, 10L))
+  # one packed RGBA integer per pixel, row by row, as vl_scene_raster() has them
+  arr <- vl_scene_raster(s)
+  px <- as.vector(unclass(nr))
+  for (ch in 1:4) {
+    expect_identical(
+      bitwAnd(bitwShiftR(px, 8L * (ch - 1L)), 255L),
+      as.vector(arr[ch, , ])
+    )
+  }
+  # the left half is red, the right half white
+  expect_identical(bitwAnd(px[c(1, 10)], 0xFFFFFFL), c(0x0000FFL, 0xFFFFFFL))
 })
 
 test_that("vl_display() accepts an integer knitr chunk dpi", {
