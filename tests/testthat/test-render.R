@@ -322,6 +322,54 @@ test_that("vl_display() lets the knitr chunk dpi win when knitting", {
   expect_gt(sharp_knit, .sharpness(display_png(s, 7, 5, "in", res = 200)) * 3)
 })
 
+test_that("vl_display() renders at 300 dpi or more on a vector device", {
+  f <- withr::local_tempfile(fileext = ".pdf")
+  grDevices::pdf(f, 4, 3)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  expect_identical(.display_dpi(96), 300)
+  expect_identical(.display_dpi(600), 600)
+  # a knitr chunk with dev = "pdf" keeps knitr's default dpi of 72
+  withr::local_options(knitr.in.progress = TRUE)
+  local_mocked_bindings(
+    opts_current = list(get = function(name, ...) {
+      if (identical(name, "dpi")) 72 else NULL
+    }),
+    .package = "knitr"
+  )
+  expect_identical(.display_dpi(96), 300)
+})
+
+test_that("vl_display() keeps the authored dpi on a png device", {
+  f <- withr::local_tempfile(fileext = ".png")
+  grDevices::png(f)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  local_mocked_bindings(
+    dev.size = function(units = "in", ...) {
+      if (identical(units, "px")) c(504, 360) else c(7, 5)
+    },
+    .package = "grDevices"
+  )
+  expect_identical(.display_dpi(96), 96)
+})
+
+test_that("a scene printed into pdf() embeds a raster of at least 300 dpi", {
+  seen <- NULL
+  real <- .display_dpi
+  local_mocked_bindings(
+    .display_dpi = function(scene_dpi) {
+      seen <<- real(scene_dpi)
+      seen
+    }
+  )
+  s <- vl_scene(4, 3, bg = "white", dpi = 96) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "blue", col = NA)))
+  f <- withr::local_tempfile(fileext = ".pdf")
+  grDevices::pdf(f, 4, 3)
+  print(s)
+  grDevices::dev.off()
+  expect_gte(seen, 300)
+})
+
 test_that("vl_display() accepts an integer knitr chunk dpi", {
   # A YAML `dpi: 150` chunk/execute option parses as <integer>, but @dpi is
   # declared <double> — passing it through unconverted tripped S7 validation.

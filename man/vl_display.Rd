@@ -56,6 +56,12 @@ Inside a knitr / Quarto chunk the chunk's \code{dpi} option wins, so
 knitr's default \code{dev = "png"} device (which misreports its pixel density);
 outside knitting the scene's authored \code{\link[=vl_scene]{vl_scene()}} \code{dpi} is honored unless the
 live device reports a trustworthy higher density (e.g. a resized Plots pane).
+
+On a vector device (\code{pdf()}, \code{cairo_pdf()}, \code{svg()}, \code{postscript()},
+svglite, or a knitr chunk with \code{dev = "pdf"}) the scene is still embedded as
+one raster image, drawn at no less than 300 dpi so it stays sharp in print.
+For true vector output write the scene with \code{\link[=vl_render]{vl_render()}} to a \code{.pdf} or
+\code{.svg} path instead.
 }
 \examples{
 \dontrun{
