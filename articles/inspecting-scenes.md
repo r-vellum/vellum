@@ -341,9 +341,9 @@ vl_profile_render(heavy, reps = 1)
 #> • raster 0.068 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • segments edges 2000 elem 0.0217 s 68.3%
-#> • circle points 20000 elem 0.0080 s 25.2%
-#> • text labels 200 elem 0.0021 s 6.5%
+#> • segments edges 2000 elem 0.0224 s 67.2%
+#> • circle points 20000 elem 0.0089 s 26.7%
+#> • text labels 200 elem 0.0020 s 6.1%
 ```
 
 **Read the phase split first.** A render is three phases: *build*
