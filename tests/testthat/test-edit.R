@@ -300,3 +300,24 @@ test_that("editing a property a node does not have names the property", {
   expect_error(vl_edit_node(s, "vp", wdth = 1), "`wdth` is not a property")
   expect_no_error(vl_edit_node(s, "a", col = "red"))
 })
+
+test_that("editing a viewport property on a viewport's name points to `vp =`", {
+  s <- vl_scene() |>
+    vl_push(vl_viewport(width = 0.5, name = "panel")) |>
+    vl_draw(vl_rect_grob(name = "a")) |>
+    vl_pop()
+  expect_snapshot(vl_edit_node(s, "panel", width = 0.3), error = TRUE)
+  # a name that is no viewport property gets no hint, nor does a viewport
+  # property given to a grob
+  hint <- function(expr) {
+    grepl("names a viewport", conditionMessage(rlang::catch_cnd(expr)))
+  }
+  expect_false(hint(vl_edit_node(s, "panel", wdth = 1)))
+  expect_false(hint(vl_edit_node(s, "a", xscale = c(0, 2))))
+  edited <- vl_edit_node(
+    s,
+    "panel",
+    vp = vl_viewport(width = 0.3, name = "panel")
+  )
+  expect_equal(vl_get_node(edited, "panel")@vp@width, vl_unit(0.3, "npc"))
+})

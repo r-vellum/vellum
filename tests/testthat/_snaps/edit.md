@@ -25,3 +25,12 @@
       Error in `vl_edit_node()`:
       ! `fill` must have length 1 or 2 (one per element), not 3.
 
+# editing a viewport property on a viewport's name points to `vp =`
+
+    Code
+      vl_edit_node(s, "panel", width = 0.3)
+    Condition
+      Error in `vl_edit_node()`:
+      ! `width` is not a property of <gtree>.
+      i "panel" names a viewport: edit it with `vp = vl_viewport(...)`.
+
