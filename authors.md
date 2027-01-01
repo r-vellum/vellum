@@ -16,14 +16,14 @@
 Source:
 [`DESCRIPTION`](https://github.com/r-vellum/vellum/blob/main/DESCRIPTION)
 
-Schoch D (2026). *vellum: Low-Level Graphics with Device-Independent
+Schoch D (2027). *vellum: Low-Level Graphics with Device-Independent
 Layout and Queryable Scenes*. R package version 0.23.0.9007,
 <https://github.com/r-vellum/vellum>.
 
     @Manual{,
       title = {vellum: Low-Level Graphics with Device-Independent Layout and Queryable Scenes},
       author = {David Schoch},
-      year = {2026},
+      year = {2027},
       note = {R package version 0.23.0.9007},
       url = {https://github.com/r-vellum/vellum},
     }
