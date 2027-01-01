@@ -15,6 +15,20 @@ test_that("vl_unit() constructs, recycles, and validates", {
   expect_error(.coord(vl_unit(1, "null")), "only valid in layouts")
 })
 
+test_that("vl_unit() with one unit name builds what a recycled name builds", {
+  for (u in c("npc", "native", "mm", "in", "pt", "null")) {
+    expect_identical(
+      vl_unit(c(a = 1, b = 2.5, c = NA), u),
+      vl_unit(c(a = 1, b = 2.5, c = NA), rep(u, 3))
+    )
+  }
+  expect_identical(vl_unit(1:2, factor("mm")), vl_unit(1:2, "mm"))
+  # a derived or unknown single name takes the general path
+  expect_identical(vl_unit(1, "cm"), vl_unit(10, "mm"))
+  expect_error(vl_unit(1:3, NA_character_), "Unknown unit")
+  expect_error(vl_unit(1:3, "furlong"), "Unknown unit")
+})
+
 test_that("format / print show value+unit", {
   expect_equal(format(vl_unit(c(1, 2), c("npc", "mm"))), c("1npc", "2mm"))
 })
@@ -24,6 +38,19 @@ test_that("c(), [ and slicing work", {
   expect_equal(vctrs::vec_size(u), 2L)
   expect_equal(format(u), c("1npc", "2mm"))
   expect_equal(format(u[2]), "2mm")
+})
+
+test_that("c() of units keeps each field, offsets included, as vctrs combines them", {
+  a <- vl_unit(1:2, "npc")
+  b <- vl_unit(3, "null")
+  comp <- vl_unit(0.5, "native") + vl_unit(2, "mm")
+  got <- c(a, NULL, b, comp, vl_unit(double(), "mm"))
+  expect_identical(got, vctrs::vec_c(a, b, comp, vl_unit(double(), "mm")))
+  expect_identical(vctrs::field(got, "offset"), c(0, 0, 0, 2))
+  expect_identical(c(vl_unit(double()), vl_unit(double())), new_unit())
+  # inputs that are not all units still go through vctrs
+  expect_error(c(a, 1), class = "vctrs_error_ptype2")
+  expect_error(c(x = a))
 })
 
 test_that("arithmetic: scalar scale, same-unit add/sub, unary minus", {
