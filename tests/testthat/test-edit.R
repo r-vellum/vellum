@@ -270,3 +270,33 @@ test_that("edited colours are checked like the constructors' colours", {
   g <- vl_get_node(vl_edit_node(s, "segs", col = "red"), "segs")
   expect_equal(g@ecol, c("red", "red"))
 })
+
+test_that("a node name that is not one string is an error, not a match on unnamed nodes", {
+  s <- vl_scene() |>
+    vl_draw(vl_rect_grob(name = "a")) |>
+    vl_draw(vl_circle_grob())
+  expect_error(vl_get_node(s, NULL), "`name` must be a single string")
+  expect_error(vl_get_node(s, c("a", "b")), "`name` must be a single string")
+  expect_error(vl_get_node(s, NA_character_), "`name` must be a single string")
+  expect_error(
+    vl_edit_node(s, NULL, all = TRUE, gp = vl_gpar(fill = "red")),
+    "`name` must be a single string"
+  )
+  expect_error(vl_why_size(s, NULL), "`name` must be a single string")
+})
+
+test_that("editing a property a node does not have names the property", {
+  s <- vl_scene() |>
+    vl_push(vl_viewport(name = "vp")) |>
+    vl_draw(vl_rect_grob(name = "a"))
+  expect_error(
+    vl_edit_node(s, "a", colr = "red"),
+    "`colr` is not a property of <grob_rect>"
+  )
+  expect_error(
+    vl_edit_node(s, "a", colr = "red", foo = 1),
+    "`colr` and `foo` are not\\s+properties"
+  )
+  expect_error(vl_edit_node(s, "vp", wdth = 1), "`wdth` is not a property")
+  expect_no_error(vl_edit_node(s, "a", col = "red"))
+})
