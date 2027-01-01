@@ -3,24 +3,29 @@
 Internal API for vellumplot: these functions may change or go away
 without notice, and other code should not use them.
 
-`new_vl_gpar()`, `new_vl_unit()`, `new_vl_viewport()` and
-`new_vl_text_grob()` take the arguments of
+`new_vl_gpar()`, `new_vl_unit()`, `new_vl_viewport()`,
+`new_vl_text_grob()`, `new_vl_lines_grob()` and `new_vl_path_grob()`
+take the arguments of
 [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md),
 [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md),
-[`vl_viewport()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md)
+[`vl_viewport()`](https://r-vellum.github.io/vellum/reference/vl_viewport.md),
+[`vl_text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+[`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 and
-[`vl_text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+[`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
 and build the same object, but skip the argument checks and the S7
 validation. A caller that builds many of them from inputs it has already
-checked (a plot's axes, gridlines and panels) saves most of their cost.
-A wrong input is not caught here; it fails later, at render time, or
-draws something other than intended. `new_vl_unit()` and
-`new_vl_text_grob()` hand anything beyond their plain case (a derived
-unit, a text grob set in a box or styled per label) to the checked
-constructor. Once per session they are compared with the checked
-constructors on default inputs; if they build anything else (an S7
-release that stores objects differently, say), every call goes to the
-checked constructor.
+checked (a plot's axes, gridlines and panels, or thousands of lines in
+one layer) saves most of their cost. A wrong input is not caught here;
+it fails later, at render time, or draws something other than intended.
+`new_vl_unit()`, `new_vl_text_grob()`, `new_vl_lines_grob()` and
+`new_vl_path_grob()` hand anything beyond their plain case (a derived
+unit, a text grob set in a box or styled per label, a line with an
+arrow, caps, an offset or a width profile, coordinates of unequal
+lengths) to the checked constructor. Once per session they are compared
+with the checked constructors on default inputs; if they build anything
+else (an S7 release that stores objects differently, say), every call
+goes to the checked constructor.
 
 ## Usage
 
@@ -99,6 +104,41 @@ new_vl_text_grob(
   fontsize = NULL,
   fontface = NULL,
   fontfamily = NULL,
+  default_units = "npc"
+)
+
+new_vl_lines_grob(
+  x,
+  y,
+  arrow = NULL,
+  start_cap = NULL,
+  end_cap = NULL,
+  offset = NULL,
+  sketch = NULL,
+  lwd_profile = NULL,
+  gp = new_vl_gpar(),
+  name = NULL,
+  vp = NULL,
+  id = NULL,
+  role = NULL,
+  key = NULL,
+  meta = NULL,
+  default_units = "npc"
+)
+
+new_vl_path_grob(
+  x,
+  y,
+  path_id = NULL,
+  rule = "winding",
+  sketch = NULL,
+  gp = new_vl_gpar(),
+  name = NULL,
+  vp = NULL,
+  id = NULL,
+  role = NULL,
+  key = NULL,
+  meta = NULL,
   default_units = "npc"
 )
 ```
@@ -470,6 +510,104 @@ new_vl_text_grob(
   `"100000"`), and any other double as by
   [`as.character()`](https://rdrr.io/r/base/character.html) (`0.1 + 0.2`
   is `"0.3"`).
+
+- arrow:
+
+  A
+  [`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md)
+  spec to draw heads on the line/segment ends, or `NULL` for none.
+
+- start_cap, end_cap:
+
+  Optional **absolute-length**
+  [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)s
+  (`mm`/`cm`/ `in`/`pt`; a bare numeric is taken as `mm`) that shorten
+  the drawn line inward from its start/end by that physical amount,
+  resolved **at render** in device space — so the gap is exact at any
+  size, dpi, and aspect ratio, with no reliance on the native scale. For
+  [`vl_segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  the caps are per-element (scalar or length-n, recycled like the
+  coordinates); for
+  [`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  a single (scalar) cap trims each end of the whole polyline. `NULL`
+  (default) leaves the endpoint untouched. When a
+  [`vl_arrow()`](https://r-vellum.github.io/vellum/reference/vl_arrow.md)
+  is also present its head is placed at the *capped* end, so the tip
+  lands on the boundary (e.g. a node marker) rather than under it. This
+  is what lets a directed edge stop at a node's radius. See the
+  acceptance notes in the package for the degenerate cases (a cap `>=`
+  the segment length draws nothing; a zero-length segment is skipped).
+
+- offset:
+
+  Optional **absolute-length**
+  [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)
+  (`mm`/`cm`/`in`/`pt`; a bare numeric is `mm`) that shifts the line
+  **perpendicular** to its own direction by that physical amount,
+  resolved **at render** in device space. The sign picks the side (`+`
+  left of the direction of travel, `−` right). For
+  [`vl_segments_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  it is per-element (scalar or length-n) — passing a vector spreads
+  parallel/reciprocal edges by a fixed physical spacing that tracks mm
+  node sizes at any figure size; for
+  [`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  a single (scalar) offset rigidly translates the whole polyline along
+  the perpendicular of its overall direction. Applied **before**
+  `start_cap`/`end_cap` and the arrowhead (offset, then cap, then head).
+  `NULL`/`0` (default) leaves the geometry untouched.
+
+- sketch:
+
+  Optional
+  [`vl_sketch()`](https://r-vellum.github.io/vellum/reference/vl_sketch.md)
+  spec for a hand-drawn look; `NULL` = crisp.
+
+- lwd_profile:
+
+  For
+  [`vl_lines_grob()`](https://r-vellum.github.io/vellum/reference/grob.md),
+  an optional numeric vector of **one width multiplier per vertex**,
+  turning the polyline into a variable-width stroke that tapers smoothly
+  between vertices. Each value scales the resolved `lwd`, so
+  `c(1, 2, 0)` runs from the nominal width, through double, to a point.
+  Resolved **at render**, inside the grob's viewport, so the taper is
+  correct at any figure size and moves with a panel that is laid out
+  later – which is the difference from
+  [`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md),
+  whose outline is baked at a page size you supply. `NULL` (default)
+  draws an ordinary uniform stroke, and is byte-for-byte the output you
+  got before this argument existed.
+
+  A varying-width stroke is generated as an outline and **filled** (no
+  backend can stroke one path at several widths), so PNG, SVG and PDF
+  all get the same geometry – it degrades nowhere. The stroke colour
+  paints the ribbon. A dashed `lty` cuts the line into its dashes along
+  its length, each a tapered piece with the line's caps and joins; the
+  pattern scales by the line's mean width, as a constant-width dash
+  scales by its width. A zero-length dash (`lty = "03"`) is a dot under
+  round or square caps, and a `"blank"` `lty` draws nothing. A pattern
+  that would cut the line into more than 100,000 dashes is drawn solid,
+  with a warning. Each ribbon is unique geometry, so it opts out of the
+  batching fast paths – fine for the low element counts this is meant
+  for, not for a million points. Cannot be combined with `sketch`. For a
+  profile spread by **arc length** rather than per vertex, see
+  [`vl_stroke_to_path()`](https://r-vellum.github.io/vellum/reference/vl_stroke_to_path.md)'s
+  `along` argument.
+
+- path_id:
+
+  **[`vl_path_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
+  only**: groups points (one value per point) into closed sub-paths, as
+  `id` does in grid's
+  [`grid::pathGrob()`](https://rdrr.io/r/grid/grid.path.html): all
+  points sharing a `path_id` form one sub-path (so a hole is a separate
+  `path_id`), in first-appearance order. `NULL` makes a single sub-path.
+  Before it existed, `id` did this; an `id` with one value per point
+  still does, with a deprecation warning.
+
+- rule:
+
+  Fill rule: `"winding"` (non-zero, default) or `"evenodd"`.
 
 ## Value
 
