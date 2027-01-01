@@ -106,9 +106,10 @@ axes (e.g. <code>x</code> in <code>"native"</code>, <code>y</code> in <code>"npc
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>Optional list supplying context for derived units:
-<code>label</code>, <code>fontfamily</code>, <code>fontface</code>, <code>fontweight</code>, <code>fontsize</code>, <code>lineheight</code>. <code>label</code> is
-recycled to the length of <code>values</code> (it must have length 1 or that length),
-so each string unit measures its own label. Or a grob (or
+<code>label</code>, <code>fontfamily</code>, <code>fontface</code>, <code>fontweight</code>, <code>fontsize</code>, <code>cex</code>,
+<code>lineheight</code>. <code>label</code> and the font fields except <code>fontweight</code> are
+recycled to the length of <code>values</code> (each must have length 1 or that
+length), so each unit measures its own label in its own font, as in grid. Or a grob (or
 <code>list(grob = )</code>): <code>"grobwidth"</code> / <code>"grobheight"</code> measure it, and
 <code>"char"</code> / <code>"line"</code> take the font size, <code>cex</code> and <code>lineheight</code> of its own
 <code>gp</code> (the first element of a vector one). A <code><a href="grob.html">vl_text_grob()</a></code> with a font

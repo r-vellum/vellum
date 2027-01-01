@@ -26,12 +26,13 @@ vl_is_unit(x)
 - data:
 
   Optional list supplying context for derived units: `label`,
-  `fontfamily`, `fontface`, `fontweight`, `fontsize`, `lineheight`.
-  `label` is recycled to the length of `values` (it must have length 1
-  or that length), so each string unit measures its own label. Or a grob
-  (or `list(grob = )`): `"grobwidth"` / `"grobheight"` measure it, and
-  `"char"` / `"line"` take the font size, `cex` and `lineheight` of its
-  own `gp` (the first element of a vector one). A
+  `fontfamily`, `fontface`, `fontweight`, `fontsize`, `cex`,
+  `lineheight`. `label` and the font fields except `fontweight` are
+  recycled to the length of `values` (each must have length 1 or that
+  length), so each unit measures its own label in its own font, as in
+  grid. Or a grob (or `list(grob = )`): `"grobwidth"` / `"grobheight"`
+  measure it, and `"char"` / `"line"` take the font size, `cex` and
+  `lineheight` of its own `gp` (the first element of a vector one). A
   [`vl_text_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)
   with a font size per label sizes them by its base size: the first of a
   `gp$fontsize` vector, or a single `gp$fontsize` given alongside a
