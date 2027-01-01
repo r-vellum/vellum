@@ -26,7 +26,8 @@ vl_edit_node(scene, name, ..., all = FALSE, default_units = "npc")
 
 - name:
 
-  A node name (set via the `name` argument of a grob/viewport).
+  A node name, one string (set via the `name` argument of a
+  grob/viewport).
 
 - ...:
 
