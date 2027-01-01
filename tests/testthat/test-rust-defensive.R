@@ -142,8 +142,8 @@ test_that("a negative keyframe index is an error, not a wrapped index", {
 # --- allocations sized by user input ----------------------------------------
 
 test_that("a raster render over the pixel cap errors; vector output still works", {
-  # 20000 x 20000 px passes the 30000 px per-side cap, but each raster layer is
-  # 1.6 GB, and a failed allocation aborts the session.
+  # Each raster layer of a 20000 x 20000 px page is 1.6 GB, and a failed
+  # allocation aborts the session.
   s <- white_scene(200, 200) |> vl_draw(vl_rect_grob())
   expect_error(vl_scene_raster(s), "raster too large")
   expect_error(
@@ -151,6 +151,27 @@ test_that("a raster render over the pixel cap errors; vector output still works"
     "raster too large"
   )
   expect_no_error(vl_render(s, withr::local_tempfile(fileext = ".svg")))
+})
+
+test_that("vector output is not limited by the raster size", {
+  # 600000 px on a side: far past any raster, yet an SVG or PDF is small.
+  s <- white_scene(2000, 2000, dpi = 300) |> vl_draw(vl_rect_grob())
+  for (ext in c(".svg", ".pdf")) {
+    f <- withr::local_tempfile(fileext = ext)
+    expect_no_error(vl_render(s, f))
+    expect_true(file.exists(f))
+  }
+  expect_error(
+    vl_render(s, withr::local_tempfile(fileext = ".png")),
+    "raster too large"
+  )
+  expect_error(
+    vl_render(
+      white_scene(1e5, 1, dpi = 300),
+      withr::local_tempfile(fileext = ".svg")
+    ),
+    "scene dimension too large.*lower\\s+the\\s+dpi"
+  )
 })
 
 test_that("vl_empty_region() refuses a grid too large to allocate", {

@@ -2252,11 +2252,12 @@ impl Scene {
 }
 
 /// Most pixels a raster render may hold: 2^28 (16384 x 16384), a 1 GiB RGBA
-/// page. `px_dim` caps each side at 30000 px, which still allows a 3.6 GB page,
-/// and every isolated group, mask or blur layer allocates another page-sized
-/// pixmap on top. An allocation that size can fail, and a failed allocation
-/// aborts the R session rather than raising an error, so refuse it up front.
-/// Vector output (SVG, PDF) allocates no page and is not limited.
+/// page, and every isolated group, mask or blur layer allocates another
+/// page-sized pixmap on top. An allocation that size can fail, and a failed
+/// allocation aborts the R session rather than raising an error, so every
+/// raster output (PNG, TIFF, JPEG, the raster array, a PowerPoint group drawn
+/// as pixels) refuses it up front. Vector output (SVG, PDF, PowerPoint shapes)
+/// allocates no page and is not limited by it.
 pub(super) const MAX_RASTER_PX: u64 = 1 << 28;
 
 /// An error when a `w` x `h` raster exceeds [`MAX_RASTER_PX`]. Check before the
@@ -2271,15 +2272,21 @@ pub(super) fn check_raster_area(w: u32, h: u32) -> extendr_api::Result<()> {
     Ok(())
 }
 
+/// Most pixels a scene may measure on a side. Only a sanity bound, far above
+/// any real page (a 1000 in poster at 1200 dpi is 1.2e6 px): it keeps pixel
+/// sizes well inside `u32` and `i32`. What a raster can hold is
+/// [`MAX_RASTER_PX`], checked when one is drawn.
+const MAX_DIM: f64 = 1e7;
+
 /// Convert a (finite, positive) dimension in pixels to a `u32`, at least 1 and
-/// capped so we never attempt an absurd allocation. Callers validate finiteness.
+/// at most [`MAX_DIM`]. Callers validate finiteness.
 fn px_dim(v: f64) -> extendr_api::Result<u32> {
     let r = v.round().max(1.0);
-    const MAX_DIM: f64 = 30000.0;
     if r > MAX_DIM {
-        return Err(crate::r_error(
-            "scene dimension too large (max 30000 px per side)",
-        ));
+        return Err(crate::r_error(format!(
+            "scene dimension too large: {r} px per side exceeds the {MAX_DIM} px limit; \
+             lower the dpi or size"
+        )));
     }
     Ok(r as u32)
 }
@@ -2449,6 +2456,20 @@ mod tests {
         for v in [t.sx, t.kx, t.ky, t.sy, t.tx, t.ty] {
             assert!(v.is_finite(), "{t:?}");
         }
+    }
+
+    #[test]
+    fn a_page_over_the_raster_limit_still_renders_as_vector_output() {
+        // 600 000 x 3 000 px: far past any raster, and past the old per-side cap.
+        let s = scene(2000.0, 10.0, 300.0);
+        assert!(s.rgba().0.is_err());
+        let svg = s.svg_string(false, "");
+        assert!(
+            svg.contains("width=\"600000"),
+            "{}",
+            &svg[..200.min(svg.len())]
+        );
+        assert!(s.pdf_bytes().is_ok());
     }
 
     #[test]
