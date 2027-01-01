@@ -27,6 +27,11 @@ jobs:
   # credentials. It hands the site to `deploy` as an artifact.
   pkgdown:
     runs-on: ubuntu-latest
+    # Builds on main run one at a time, so an older, slower build cannot
+    # hand its site to `deploy` after a newer one (a pull request's build
+    # gets a group of its own).
+    concurrency:
+      group: pkgdown-build-${{ github.event_name != 'pull_request' || github.run_id }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     permissions:
@@ -71,7 +76,7 @@ jobs:
           name: pkgdown-site
           path: docs
           include-hidden-files: true
-          retention-days: 1
+          retention-days: 7
 
   # Pushes the built site to gh-pages. The only job with a write token, and
   # it runs no package code. Deploys run one at a time.
