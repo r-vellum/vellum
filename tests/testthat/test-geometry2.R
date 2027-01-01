@@ -338,6 +338,13 @@ test_that("malformed path data yields what parsed, not an error", {
   expect_error(vl_svg_path(c("a", "b")), "single string")
 })
 
+test_that("a number after closepath ends the path instead of hanging", {
+  expect_equal(nrow(vl_svg_path("M0 0 L1 1 L1 0 Z 1")), 3L)
+  expect_equal(nrow(vl_svg_path("M0 0 L1 1 L1 0 z.")), 3L)
+  g <- vl_svg_grob("M0 0 L1 1 L1 0 Z 1")
+  expect_length(g@x, 3L)
+})
+
 test_that("svg_grob flips y, fits the size, and centres", {
   g <- vl_svg_grob(STAR, x = 0.5, y = 0.5, size = vl_unit(20, "mm"))
   xs <- as.numeric(vctrs::field(g@x, "value"))

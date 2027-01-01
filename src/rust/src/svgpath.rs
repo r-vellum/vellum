@@ -252,9 +252,14 @@ pub fn parse(d: &str) -> SvgPath {
         };
 
     loop {
+        let start = lx.i;
         if let Some(c) = lx.command() {
             cmd = c;
         } else if !lx.has_number() {
+            break;
+        } else if cmd.eq_ignore_ascii_case(&b'Z') {
+            // Closepath takes no arguments and has no implicit repeat, so a
+            // number after it is an error: stop there, as browsers do.
             break;
         } else if cmd == b'M' {
             cmd = b'L'; // an implicit repeat of moveto is lineto, per the spec
@@ -416,6 +421,11 @@ pub fn parse(d: &str) -> SvgPath {
             }
             _ => break, // unknown command: keep what we have
         }
+        // A pass that consumed nothing would repeat forever, and the loop never
+        // returns to R to check for an interrupt.
+        if lx.i == start {
+            break;
+        }
     }
     flush(&mut cur, cur_closed, &mut subpaths);
 
@@ -576,6 +586,22 @@ mod tests {
         assert!(parse("not a path").nper.is_empty());
         assert!(parse("M").nper.is_empty());
         assert!(parse("M 0").nper.is_empty());
+    }
+
+    #[test]
+    fn a_number_after_closepath_ends_the_path() {
+        for d in ["M0 0 L1 1 L1 0 Z 1", "M0 0 L1 1 L1 0 z.", "M0 0 L1 1 L1 0 Z -2 3"] {
+            let p = parse(d);
+            assert_eq!(p.nper, vec![3], "{d}");
+            assert_eq!(p.closed, vec![true], "{d}");
+        }
+    }
+
+    #[test]
+    fn a_sign_or_point_without_digits_ends_the_path() {
+        for d in ["M0 0 L1 1 -", "M0 0 L1 1 +", "M0 0 L1 1 .", "M0 0 L1 1 L-.e"] {
+            assert_eq!(parse(d).nper, vec![2], "{d}");
+        }
     }
 
     #[test]
