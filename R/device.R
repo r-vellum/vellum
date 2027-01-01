@@ -69,9 +69,10 @@
 #' }
 #' @export
 as_vellum <- function(x, width = 7, height = 7, dpi = 96, bg = "white") {
-  grob <- .as_grid_grob(x)
   # `dev.off()` makes the next open device current, not the one that was, so
-  # the user's active device is set back explicitly.
+  # the user's active device is set back explicitly. The null device opens
+  # before a ggplot is built: `ggplotGrob()` measures text on the current
+  # device and, with none open, would open the default one (Rplots.pdf).
   old_dev <- grDevices::dev.cur()
   grDevices::pdf(nullfile(), width = width, height = height)
   on.exit(
@@ -81,6 +82,7 @@ as_vellum <- function(x, width = 7, height = 7, dpi = 96, bg = "white") {
     },
     add = TRUE
   )
+  grob <- .as_grid_grob(x)
   grid::grid.newpage()
   acc <- new.env(parent = emptyenv())
   acc$grobs <- vector("list", 64L)
