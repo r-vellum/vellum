@@ -50,6 +50,14 @@ vl_unit <- function(values, units = "npc", data = NULL) {
   if (length(values) == 0L) {
     return(new_unit())
   }
+  # One core unit for the whole vector is the common case: skip recycling the
+  # name to every element and matching it element by element.
+  if (length(units) == 1L) {
+    code <- .unit_codes[as.character(units)]
+    if (!is.na(code)) {
+      return(new_unit(values, rep_len(unname(code), length(values))))
+    }
+  }
   units <- vctrs::vec_recycle(as.character(units), length(values))
 
   known <- c(
