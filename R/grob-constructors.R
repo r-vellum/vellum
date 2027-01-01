@@ -780,8 +780,10 @@ vl_points_grob <- function(
     shape = shape
   )
   n <- .elem_n(v)
-  bad <- setdiff(unique(shape), names(.marker_codes))
-  if (length(bad)) {
+  # `match()` against the few marker names is much cheaper than `unique()`
+  # over a million shapes; the unknown ones are collected only to report them.
+  if (anyNA(match(shape, names(.marker_codes)))) {
+    bad <- setdiff(unique(shape), names(.marker_codes))
     cli::cli_abort(
       "Unknown point {.arg shape}: {.val {bad}}. Use {.or {names(.marker_codes)}}."
     )
