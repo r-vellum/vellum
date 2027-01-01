@@ -187,12 +187,7 @@ impl DmlBackend {
                     (lines, nonblank, Vec::new())
                 }
                 None => {
-                    // A CRLF line break is one break: its `\r` is not text.
-                    let mut label_lines: Vec<&str> = run
-                        .label
-                        .split('\n')
-                        .map(|l| l.strip_suffix('\r').unwrap_or(l))
-                        .collect();
+                    let mut label_lines = crate::bidi::label_lines(run.label);
                     // vellum splits a label as `strsplit()` does, which drops
                     // one trailing empty line: "abc\n" is set as one line, so
                     // it is one paragraph here too.

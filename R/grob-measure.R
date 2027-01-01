@@ -111,7 +111,7 @@ vl_grob_height <- function(grob, mult = 1) {
       # block `.draw_text_batch()` composes: lines stacked `lh` font sizes apart.
       # textshaping's own multi-line height spaces lines differently and
       # ignores `lineheight`, so a track sized by it would be too short.
-      multi <- grepl("\n", labs, fixed = TRUE)
+      multi <- .has_line_break(labs)
       single <- labs[!multi]
       # `face` may carry its weight ("plain@300", `.face_weight()`), which
       # the public measuring functions refuse: measure below their checks

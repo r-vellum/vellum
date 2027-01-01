@@ -39,9 +39,51 @@ pub(crate) fn leading_marks(text: &str) -> usize {
         .count()
 }
 
+/// The lines of a label, split as vellum's R side splits it: at a line feed,
+/// a carriage return, a CRLF pair (one break), the line separator U+2028 and
+/// the paragraph separator U+2029. An empty last line is kept, as
+/// [`str::split`] keeps it.
+pub(crate) fn label_lines(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        let end = match c {
+            '\r' if chars.peek().map(|&(_, n)| n) == Some('\n') => {
+                chars.next();
+                i + 2
+            }
+            '\n' | '\r' | '\u{2028}' | '\u{2029}' => i + c.len_utf8(),
+            _ => continue,
+        };
+        out.push(&text[start..i]);
+        start = end;
+    }
+    out.push(&text[start..]);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_label_breaks_at_every_line_separator() {
+        assert_eq!(label_lines("abc"), ["abc"]);
+        assert_eq!(label_lines(""), [""]);
+        assert_eq!(
+            label_lines("a\nb\rc\r\nd\u{2028}e\u{2029}f"),
+            ["a", "b", "c", "d", "e", "f"]
+        );
+        // CRLF is one break; LF CR is two.
+        assert_eq!(label_lines("a\r\n\nb"), ["a", "", "b"]);
+        assert_eq!(label_lines("a\n\rb"), ["a", "", "b"]);
+        assert_eq!(label_lines("a\r"), ["a", ""]);
+        assert_eq!(
+            label_lines("\u{5d0}\u{2028}\u{5d1}"),
+            ["\u{5d0}", "\u{5d1}"]
+        );
+    }
 
     #[test]
     fn text_reads_right_to_left_by_its_first_strong_character() {

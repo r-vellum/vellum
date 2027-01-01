@@ -300,6 +300,9 @@ vl_font_metrics <- function(
   if (length(label) == 0L) {
     return(numeric(0))
   }
+  # textshaping measures a multi-line width itself and breaks only at a line
+  # feed, so the other line breaks are written as one first.
+  label <- .lf_breaks(label)
   face <- .rs_face(fontface)
   # Measurement must use the same features as drawing, or a `grobwidth`-sized
   # track reserves the wrong space for the glyphs that actually get drawn.
@@ -321,7 +324,7 @@ vl_font_metrics <- function(
   # textshaping spaces lines differently (a fifth of the font size per extra
   # line closer) and knows no lineheight. Single lines, and every
   # width, keep textshaping's metrics.
-  multi <- which == "height" & grepl("\n", label, fixed = TRUE)
+  multi <- which == "height" & .has_line_break(label)
   if (any(multi)) {
     # The lines are composed once per distinct size.
     for (sz in unique(size[multi])) {
@@ -408,7 +411,7 @@ vl_font_metrics <- function(
   if (is.na(x)) {
     x <- ""
   }
-  lines <- strsplit(x, "\n", fixed = TRUE)[[1]]
+  lines <- .split_lines(x)
   if (!length(lines)) {
     lines <- ""
   }
@@ -621,8 +624,35 @@ vl_font_metrics <- function(
 
 # Split a label into its lines, matching `strsplit()`'s handling of a trailing or
 # lone separator (a label is never empty here — callers filter those out).
+# A label breaks into lines at a line feed, a carriage return, a CRLF pair (one
+# break), and the Unicode line and paragraph separators U+2028 and U+2029. The
+# patterns match UTF-8 bytes, so a label that is not valid UTF-8 still splits
+# at its line feeds rather than failing in the regex engine.
+.LINE_BREAK_SPLIT <- "\r\n|[\n\r]|\xe2\x80[\xa8\xa9]"
+.LINE_BREAK_FIND <- "[\n\r]|\xe2\x80[\xa8\xa9]"
+
+.has_line_break <- function(x) {
+  grepl(.LINE_BREAK_FIND, x, perl = TRUE, useBytes = TRUE)
+}
+
+.split_lines <- function(x) {
+  lines <- strsplit(x, .LINE_BREAK_SPLIT, perl = TRUE, useBytes = TRUE)[[1]]
+  # Splitting by bytes drops the encoding mark; the lines keep the label's.
+  Encoding(lines) <- Encoding(x)
+  lines
+}
+
+# The label with every line break written as a line feed, the one break
+# textshaping knows.
+.lf_breaks <- function(x) {
+  enc <- Encoding(x)
+  x <- gsub("\r\n|\r|\xe2\x80[\xa8\xa9]", "\n", x, perl = TRUE, useBytes = TRUE)
+  Encoding(x) <- enc
+  x
+}
+
 .label_lines <- function(label) {
-  lines <- strsplit(label, "\n", fixed = TRUE)[[1]]
+  lines <- .split_lines(label)
   if (!length(lines)) "" else lines
 }
 
@@ -942,7 +972,7 @@ vl_font_metrics <- function(
   features = NULL,
   lineheight = .LINEHEIGHT
 ) {
-  if (!grepl("\n", label, fixed = TRUE)) {
+  if (!.has_line_break(label)) {
     return(.shape_cached(label, family, italic, weight, size, features)[[1]])
   }
   .stack_lines(
@@ -973,7 +1003,7 @@ vl_font_metrics <- function(
   lineheight = .LINEHEIGHT,
   align = "left"
 ) {
-  multi <- grepl("\n", labels, fixed = TRUE)
+  multi <- .has_line_break(labels)
   # Common case: nothing to split, so each label is its own only line and the
   # cache call is exactly the pre-e6d4d19 one.
   if (!any(multi)) {
@@ -1276,7 +1306,16 @@ vl_font_metrics <- function(
   features = NULL,
   key = ""
 ) {
-  label <- gsub("[\r\n]+", " ", as.character(label))
+  label <- as.character(label)
+  enc <- Encoding(label)
+  label <- gsub(
+    "(?:[\n\r]|\xe2\x80[\xa8\xa9])+",
+    " ",
+    label,
+    perl = TRUE,
+    useBytes = TRUE
+  )
+  Encoding(label) <- enc
   if (is.na(label) || !nzchar(label)) {
     return(invisible())
   }
@@ -1386,7 +1425,7 @@ vl_md <- function(text) {
   if (is.na(text)) {
     text <- ""
   }
-  lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
+  lines <- .split_lines(text)
   if (!length(lines)) {
     lines <- ""
   }
