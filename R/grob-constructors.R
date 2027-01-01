@@ -1427,7 +1427,9 @@ vl_segments_grob <- function(
 #'   [vl_nearest()] and [vl_brush()] — the join key a host uses to map an
 #'   interaction back to a datum — and the identity an animation pairs marks
 #'   by. `NULL` (default) emits nothing (a static render is unchanged).
-#'   Ignored by raster/PDF.
+#'   Ignored by raster/PDF. Character or integer keys are used as they are; a
+#'   double key is written with 15 significant digits and no exponent below
+#'   1e15, so `1e5` is `"100000"` and `0.1 + 0.2` is `"0.3"`.
 #' @param meta Optional free-form per-element metadata, one record per
 #'   element as for `key`: a
 #'   list with one entry (record) per element (recycled), e.g. tooltip text or

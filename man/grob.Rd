@@ -365,7 +365,9 @@ backend as \code{data-key} on each element and surfaced by \code{\link[=vl_scene
 \code{\link[=vl_nearest]{vl_nearest()}} and \code{\link[=vl_brush]{vl_brush()}} — the join key a host uses to map an
 interaction back to a datum — and the identity an animation pairs marks
 by. \code{NULL} (default) emits nothing (a static render is unchanged).
-Ignored by raster/PDF.}
+Ignored by raster/PDF. Character or integer keys are used as they are; a
+double key is written with 15 significant digits and no exponent below
+1e15, so \code{1e5} is \code{"100000"} and \code{0.1 + 0.2} is \code{"0.3"}.}
 
 \item{meta}{Optional free-form per-element metadata, one record per
 element as for \code{key}: a

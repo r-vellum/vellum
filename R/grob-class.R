@@ -73,7 +73,20 @@ grob <- S7::new_class(
     return(NULL)
   }
   .check_elem_len(key, n, "key", call)
-  rep_len(as.character(key), n)
+  rep_len(.key_text(key), n)
+}
+
+# Keys as text. A double key is written with 15 significant digits and no
+# exponent below 1e15, so 1e5 is "100000" like its neighbour 100001, and
+# 0.1 + 0.2 is "0.3"; `as.character()` would give "1e+05". Other types (integer,
+# character, factor) use `as.character()`. NA stays NA.
+.key_text <- function(key) {
+  if (!is.double(key)) {
+    return(as.character(key))
+  }
+  out <- sprintf("%.15g", key + 0)
+  out[is.na(key)] <- NA_character_
+  out
 }
 
 # Recycle a per-element `meta` to `n`. `meta` is either a list of records (one
