@@ -45,11 +45,42 @@ for crate in "$RUST_DIR"/vendor/*/; do
   mv "$checksum.tmp" "$checksum"
 done
 
+echo "== stubbing crates that Cargo.lock lists but no target ever builds =="
+# A weak feature such as kurbo's "euclid?/std" puts the optional crate in
+# Cargo.lock even though nothing enables it, and cargo refuses to resolve the
+# lock offline without that crate in the vendor directory. Such a crate keeps
+# its manifest, checksum and licence files and gets an empty src/lib.rs; cargo
+# reads the manifest to resolve and never compiles the stub.
+cargo tree --locked --offline --manifest-path "$RUST_DIR/Cargo.toml" \
+  --config 'source.crates-io.replace-with="vendored-sources"' \
+  --config "source.vendored-sources.directory=\"$RUST_DIR/vendor\"" \
+  --target all -e normal,build --prefix none --format '{p}' |
+  awk '{print $1 " " $2}' | LC_ALL=C sort -u > "$RUST_DIR/vendor-used.txt"
+for crate in "$RUST_DIR"/vendor/*/; do
+  manifest="$crate"Cargo.toml
+  name=$(sed -n '/^\[package\]/,/^\[/s/^name = "\(.*\)"$/\1/p' "$manifest")
+  version=$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' "$manifest")
+  [ -n "$name" ] && [ -n "$version" ] || {
+    echo "error: no package name or version in $manifest" >&2
+    exit 1
+  }
+  grep -qx "$name v$version" "$RUST_DIR/vendor-used.txt" && continue
+  echo "   $name $version"
+  find "$crate" -mindepth 1 -maxdepth 1 ! -name Cargo.toml \
+    ! -name .cargo-checksum.json ! -name 'LICENSE*' ! -name 'LICENCE*' \
+    ! -name 'COPYING*' ! -name 'COPYRIGHT*' -exec rm -rf {} +
+  mkdir "$crate"src
+  : > "$crate"src/lib.rs
+done
+rm -f "$RUST_DIR/vendor-used.txt"
+
 echo "== packing src/rust/vendor.tar.xz (top-level 'vendor/') =="
 # The archive is byte-reproducible, so re-running this script on an unchanged
 # Cargo.lock leaves vendor.tar.xz unchanged in git: sorted names, owner 0, a
 # fixed mtime, no macOS extended attributes (GNU tar also warns about those),
-# and single-threaded xz. xz -9e saves a further 5% over the default level.
+# and single-threaded xz. xz -9e saves a further 5% over the default level,
+# and lc=4,pb=0 (more literal context for text, no position alignment) about
+# 12 KB more on Rust sources.
 if tar --version 2>/dev/null | grep -q bsdtar; then
   tar_flags="--uid 0 --gid 0 --uname root --gname root --numeric-owner \
     --no-xattrs --no-acls --no-fflags --no-mac-metadata"
@@ -60,7 +91,7 @@ find "$RUST_DIR/vendor" -exec env TZ=UTC touch -h -t 197001010000 {} +
 (cd "$RUST_DIR" && find vendor -type f | LC_ALL=C sort > vendor-files.txt)
 # shellcheck disable=SC2086
 COPYFILE_DISABLE=1 tar cf - $tar_flags -C "$RUST_DIR" -T "$RUST_DIR/vendor-files.txt" |
-  xz -9e -T1 > "$RUST_DIR/vendor.tar.xz"
+  xz -T1 --lzma2=preset=9e,lc=4,pb=0 > "$RUST_DIR/vendor.tar.xz"
 rm -f "$RUST_DIR/vendor-files.txt"
 
 echo "== removing the working vendor dir (git-ignored; rebuilt on demand) =="

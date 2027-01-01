@@ -49,7 +49,9 @@ refresh; re-check the PDF snapshot tests after any bump.
    This vendors the current `Cargo.lock` into `src/rust/vendor`, prunes what
    the build never reads (each crate's tests, benches, examples, CI config and
    changelogs, emptying the file list in its `.cargo-checksum.json` so cargo
-   accepts the pruned crate), packs `src/rust/vendor.tar.xz` (top-level
+   accepts the pruned crate), replaces crates that `Cargo.lock` lists but no
+   target builds (such as `euclid`, locked only through a weak `kurbo`
+   feature) with a manifest-only stub, packs `src/rust/vendor.tar.xz` (top-level
    `vendor/`, `xz -9e`), and removes the working dir. The pruning halves
    the tarball (CRAN caps a package at 5 MB), so never repack it by hand.
    It never edits the lockfile — so it can't silently drift the versions.

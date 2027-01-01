@@ -1,5 +1,6 @@
 //! Tests against the bundled STIX Two Math. Reference values were read with
-//! fontTools from the same file (v2.13b171).
+//! fontTools from the same file (the subset of v2.13b171 that
+//! tools/math-font.sh builds).
 
 use super::font::{math_font, MathFont};
 use super::layout::assembly_offsets;
@@ -57,21 +58,21 @@ fn constants_match_fonttools() {
 fn glyph_info_and_variants_match_fonttools() {
     let f = stix();
     let a = f.glyph('\u{1D44E}').unwrap(); // math italic a
-    assert_eq!(a, 3326);
+    assert_eq!(a, 3018);
     assert_eq!(f.math.top_accent_attachment(a), Some(340));
     assert_eq!(f.math.italics_correction(f.glyph('\u{1D453}').unwrap()), 20); // italic f
     let int = f.glyph('∫').unwrap();
-    assert_eq!(f.math.italics_correction(1699), 540); // display integral
+    assert_eq!(f.math.italics_correction(1563), 540); // display integral
     assert!(f.math.is_extended_shape(int));
     let paren = f.math.vertical(f.glyph('(').unwrap()).unwrap();
     assert_eq!(paren.variants.len(), 13);
     assert_eq!(paren.variants[0].advance, 933);
-    assert_eq!(paren.variants[12].glyph, 1312);
+    assert_eq!(paren.variants[12].glyph, 1253);
     assert_eq!(paren.assembly.len(), 3);
     assert_eq!(
         paren.assembly[1],
         Part {
-            glyph: 4861,
+            glyph: 4392,
             start_connector: 1000,
             end_connector: 1000,
             full_advance: 1252,
@@ -81,14 +82,14 @@ fn glyph_info_and_variants_match_fonttools() {
     let sum = f.math.vertical(f.glyph('∑').unwrap()).unwrap();
     assert_eq!(
         sum.variants.iter().map(|v| v.glyph).collect::<Vec<_>>(),
-        vec![1646, 1647]
+        vec![1522, 1523]
     );
     assert!(sum.assembly.is_empty());
     let hat = f.math.horizontal(f.glyph('\u{0302}').unwrap()).unwrap();
     assert_eq!(hat.variants.len(), 6);
     assert_eq!(hat.variants[5].advance, 2385);
     // Exact ink bounds (fontTools BoundsPen): parenleft (45, -196, 327, 736).
-    let b = f.bounds(1064);
+    let b = f.bounds(1010);
     assert_eq!(
         (b.0.round(), b.1.round(), b.2.round(), b.3.round()),
         (45.0, -196.0, 327.0, 736.0)
@@ -267,8 +268,8 @@ fn display_operators_and_limits() {
     let f = stix();
     let t = typeset("\\sum_{i=1}^n", &f, 10.0, false).unwrap();
     let d = typeset("\\sum_{i=1}^n", &f, 10.0, true).unwrap();
-    assert_eq!(glyph_of(&t, '∑').gid, 1646);
-    assert_eq!(glyph_of(&d, '∑').gid, 1647, "display variant");
+    assert_eq!(glyph_of(&t, '∑').gid, 1522);
+    assert_eq!(glyph_of(&d, '∑').gid, 1523, "display variant");
     // Text style: scripts to the right; display: limits centred over it.
     let n_t = glyph_of(&t, '\u{1D45B}');
     let s_t = glyph_of(&t, '∑');
@@ -280,7 +281,7 @@ fn display_operators_and_limits() {
     // Integrals keep their scripts at the side, even in display style.
     let i = typeset("\\int_0^1", &f, 10.0, true).unwrap();
     let int = glyph_of(&i, '∫');
-    assert_eq!(int.gid, 1699);
+    assert_eq!(int.gid, 1563);
     assert!(glyph_of(&i, '1').x > int.x + 1.0);
     // \lim: limits below in display style.
     let l = typeset("\\lim_{x \\to 0}", &f, 10.0, true).unwrap();

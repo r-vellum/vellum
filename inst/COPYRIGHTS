@@ -5,7 +5,11 @@ listed in inst/AUTHORS; inst/LICENSE.note holds the licence texts of
 those that ship none.
 
 inst/fonts/STIXTwoMath-Regular.otf
-  STIX Two Math, version 2.13 b171, unmodified.
+  STIX Two Math, version 2.13 b171, subset: every character outside the
+  Unicode Private Use Area, the MATH table and the ssty alternates are
+  kept; other stylistic alternates and the hints are dropped and the
+  outlines are desubroutinized (tools/math-font.sh in the source
+  repository). The source tarball ships it xz-compressed.
   Source: https://github.com/stipub/stixfonts (tag v2.13b171)
   Authors: The STIX Fonts Project Authors
   Copyright 2001-2021 The STIX Fonts Project Authors

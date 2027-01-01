@@ -72,6 +72,18 @@ cfg <- if (is_debug) "debug" else "release"
 # the 1.92 minimum in DESCRIPTION; older toolchains unwind with JavaScript
 # exceptions, which do not match the webR build.
 
+# The source tarball ships the bundled math font xz-compressed, to stay under
+# CRAN's tarball size limit; unpack it before R CMD INSTALL copies inst/. A
+# git checkout already has the font and is left alone. tools/math-font.sh
+# builds both files.
+math_font <- "inst/fonts/STIXTwoMath-Regular.otf"
+math_font_xz <- paste0(math_font, ".xz")
+if (!file.exists(math_font) && file.exists(math_font_xz)) {
+  message("Unpacking `", math_font_xz, "`.")
+  packed <- readBin(math_font_xz, "raw", file.size(math_font_xz))
+  writeBin(memDecompress(packed, type = "xz"), math_font)
+}
+
 # read in the Makevars.in file checking
 is_windows <- .Platform[["OS.type"]] == "windows"
 
