@@ -326,6 +326,15 @@ test_that("curves and arcs are flattened", {
   )
 })
 
+test_that("arcs with huge radii or endpoints give finite coordinates", {
+  p <- vl_svg_path("M0 0 L1e308 1e308 A1e308 1e-308 0 1 1 5 5")
+  expect_gt(nrow(p), 0L)
+  expect_true(all(is.finite(p$x)) && all(is.finite(p$y)))
+  expect_length(unique(p$id), 1L)
+  q <- vl_svg_path("M0 0 L1 0 L1 1 L1e999 0")
+  expect_equal(nrow(q), 3L)
+})
+
 test_that("several subpaths become several ids", {
   p <- vl_svg_path("M0 0 L1 0 L1 1 Z M5 5 L6 5 L6 6 Z")
   expect_equal(length(unique(p$id)), 2L)

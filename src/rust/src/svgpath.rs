@@ -88,10 +88,13 @@ impl<'a> Lexer<'a> {
         if self.i == start {
             return None;
         }
+        // A number past f64 range ("1e999") parses to infinity; it stops the
+        // parse like any other garbage rather than spreading NaN downstream.
         std::str::from_utf8(&self.s[start..self.i])
             .ok()?
-            .parse()
+            .parse::<f64>()
             .ok()
+            .filter(|v| v.is_finite())
     }
     /// An arc flag is a single character, `0` or `1`, and may be written without
     /// a separator ("a1 1 0 011 5 5"), so it cannot go through `number()`.
@@ -146,31 +149,46 @@ fn arc_to(
     ry = ry.abs();
     let phi = phi_deg.to_radians();
     let (cp, sp) = (phi.cos(), phi.sin());
-    let dx2 = (x0 - x1) / 2.0;
-    let dy2 = (y0 - y1) / 2.0;
+    // Halved before subtracting, so endpoints near the f64 limit do not
+    // overflow.
+    let dx2 = x0 / 2.0 - x1 / 2.0;
+    let dy2 = y0 / 2.0 - y1 / 2.0;
     let x1p = cp * dx2 + sp * dy2;
     let y1p = -sp * dx2 + cp * dy2;
-    // Scale up radii that cannot reach between the endpoints.
-    let lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
-    if lam > 1.0 {
-        let s = lam.sqrt();
-        rx *= s;
-        ry *= s;
+    // The centre is found in units of the largest length involved: the
+    // spec's formula multiplies four lengths together, which overflows to
+    // NaN for radii or endpoints past about 1e77.
+    let s = rx.max(ry).max(x1p.abs()).max(y1p.abs());
+    let (mut rxn, mut ryn) = (rx / s, ry / s);
+    let (xn, yn) = (x1p / s, y1p / s);
+    if !s.is_finite() || rxn == 0.0 || ryn == 0.0 {
+        // One radius vanishes next to the other or the chord: a line.
+        out.push((x1, y1));
+        return;
     }
-    let num = (rx * rx * ry * ry) - (rx * rx * y1p * y1p) - (ry * ry * x1p * x1p);
-    let den = (rx * rx * y1p * y1p) + (ry * ry * x1p * x1p);
-    let mut co = if den > 0.0 {
-        (num / den).max(0.0).sqrt()
-    } else {
+    // Scale up radii that cannot reach between the endpoints; the centre is
+    // then the chord's midpoint.
+    let lam = (xn / rxn).hypot(yn / ryn);
+    let mut co = if lam >= 1.0 {
+        rxn *= lam;
+        ryn *= lam;
         0.0
+    } else {
+        let num = (rxn * rxn * ryn * ryn) - (rxn * rxn * yn * yn) - (ryn * ryn * xn * xn);
+        let den = (rxn * rxn * yn * yn) + (ryn * ryn * xn * xn);
+        if den > 0.0 {
+            (num / den).max(0.0).sqrt()
+        } else {
+            0.0
+        }
     };
     if large == sweep {
         co = -co;
     }
-    let cxp = co * rx * y1p / ry;
-    let cyp = -co * ry * x1p / rx;
-    let cx = cp * cxp - sp * cyp + (x0 + x1) / 2.0;
-    let cy = sp * cxp + cp * cyp + (y0 + y1) / 2.0;
+    let cxn = co * rxn * yn / ryn;
+    let cyn = -co * ryn * xn / rxn;
+    let cx = s * (cp * cxn - sp * cyn) + (x0 / 2.0 + x1 / 2.0);
+    let cy = s * (sp * cxn + cp * cyn) + (y0 / 2.0 + y1 / 2.0);
 
     let ang = |ux: f64, uy: f64, vx: f64, vy: f64| -> f64 {
         let dot = ux * vx + uy * vy;
@@ -185,8 +203,8 @@ fn arc_to(
         }
         a
     };
-    let (ux, uy) = ((x1p - cxp) / rx, (y1p - cyp) / ry);
-    let (vx, vy) = ((-x1p - cxp) / rx, (-y1p - cyp) / ry);
+    let (ux, uy) = ((xn - cxn) / rxn, (yn - cyn) / ryn);
+    let (vx, vy) = ((-xn - cxn) / rxn, (-yn - cyn) / ryn);
     let theta = ang(1.0, 0.0, ux, uy);
     let mut delta = ang(ux, uy, vx, vy);
     if !sweep && delta > 0.0 {
@@ -201,8 +219,8 @@ fn arc_to(
         let t = theta + delta * (i as f64 / steps as f64);
         let (ct, st) = (t.cos(), t.sin());
         out.push((
-            cx + rx * ct * cp - ry * st * sp,
-            cy + rx * ct * sp + ry * st * cp,
+            cx + s * (rxn * ct * cp - ryn * st * sp),
+            cy + s * (rxn * ct * sp + ryn * st * cp),
         ));
     }
 }
@@ -436,9 +454,14 @@ pub fn parse(d: &str) -> SvgPath {
         closed: Vec::new(),
     };
     for (pts, closed) in subpaths {
+        // A point that overflowed (a relative step past the f64 limit, an arc
+        // too large to trace) is left out, so the ring stays one ring.
+        let mut pts: Vec<(f64, f64)> = pts
+            .into_iter()
+            .filter(|p| p.0.is_finite() && p.1.is_finite())
+            .collect();
         // A closed ring repeats its start point; the scene's rings are implicit,
         // so drop the duplicate rather than leaving a zero-length edge.
-        let mut pts = pts;
         if closed && pts.len() > 2 {
             let (f, l) = (pts[0], pts[pts.len() - 1]);
             if (f.0 - l.0).abs() < 1e-12 && (f.1 - l.1).abs() < 1e-12 {
@@ -571,6 +594,38 @@ mod tests {
         let p = parse("M0 0 A 1 1 0 0 1 10 0");
         let n = p.x.len();
         assert!((p.x[n - 1] - 10.0).abs() < 1e-9);
+        assert!(p.x.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn arcs_with_huge_radii_or_endpoints_give_finite_points() {
+        for d in [
+            "M0 0 L1e308 1e308 A1e308 1e-308 0 1 1 5 5",
+            "M-1e308 0 A1e308 1e308 0 0 1 1e308 0",
+            "M0 0 A1e200 1e200 0 0 1 1e200 1e200",
+            "M0 0 A1e-200 1e-200 30 1 0 1e-200 0",
+        ] {
+            let p = parse(d);
+            assert!(!p.x.is_empty(), "{d}");
+            assert!(p.x.iter().chain(p.y.iter()).all(|v| v.is_finite()), "{d}");
+            assert_eq!(p.nper.len(), 1, "{d}");
+        }
+    }
+
+    #[test]
+    fn a_large_arc_matches_the_same_arc_scaled_down() {
+        let small = parse("M0 0 A 1 2 30 0 1 2 1");
+        let big = parse("M0 0 A 1e100 2e100 30 0 1 2e100 1e100");
+        assert_eq!(small.x.len(), big.x.len());
+        for (a, b) in small.x.iter().zip(big.x.iter()) {
+            assert!((a - b / 1e100).abs() < 1e-9, "{a} vs {b}");
+        }
+    }
+
+    #[test]
+    fn a_number_past_f64_range_ends_the_path() {
+        let p = parse("M0 0 L1 0 L1 1 L1e999 0");
+        assert_eq!(p.nper, vec![3]);
         assert!(p.x.iter().all(|v| v.is_finite()));
     }
 
