@@ -21,6 +21,24 @@ test_that("rs_aggregate_2d counts (no weights) and skips out-of-range / NA", {
   expect_equal(sum(g), 3) # three in-range points; the x=2 and NA are dropped
 })
 
+test_that("vl_datashade() leaves out points beyond reversed limits", {
+  # xlim runs 10 -> 0: x = -5 and x = 15 lie outside it on either side.
+  g <- rs_aggregate_2d(c(-5, 15, 5, 0), rep(0.5, 4), NULL, 4L, 1L, 10, 0, 0, 1)
+  expect_equal(g, c(0, 0, 1, 1))
+  alpha <- function(x) {
+    ds <- vl_datashade(
+      x,
+      rep(0.5, length(x)),
+      xlim = c(10, 0),
+      ylim = c(0, 1),
+      width = 4,
+      height = 1
+    )
+    matrix(ds@rgba, 4)[4, ]
+  }
+  expect_identical(alpha(c(-5, 5)), alpha(5))
+})
+
 test_that("datashade returns a renderable raster grob", {
   set.seed(1)
   g <- vl_datashade(rnorm(1e4), rnorm(1e4), width = 64, height = 48)
