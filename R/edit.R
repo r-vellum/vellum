@@ -22,7 +22,7 @@
 #' `fontface =` and `fontfamily =` per label the same way.
 #'
 #' @param scene A [vl_scene()] (or anything with an [as_vellum_scene()] method).
-#' @param name A node name (set via the `name` argument of a grob/viewport).
+#' @param name A node name, one string (set via the `name` argument of a grob/viewport).
 #' @param ... Properties to set, e.g. `gp = vl_gpar(col = "red")`.
 #' @param all `FALSE` (the default) edits the first node named `name`; `TRUE`
 #'   edits every node with that name, as grid's `editGrob(global = TRUE)` does.
@@ -48,6 +48,7 @@ vl_node_names <- function(scene) {
 #' @rdname vl_node_names
 #' @export
 vl_get_node <- function(scene, name) {
+  .check_node_name(name)
   root <- .materialize(as_vellum_scene(scene))
   p <- .find_path(root, name)
   if (is.null(p)) {
@@ -59,6 +60,7 @@ vl_get_node <- function(scene, name) {
 #' @rdname vl_node_names
 #' @export
 vl_edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
+  .check_node_name(name)
   scene <- as_vellum_scene(scene)
   du <- .check_default_units(default_units)
   if (!rlang::is_bool(all)) {
@@ -109,10 +111,20 @@ vl_edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
 # rejects a number the constructor accepts and lets an element-count mismatch
 # through to the render.
 .edit_props <- function(node, props, du, call) {
+  cls <- S7::S7_class(node)
+  # a batched grob also takes its per-element style (`col =` for `ecol`)
+  own <- names(cls@properties)
+  styles <- sub("^e", "", intersect(paste0("e", .all_elem_fields), own))
+  unknown <- setdiff(names(props), c(own, styles))
+  if (length(unknown)) {
+    cli::cli_abort(
+      "{.arg {unknown}} {?is/are} not {?a property/properties} of {.cls {attr(cls, 'name')}}.",
+      call = call
+    )
+  }
   if (!S7::S7_inherits(node, grob)) {
     return(do.call(S7::set_props, c(list(node), props)))
   }
-  cls <- S7::S7_class(node)
   for (nm in names(props)) {
     def <- cls@properties[[nm]]
     v <- props[[nm]]
@@ -382,6 +394,17 @@ vl_edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   }
   node
 }
+# A node name to look up: one non-missing string. An unnamed node's name is
+# NULL, so a NULL `name` would match every unnamed node.
+.check_node_name <- function(name, call = rlang::caller_env()) {
+  if (!rlang::is_string(name)) {
+    cli::cli_abort(
+      "{.arg name} must be a single string, not {.obj_type_friendly {name}}.",
+      call = call
+    )
+  }
+}
+
 # Every path to a node named `name`, in drawing order. A match's own subtree
 # is searched too, as grid's `editGrob(global = TRUE)` reaches nested grobs.
 .find_paths <- function(node, name) {

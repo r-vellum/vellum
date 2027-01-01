@@ -304,8 +304,15 @@
     return(choices[[1L]])
   }
   if (!is.character(x) || length(x) != 1L || is.na(x) || !x %in% choices) {
+    # A single string is shown as given; anything else (NULL, a list, a
+    # function, a vector) by its type, which `{.val}` cannot format.
+    shown <- if (is.character(x) && length(x) == 1L) {
+      cli::format_inline("{.val {x}}")
+    } else {
+      cli::format_inline("{.obj_type_friendly {x}}")
+    }
     cli::cli_abort(
-      "{.arg {arg}} must be one of {.or {.val {choices}}}, not {.val {x}}.",
+      "{.arg {arg}} must be one of {.or {.val {choices}}}, not {shown}.",
       call = call
     )
   }

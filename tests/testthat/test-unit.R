@@ -369,3 +369,93 @@ test_that("strwidth units recycle a vector label element-wise", {
     "length 1 or 3"
   )
 })
+
+test_that("font fields in data recycle per element like label", {
+  v <- function(u) vctrs::field(u, "value")
+  sw <- vl_unit(
+    c(1, 1),
+    "strwidth",
+    data = list(label = c("abc", "abc"), fontsize = c(8, 24))
+  )
+  expect_equal(
+    v(sw),
+    vl_strwidth(c("abc", "abc"), fontsize = c(8, 24), unit = "mm")
+  )
+  expect_gt(v(sw)[2], 2 * v(sw)[1])
+  ch <- vl_unit(c(1, 1), "char", data = list(fontsize = c(8, 24)))
+  expect_equal(v(ch), c(8, 24) / 72 * 25.4)
+  # core and derived units mixed: the fields line up with the full vector
+  mix <- vl_unit(
+    c(1, 1, 1),
+    c("mm", "char", "char"),
+    data = list(fontsize = c(99, 10, 10), cex = c(1, 1, 2))
+  )
+  expect_equal(v(mix), c(1, 10 / 72 * 25.4, 20 / 72 * 25.4))
+  bold <- vl_unit(
+    c(1, 1),
+    "strwidth",
+    data = list(label = "abc", fontface = c("plain", "bold"))
+  )
+  expect_equal(v(bold)[1], vl_strwidth("abc", unit = "mm"))
+  expect_equal(
+    v(bold)[2],
+    vl_strwidth("abc", fontface = "bold", unit = "mm")
+  )
+  lh <- vl_unit(
+    c(1, 1),
+    "strheight",
+    data = list(label = "a\nb", lineheight = c(1, 2))
+  )
+  expect_gt(v(lh)[2], v(lh)[1])
+})
+
+test_that("a font field of the wrong length in data is an error", {
+  expect_error(
+    vl_unit(c(1, 1, 1), "char", data = list(fontsize = c(8, 24))),
+    "`data\\$fontsize` must have length 1 or 3"
+  )
+  expect_error(
+    vl_unit(1, "char", data = list(fontsize = c(8, 24))),
+    "`data\\$fontsize` must have length 1, as `values` does, not 2"
+  )
+})
+test_that("absolute units compare by length across mm, in and pt", {
+  u <- vl_unit(c(20, 1, 30), c("mm", "in", "pt"))
+  expect_identical(format(max(u)), "1in")
+  expect_identical(format(min(u)), "30pt")
+  expect_identical(format(range(u)), c("30pt", "1in"))
+  expect_identical(format(sort(u)), c("30pt", "20mm", "1in"))
+  expect_true(vl_unit(1, "in") > vl_unit(20, "mm"))
+  expect_true(vl_unit(20, "mm") < vl_unit(1, "in"))
+  expect_true(vl_unit(1, "in") == vl_unit(25.4, "mm"))
+  expect_true(vl_unit(72, "pt") == vl_unit(1, "in"))
+  expect_false(vl_unit(1, "in") != vl_unit(25.4, "mm"))
+})
+
+test_that("units of one relative kind compare by value", {
+  u <- vl_unit(c(0.5, 0.2, 0.8), "npc")
+  expect_identical(format(max(u)), "0.8npc")
+  expect_true(vl_unit(0.5, "native") > vl_unit(0.2, "native"))
+})
+
+test_that("ordering a relative unit against another kind is an error", {
+  expect_error(
+    vl_unit(0.5, "npc") > vl_unit(3, "mm"),
+    "Can't order.*mix"
+  )
+  expect_error(max(vl_unit(c(0.5, 3), c("npc", "mm"))), "Can't order")
+  expect_error(
+    sort(vl_unit(c(0.5, 3), c("npc", "native"))),
+    "Can't order"
+  )
+  expect_error(
+    max(vl_unit(c(1, 2), "npc") + vl_unit(2, "mm")),
+    "absolute\\s+offset"
+  )
+})
+
+test_that("a relative unit is not equal to an absolute one", {
+  expect_false(vl_unit(0.5, "npc") == vl_unit(0.5, "mm"))
+  u <- vl_unit(c(1, 25.4, 1), c("in", "mm", "npc"))
+  expect_identical(format(unique(u)), c("1in", "1npc"))
+})

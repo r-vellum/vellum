@@ -74,6 +74,23 @@ test_that(".check_choice picks from a set without partial matching", {
   expect_error(.check_choice(c("flat", "pointy", "x"), ch, "o"), "one of")
 })
 
+test_that(".check_choice names the type of a value that is not a single string", {
+  ch <- c("flat", "pointy")
+  expect_error(.check_choice(NULL, ch, "o"), "not NULL", class = "rlang_error")
+  expect_error(
+    .check_choice(list("a"), ch, "o"),
+    "not a list",
+    class = "rlang_error"
+  )
+  expect_error(
+    .check_choice(mean, ch, "o"),
+    "not a function",
+    class = "rlang_error"
+  )
+  expect_error(.check_choice(1, ch, "o"), "not a number", class = "rlang_error")
+  expect_error(.check_choice("x", ch, "o"), "not \"x\"", class = "rlang_error")
+})
+
 test_that(".recycle_elems recycles units and plain vectors, skipping NULL", {
   out <- .recycle_elems(list(x = vl_unit(1, "npc"), a = 1:3, z = NULL), 3L)
   expect_equal(out$x, vl_unit(rep(1, 3), "npc"))

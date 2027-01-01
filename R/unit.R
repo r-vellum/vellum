@@ -27,12 +27,20 @@
 #' still errors, as it cannot be reduced to one unit. `unit * scalar` scales the
 #' base value and the offset together.
 #'
+#' Comparison: `==`, `<`, `max()`, `sort()` and friends compare lengths.
+#' Absolute units compare in millimetres, so `vl_unit(1, "in") == vl_unit(25.4,
+#' "mm")` is `TRUE` and `max(vl_unit(c(20, 1), c("mm", "in")))` is `1in`. Units
+#' of one relative kind (all `"npc"`, say) compare by value. Ordering units that
+#' mix relative kinds, or a relative kind with absolute units, is an error:
+#' they have no order until the unit is rendered. Such units are never equal.
+#'
 #' @param values Numeric vector of magnitudes.
 #' @param units Character vector of unit names, recycled against `values`.
 #' @param data Optional list supplying context for derived units:
-#'   `label`, `fontfamily`, `fontface`, `fontweight`, `fontsize`, `lineheight`. `label` is
-#'   recycled to the length of `values` (it must have length 1 or that length),
-#'   so each string unit measures its own label. Or a grob (or
+#'   `label`, `fontfamily`, `fontface`, `fontweight`, `fontsize`, `cex`,
+#'   `lineheight`. `label` and the font fields except `fontweight` are
+#'   recycled to the length of `values` (each must have length 1 or that
+#'   length), so each unit measures its own label in its own font, as in grid. Or a grob (or
 #'   `list(grob = )`): `"grobwidth"` / `"grobheight"` measure it, and
 #'   `"char"` / `"line"` take the font size, `cex` and `lineheight` of its own
 #'   `gp` (the first element of a vector one). A [vl_text_grob()] with a font
@@ -100,7 +108,13 @@ vl_unit <- function(values, units = "npc", data = NULL) {
       }
       data$label <- rep_len(as.character(data$label), length(values))[derived]
     }
-    out_val[derived] <- .resolve_to_mm(values[derived], units[derived], data)
+    out_val[derived] <- .resolve_to_mm(
+      values[derived],
+      units[derived],
+      data,
+      at = which(derived),
+      n = length(values)
+    )
     out_code[derived] <- .unit_codes[["mm"]]
   }
   new_unit(out_val, out_code)
@@ -284,8 +298,17 @@ as_unit <- function(x, default = "npc") {
 
 # Resolve derived units (cm/char/line/strwidth/strheight/grobwidth/grobheight)
 # to millimetres. `data` is a list (label + font fields) for the string/font
-# kinds, or a grob (or `list(grob =)`) for grobwidth/grobheight.
-.resolve_to_mm <- function(values, units, data) {
+# kinds, or a grob (or `list(grob =)`) for grobwidth/grobheight. `values` are
+# the elements `at` of a unit vector of length `n`; the font fields of a `data`
+# list are recycled to `n` and taken at `at`, so each element measures with its
+# own size, face and family, as grid does.
+.resolve_to_mm <- function(
+  values,
+  units,
+  data,
+  at = seq_along(values),
+  n = length(values)
+) {
   is_grob <- !is.null(data) && S7::S7_inherits(data, grob)
   # `cex` multiplies `fontsize` (grid semantics), so `char`/`line`/`strwidth`/
   # `strheight` all scale with it -- see `.gp_fontsize()`. A grob (`data`
@@ -300,25 +323,46 @@ as_unit <- function(x, default = "npc") {
     data$grob
   }
   fields <- if (is_grob) NULL else data
+  call <- rlang::caller_env()
+  elem <- function(nm, default) {
+    x <- fields[[nm]] %||% default
+    if (!length(x) %in% c(1L, n)) {
+      msg <- if (n == 1L) {
+        "{.arg data${nm}} must have length 1, as {.arg values} does, not {length(x)}."
+      } else {
+        "{.arg data${nm}} must have length 1 or {n} (the length of {.arg values}), not {length(x)}."
+      }
+      cli::cli_abort(msg, call = call)
+    }
+    rep_len(x, n)[at]
+  }
   fontsize <- if (
     is.null(g) || !is.null(fields$fontsize) || !is.null(fields$cex)
   ) {
-    (fields$fontsize %||% 12)[1] * (fields$cex %||% 1)[1]
+    elem("fontsize", 12) * elem("cex", 1)
   } else {
-    .gp_fontsize(g@gp)[1]
+    rep(.gp_fontsize(g@gp)[1], length(values))
   }
   lineheight <- if (is.null(g) || !is.null(fields$lineheight)) {
-    (fields$lineheight %||% .LINEHEIGHT)[1]
+    elem("lineheight", .LINEHEIGHT)
   } else {
-    .gp_lineheight(g@gp)[1]
+    rep(.gp_lineheight(g@gp)[1], length(values))
   }
-  family <- if (is_grob) "" else (data$fontfamily %||% "")[1]
-  face <- if (is_grob) {
-    "plain"
+  family <- if (is_grob) {
+    rep("", length(values))
   } else {
-    .face_weight(
-      (data$fontface %||% "plain")[1],
-      .check_fontweight(data$fontweight, "data$fontweight")
+    as.character(elem("fontfamily", ""))
+  }
+  face <- if (is_grob) {
+    rep("plain", length(values))
+  } else {
+    weight <- .check_fontweight(data$fontweight, "data$fontweight")
+    vapply(
+      as.character(elem("fontface", "plain")),
+      .face_weight,
+      "",
+      fontweight = weight,
+      USE.NAMES = FALSE
     )
   }
   # Measure the grob once (its extent is shared across all grobwidth/grobheight
@@ -341,8 +385,8 @@ as_unit <- function(x, default = "npc") {
       switch(
         units[i],
         cm = v * 10,
-        char = v * fontsize / 72 * 25.4,
-        line = v * fontsize * lineheight / 72 * 25.4,
+        char = v * fontsize[i] / 72 * 25.4,
+        line = v * fontsize[i] * lineheight[i] / 72 * 25.4,
         strwidth = {
           if (is.null(data$label)) {
             cli::cli_abort(
@@ -350,7 +394,8 @@ as_unit <- function(x, default = "npc") {
             )
           }
           lab <- data$label[(i - 1L) %% length(data$label) + 1L]
-          v * .text_metric(lab, family, face, fontsize, 1, "mm", "width")
+          v *
+            .text_metric(lab, family[i], face[i], fontsize[i], 1, "mm", "width")
         },
         strheight = {
           if (is.null(data$label)) {
@@ -359,17 +404,17 @@ as_unit <- function(x, default = "npc") {
             )
           }
           lab <- data$label[(i - 1L) %% length(data$label) + 1L]
-          .check_lineheight(lineheight, "data$lineheight", call = NULL)
+          .check_lineheight(lineheight[i], "data$lineheight", call = NULL)
           v *
             .text_metric(
               lab,
-              family,
-              face,
-              fontsize,
+              family[i],
+              face[i],
+              fontsize[i],
               1,
               "mm",
               "height",
-              lineheight = lineheight %||% .LINEHEIGHT
+              lineheight = lineheight[i]
             )
         },
         grobwidth = v * ext[1],
@@ -412,6 +457,40 @@ vec_ptype_abbr.vellum_unit <- function(x, ...) "unit"
 vec_ptype2.vellum_unit.vellum_unit <- function(x, y, ...) new_unit()
 vec_cast.vellum_unit.vellum_unit <- function(x, to, ...) x
 
+# Equality and ordering look at lengths, not at the stored fields: absolute
+# units (mm/in/pt, plus any offset) compare in millimetres, so
+# `vl_unit(1, "in") == vl_unit(25.4, "mm")` and `max()` of mixed absolute units
+# picks the longest. A relative unit (npc/native/null) or a compound
+# `base + mm` unit is equal only to the same base, value and offset.
+#' @exportS3Method vctrs::vec_proxy_equal
+vec_proxy_equal.vellum_unit <- function(x, ...) {
+  vctrs::new_data_frame(.unit_norm(x)[c("code", "value", "offset")])
+}
+
+# An ordering exists only among absolute units, or among plain units of one
+# relative base; mixing npc/native/null with each other or with absolute units
+# has no order before render, so `max()`, `sort()` and `range()` abort.
+#' @exportS3Method vctrs::vec_proxy_compare
+vec_proxy_compare.vellum_unit <- function(x, ...) {
+  .check_unit_orderable(x)
+  .unit_norm(x)$value
+}
+
+# `<`, `>`, `<=` and `>=` check both sides together: each side's proxy is built
+# on its own, so a comparison of npc with mm would otherwise pass.
+#' @export
+#' @method Ops vellum_unit
+Ops.vellum_unit <- function(e1, e2) {
+  if (.Generic %in% c("<", ">", "<=", ">=") && !missing(e2)) {
+    if (vl_is_unit(e1) && vl_is_unit(e2)) {
+      a <- .unit_norm(e1)
+      b <- .unit_norm(e2)
+      .check_norm_orderable(c(a$code, b$code), c(a$offset, b$offset))
+    }
+  }
+  NextMethod()
+}
+
 # `c()` of units joins the three fields directly when every input is a unit
 # (or NULL) and no input is named. vctrs' own `c()` resolves a common type and
 # restores each input in turn, which costs about 100 times more on the short
@@ -431,6 +510,51 @@ c.vellum_unit <- function(...) {
     }
   }
   NextMethod()
+}
+
+# Normal form for equality and ordering: absolute units become millimetres
+# (offset folded in) under one shared code, -1; other units keep their fields.
+.unit_norm <- function(x) {
+  v <- vctrs::field(x, "value")
+  code <- vctrs::field(x, "unit")
+  off <- vctrs::field(x, "offset")
+  is_abs <- code %in% unname(.unit_codes[c("mm", "in", "pt")])
+  factor <- c(1, 25.4, 25.4 / 72)[match(
+    code[is_abs],
+    .unit_codes[c("mm", "in", "pt")]
+  )]
+  v[is_abs] <- v[is_abs] * factor + off[is_abs]
+  off[is_abs] <- 0
+  code[is_abs] <- -1L
+  list(value = v, code = code, offset = off)
+}
+
+.check_unit_orderable <- function(x, call = NULL) {
+  n <- .unit_norm(x)
+  .check_norm_orderable(n$code, n$offset, call = call)
+}
+
+# The check on normal-form codes and offsets (see `.unit_norm()`).
+.check_norm_orderable <- function(code, offset, call = NULL) {
+  kinds <- unique(code[!is.na(code)])
+  compound <- code != -1L & !is.na(offset) & offset != 0
+  if (length(kinds) <= 1L && !any(compound)) {
+    return(invisible())
+  }
+  shown <- names(.unit_codes)[match(kinds, .unit_codes)]
+  shown[kinds == -1L] <- "absolute"
+  what <- if (length(kinds) > 1L) {
+    "mix {.val {shown}} units"
+  } else {
+    "carry an absolute offset on a relative base"
+  }
+  cli::cli_abort(
+    c(
+      paste0("Can't order {.cls unit}s that ", what, "."),
+      i = "Only absolute units ({.val mm}/{.val cm}/{.val in}/{.val pt}) or units of one relative kind have an order before render."
+    ),
+    call = call
+  )
 }
 
 #' @export

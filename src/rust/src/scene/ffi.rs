@@ -1922,6 +1922,27 @@ impl Scene {
         })
     }
 
+    /// Render and return the whole image as one packed RGBA integer per pixel
+    /// (red in the low byte, alpha in the high byte), row-major from the
+    /// top-left: the layout of an R `nativeRaster`, at a quarter of the
+    /// memory of `rgba()`.
+    fn rgba_packed(&self) -> crate::Fallible<Vec<i32>> {
+        crate::fallible(|| {
+            let pm = self.output_pixmap()?;
+            let mut out = Vec::with_capacity((self.w_px as usize) * (self.h_px as usize));
+            for p in pm.pixels() {
+                let c = p.demultiply();
+                out.push(i32::from_le_bytes([
+                    c.red(),
+                    c.green(),
+                    c.blue(),
+                    c.alpha(),
+                ]));
+            }
+            Ok(out)
+        })
+    }
+
     /// Render and return the tight bounding box of non-transparent content as
     /// `c(min_x, min_y, max_x, max_y)` (device px, inclusive), or an empty vector
     /// if nothing was drawn. Used to measure a grob's extent (grobwidth/height).

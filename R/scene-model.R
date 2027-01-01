@@ -76,7 +76,7 @@
   if (is.null(k) || length(k) == 0L) {
     return(NA_character_)
   }
-  k <- as.character(k[[1L]])
+  k <- .key_text(k[[1L]])
   if (is.na(k) || !nzchar(k)) NA_character_ else k
 }
 
@@ -176,7 +176,7 @@ vl_scene_model <- function(scene, meta = c("records", "columns")) {
       if (n == 0L || is.null(node@keys)) {
         return(invisible())
       }
-      k <- rep_len(as.character(node@keys), n)
+      k <- rep_len(.key_text(node@keys), n)
       keep <- !is.na(k) & nzchar(k)
       if (!any(keep)) {
         return(invisible())
@@ -204,7 +204,7 @@ vl_scene_model <- function(scene, meta = c("records", "columns")) {
       keys <- if (is.null(node@keys)) {
         rep(NA_character_, n)
       } else {
-        k <- as.character(node@keys)
+        k <- .key_text(node@keys)
         k[!nzchar(k)] <- NA_character_
         rep_len(k, n)
       }
