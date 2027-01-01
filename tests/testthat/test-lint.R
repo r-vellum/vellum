@@ -1562,3 +1562,14 @@ test_that("the print method summarises without erroring", {
   expect_match(clean, "No lint findings")
   expect_identical(print(found), found)
 })
+
+test_that("the node table records no stroke width for an lwd past f32 range", {
+  s <- vl_scene(100, 100) |>
+    vl_draw(vl_lines_grob(c(0, 1), c(0, 1), gp = vl_gpar(lwd = 1e300)))
+  b <- .scene_to_backend(s)
+  n <- as.data.frame(b$lint_table())
+  expect_identical(n$lwd_px, 0)
+  # Without a stroke width the line's box is its own extent, not a huge pad.
+  expect_lte(n$x1, b$dim()[1])
+  expect_lte(n$y1, b$dim()[2])
+})

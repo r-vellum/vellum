@@ -940,14 +940,35 @@ pub struct Gpar {
 
 impl Gpar {
     /// Stroke width in device pixels.
+    ///
+    /// A width past f32 range (an `lwd` of 1e300 is finite in R) is 0: every
+    /// caller, drawing or recording, then treats it as no stroke, the same on
+    /// every backend, rather than carrying `inf` into geometry or output.
     pub fn lwd_px(&self, dpi: f64) -> f32 {
-        (self.lwd * dpi / 96.0) as f32
+        let w = (self.lwd * dpi / 96.0) as f32;
+        if w.is_finite() {
+            w
+        } else {
+            0.0
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_line_width_past_f32_range_is_no_stroke() {
+        let mut g = GparAcc::root_default().resolve();
+        g.lwd = 2.0;
+        assert_eq!(g.lwd_px(96.0), 2.0);
+        assert_eq!(g.lwd_px(192.0), 4.0);
+        for lwd in [1e300, f64::MAX, f64::INFINITY, f64::NAN] {
+            g.lwd = lwd;
+            assert_eq!(g.lwd_px(96.0), 0.0, "lwd {lwd}");
+        }
+    }
 
     #[test]
     fn with_alpha_ignores_non_finite() {
