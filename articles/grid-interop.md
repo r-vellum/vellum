@@ -123,12 +123,12 @@ p <- ggplot(mtcars, aes(wt, mpg)) +
 el <- vl_scene_model(as_vellum(p, width = 6, height = 4))$elements
 head(el[!is.na(el$key), c("key", "mark", "x", "y")])
 #>                 key  mark        x        y
-#> 3         Mazda RX4 point 203.2559 160.6973
-#> 4     Mazda RX4 Wag point 234.3228 160.6973
-#> 5        Datsun 710 point 166.7066 141.4131
-#> 6    Hornet 4 Drive point 275.7453 156.4119
-#> 7 Hornet Sportabout point 303.1573 185.3382
-#> 8           Valiant point 305.5939 191.7663
+#> 3         Mazda RX4 point 203.3052 160.7052
+#> 4     Mazda RX4 Wag point 234.3679 160.7052
+#> 5        Datsun 710 point 166.7608 141.4200
+#> 6    Hornet 4 Drive point 275.7848 156.4196
+#> 7 Hornet Sportabout point 303.1931 185.3475
+#> 8           Valiant point 305.6294 191.7759
 ```
 
 Map them in the layer you want keyed, as above. ggplot2 warns there that
