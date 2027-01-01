@@ -195,6 +195,7 @@ NULL
 #' vl_why_size(s, "panel")
 #' @export
 vl_why_size <- function(scene, name) {
+  .check_node_name(name)
   scene <- as_vellum_scene(scene)
   root <- .materialize(scene)
   p <- .find_path(root, name)
