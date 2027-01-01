@@ -324,10 +324,12 @@ fn blit_over(
     let (dw, dh) = (dst.width() as i32, dst.height() as i32);
     let sw = src.width() as i32;
     let (sx0, sy0, sx1, sy1) = (span.0 as i32, span.1 as i32, span.2 as i32, span.3 as i32);
-    let x0 = (x + sx0).max(0);
-    let y0 = (y + sy0).max(0);
-    let x1 = (x + sx1).min(dw);
-    let y1 = (y + sy1).min(dh);
+    // Saturating: a sprite placed near i32::MAX must clip away, not wrap
+    // onto the page.
+    let x0 = x.saturating_add(sx0).max(0);
+    let y0 = y.saturating_add(sy0).max(0);
+    let x1 = x.saturating_add(sx1).min(dw);
+    let y1 = y.saturating_add(sy1).min(dh);
     if x0 >= x1 || y0 >= y1 {
         return;
     }
@@ -924,6 +926,7 @@ impl RasterBackend {
         let mut sprites: Vec<Option<Sprite>> = vec![None; phases * paints.len()];
         let mask = self.mask_for(clip);
         let target = self.targets.last_mut().expect("at least the page target");
+        let (tw, th) = (target.width() as i64, target.height() as i64);
         let p = SPRITE_PHASES as f64;
         for i in 0..n {
             if !cx[i].is_finite() || !cy[i].is_finite() {
@@ -943,6 +946,16 @@ impl RasterBackend {
             let qy = ((dy - c0) * p).round() as i64;
             let (ix, px) = (qx.div_euclid(SPRITE_PHASES), qx.rem_euclid(SPRITE_PHASES));
             let (iy, py) = (qy.div_euclid(SPRITE_PHASES), qy.rem_euclid(SPRITE_PHASES));
+            // A sprite that cannot touch the page is skipped before the
+            // position is narrowed to i32, so a far-off point never wraps
+            // onto the page.
+            let d = dim as i64;
+            if ix + d <= 0 || iy + d <= 0 || ix >= tw || iy >= th {
+                continue;
+            }
+            let (Ok(ix), Ok(iy)) = (i32::try_from(ix), i32::try_from(iy)) else {
+                continue;
+            };
             let slot = k * phases + (py * SPRITE_PHASES + px) as usize;
             if sprites[slot].is_none() {
                 let pen = sc.zip(style);
@@ -950,7 +963,7 @@ impl RasterBackend {
                 sprites[slot] = Some(sp.and_then(|sp| opaque_span(&sp).map(|span| (sp, span))));
             }
             if let Some(Some((sp, span))) = &sprites[slot] {
-                blit_over(target, ix as i32, iy as i32, sp, *span, mask.as_deref());
+                blit_over(target, ix, iy, sp, *span, mask.as_deref());
             }
         }
         true
@@ -1774,6 +1787,65 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    // A page of SPRITE_MIN equal discs in a grid, plus the points in `extra`.
+    fn sprite_page(extra: &[(f64, f64)]) -> Vec<u8> {
+        let mut b = RasterBackend::new(40, 30, rgba(255, 255, 255, 255));
+        let (mut cx, mut cy): (Vec<f64>, Vec<f64>) = (0..SPRITE_MIN)
+            .map(|i| (5.0 + (i % 7) as f64 * 5.0, 5.0 + (i % 5) as f64 * 5.0))
+            .unzip();
+        for &(x, y) in extra {
+            cx.push(x);
+            cy.push(y);
+        }
+        let r = vec![1.5; cx.len()];
+        let fill = ResolvedPaint::Solid(rgba(200, 30, 30, 255));
+        let clip = Clip { id: 0, shapes: &[] };
+        b.draw_circles(
+            &cx,
+            &cy,
+            &r,
+            Some(&fill),
+            None,
+            Transform::identity(),
+            &clip,
+            &[],
+        );
+        b.into_pixmap().data().to_vec()
+    }
+
+    #[test]
+    fn a_sprite_far_off_the_page_draws_nothing_on_it() {
+        let base = sprite_page(&[]);
+        let two32 = 4_294_967_296.0;
+        let two31 = 2_147_483_648.0;
+        for &(x, y) in &[
+            (two32 + 20.0, 15.0),
+            (15.0, two32 + 10.0),
+            (-two32 + 20.0, 15.0),
+            (two31 - 2.0, 15.0),
+            (two31 + 2.0, 15.0),
+            (15.0, two31 - 1.0),
+            (-two31 - 3.0, -two31 - 3.0),
+        ] {
+            assert_eq!(sprite_page(&[(x, y)]), base, "a point at ({x}, {y})");
+        }
+        // A point on the page still draws.
+        assert_ne!(sprite_page(&[(37.0, 27.0)]), base);
+    }
+
+    #[test]
+    fn a_blit_placed_near_i32_max_clips_away() {
+        let sp =
+            phased_circle_sprite(4.0, Some(rgba(1, 2, 3, 255)), None, 12, 6.0, 0.0, 0.0).unwrap();
+        let span = opaque_span(&sp).unwrap();
+        let page = busy_page(10, 10);
+        for &(x, y) in &[(i32::MAX - 2, 0), (0, i32::MAX - 2), (i32::MAX, i32::MAX)] {
+            let mut got = page.clone();
+            blit_over(&mut got, x, y, &sp, span, None);
+            assert_eq!(got.data(), page.data(), "at ({x}, {y})");
         }
     }
 
