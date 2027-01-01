@@ -708,8 +708,11 @@ vl_font_metrics <- function(
 # paragraph length, so the words are shaped once and their advances, joined by
 # the width of a space, give an estimate of where the line breaks. Only a few
 # candidate lines around that estimate are shaped; the window moves up or down
-# until it holds the longest candidate that fits, which is the same break an
-# exhaustive search finds because the widths grow with each added word.
+# until it holds the longest candidate that fits. Where the shaped width grows
+# with each added word, that is the break an exhaustive search over every
+# prefix finds. Bidirectional text or a zero-width joiner can shape a longer
+# prefix narrower than a shorter one; there the window keeps the first run of
+# words that fits, not a longer one further on.
 #
 # A word that cannot fit on a line of its own is placed anyway rather than being
 # broken: hyphenation needs a dictionary, and a silently clipped label is worse
