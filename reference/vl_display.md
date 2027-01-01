@@ -76,6 +76,19 @@ density); outside knitting the scene's authored
 `dpi` is honored unless the live device reports a trustworthy higher
 density (e.g. a resized Plots pane).
 
+On a vector device ([`pdf()`](https://rdrr.io/r/grDevices/pdf.html),
+[`cairo_pdf()`](https://rdrr.io/r/grDevices/cairo.html),
+[`svg()`](https://rdrr.io/r/grDevices/cairo.html),
+[`postscript()`](https://rdrr.io/r/grDevices/postscript.html), svglite,
+or a knitr chunk with `dev = "pdf"`) the scene is still embedded as one
+raster image, drawn at 300 dpi (or the higher dpi it would otherwise
+use) so it stays sharp in print. A page too large for 25 million pixels
+at 300 dpi gets the highest dpi that fits. Cairo's `Cairo()` device and
+`quartz(type = "pdf")` cannot be told apart from screen devices, so they
+keep the authored dpi. For true vector output write the scene with
+[`vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.md)
+to a `.pdf` or `.svg` path instead.
+
 ## Examples
 
 ``` r

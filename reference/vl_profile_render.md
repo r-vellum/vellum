@@ -62,9 +62,9 @@ vl_profile_render(s)
 #> Phases (median of the timed reps):
 #> • build 0.000 s (constructing the R value)
 #> • compile 0.002 s (R -> Rust replay, incl. text shaping)
-#> • raster 0.035 s (drawing)
+#> • raster 0.029 s (drawing)
 #> 
 #> Slowest marks (raster time):
-#> • circle - 2000 elem 0.0065 s 99.5%
-#> • text - 1 elem 0.0000 s 0.5%
+#> • circle - 2000 elem 0.0056 s 99.4%
+#> • text - 1 elem 0.0000 s 0.6%
 ```

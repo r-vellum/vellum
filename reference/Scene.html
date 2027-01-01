@@ -430,6 +430,14 @@ tiling pattern or mask the PDF walk could not honour).</p>
 </div>
 
 <div class="section">
+<h3 id="method-rgba-packed">Method <code>rgba_packed</code><a class="anchor" aria-label="anchor" href="#method-rgba-packed"></a></h3>
+<p>Render and return the whole image as one packed RGBA integer per pixel
+(red in the low byte, alpha in the high byte), row-major from the
+top-left: the layout of an R <code>nativeRaster</code>, at a quarter of the
+memory of <code>rgba()</code>.</p>
+</div>
+
+<div class="section">
 <h3 id="method-content-bbox">Method <code>content_bbox</code><a class="anchor" aria-label="anchor" href="#method-content-bbox"></a></h3>
 <p>Render and return the tight bounding box of non-transparent content as
 <code>c(min_x, min_y, max_x, max_y)</code> (device px, inclusive), or an empty vector

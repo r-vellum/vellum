@@ -465,6 +465,11 @@ new_vl_text_grob(
   — the join key a host uses to map an interaction back to a datum — and
   the identity an animation pairs marks by. `NULL` (default) emits
   nothing (a static render is unchanged). Ignored by raster/PDF.
+  Character or integer keys are used as they are; a whole double key
+  below 2^53 is written in full, without an exponent (`1e5` is
+  `"100000"`), and any other double as by
+  [`as.character()`](https://rdrr.io/r/base/character.html) (`0.1 + 0.2`
+  is `"0.3"`).
 
 ## Value
 

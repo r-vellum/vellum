@@ -514,7 +514,10 @@ backend as <code>data-key</code> on each element and surfaced by <code><a href="
 <code><a href="vl_nearest.html">vl_nearest()</a></code> and <code><a href="vl_brush.html">vl_brush()</a></code> — the join key a host uses to map an
 interaction back to a datum — and the identity an animation pairs marks
 by. <code>NULL</code> (default) emits nothing (a static render is unchanged).
-Ignored by raster/PDF.</p></dd>
+Ignored by raster/PDF. Character or integer keys are used as they are; a
+whole double key below 2^53 is written in full, without an exponent (<code>1e5</code>
+is <code>"100000"</code>), and any other double as by <code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code> (<code>0.1 + 0.2</code>
+is <code>"0.3"</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -324,6 +324,13 @@ tiling pattern or mask the PDF walk could not honour).
 Render and return the whole image as row-major RGBA bytes
 `[r, g, b, a, ...]` (top-left origin, x fastest).
 
+### Method `rgba_packed`
+
+Render and return the whole image as one packed RGBA integer per pixel
+(red in the low byte, alpha in the high byte), row-major from the
+top-left: the layout of an R `nativeRaster`, at a quarter of the memory
+of `rgba()`.
+
 ### Method `content_bbox`
 
 Render and return the tight bounding box of non-transparent content as

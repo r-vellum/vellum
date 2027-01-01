@@ -147,6 +147,14 @@ draw only, not again on every resize.</p>
 knitr's default <code>dev = "png"</code> device (which misreports its pixel density);
 outside knitting the scene's authored <code><a href="vl_scene.html">vl_scene()</a></code> <code>dpi</code> is honored unless the
 live device reports a trustworthy higher density (e.g. a resized Plots pane).</p>
+<p>On a vector device (<code><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf()</a></code>, <code><a href="https://rdrr.io/r/grDevices/cairo.html" class="external-link">cairo_pdf()</a></code>, <code><a href="https://rdrr.io/r/grDevices/cairo.html" class="external-link">svg()</a></code>, <code><a href="https://rdrr.io/r/grDevices/postscript.html" class="external-link">postscript()</a></code>,
+svglite, or a knitr chunk with <code>dev = "pdf"</code>) the scene is still embedded as
+one raster image, drawn at 300 dpi (or the higher dpi it would otherwise
+use) so it stays sharp in print. A page too large for 25 million pixels at
+300 dpi gets the highest dpi that fits. Cairo's <code>Cairo()</code> device and
+<code>quartz(type = "pdf")</code> cannot be told apart from screen devices, so they
+keep the authored dpi. For true vector output write the scene with
+<code><a href="vl_scene.html">vl_render()</a></code> to a <code>.pdf</code> or <code>.svg</code> path instead.</p>
     </div>
 
     <div class="section level2">
