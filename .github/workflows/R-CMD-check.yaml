@@ -12,6 +12,13 @@ name: R-CMD-check.yaml
 
 permissions: read-all
 
+# A new push to a pull request cancels that pull request's earlier run.
+# Every other run (a push to main, a scheduled or manual run) gets a group
+# of its own, so none of them is cancelled or left pending behind another.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
@@ -31,7 +38,7 @@ jobs:
       R_KEEP_PKG_SOURCE: yes
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Rust compiler for vellum's backend (SystemRequirements: Cargo, rustc).
       - uses: actions-rust-lang/setup-rust-toolchain@v1
