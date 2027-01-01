@@ -414,4 +414,8 @@ test_that("a font field of the wrong length in data is an error", {
     vl_unit(c(1, 1, 1), "char", data = list(fontsize = c(8, 24))),
     "`data\\$fontsize` must have length 1 or 3"
   )
+  expect_error(
+    vl_unit(1, "char", data = list(fontsize = c(8, 24))),
+    "`data\\$fontsize` must have length 1, as `values` does, not 2"
+  )
 })

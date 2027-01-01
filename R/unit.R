@@ -320,10 +320,12 @@ as_unit <- function(x, default = "npc") {
   elem <- function(nm, default) {
     x <- fields[[nm]] %||% default
     if (!length(x) %in% c(1L, n)) {
-      cli::cli_abort(
-        "{.arg data${nm}} must have length 1 or {n} (the length of {.arg values}), not {length(x)}.",
-        call = call
-      )
+      msg <- if (n == 1L) {
+        "{.arg data${nm}} must have length 1, as {.arg values} does, not {length(x)}."
+      } else {
+        "{.arg data${nm}} must have length 1 or {n} (the length of {.arg values}), not {length(x)}."
+      }
+      cli::cli_abort(msg, call = call)
     }
     rep_len(x, n)[at]
   }
