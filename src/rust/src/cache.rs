@@ -11,9 +11,9 @@
 //! bytes a generation holds ([`TwoGenCache::with_budget`]): a count alone lets
 //! 32 entries of a 4000 x 3000 page hold 1.5 GB per generation, per thread.
 //!
-//! Callers follow a get-then-insert-on-miss protocol (look up, and only insert a
-//! freshly-computed value after a miss), which guarantees a key is never resident
-//! in both generations at once.
+//! A key is never resident in both generations at once: `insert` drops any
+//! cold copy of the key it stores, including one left by the ageing a re-insert
+//! of a hot key triggers.
 
 use std::collections::HashMap;
 use std::hash::Hash;
@@ -72,6 +72,9 @@ impl<K: Eq + Hash + Clone, V: Clone> TwoGenCache<K, V> {
             self.cold = std::mem::take(&mut self.hot);
             self.hot_bytes = 0;
         }
+        // A re-inserted hot key is in cold after the ageing above; the stale
+        // copy would count towards `len` and hold its bytes until the next one.
+        self.cold.remove(&k);
         if let Some(old) = self.hot.insert(k, v) {
             self.hot_bytes -= (self.weigh)(&old);
         }
@@ -127,5 +130,27 @@ mod tests {
         }
         assert!(c.len() <= 4);
         assert!(c.get(&0).is_none());
+    }
+
+    #[test]
+    fn re_inserting_a_key_while_hot_is_full_keeps_one_copy() {
+        let mut c: TwoGenCache<u32, u32> = TwoGenCache::new(2);
+        c.insert(0, 0);
+        c.insert(1, 1);
+        // Hot is full: this ages it, and the old value of 0 moves to cold.
+        c.insert(0, 10);
+        assert_eq!(c.len(), 2, "0 in hot, 1 in cold, no stale 0");
+        assert_eq!(c.get(&0), Some(10));
+        assert_eq!(c.get(&1), Some(1));
+    }
+
+    #[test]
+    fn a_cold_hit_moves_to_hot_and_leaves_cold() {
+        let mut c: TwoGenCache<u32, u32> = TwoGenCache::new(2);
+        c.insert(0, 0);
+        c.insert(1, 1);
+        c.insert(2, 2); // ages {0, 1} to cold
+        assert_eq!(c.get(&0), Some(0));
+        assert_eq!(c.len(), 3);
     }
 }

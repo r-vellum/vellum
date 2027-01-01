@@ -673,4 +673,46 @@ mod tests {
         let p = parse("M0 0 L10 0 L10 10 L");
         assert_eq!(p.nper, vec![3]);
     }
+
+    /// Random `d` strings from the path alphabet, garbage included: every
+    /// parse must return, with consistent output. Run on a thread with a
+    /// deadline, so a parse that never ends fails the test instead of hanging
+    /// the test run.
+    #[test]
+    fn random_path_data_always_parses_to_an_end() {
+        const ALPHABET: &[u8] = b"MmLlHhVvCcSsQqTtAaZzXe0123456789.-+ ,\t";
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
+            let mut next = move || {
+                // xorshift64*: deterministic, so a failure reproduces.
+                state ^= state >> 12;
+                state ^= state << 25;
+                state ^= state >> 27;
+                state.wrapping_mul(0x2545_F491_4F6C_DD1D)
+            };
+            for _ in 0..20_000 {
+                let len = (next() % 48) as usize;
+                let d: String = (0..len)
+                    .map(|_| ALPHABET[(next() % ALPHABET.len() as u64) as usize] as char)
+                    .collect();
+                let p = parse(&d);
+                let total: i32 = p.nper.iter().sum();
+                assert_eq!(p.x.len(), p.y.len(), "{d:?}");
+                assert_eq!(p.x.len(), total as usize, "{d:?}");
+                assert_eq!(p.nper.len(), p.closed.len(), "{d:?}");
+                assert!(p.nper.iter().all(|&n| n >= 2), "{d:?}");
+            }
+            let _ = tx.send(());
+        });
+        match rx.recv_timeout(std::time::Duration::from_secs(60)) {
+            Ok(()) => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                panic!("a parse did not finish within the deadline")
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                panic!("a parse panicked or broke an output invariant")
+            }
+        }
+    }
 }

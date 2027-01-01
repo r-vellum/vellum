@@ -1201,3 +1201,37 @@ fn rect_corners(w: f64, h: f64, t: Transform) -> [(f64, f64); 4] {
     };
     [pt(0.0, 0.0), pt(w, 0.0), pt(w, h), pt(0.0, h)]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_odd_dash_list_is_doubled_once() {
+        assert_eq!(
+            normalize_dash(&[4.0, 2.0, 1.0]),
+            vec![4.0, 2.0, 1.0, 4.0, 2.0, 1.0]
+        );
+        assert_eq!(normalize_dash(&[3.0]), vec![3.0, 3.0]);
+        assert_eq!(normalize_dash(&[4.0, 2.0]), vec![4.0, 2.0]);
+    }
+
+    #[test]
+    fn a_dash_list_with_nothing_to_draw_is_solid() {
+        assert!(normalize_dash(&[]).is_empty());
+        assert!(normalize_dash(&[0.0, 0.0]).is_empty());
+        assert!(normalize_dash(&[0.0]).is_empty());
+        assert!(normalize_dash(&[4.0, -1.0]).is_empty());
+        assert!(normalize_dash(&[4.0, f32::NAN]).is_empty());
+        assert!(normalize_dash(&[4.0, f32::INFINITY]).is_empty());
+        // Finite entries whose sum overflows f32.
+        assert!(normalize_dash(&[f32::MAX, f32::MAX]).is_empty());
+    }
+
+    #[test]
+    fn a_zero_length_dash_or_gap_is_kept_when_the_pattern_has_length() {
+        // A zero dash with a round cap draws dots; a zero gap is a solid run.
+        assert_eq!(normalize_dash(&[0.0, 3.0]), vec![0.0, 3.0]);
+        assert_eq!(normalize_dash(&[3.0, 0.0]), vec![3.0, 0.0]);
+    }
+}
