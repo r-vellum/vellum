@@ -45,12 +45,12 @@ Suggests:
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Imports:
-    cli,
+    cli (>= 3.4.0),
     grDevices,
     grid,
     lifecycle,
     rlang,
-    S7,
+    S7 (>= 1.0.0),
     systemfonts (>= 1.1.0),
     textshaping,
     vctrs
