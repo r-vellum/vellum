@@ -252,3 +252,14 @@ test_that("as_vellum() leaves the user's active graphics device current", {
   as_vellum(grid::rectGrob())
   expect_identical(grDevices::dev.cur(), d1)
 })
+
+test_that("as_vellum() of a ggplot opens no device and writes no Rplots.pdf", {
+  skip_if_not_installed("ggplot2")
+  withr::local_dir(withr::local_tempdir())
+  before <- grDevices::dev.list()
+  p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+    ggplot2::geom_point()
+  as_vellum(p)
+  expect_identical(grDevices::dev.list(), before)
+  expect_false(file.exists("Rplots.pdf"))
+})
