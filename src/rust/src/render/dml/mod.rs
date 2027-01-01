@@ -91,18 +91,12 @@ fn clamp_px(v: f64) -> f64 {
     }
 }
 
-/// Escape text for DrawingML XML: drop the characters XML 1.0 cannot carry
-/// (C0 controls other than tab, newline and carriage return, U+FFFE, U+FFFF),
-/// then escape markup. A label holding a stray control character would
-/// otherwise make the whole slide unreadable.
+/// Escape text for DrawingML XML, as owned text. [`xml_escape`] drops the
+/// characters XML 1.0 cannot carry (C0 controls other than tab, newline and
+/// carriage return, U+FFFE, U+FFFF): a label holding a stray control character
+/// would otherwise make the whole slide unreadable.
 pub(crate) fn dml_escape(s: &str) -> String {
-    let clean: String = s
-        .chars()
-        .filter(|&c| {
-            !(c < ' ' && c != '\t' && c != '\n' && c != '\r') && c != '\u{FFFE}' && c != '\u{FFFF}'
-        })
-        .collect();
-    xml_escape(&clean).into_owned()
+    xml_escape(s).into_owned()
 }
 
 /// Bounds in EMU (`[x0, y0, x1, y1]`).

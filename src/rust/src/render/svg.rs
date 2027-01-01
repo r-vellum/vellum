@@ -1807,8 +1807,15 @@ fn css_quote(name: &str) -> String {
 
 pub(crate) fn xml_escape(s: &str) -> Cow<'_, str> {
     // Fast path: the overwhelming majority of keys / ids / labels contain none of
-    // the XML metacharacters, so return the input untouched (no allocation).
-    if !s.bytes().any(|b| matches!(b, b'&' | b'<' | b'>' | b'"')) {
+    // the XML metacharacters or forbidden characters, so return the input
+    // untouched (no allocation).
+    let b = s.as_bytes();
+    let plain = !b.iter().any(|&c| {
+        matches!(c, b'&' | b'<' | b'>' | b'"') || (c < 0x20 && !matches!(c, b'\t' | b'\n' | b'\r'))
+    }) && !b
+        .windows(3)
+        .any(|w| w[0] == 0xEF && w[1] == 0xBF && w[2] >= 0xBE);
+    if plain {
         return Cow::Borrowed(s);
     }
     let mut out = String::with_capacity(s.len() + 8);
@@ -1818,6 +1825,12 @@ pub(crate) fn xml_escape(s: &str) -> Cow<'_, str> {
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
+            // XML 1.0 forbids the C0 controls other than tab, LF and CR, and
+            // U+FFFE/U+FFFF, even as character references: a label carrying
+            // one (a field separator or an ANSI escape from imported data)
+            // would make the whole document unreadable, so it is dropped.
+            '\t' | '\n' | '\r' => out.push(c),
+            c if c < ' ' || c == '\u{FFFE}' || c == '\u{FFFF}' => {}
             _ => out.push(c),
         }
     }
@@ -1845,6 +1858,17 @@ fn face_weight_attr(face: &str) -> (&str, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn control_characters_are_dropped_from_svg_text() {
+        assert_eq!(xml_escape("a\u{1}b\u{1b}c\u{FFFE}d\u{FFFF}e"), "abcde");
+        assert_eq!(xml_escape("t\u{2}<i>"), "t&lt;i&gt;");
+        // Tab, LF and CR are allowed XML characters and stay.
+        assert_eq!(xml_escape("a\tb\nc\rd"), "a\tb\nc\rd");
+        // Characters that merely share a UTF-8 lead byte with U+FFFE stay.
+        assert_eq!(xml_escape("\u{FFFD}\u{FF01}"), "\u{FFFD}\u{FF01}");
+        assert!(matches!(xml_escape("plain"), Cow::Borrowed(_)));
+    }
 
     fn num(v: f64, dec: u32) -> String {
         let mut s = String::new();
