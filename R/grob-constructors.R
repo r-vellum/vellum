@@ -1502,22 +1502,16 @@ vl_path_grob <- function(
 }
 
 # Warn that `vl_path_grob()` read an `id` with one value per point as `path_id`.
-# Soft: only code run outside a package (a script, the console) or in vellum
-# itself is told, so a package that still passes `id` does not warn its users;
-# and only once per session.
+# Soft: only code run outside a package (a script, the console) or in vellum's
+# own tests is told, so a package that still passes `id` does not warn its
+# users.
 .deprecated_path_id <- function(env) {
-  top <- topenv(env)
-  if (isNamespace(top) && !identical(environmentName(top), "vellum")) {
-    return(invisible())
-  }
-  cli::cli_warn(
-    c(
-      "Grouping points into sub-paths with {.arg id} in {.fn vl_path_grob} is deprecated.",
-      i = "Use {.arg path_id}; {.arg id} is now the semantic id, as in every other grob."
-    ),
-    class = "vellum_deprecated_path_id",
-    .frequency = "once",
-    .frequency_id = "vellum_path_grob_id"
+  lifecycle::deprecate_soft(
+    "0.21.0",
+    "vl_path_grob(id = 'should not group points into sub-paths')",
+    "vl_path_grob(path_id)",
+    details = "`id` is now the semantic id, as in every other grob.",
+    user_env = env
   )
 }
 
