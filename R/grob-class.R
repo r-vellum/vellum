@@ -76,16 +76,16 @@ grob <- S7::new_class(
   rep_len(.key_text(key), n)
 }
 
-# Keys as text. A double key is written with 15 significant digits and no
-# exponent below 1e15, so 1e5 is "100000" like its neighbour 100001, and
-# 0.1 + 0.2 is "0.3"; `as.character()` would give "1e+05". Other types (integer,
-# character, factor) use `as.character()`. NA stays NA.
+# Keys as text. A whole double key below 2^53 (where every whole number is
+# exact) is written in full, so 1e5 is "100000" like its neighbour 100001
+# where `as.character()` gives "1e+05". Any other key uses `as.character()`:
+# 15 significant digits for fractions (0.1 + 0.2 is "0.3"), "NaN", "Inf", NA.
 .key_text <- function(key) {
-  if (!is.double(key)) {
-    return(as.character(key))
+  out <- as.character(key)
+  if (is.double(key)) {
+    w <- is.finite(key) & key == trunc(key) & abs(key) < 2^53
+    out[w] <- sprintf("%.0f", key[w] + 0)
   }
-  out <- sprintf("%.15g", key + 0)
-  out[is.na(key)] <- NA_character_
   out
 }
 

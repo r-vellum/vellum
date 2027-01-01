@@ -41,8 +41,13 @@ test_that("double keys are written without an exponent or float noise", {
   expect_identical(unique(keys), sprintf('data-key="%s"', want))
   expect_identical(vl_scene_model(sc)$elements$key, want)
   expect_identical(
-    vellum:::.key_text(c(-0, NA, 2^40)),
-    c("0", NA, "1099511627776")
+    vellum:::.key_text(c(-0, NA, NaN, 2^40, 2^53)),
+    c("0", NA, "NaN", "1099511627776", "9007199254740992")
+  )
+  # 16-digit whole keys stay distinct
+  expect_identical(
+    vellum:::.key_text(c(1234567890123456, 1234567890123457)),
+    c("1234567890123456", "1234567890123457")
   )
 })
 
