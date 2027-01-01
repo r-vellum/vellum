@@ -22,17 +22,19 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The build runs the package's examples and articles, which on a pull
+  # request is the PR's code, so it gets a read-only token and no stored git
+  # credentials. It hands the site to `deploy` as an artifact.
   pkgdown:
     runs-on: ubuntu-latest
-    # Only restrict concurrency for non-PR jobs
-    concurrency:
-      group: pkgdown-${{ github.event_name != 'pull_request' || github.run_id }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
@@ -60,8 +62,36 @@ jobs:
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
-      - name: Deploy to GitHub pages 🚀
+      # build_site_github_pages() writes docs/.nojekyll, which
+      # upload-artifact skips unless told to keep hidden files.
+      - name: Upload the site
         if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v6
+        with:
+          name: pkgdown-site
+          path: docs
+          include-hidden-files: true
+          retention-days: 1
+
+  # Pushes the built site to gh-pages. The only job with a write token, and
+  # it runs no package code. Deploys run one at a time.
+  deploy:
+    needs: pkgdown
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pkgdown-deploy
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: pkgdown-site
+          path: docs
+
+      - name: Deploy to GitHub pages 🚀
         uses: JamesIves/github-pages-deploy-action@v4.9.0
         with:
           clean: false
