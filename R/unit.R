@@ -363,8 +363,14 @@ as_unit <- function(x, default = "npc") {
     rep("plain", length(values))
   } else {
     weight <- .check_fontweight(data$fontweight, "data$fontweight")
+    # A numeric face is grid's code (1 plain, 2 bold, 3 italic, 4 bold
+    # italic), read as `vl_gpar()` reads it.
+    ff <- elem("fontface", "plain")
+    if (is.numeric(ff)) {
+      ff <- .check_fontface(ff, "data$fontface", call = call)
+    }
     vapply(
-      as.character(elem("fontface", "plain")),
+      as.character(ff),
       .face_weight,
       "",
       fontweight = weight,
