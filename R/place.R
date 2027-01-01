@@ -489,10 +489,18 @@ vl_place <- function(
 }
 
 # Whether label `i`, centred at each of the candidate points `px`, `py`,
-# would overlap another label (at centres `cx`, `cy`) or one of the
+# would overlap one of the labels `o` (at centres `cx`, `cy`) or one of the
 # obstacles `j`. One logical per candidate.
-.place_hits <- function(st, cx, cy, i, px, py, j = st$live[[i]]) {
-  o <- seq_len(st$n)[-i]
+.place_hits <- function(
+  st,
+  cx,
+  cy,
+  i,
+  px,
+  py,
+  o = seq_len(st$n)[-i],
+  j = st$live[[i]]
+) {
   lab_hit <- if (length(o)) {
     colSums(
       abs(outer(cx[o], px, "-")) < (st$hw[o] + st$hw[i]) - 1e-9 &
@@ -526,6 +534,7 @@ vl_place <- function(
   # The nearest candidate on the rings around label `i`'s anchor that is
   # clear (of other labels and, with `obstacles`, of the marks too), or NULL.
   ring <- function(i, obstacles) {
+    others <- seq_len(st$n)[-i]
     near <- if (obstacles) st$live[[i]] else integer(0)
     # Radii from just-clear to the travel budget. Nearest-first, so a label
     # never moves further than it has to. A wide label clears a neighbour
@@ -540,13 +549,18 @@ vl_place <- function(
           py <= st$hi_y[i]
       )
       if (length(ok)) {
-        # Only the obstacles within this ring's reach can meet a candidate on
-        # it; the 1 px slack absorbs rounding in the candidate positions.
+        # Only the labels and obstacles within this ring's reach can meet a
+        # candidate on it; the 1 px slack absorbs rounding in the candidate
+        # positions.
+        o <- others[which(
+          abs(cx[others] - st$hx[i]) < rad + st$hw[others] + st$hw[i] + 1 &
+            abs(cy[others] - st$hy[i]) < rad + st$hh[others] + st$hh[i] + 1
+        )]
         j <- near[which(
           abs(st$ox[near] - st$hx[i]) < rad + st$ohw[near] + st$hw[i] + 1 &
             abs(st$oy[near] - st$hy[i]) < rad + st$ohh[near] + st$hh[i] + 1
         )]
-        ok <- ok[!.place_hits(st, cx, cy, i, px[ok], py[ok], j)]
+        ok <- ok[!.place_hits(st, cx, cy, i, px[ok], py[ok], o, j)]
         ok <- ok[!is.na(ok)]
       }
       if (length(ok)) {
@@ -566,7 +580,9 @@ vl_place <- function(
     # Where no spot is clear of everything, one clear of the other labels
     # still beats overprinting them: a label over a mark stays legible.
     at <- ring(i, TRUE)
-    if (is.null(at) && .place_hits(st, cx, cy, i, cx[i], cy[i], integer(0))) {
+    if (
+      is.null(at) && .place_hits(st, cx, cy, i, cx[i], cy[i], j = integer(0))
+    ) {
       at <- ring(i, FALSE)
     }
     if (!is.null(at)) {
