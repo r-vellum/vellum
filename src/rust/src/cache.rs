@@ -50,8 +50,8 @@ impl<K: Eq + Hash + Clone, V: Clone> TwoGenCache<K, V> {
     }
 
     /// Look up `k`, promoting a cold hit into the hot generation. Returns a clone
-    /// of the value (values are chosen to be cheap to clone — `Rc`, or a `Path`/
-    /// `Pixmap` copied exactly as the previous `clear()`-based caches did).
+    /// of the value, so a large value is stored behind an `Rc` and a hit
+    /// shares it rather than copying it.
     pub fn get(&mut self, k: &K) -> Option<V> {
         if let Some(v) = self.hot.get(k) {
             return Some(v.clone());
@@ -152,5 +152,20 @@ mod tests {
         c.insert(2, 2); // ages {0, 1} to cold
         assert_eq!(c.get(&0), Some(0));
         assert_eq!(c.len(), 3);
+    }
+
+    #[test]
+    fn a_hit_on_a_shared_value_shares_it_instead_of_copying() {
+        use std::rc::Rc;
+        let mut c: TwoGenCache<u32, Rc<Vec<u8>>> =
+            TwoGenCache::with_budget(2, usize::MAX, |v| v.len());
+        let layer = Rc::new(vec![7u8; 1024]);
+        c.insert(0, layer.clone());
+        assert!(Rc::ptr_eq(&c.get(&0).unwrap(), &layer));
+        // Two more inserts age {0, 1} to cold; a cold hit is promoted
+        // without a copy too.
+        c.insert(1, Rc::new(Vec::new()));
+        c.insert(2, Rc::new(Vec::new()));
+        assert!(Rc::ptr_eq(&c.get(&0).unwrap(), &layer));
     }
 }
