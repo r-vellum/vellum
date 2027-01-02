@@ -11,7 +11,8 @@ vl_empty_region(
   avoid = NULL,
   within = NULL,
   grid = 200,
-  unit = c("npc", "mm")
+  units = c("npc", "mm"),
+  unit = lifecycle::deprecated()
 )
 ```
 
@@ -39,13 +40,17 @@ vl_empty_region(
 
   Grid resolution (cells across the longer side).
 
-- unit:
+- units:
 
   Unit of the returned rectangle: `"npc"` (default) or `"mm"`.
 
+- unit:
+
+  **\[deprecated\]** Use `units`.
+
 ## Value
 
-A named numeric `c(x0, y0, x1, y1)`, in `unit`, using the usual
+A named numeric `c(x0, y0, x1, y1)`, in `units`, using the usual
 y-grows-up convention. All zeros if there is no free space.
 
 ## Details

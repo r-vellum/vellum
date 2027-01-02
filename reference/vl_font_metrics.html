@@ -95,11 +95,12 @@ or to size a box on the font's ascent rather than on the whole line box.</p>
 <span>  fontface <span class="op">=</span> <span class="st">"plain"</span>,</span>
 <span>  fontsize <span class="op">=</span> <span class="fl">12</span>,</span>
 <span>  cex <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  unit <span class="op">=</span> <span class="st">"in"</span>,</span>
+<span>  units <span class="op">=</span> <span class="st">"in"</span>,</span>
 <span>  features <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fontweight <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  lineheight <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  family <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  unit <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -127,8 +128,9 @@ get the metrics of each.</p></dd>
 <dd><p>Multiplier applied to <code>fontsize</code>, positive; recycled with it.</p></dd>
 
 
-<dt id="arg-unit">unit<a class="anchor" aria-label="anchor" href="#arg-unit"></a></dt>
-<dd><p>Output unit: one of <code>"in"</code>, <code>"pt"</code>, <code>"mm"</code>, <code>"cm"</code>.</p></dd>
+<dt id="arg-units">units<a class="anchor" aria-label="anchor" href="#arg-units"></a></dt>
+<dd><p>Output unit: one of <code>"in"</code>, <code>"pt"</code>, <code>"mm"</code>, <code>"cm"</code>, named as
+<code><a href="vl_unit.html">vl_unit()</a></code>'s <code>units</code> is.</p></dd>
 
 
 <dt id="arg-features">features<a class="anchor" aria-label="anchor" href="#arg-features"></a></dt>
@@ -151,10 +153,14 @@ a multiple of the font size, as <code><a href="vl_gpar.html">vl_gpar()</a></code
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
 <dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>fontfamily</code>.</p></dd>
 
+
+<dt id="arg-unit">unit<a class="anchor" aria-label="anchor" href="#arg-unit"></a></dt>
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>units</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame in <code>unit</code>, one row per size, in order (one row for a
+    <p>A data frame in <code>units</code>, one row per size, in order (one row for a
 single size), with these columns:</p><ul><li><p><code>ascent</code>: from the baseline up to the top of the line box.</p></li>
 <li><p><code>descent</code>: from the baseline down to the bottom of the line box
 (positive).</p></li>
@@ -181,17 +187,17 @@ baseline, which corresponds to <code>descender</code>, not to the line box's
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">vl_font_metrics</span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">8</span>, unit <span class="op">=</span> <span class="st">"mm"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">vl_font_metrics</span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fl">8</span>, units <span class="op">=</span> <span class="st">"mm"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     ascent   descent line_height cap_height x_height descender</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2.618273 0.6669705    3.386667     2.0574 1.543756 0.5870222</span>
 <span class="r-in"><span><span class="co"># One line of text is ascent + descent tall</span></span></span>
-<span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">vl_font_metrics</span><span class="op">(</span>fontfamily <span class="op">=</span> <span class="st">"serif"</span>, fontsize <span class="op">=</span> <span class="fl">20</span>, unit <span class="op">=</span> <span class="st">"pt"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">vl_font_metrics</span><span class="op">(</span>fontfamily <span class="op">=</span> <span class="st">"serif"</span>, fontsize <span class="op">=</span> <span class="fl">20</span>, units <span class="op">=</span> <span class="st">"pt"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">m</span><span class="op">[[</span><span class="st">"ascent"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">m</span><span class="op">[[</span><span class="st">"descent"</span><span class="op">]</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 23.28125</span>
-<span class="r-in"><span><span class="fu"><a href="vl_strwidth.html">vl_strheight</a></span><span class="op">(</span><span class="st">"Text"</span>, fontfamily <span class="op">=</span> <span class="st">"serif"</span>, fontsize <span class="op">=</span> <span class="fl">20</span>, unit <span class="op">=</span> <span class="st">"pt"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="vl_strwidth.html">vl_strheight</a></span><span class="op">(</span><span class="st">"Text"</span>, fontfamily <span class="op">=</span> <span class="st">"serif"</span>, fontsize <span class="op">=</span> <span class="fl">20</span>, units <span class="op">=</span> <span class="st">"pt"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 23.28125</span>
 <span class="r-in"><span><span class="co"># One row per size</span></span></span>
-<span class="r-in"><span><span class="fu">vl_font_metrics</span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">10</span>, <span class="fl">12</span><span class="op">)</span>, unit <span class="op">=</span> <span class="st">"mm"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">vl_font_metrics</span><span class="op">(</span>fontsize <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">10</span>, <span class="fl">12</span><span class="op">)</span>, units <span class="op">=</span> <span class="st">"mm"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     ascent   descent line_height cap_height x_height descender</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2.618273 0.6669705    3.386667    2.05740 1.543756 0.5870222</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 3.274219 0.8323351    4.233333    2.57175 1.929694 0.7337778</span>

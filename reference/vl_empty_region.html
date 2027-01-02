@@ -86,7 +86,8 @@ anything else that has to go somewhere the marks are not.</p>
 <span>  avoid <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  within <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  grid <span class="op">=</span> <span class="fl">200</span>,</span>
-<span>  unit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"npc"</span>, <span class="st">"mm"</span><span class="op">)</span></span>
+<span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"npc"</span>, <span class="st">"mm"</span><span class="op">)</span>,</span>
+<span>  unit <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -112,13 +113,17 @@ Defaults to the whole page.</p></dd>
 <dd><p>Grid resolution (cells across the longer side).</p></dd>
 
 
-<dt id="arg-unit">unit<a class="anchor" aria-label="anchor" href="#arg-unit"></a></dt>
+<dt id="arg-units">units<a class="anchor" aria-label="anchor" href="#arg-units"></a></dt>
 <dd><p>Unit of the returned rectangle: <code>"npc"</code> (default) or <code>"mm"</code>.</p></dd>
+
+
+<dt id="arg-unit">unit<a class="anchor" aria-label="anchor" href="#arg-unit"></a></dt>
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>units</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named numeric <code>c(x0, y0, x1, y1)</code>, in <code>unit</code>, using the usual
+    <p>A named numeric <code>c(x0, y0, x1, y1)</code>, in <code>units</code>, using the usual
 y-grows-up convention. All zeros if there is no free space.</p>
     </div>
     <div class="section level2">

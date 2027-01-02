@@ -15,10 +15,11 @@ vl_strwidth(
   fontface = "plain",
   fontsize = 12,
   cex = 1,
-  unit = "in",
+  units = "in",
   features = NULL,
   fontweight = NULL,
-  family = lifecycle::deprecated()
+  family = lifecycle::deprecated(),
+  unit = lifecycle::deprecated()
 )
 
 vl_strheight(
@@ -27,11 +28,12 @@ vl_strheight(
   fontface = "plain",
   fontsize = 12,
   cex = 1,
-  unit = "in",
+  units = "in",
   features = NULL,
   fontweight = NULL,
   lineheight = NULL,
-  family = lifecycle::deprecated()
+  family = lifecycle::deprecated(),
+  unit = lifecycle::deprecated()
 )
 ```
 
@@ -67,9 +69,11 @@ vl_strheight(
 
   Multiplier applied to `fontsize`, positive.
 
-- unit:
+- units:
 
-  Output unit: one of `"in"`, `"pt"`, `"mm"`, `"cm"`.
+  Output unit: one of `"in"`, `"pt"`, `"mm"`, `"cm"`, named as
+  [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)'s
+  `units` is.
 
 - features:
 
@@ -89,6 +93,10 @@ vl_strheight(
 
   **\[deprecated\]** Use `fontfamily`.
 
+- unit:
+
+  **\[deprecated\]** Use `units`.
+
 - lineheight:
 
   Distance between the baselines of a multi-line label, as a multiple of
@@ -102,7 +110,7 @@ vl_strheight(
 
 ## Value
 
-A numeric vector (one per `label`) of widths/heights in `unit`.
+A numeric vector (one per `label`) of widths/heights in `units`.
 
 ## Examples
 

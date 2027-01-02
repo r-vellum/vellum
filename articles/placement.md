@@ -194,7 +194,7 @@ the gap that was just found, rather than to a width guessed in advance.
 
 ``` r
 
-mm <- vl_empty_region(cloud, grid = 260, unit = "mm")
+mm <- vl_empty_region(cloud, grid = 260, units = "mm")
 vl_display(
   cloud |>
     vl_draw(vl_rect_grob(x = mean(gap[c("x0", "x1")]), y = mean(gap[c("y0", "y1")]),

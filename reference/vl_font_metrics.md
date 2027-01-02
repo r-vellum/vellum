@@ -15,11 +15,12 @@ vl_font_metrics(
   fontface = "plain",
   fontsize = 12,
   cex = 1,
-  unit = "in",
+  units = "in",
   features = NULL,
   fontweight = NULL,
   lineheight = NULL,
-  family = lifecycle::deprecated()
+  family = lifecycle::deprecated(),
+  unit = lifecycle::deprecated()
 )
 ```
 
@@ -47,9 +48,11 @@ vl_font_metrics(
 
   Multiplier applied to `fontsize`, positive; recycled with it.
 
-- unit:
+- units:
 
-  Output unit: one of `"in"`, `"pt"`, `"mm"`, `"cm"`.
+  Output unit: one of `"in"`, `"pt"`, `"mm"`, `"cm"`, named as
+  [`vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.md)'s
+  `units` is.
 
 - features:
 
@@ -77,10 +80,14 @@ vl_font_metrics(
 
   **\[deprecated\]** Use `fontfamily`.
 
+- unit:
+
+  **\[deprecated\]** Use `units`.
+
 ## Value
 
-A data frame in `unit`, one row per size, in order (one row for a single
-size), with these columns:
+A data frame in `units`, one row per size, in order (one row for a
+single size), with these columns:
 
 - `ascent`: from the baseline up to the top of the line box.
 
@@ -119,17 +126,17 @@ to the line box's `descent`.
 ## Examples
 
 ``` r
-vl_font_metrics(fontsize = 8, unit = "mm")
+vl_font_metrics(fontsize = 8, units = "mm")
 #>     ascent   descent line_height cap_height x_height descender
 #> 1 2.618273 0.6669705    3.386667     2.0574 1.543756 0.5870222
 # One line of text is ascent + descent tall
-m <- vl_font_metrics(fontfamily = "serif", fontsize = 20, unit = "pt")
+m <- vl_font_metrics(fontfamily = "serif", fontsize = 20, units = "pt")
 m[["ascent"]] + m[["descent"]]
 #> [1] 23.28125
-vl_strheight("Text", fontfamily = "serif", fontsize = 20, unit = "pt")
+vl_strheight("Text", fontfamily = "serif", fontsize = 20, units = "pt")
 #> [1] 23.28125
 # One row per size
-vl_font_metrics(fontsize = c(8, 10, 12), unit = "mm")
+vl_font_metrics(fontsize = c(8, 10, 12), units = "mm")
 #>     ascent   descent line_height cap_height x_height descender
 #> 1 2.618273 0.6669705    3.386667    2.05740 1.543756 0.5870222
 #> 2 3.274219 0.8323351    4.233333    2.57175 1.929694 0.7337778

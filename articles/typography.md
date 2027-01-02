@@ -274,8 +274,8 @@ all honour the same `features`, and the shape cache is keyed on them:
 
 ``` r
 
-c(kerned = vl_strwidth("AV Wa To Ty", "Times", fontsize = 30, unit = "mm"),
-  unkerned = vl_strwidth("AV Wa To Ty", "Times", fontsize = 30, unit = "mm",
+c(kerned = vl_strwidth("AV Wa To Ty", "Times", fontsize = 30, units = "mm"),
+  unkerned = vl_strwidth("AV Wa To Ty", "Times", fontsize = 30, units = "mm",
                          features = c(kern = 0)))
 #>   kerned unkerned 
 #> 57.22166 61.41641
@@ -354,7 +354,7 @@ of a text grob uses the weight in its
 ``` r
 
 sapply(c(light = 300, regular = 400, bold = 700), function(wt) {
-  vl_strwidth("Weight changes width", family, fontsize = 14, unit = "mm",
+  vl_strwidth("Weight changes width", family, fontsize = 14, units = "mm",
               fontweight = wt)
 })
 #>    light  regular     bold 
