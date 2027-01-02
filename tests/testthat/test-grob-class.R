@@ -60,3 +60,10 @@ test_that("a double key set by editing a node is written like a constructed one"
   expect_false(grepl("1e+05", svg, fixed = TRUE))
   expect_identical(vl_scene_model(sc)$elements$key, "100000")
 })
+
+test_that("a grob or viewport gp must be a vl_gpar()", {
+  expect_error(vl_rect_grob(gp = list()))
+  expect_error(vl_viewport(gp = list()), "vl_gpar")
+  g <- vl_rect_grob()
+  expect_error(g@gp <- "red", "vl_gpar")
+})

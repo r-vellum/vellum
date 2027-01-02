@@ -55,7 +55,7 @@ grob <- S7::new_class(
   abstract = TRUE,
   properties = list(
     name = S7::new_property(S7::class_any, default = NULL),
-    gp = S7::new_property(vl_gpar, default = quote(vl_gpar())),
+    gp = .gp_prop(),
     vp = S7::new_property(S7::class_any, default = NULL),
     id = S7::new_property(S7::class_any, default = NULL),
     role = S7::new_property(S7::class_any, default = NULL),

@@ -48,7 +48,8 @@ A vector is taken per element by the batched grobs, as a colour is.}
 by the batched grobs, as a colour is.}
 
 \item{lty}{Line type: a name (\code{"solid"}, \code{"dashed"}, \code{"dotted"}, \code{"dotdash"},
-\code{"longdash"}, \code{"twodash"}), an integer code \code{0:6}, a hex dash string (e.g.
+\code{"longdash"}, \code{"twodash"}), an integer code \code{0:6} (larger whole numbers
+cycle back through \code{1:6}, as in grid), a hex dash string (e.g.
 \code{"44"}), or a numeric vector of on/off dash lengths. Dash lengths scale with
 \code{lwd}. A character vector of several line types, or a list of them, is
 taken per element by the batched grobs.}

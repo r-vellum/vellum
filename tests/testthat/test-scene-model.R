@@ -493,7 +493,12 @@ test_that("a pattern tile that fails still restores the capture", {
   old <- vellum:::.debug_state$reg
   vellum:::.set_debug_reg(reg)
   withr::defer(vellum:::.set_debug_reg(old))
-  bad_tile <- vl_text_grob("x", gp = vl_gpar(cex = Inf))
+  # vl_gpar() and its validator refuse an infinite cex, so it is set
+  # without the check, on the grob as well as on its gpar
+  gp <- vl_gpar()
+  S7::prop(gp, "cex", check = FALSE) <- Inf
+  bad_tile <- vl_text_grob("x")
+  S7::prop(bad_tile, "gp", check = FALSE) <- gp
   sc <- vellum:::Scene$new(2, 2, 72, c(0L, 0L, 0L, 0L))
   expect_error(vellum:::.encode_pattern(vl_pattern(bad_tile), sc), "finite")
   expect_identical(vellum:::.debug_state$reg, reg)
