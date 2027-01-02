@@ -887,7 +887,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
 #' @rdname vellum-deprecated
 #' @usage NULL
 #' @export
-scene_pdf <- function(scene) {
+scene_pdf <- function(scene, dpi = NULL) {
   .deprecate_alias("scene_pdf()", "vl_scene_pdf()")
   .forward_deprecated("vl_scene_pdf")
 }
@@ -918,7 +918,7 @@ scene_png <- function(
 #' @rdname vellum-deprecated
 #' @usage NULL
 #' @export
-scene_raster <- function(scene, cvd = "none", dpi = NULL) {
+scene_raster <- function(scene, cvd = "none", dpi = NULL, scale = 1) {
   .deprecate_alias("scene_raster()", "vl_scene_raster()")
   .forward_deprecated("vl_scene_raster")
 }
