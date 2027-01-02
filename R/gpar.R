@@ -543,6 +543,20 @@ vl_gpar <- S7::new_class(
   list(col = col[1], width = as.numeric(w[1]))
 }
 
+# The `gp` property of grobs and viewports. It is typed `class_any` with a
+# class-only check because a property typed `vl_gpar` runs the full gpar
+# validator on every grob and viewport built, which costs several per cent of
+# a plot's build; the gpar was checked when it was made.
+.gp_prop <- function() {
+  S7::new_property(
+    S7::class_any,
+    default = quote(vl_gpar()),
+    validator = function(value) {
+      if (!S7::S7_inherits(value, vl_gpar)) "must be a <vellum::vl_gpar>"
+    }
+  )
+}
+
 # An S7 property typed as a `unit` vector, with a quoted default evaluated at
 # construction (so it works regardless of file collation order). Shared by grob
 # and viewport classes; lives here because gpar.R is collated first.

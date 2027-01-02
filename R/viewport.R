@@ -246,7 +246,7 @@ class_viewport <- S7::new_class(
     yscale = S7::new_property(S7::class_double, default = quote(c(0, 1))),
     angle = S7::new_property(S7::class_double, default = 0),
     clip = S7::new_property(S7::class_any, default = FALSE),
-    gp = S7::new_property(vl_gpar, default = quote(vl_gpar())),
+    gp = .gp_prop(),
     layout = S7::new_property(S7::class_any, default = NULL),
     row = S7::new_property(S7::class_any, default = NULL),
     col = S7::new_property(S7::class_any, default = NULL),
