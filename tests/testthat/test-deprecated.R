@@ -142,10 +142,32 @@ test_that("a deprecated alias warns when called from a script", {
 
 test_that("a deprecated alias is silent when another package calls it", {
   withr::local_options(lifecycle_verbosity = "warning")
-  withr::local_envvar(TESTTHAT_PKG = "stats")
+  withr::local_envvar(TESTTHAT_PKG = "vellum")
   in_package <- new.env(parent = asNamespace("stats"))
   expect_no_warning(evalq(vellum::is_unit(1), in_package))
   expect_identical(evalq(vellum::is_unit(1), in_package), vl_is_unit(1))
+})
+
+test_that("a deprecated alias warns in the tests of the package that calls it", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  withr::local_envvar(TESTTHAT_PKG = "stats")
+  in_package <- new.env(parent = asNamespace("stats"))
+  expect_warning(
+    evalq(vellum::is_unit(1), in_package),
+    class = "lifecycle_warning_deprecated"
+  )
+})
+
+test_that("new_text_grob() points to the public vl_text_grob()", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  expect_warning(
+    g <- evalq(
+      vellum::new_text_grob("a"),
+      new.env(parent = globalenv())
+    ),
+    "vl_text_grob\\(\\)"
+  )
+  expect_identical(g, vl_text_grob("a"))
 })
 
 test_that("no deprecated alias warns when another package calls it", {
@@ -153,8 +175,8 @@ test_that("no deprecated alias warns when another package calls it", {
   local_mocked_bindings(
     !!!rlang::rep_named(unname(deprecated_names), list(function(...) NULL))
   )
-  # As if that package were running its own tests, where lifecycle would warn.
-  withr::local_envvar(TESTTHAT_PKG = "stats")
+  # vellum's tests are running, not that package's, whose own tests do warn.
+  withr::local_envvar(TESTTHAT_PKG = "vellum")
   in_package <- new.env(parent = asNamespace("stats"))
   for (old in names(deprecated_names)) {
     alias <- getExportedValue("vellum", old)
