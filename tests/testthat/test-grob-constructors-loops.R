@@ -178,17 +178,16 @@ test_that("a positive foot lifts the feet off the vertex onto the boundary", {
 # Max inked extent of a loop, measured along the loop axis (`along = TRUE`) and
 # perpendicular to it (`along = FALSE`), relative to the centre. For angle = 0 the
 # axis is +x, so `along` scans row cy and perpendicular scans the y-spread.
+# The scene is rasterised once and the array indexed: device pixel `(x, y)` is
+# `r[, x + 1, y + 1]`.
 extent <- function(s, w, along) {
   c0 <- as.integer(w / 2)
-  devs <- integer(0)
-  for (x in 1:(w - 1)) {
-    for (y in 1:(w - 1)) {
-      if (px(s, x, y)[1] < 128L) {
-        devs <- c(devs, if (along) x - c0 else abs(y - c0))
-      }
-    }
+  r <- vl_scene_raster(s)
+  ink <- which(r[1, 2:w, 2:w] < 128L, arr.ind = TRUE) # device x, y from 1
+  if (!nrow(ink)) {
+    return(NA_integer_)
   }
-  if (length(devs)) max(devs) else NA_integer_
+  max(if (along) ink[, 1] - c0 else abs(ink[, 2] - c0))
 }
 
 test_that("width narrows the petal's waist without shortening it", {
@@ -233,14 +232,11 @@ test_that("vector width narrows each loop in a batch independently", {
       gp = vl_gpar(col = "black", lwd = 2)
     ))
   # spread around each vertex (device x = 75 and 225): the second is much skinnier.
+  r <- vl_scene_raster(s)
   spread <- function(cx) {
-    devs <- integer(0)
-    for (x in (cx - 30):(cx + 30)) {
-      for (y in 100:200) {
-        if (px(s, x, y)[1] < 128L) devs <- c(devs, abs(y - 150))
-      }
-    }
-    if (length(devs)) max(devs) else 0L
+    ys <- 100:200
+    inked <- colSums(r[1, (cx - 30):(cx + 30) + 1L, ys + 1L] < 128L) > 0
+    if (any(inked)) max(abs(ys[inked] - 150)) else 0L
   }
   expect_gt(spread(75), spread(225) * 1.6)
 })
