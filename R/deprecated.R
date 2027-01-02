@@ -11,6 +11,10 @@
 #' builds one. Use [vl_style] where you need the class itself, as in
 #' `S7::S7_inherits(x, vl_style)` or `S7::method(f, vl_style)`.
 #'
+#' `new_text_grob()` is deprecated as well. It was an internal constructor,
+#' not part of the public API, and goes away with the other old names; use
+#' [vl_text_grob()].
+#'
 #' | Old name | New name |
 #' |---|---|
 #' | `as_dml()` | [vl_as_dml()] |
@@ -42,7 +46,6 @@
 #' | `lines_grob()` | [vl_lines_grob()] |
 #' | `loop_grob()` | [vl_loop_grob()] |
 #' | `md()` | [vl_md()] |
-#' | `new_text_grob()` | [new_vl_text_grob()] |
 #' | `node_names()` | [vl_node_names()] |
 #' | `path_grob()` | [vl_path_grob()] |
 #' | `pdf_pages()` | [vl_pdf_pages()] |
@@ -100,20 +103,17 @@ NULL
   eval(call, parent.frame(2L))
 }
 
-# Calls from other packages stay silent until vellumplot and vellumwidget move to the vl_ names.
+# A soft deprecation for the alias's caller: lifecycle warns when that is a
+# script, the console or the tests of the package that calls it, and stays
+# silent for code inside another package.
 .deprecate_alias <- function(old, new) {
-  env <- parent.frame(2L)
-  top <- topenv(env)
-  if (isNamespace(top) && getNamespaceName(top) != "vellum") {
-    return(invisible())
-  }
-  lifecycle::deprecate_soft("0.24.0", old, new, user_env = env)
+  lifecycle::deprecate_soft("0.24.0", old, new, user_env = parent.frame(2L))
 }
 
 # An argument renamed from `old_name` to `new_name`: the value given under
 # the old name, with a soft deprecation, else `new`. `new_given` says whether
-# the caller set `new` too, which is an error. As for the renamed functions,
-# calls from other packages stay silent until they move to the new name.
+# the caller set `new` too, which is an error. Calls from another package,
+# its tests included, stay silent until it moves to the new name.
 .renamed_arg <- function(
   old,
   new,
@@ -580,7 +580,7 @@ new_text_grob <- function(
   fontfamily = NULL,
   default_units = "npc"
 ) {
-  .deprecate_alias("new_text_grob()", "new_vl_text_grob()")
+  .deprecate_alias("new_text_grob()", "vl_text_grob()")
   .forward_deprecated("new_vl_text_grob")
 }
 

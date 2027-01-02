@@ -89,7 +89,11 @@ script or the console; calls from other packages stay silent.
 \details{
 \code{style} was the S7 class of reusable styles; it is now only a function that
 builds one. Use \link{vl_style} where you need the class itself, as in
-\code{S7::S7_inherits(x, vl_style)} or \code{S7::method(f, vl_style)}.\tabular{ll}{
+\code{S7::S7_inherits(x, vl_style)} or \code{S7::method(f, vl_style)}.
+
+\code{new_text_grob()} is deprecated as well. It was an internal constructor,
+not part of the public API, and goes away with the other old names; use
+\code{\link[=vl_text_grob]{vl_text_grob()}}.\tabular{ll}{
    Old name \tab New name \cr
    \code{as_dml()} \tab \code{\link[=vl_as_dml]{vl_as_dml()}} \cr
    \code{as_mask()} \tab \code{\link[=vl_as_mask]{vl_as_mask()}} \cr
@@ -120,7 +124,6 @@ builds one. Use \link{vl_style} where you need the class itself, as in
    \code{lines_grob()} \tab \code{\link[=vl_lines_grob]{vl_lines_grob()}} \cr
    \code{loop_grob()} \tab \code{\link[=vl_loop_grob]{vl_loop_grob()}} \cr
    \code{md()} \tab \code{\link[=vl_md]{vl_md()}} \cr
-   \code{new_text_grob()} \tab \code{\link[=new_vl_text_grob]{new_vl_text_grob()}} \cr
    \code{node_names()} \tab \code{\link[=vl_node_names]{vl_node_names()}} \cr
    \code{path_grob()} \tab \code{\link[=vl_path_grob]{vl_path_grob()}} \cr
    \code{pdf_pages()} \tab \code{\link[=vl_pdf_pages]{vl_pdf_pages()}} \cr
