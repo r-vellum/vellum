@@ -17,7 +17,7 @@ use extendr_api::prelude::*;
 // panic on index). `extra` is the per-cell multiplier (1, or `ncat`). Fails
 // loudly with an R error instead.
 // Also caps the size: the grid is `f64`, and an allocation that fails aborts the
-// R session instead of erroring, so `datashade(width = 1e5, height = 1e5)` (80 GB)
+// R session instead of erroring, so `vl_datashade(width = 1e5, height = 1e5)` (80 GB)
 // must be refused here. 2^27 cells is 1 GiB.
 fn grid_len(nx: usize, ny: usize, extra: usize) -> extendr_api::Result<usize> {
     const MAX_CELLS: usize = 1 << 27;
@@ -158,7 +158,7 @@ fn rs_aggregate_2d(
 // category `k`'s grid occupies `[k*nx*ny .. (k+1)*nx*ny)`, each laid out row-major
 // top-left like `rs_aggregate_2d`, so the R side reshapes it to an `(nx*ny) x ncat`
 // matrix with a single `matrix()` call. Binning/edge/skip rules match
-// `rs_aggregate_2d` exactly. See `datashade(category=)`.
+// `rs_aggregate_2d` exactly. See `vl_datashade(category=)`.
 #[extendr]
 // An R entry point: one parameter per argument of the R caller.
 #[allow(clippy::too_many_arguments)]

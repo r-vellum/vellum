@@ -20,6 +20,6 @@ One call answers both halves of "are these two colours distinct to everyone":
 pass \code{kind = ""} for normal vision and a deficiency name for the simulated
 view, then compare distances in the same perceptual space. It reuses the
 render path's own matrices, so the linter cannot drift from what
-\code{render(cvd = )} draws.
+\code{vl_render(cvd = )} draws.
 }
 \keyword{internal}
