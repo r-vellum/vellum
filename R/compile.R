@@ -785,7 +785,7 @@ S7::method(compile, grob_text) <- function(node, scene) {
   size <- if (is.null(node@efontsize)) {
     .gp_fontsize(gp)
   } else {
-    rep_len(as.numeric(node@efontsize), n) * (gp@cex %||% 1)
+    rep_len(as.numeric(node@efontsize), n) * .gp_cex(gp)
   }
   list(
     family = family,

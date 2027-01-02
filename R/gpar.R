@@ -24,7 +24,8 @@
 #' @param alpha Opacity multiplier in `[0, 1]`. A vector is taken per element
 #'   by the batched grobs, as a colour is.
 #' @param lty Line type: a name (`"solid"`, `"dashed"`, `"dotted"`, `"dotdash"`,
-#'   `"longdash"`, `"twodash"`), an integer code `0:6`, a hex dash string (e.g.
+#'   `"longdash"`, `"twodash"`), an integer code `0:6` (larger whole numbers
+#'   cycle back through `1:6`, as in grid), a hex dash string (e.g.
 #'   `"44"`), or a numeric vector of on/off dash lengths. Dash lengths scale with
 #'   `lwd`. A character vector of several line types, or a list of them, is
 #'   taken per element by the batched grobs.
@@ -146,57 +147,35 @@ vl_gpar <- S7::new_class(
     if (nargs() == 0L && !is.null(.empty_gpar$gp)) {
       return(.empty_gpar$gp)
     }
-    call <- environment()
-    if (!is.null(col) && !.is_paint(col)) {
-      .check_colour(col, "col")
-    }
-    if (!is.null(fill) && !.is_paint(fill)) {
-      .check_colour(fill, "fill")
-    }
-    if (!is.null(halo_col)) {
-      .check_colour(halo_col, "halo_col")
-    }
-    # NA (any type) means "inherit", as `NULL` does.
-    if (!.all_na_lgl(lwd)) {
-      .check_range(lwd, "lwd", min = 0, allow_null = TRUE, allow_na = TRUE)
-    }
-    if (!.all_na_lgl(alpha)) {
-      .check_range(
-        alpha,
-        "alpha",
-        min = 0,
-        max = 1,
-        allow_null = TRUE,
-        allow_na = TRUE
-      )
-    }
-    .check_gp_lty(lty)
-    .check_gp_code(lineend, .lineend_codes, "lineend")
-    .check_gp_code(linejoin, .linejoin_codes, "linejoin")
-    .check_number(linemitre, "linemitre", min = 1, allow_null = TRUE)
-    if (!is.null(fontfamily) && !is.character(fontfamily)) {
-      cli::cli_abort(
-        "{.arg fontfamily} must be a character vector of font families, not {.obj_type_friendly {fontfamily}}.",
-        call = call
-      )
-    }
-    .check_range(cex, "cex", min = 0, allow_null = TRUE)
-    .check_range(halo_width, "halo_width", min = 0, allow_null = TRUE)
-    .check_features(features, call = call)
-    .check_scalar(antialias, "antialias", "logical", allow_null = TRUE)
-    .check_scalar(crisp, "crisp", "logical", allow_null = TRUE)
-    .check_number(dash_phase, "dash_phase", allow_null = TRUE)
-    .check_range(
-      fontsize,
-      "fontsize",
-      min = 0,
-      inclusive = c(FALSE, TRUE),
-      allow_null = TRUE
+    .check_gpar_fields(
+      list(
+        col = col,
+        fill = fill,
+        lwd = lwd,
+        alpha = alpha,
+        lty = lty,
+        lineend = lineend,
+        linejoin = linejoin,
+        linemitre = linemitre,
+        fontfamily = fontfamily,
+        fontsize = fontsize,
+        cex = cex,
+        lineheight = lineheight,
+        halo_col = halo_col,
+        halo_width = halo_width,
+        features = features,
+        antialias = antialias,
+        crisp = crisp,
+        dash_phase = dash_phase
+      ),
+      call = environment()
     )
-    # 0 is allowed, as in grid: the lines are drawn on top of each other.
-    .check_lineheight(lineheight)
     fontface <- .check_fontface(fontface, "fontface")
     fontweight <- .check_fontweight(fontweight, "fontweight")
+    # The fields were checked just above; the validator need not check
+    # them again for this object.
+    .gpar_checked$on <- TRUE
+    on.exit(.gpar_checked$on <- FALSE)
     out <- S7::new_object(
       S7::S7_object(),
       col = col,
@@ -225,27 +204,91 @@ vl_gpar <- S7::new_class(
     }
     out
   },
+  # A field changed with `@<-` is checked as the constructor checks it, with
+  # the same cli error.
   validator = function(self) {
-    x <- self@cex
-    if (!is.null(x) && is.numeric(x) && any(!is.na(x) & x < 0)) {
-      return("`cex` must be non-negative, or `NULL` to inherit.")
+    if (isTRUE(.gpar_checked$on)) {
+      return(NULL)
     }
-    a <- self@alpha
-    # NULL/NA mean "inherit"; any concrete alpha must lie in [0, 1].
-    if (!is.null(a) && is.numeric(a) && any(!is.na(a) & (a < 0 | a > 1))) {
-      return("`alpha` must lie in [0, 1], or be `NULL` to inherit.")
-    }
-    hw <- self@halo_width
-    if (!is.null(hw) && is.numeric(hw) && any(!is.na(hw) & hw < 0)) {
-      return("`halo_width` must be non-negative, or `NULL` for no halo.")
-    }
-    m <- self@linemitre
-    if (!is.null(m) && is.numeric(m) && any(!is.na(m) & m < 1)) {
-      return("`linemitre` must be at least 1.")
-    }
+    p <- S7::props(self)
+    .check_gpar_fields(p, call = NULL)
+    .check_fontface(p$fontface, call = NULL)
+    .check_fontweight(p$fontweight, call = NULL)
     NULL
   }
 )
+
+# Set by the constructor while it builds an object it has already checked.
+.gpar_checked <- new.env(parent = emptyenv())
+
+# Check the fields of a gpar, given as a named list, with cli errors that
+# name the field. `fontface` and `fontweight` are checked (and normalised) by
+# their own helpers. An all-`NA` value means "inherit", as `NULL` does.
+.check_gpar_fields <- function(f, call) {
+  if (!is.null(f$col) && !.is_paint(f$col)) {
+    .check_colour(f$col, "col", call = call)
+  }
+  if (!is.null(f$fill) && !.is_paint(f$fill)) {
+    .check_colour(f$fill, "fill", call = call)
+  }
+  if (!is.null(f$halo_col)) {
+    .check_colour(f$halo_col, "halo_col", call = call)
+  }
+  # Numeric fields: NA elements are allowed (the renderer reads them as
+  # unset), and an all-NA logical vector inherits.
+  num <- list(
+    lwd = list(min = 0),
+    alpha = list(min = 0, max = 1),
+    linemitre = list(min = 1),
+    cex = list(min = 0),
+    halo_width = list(min = 0),
+    dash_phase = list()
+  )
+  for (arg in names(num)) {
+    v <- f[[arg]]
+    if (is.null(v) || .all_na_lgl(v)) {
+      next
+    }
+    .check_range(
+      v,
+      arg,
+      min = num[[arg]]$min %||% -Inf,
+      max = num[[arg]]$max %||% Inf,
+      allow_na = TRUE,
+      call = call
+    )
+  }
+  .check_gp_lty(f$lty, call = call)
+  .check_gp_code(f$lineend, .lineend_codes, "lineend", call = call)
+  .check_gp_code(f$linejoin, .linejoin_codes, "linejoin", call = call)
+  ff <- f$fontfamily
+  if (!is.null(ff) && !is.character(ff) && !.all_na_lgl(ff)) {
+    cli::cli_abort(
+      "{.arg fontfamily} must be a character vector of font families, not {.obj_type_friendly {ff}}.",
+      call = call
+    )
+  }
+  .check_features(f$features, call = call)
+  .check_scalar(
+    f$antialias,
+    "antialias",
+    "logical",
+    allow_null = TRUE,
+    call = call
+  )
+  .check_scalar(f$crisp, "crisp", "logical", allow_null = TRUE, call = call)
+  .check_range(
+    f$fontsize,
+    "fontsize",
+    min = 0,
+    inclusive = c(FALSE, TRUE),
+    allow_null = TRUE,
+    call = call
+  )
+  # 0 is allowed, as in grid: the lines are drawn on top of each other.
+  .check_lineheight(f$lineheight, call = call)
+  invisible(f)
+}
 
 # TRUE for a non-empty all-`NA` logical vector, which a gpar field reads as
 # "inherit", as it does `NULL`.
@@ -263,7 +306,7 @@ vl_gpar <- S7::new_class(
     .check_elem_field(as.list(lty), "lty", "lty", call)
     return(invisible(lty))
   }
-  ok <- (is.numeric(lty) || is.character(lty)) &&
+  ok <- (is.numeric(lty) || is.character(lty) || .all_na_lgl(lty)) &&
     length(lty) > 0L &&
     !inherits(try(.encode_lty(lty), silent = TRUE), "try-error")
   if (!ok) {
@@ -408,7 +451,13 @@ vl_gpar <- S7::new_class(
 # place the two combine -- text drawing, `char`/`line` unit resolution, and grob
 # measurement all route through it so they cannot disagree.
 .gp_fontsize <- function(gp) {
-  (gp@fontsize %||% 12) * (gp@cex %||% 1)
+  (gp@fontsize %||% 12) * .gp_cex(gp)
+}
+
+# `gp@cex`, or 1 when it is unset (`NULL` or all `NA`).
+.gp_cex <- function(gp) {
+  cex <- gp@cex
+  if (is.null(cex) || all(is.na(cex))) 1 else cex
 }
 
 # The baseline-to-baseline spacing of a multi-line label, as a multiple of the

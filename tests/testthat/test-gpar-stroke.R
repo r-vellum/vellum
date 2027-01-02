@@ -151,9 +151,10 @@ test_that("invalid lty is rejected when the gpar is built", {
     "lty",
     class = "rlang_error"
   )
-  # a gpar changed after construction is still caught at compile time
   gp <- vl_gpar(col = "black")
-  gp@lty <- "zzz"
+  expect_error(gp@lty <- "zzz", "lty", class = "rlang_error")
+  # one that skips the check is still caught at compile time
+  S7::prop(gp, "lty", check = FALSE) <- "zzz"
   expect_error(.scene_to_backend(hline(gp)), "lty")
 })
 

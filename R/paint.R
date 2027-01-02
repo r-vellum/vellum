@@ -488,16 +488,24 @@ print.vellum_mask <- function(x, ...) {
   if (is.null(lty)) {
     return(NULL)
   }
+  # A missing line type draws no line.
+  if (length(lty) == 1L && is.logical(lty) && is.na(lty)) {
+    return(NA_real_)
+  }
   if (is.numeric(lty)) {
     if (length(lty) == 1L) {
       if (is.na(lty)) {
         return(NA_real_) # blank
       }
-      # A single number is grid's integer code, 0 (blank) to 6 (twodash).
-      if (!lty %in% 0:6) {
+      # A single number is grid's integer code, 0 (blank) to 6 (twodash);
+      # larger whole numbers cycle back through 1:6, as they do in R.
+      if (!is.finite(lty) || lty < 0 || lty != round(lty)) {
         cli::cli_abort(
-          "{.arg lty} given as a number must be a whole number in 0 to 6, not {lty}."
+          "{.arg lty} given as a number must be a whole number of at least 0, not {lty}."
         )
+      }
+      if (lty > 6) {
+        lty <- (lty - 1) %% 6 + 1
       }
       nm <- .lty_names[lty + 1L]
       if (nm == "blank") {
