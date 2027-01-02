@@ -269,8 +269,9 @@ reference:
   contents:
   - as_vellum
 
-- title: Caches & diagnostics
+- title: Options, caches & diagnostics
   contents:
+  - vellum-options
   - vl_clear_render_cache
 
 - title: Package

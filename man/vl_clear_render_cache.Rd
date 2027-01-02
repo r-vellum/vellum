@@ -20,7 +20,8 @@ benchmarks. It also empties the memo of parsed colours. A scene and the
 scenes \code{\link[=vl_edit_node]{vl_edit_node()}} derived from it still share their unchanged subtrees
 after a clear, so their repaint boundaries (\code{vl_viewport(cache = TRUE)}) are
 drawn once and reused again. Disable caching entirely with
-\code{options(vellum.cache = FALSE)}.
+\code{options(vellum.cache = FALSE)}; \link{vellum-options} lists this and vellum's
+other options.
 }
 \examples{
 vl_clear_render_cache()

@@ -142,7 +142,9 @@ edges. Ignored for other formats, and not checked for them either.}
 \code{vl_scene()} creates an empty scene. \code{\link[=vl_push]{vl_push()}} adds a viewport (and descends
 into it), \code{\link[=vl_draw]{vl_draw()}} adds a grob, \code{\link[=vl_pop]{vl_pop()}} ascends. The builder is a linear pipe;
 a \emph{rendered or edited} scene is an immutable value (\code{\link[=vl_edit_node]{vl_edit_node()}} copies on
-modify). \code{\link[=vl_render]{vl_render()}} compiles the scene and writes the output.
+modify). \code{\link[=vl_render]{vl_render()}} compiles the scene and writes the output. The
+options that change how every render draws (path simplification, glyph
+bitmaps, caching, warnings) are listed in \link{vellum-options}.
 }
 \examples{
 s <- vl_scene(width = 4, height = 3) |>
