@@ -33,7 +33,10 @@ exactly what it draws.
 The formula is set in a math font, not in the label's \code{fontfamily}; the
 size comes from the grob's \code{fontsize} and every part takes the label's
 colour. The default font is STIX Two Math, bundled with vellum (SIL Open
-Font License, see \code{system.file("COPYRIGHTS", package = "vellum")}). Pick
+Font License, see \code{system.file("COPYRIGHTS", package = "vellum")}) as a
+subset without the font's Private Use Area characters (U+E000 to U+F8FF),
+which carry no standard meaning: such a character in a formula draws as
+an empty box, with a warning, unless the chosen math font has it. Pick
 another with \code{options(vellum.math_font = )}: a family name known to
 \pkg{systemfonts} (\code{"Latin Modern Math"}, \code{"Cambria Math"}, \code{"Fira Math"})
 or a path to a font file. The font must have a \code{MATH} table.

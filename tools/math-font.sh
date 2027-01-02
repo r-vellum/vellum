@@ -2,7 +2,8 @@
 # Rebuild the bundled math font, inst/fonts/STIXTwoMath-Regular.otf, and its
 # compressed copy STIXTwoMath-Regular.otf.xz from the upstream STIX Two Math
 # release. Run from anywhere; needs curl, xz and Python with fontTools
-# (`pip install fonttools`; 4.69 was used).
+# 4.69.1 (`pip install fonttools==4.69.1`), the version that reproduces the
+# committed files byte for byte.
 #
 # Why a subset: CRAN caps a source tarball at 5 MB and the upstream font is
 # 644 KB of it. The subset keeps every character the upstream font maps to
@@ -33,7 +34,12 @@ PYTHON=${PYTHON:-python3}
 command -v curl >/dev/null 2>&1 || { echo "error: curl not found on PATH" >&2; exit 1; }
 command -v xz >/dev/null 2>&1 || { echo "error: xz not found on PATH" >&2; exit 1; }
 "$PYTHON" -c "import fontTools" 2>/dev/null || {
-  echo "error: $PYTHON cannot import fontTools (pip install fonttools)" >&2
+  echo "error: $PYTHON cannot import fontTools (pip install fonttools==4.69.1)" >&2
+  exit 1
+}
+FONTTOOLS_VERSION=$("$PYTHON" -c "import fontTools; print(fontTools.version)")
+[ "$FONTTOOLS_VERSION" = "4.69.1" ] || {
+  echo "error: fontTools $FONTTOOLS_VERSION found; 4.69.1 reproduces the committed font (pip install fonttools==4.69.1)" >&2
   exit 1
 }
 
