@@ -1246,10 +1246,15 @@ impl RenderBackend for RasterBackend {
             if sprite_ok && run.gsize[i] <= GLYPH_SPRITE_MAX_PX {
                 // Device pen; quantise the fraction to a sub-pixel phase, carrying
                 // a round-up into the integer cell (round(f*N)==N means f≈1.0).
-                let px = base.tx as f64 + ox;
-                let py = base.ty as f64 + oy;
-                let mut ix = px.floor() as i32;
-                let mut iy = py.floor() as i32;
+                // The cell is kept in i64 until the sprite is known to touch
+                // the page: a glyph about 2^31 px off it would overflow an i32.
+                // A pen clamped to 2^40 px stays far off any page while no sum
+                // below can overflow the i64.
+                const FAR: f64 = (1u64 << 40) as f64;
+                let px = (base.tx as f64 + ox).clamp(-FAR, FAR);
+                let py = (base.ty as f64 + oy).clamp(-FAR, FAR);
+                let mut ix = px.floor() as i64;
+                let mut iy = py.floor() as i64;
                 let mut qx = ((px - ix as f64) * PHASE_X as f64).round() as i32;
                 if qx >= PHASE_X as i32 {
                     ix += 1;
@@ -1271,18 +1276,26 @@ impl RenderBackend for RasterBackend {
                     qx as u8,
                     qy as u8,
                 ) {
+                    let target = self.targets.last_mut().expect("at least the page target");
+                    let x = ix + sprite.dx as i64;
+                    let y = iy + sprite.dy as i64;
+                    let (sw, sh) = (sprite.pixmap.width() as i64, sprite.pixmap.height() as i64);
+                    let (tw, th) = (target.width() as i64, target.height() as i64);
+                    if x + sw <= 0 || y + sh <= 0 || x >= tw || y >= th {
+                        continue;
+                    }
+                    let (Ok(x), Ok(y)) = (i32::try_from(x), i32::try_from(y)) else {
+                        continue;
+                    };
                     let pmp = tiny_skia::PixmapPaint::default();
-                    self.targets
-                        .last_mut()
-                        .expect("at least the page target")
-                        .draw_pixmap(
-                            ix + sprite.dx,
-                            iy + sprite.dy,
-                            sprite.pixmap.as_ref(),
-                            &pmp,
-                            Transform::identity(),
-                            mask.as_deref(),
-                        );
+                    target.draw_pixmap(
+                        x,
+                        y,
+                        sprite.pixmap.as_ref(),
+                        &pmp,
+                        Transform::identity(),
+                        mask.as_deref(),
+                    );
                     continue;
                 }
                 // sprite None (whitespace / oversize) -> fall through to exact fill.
@@ -1834,6 +1847,77 @@ mod tests {
         }
         // A point on the page still draws.
         assert_ne!(sprite_page(&[(37.0, 27.0)]), base);
+    }
+
+    // A 40 x 30 page with bitmap text on, and one 12 px STIX glyph drawn with
+    // its pen at `(x, y)` through a pure translation, so it takes the sprite
+    // path.
+    fn glyph_page(x: f64, y: f64) -> Vec<u8> {
+        const STIX: &str = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../inst/fonts/STIXTwoMath-Regular.otf"
+        );
+        let mut b = RasterBackend::new(40, 30, rgba(255, 255, 255, 255));
+        b.set_bitmap_text(true);
+        let gpath = [STIX.to_string()];
+        let run = TextRun {
+            ax: x,
+            ay: y,
+            w: 10.0,
+            h: 10.0,
+            hjust: 0.0,
+            vjust: 0.0,
+            rot: 0.0,
+            color: rgba(0, 0, 0, 255),
+            gid: &[36],
+            gx: &[0.0],
+            gy: &[0.0],
+            gsize: &[12.0],
+            gpath: &gpath,
+            gface: &[0],
+            gcolor: &[],
+            rules: &[],
+            gtext: "",
+            spans: &[],
+            halo: None,
+            label: "a",
+            family: "",
+            primary: "",
+            face: "",
+            size: 12.0,
+            lineheight: crate::render::LINEHEIGHT,
+            dpi: 72.0,
+        };
+        let clip = Clip { id: 0, shapes: &[] };
+        b.draw_text(&run, Transform::identity(), &clip);
+        b.into_pixmap().data().to_vec()
+    }
+
+    #[test]
+    fn a_glyph_sprite_far_off_the_page_draws_nothing_on_it() {
+        let blank = RasterBackend::new(40, 30, rgba(255, 255, 255, 255))
+            .into_pixmap()
+            .data()
+            .to_vec();
+        // A glyph on the page draws, so the comparisons below can fail.
+        assert_ne!(glyph_page(10.0, 20.0), blank);
+        let two32 = 4_294_967_296.0;
+        let two31 = 2_147_483_648.0;
+        for &(x, y) in &[
+            (two31, 20.0),
+            (two31 - 0.01, 20.0),
+            (-two31, 20.0),
+            (-two31 - 20.0, 20.0),
+            (10.0, two31 - 0.01),
+            (10.0, -two31),
+            (two32, 20.0),
+            (-two32, -two32),
+            (10.0, two32 + 0.99),
+            (1e300, 20.0),
+            (-1e300, 20.0),
+        ] {
+            assert_eq!(glyph_page(x, y), blank, "a glyph at ({x}, {y})");
+        }
     }
 
     #[test]
