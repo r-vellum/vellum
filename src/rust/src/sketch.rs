@@ -14,7 +14,7 @@ use tiny_skia::{Path, PathBuilder};
 
 type Pt = (f64, f64);
 
-/// Fill styles (mirrors the R `sketch(fill_style=)` vocabulary).
+/// Fill styles (mirrors the R `vl_sketch(fill_style=)` vocabulary).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FillStyle {
     Solid,

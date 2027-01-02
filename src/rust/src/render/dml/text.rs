@@ -302,7 +302,7 @@ impl DmlBackend {
         let oy = self.ey(ccy) - eh / 2;
         // One line aligns away from its anchor; several keep the alignment
         // their glyphs were set with, and lines that line up every way (all
-        // as wide, `md("a\n\nb")`) align as one line does.
+        // as wide, `vl_md("a\n\nb")`) align as one line does.
         let algn = match infer_align(run, &lines) {
             Some(a) if lines.len() > 1 => a,
             _ => match run.hjust {

@@ -624,8 +624,7 @@ vec_arith.numeric.vellum_unit <- function(op, x, y, ...) {
     i = "Wrap the number in {.fn unit} (e.g. {.code vl_unit(5, \"mm\") {op} vl_unit(3, \"mm\")}), or scale with {.code *}."
   ))
 }
-#' @export
-#' @method vec_arith.vellum_unit vellum_unit
+
 # Decompose a unit vector into (position value, position code, absolute mm
 # offset), element-wise. A position unit (npc/native) contributes its value and
 # code and carries its offset; an absolute unit (mm/in/pt) has no position code

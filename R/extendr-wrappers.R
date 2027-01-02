@@ -43,7 +43,7 @@ rs_read_png <- function(path) { res <- .Call(wrap__rs_read_png, path); .vl_raise
 #' pass `kind = ""` for normal vision and a deficiency name for the simulated
 #' view, then compare distances in the same perceptual space. It reuses the
 #' render path's own matrices, so the linter cannot drift from what
-#' `render(cvd = )` draws.
+#' `vl_render(cvd = )` draws.
 #'
 #' @param cols Packed colours as doubles (0xRRGGBBAA).
 #' @param kind A deficiency name, or "" for no simulation.

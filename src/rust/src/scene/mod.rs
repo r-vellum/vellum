@@ -140,7 +140,7 @@ pub struct RenderOpts {
     /// glyphs), 2 = on.
     pub glyph_bitmap: i32,
     /// Colour-vision-deficiency simulation applied to the finished raster
-    /// (`render(cvd = )`). A post-pass over the pixmap, so it never changes
+    /// (`vl_render(cvd = )`). A post-pass over the pixmap, so it never changes
     /// the memoised raster and is not part of any cache key.
     pub cvd: Option<crate::cvd::Cvd>,
 }

@@ -7,7 +7,7 @@ use crate::geom::Part;
 
 /// The device-px box of a label's text: from its first glyph's pen position
 /// to the advance of its last glyph that is not white space, as tall as its
-/// line box. A label set in a box (`text_grob(width = )`, a plot title set
+/// line box. A label set in a box (`vl_text_grob(width = )`, a plot title set
 /// across its band) records that whole box, which can be far wider than the
 /// words in it, so a lint rule comparing boxes would find the label where no
 /// text is. Trailing white space does not widen the box (the shaper leaves it

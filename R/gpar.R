@@ -480,9 +480,6 @@ vl_gpar <- S7::new_class(
   gp@lineheight %||% .LINEHEIGHT
 }
 
-# The text halo as `list(col, width_pt)`, or NULL when there is none. A halo needs
-# both a colour and a positive width; either alone is a no-op, so the backends
-# never see a half-specified halo.
 # Normalise `gp@features` to a named integer vector, or NULL. Accepts a named
 # numeric/logical vector; a `font_feature()` object from systemfonts passes
 # straight through (it is what `textshaping::shape_text()` wants anyway).
@@ -532,6 +529,9 @@ vl_gpar <- S7::new_class(
   invisible(f)
 }
 
+# The text halo as `list(col, width_pt)`, or NULL when there is none. A halo needs
+# both a colour and a positive width; either alone is a no-op, so the backends
+# never see a half-specified halo.
 .gp_halo <- function(gp) {
   col <- gp@halo_col
   w <- gp@halo_width %||% 0
