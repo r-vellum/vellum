@@ -817,7 +817,7 @@ test_that("the empty region honours `within` and `avoid`", {
 
 test_that("empty region can report millimetres", {
   s <- white_scene(4, 3, dpi = 96)
-  mm <- vl_empty_region(s, unit = "mm")
+  mm <- vl_empty_region(s, units = "mm")
   expect_equal(unname(mm[3]), 4 * 25.4, tolerance = 1)
   expect_equal(unname(mm[4]), 3 * 25.4, tolerance = 1)
 })
@@ -919,4 +919,12 @@ test_that("a buffer grows outward whichever way the ring is wound", {
 test_that("buffer edge cases are inert rather than fatal", {
   expect_equal(nrow(vl_buffer(c(0, 1), c(0, 1), 0.1)), 2L) # not a ring
   expect_equal(nrow(vl_buffer(c(0, 1, 1), c(0, 0, 1), 0)), 3L) # zero width
+})
+
+test_that("vl_empty_region() takes units, and unit is deprecated", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  s <- vl_scene(2, 2, dpi = 50) |> vl_draw(vl_rect_grob(0.25, 0.5, 0.5, 1))
+  lifecycle::expect_deprecated(a <- vl_empty_region(s, grid = 20, unit = "mm"))
+  expect_identical(a, vl_empty_region(s, grid = 20, units = "mm"))
+  expect_false(identical(a, vl_empty_region(s, grid = 20)))
 })

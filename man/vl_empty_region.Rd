@@ -9,7 +9,8 @@ vl_empty_region(
   avoid = NULL,
   within = NULL,
   grid = 200,
-  unit = c("npc", "mm")
+  units = c("npc", "mm"),
+  unit = lifecycle::deprecated()
 )
 }
 \arguments{
@@ -23,10 +24,12 @@ Defaults to the whole page.}
 
 \item{grid}{Grid resolution (cells across the longer side).}
 
-\item{unit}{Unit of the returned rectangle: \code{"npc"} (default) or \code{"mm"}.}
+\item{units}{Unit of the returned rectangle: \code{"npc"} (default) or \code{"mm"}.}
+
+\item{unit}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{units}.}
 }
 \value{
-A named numeric \code{c(x0, y0, x1, y1)}, in \code{unit}, using the usual
+A named numeric \code{c(x0, y0, x1, y1)}, in \code{units}, using the usual
 y-grows-up convention. All zeros if there is no free space.
 }
 \description{

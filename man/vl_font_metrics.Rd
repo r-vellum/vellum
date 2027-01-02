@@ -9,11 +9,12 @@ vl_font_metrics(
   fontface = "plain",
   fontsize = 12,
   cex = 1,
-  unit = "in",
+  units = "in",
   features = NULL,
   fontweight = NULL,
   lineheight = NULL,
-  family = lifecycle::deprecated()
+  family = lifecycle::deprecated(),
+  unit = lifecycle::deprecated()
 )
 }
 \arguments{
@@ -29,7 +30,8 @@ get the metrics of each.}
 
 \item{cex}{Multiplier applied to \code{fontsize}, positive; recycled with it.}
 
-\item{unit}{Output unit: one of \code{"in"}, \code{"pt"}, \code{"mm"}, \code{"cm"}.}
+\item{units}{Output unit: one of \code{"in"}, \code{"pt"}, \code{"mm"}, \code{"cm"}, named as
+\code{\link[=vl_unit]{vl_unit()}}'s \code{units} is.}
 
 \item{features}{OpenType features as a named vector of four-character tags
 (e.g. \code{c(tnum = 1)}), matching \code{\link[=vl_gpar]{vl_gpar()}}'s \code{features}. Measurement must
@@ -43,9 +45,11 @@ a multiple of the font size, as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{linehe
 (default) uses 1.2, the spacing text is drawn at when its gp sets none.}
 
 \item{family}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{fontfamily}.}
+
+\item{unit}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{units}.}
 }
 \value{
-A data frame in \code{unit}, one row per size, in order (one row for a
+A data frame in \code{units}, one row per size, in order (one row for a
 single size), with these columns:
 \itemize{
 \item \code{ascent}: from the baseline up to the top of the line box.
@@ -80,11 +84,11 @@ baseline, which corresponds to \code{descender}, not to the line box's
 \code{descent}.
 }
 \examples{
-vl_font_metrics(fontsize = 8, unit = "mm")
+vl_font_metrics(fontsize = 8, units = "mm")
 # One line of text is ascent + descent tall
-m <- vl_font_metrics(fontfamily = "serif", fontsize = 20, unit = "pt")
+m <- vl_font_metrics(fontfamily = "serif", fontsize = 20, units = "pt")
 m[["ascent"]] + m[["descent"]]
-vl_strheight("Text", fontfamily = "serif", fontsize = 20, unit = "pt")
+vl_strheight("Text", fontfamily = "serif", fontsize = 20, units = "pt")
 # One row per size
-vl_font_metrics(fontsize = c(8, 10, 12), unit = "mm")
+vl_font_metrics(fontsize = c(8, 10, 12), units = "mm")
 }

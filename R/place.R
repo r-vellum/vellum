@@ -691,8 +691,9 @@ vl_repel <- function(
 #' @param within Region to search, as `c(x0, y0, x1, y1)` in `npc` of the page.
 #'   Defaults to the whole page.
 #' @param grid Grid resolution (cells across the longer side).
-#' @param unit Unit of the returned rectangle: `"npc"` (default) or `"mm"`.
-#' @return A named numeric `c(x0, y0, x1, y1)`, in `unit`, using the usual
+#' @param units Unit of the returned rectangle: `"npc"` (default) or `"mm"`.
+#' @param unit `r lifecycle::badge("deprecated")` Use `units`.
+#' @return A named numeric `c(x0, y0, x1, y1)`, in `units`, using the usual
 #'   y-grows-up convention. All zeros if there is no free space.
 #' @examples
 #' set.seed(1)
@@ -706,9 +707,18 @@ vl_empty_region <- function(
   avoid = NULL,
   within = NULL,
   grid = 200,
-  unit = c("npc", "mm")
+  units = c("npc", "mm"),
+  unit = lifecycle::deprecated()
 ) {
-  unit <- match.arg(unit)
+  units <- .renamed_arg(
+    unit,
+    units,
+    !missing(units),
+    "vl_empty_region",
+    "unit",
+    "units"
+  )
+  units <- match.arg(units, c("npc", "mm"))
   scene <- as_vellum_scene(scene)
   nodes <- .resolved_nodes(scene)
   b <- .scene_to_backend(scene)
@@ -742,7 +752,7 @@ vl_empty_region <- function(
     return(c(x0 = 0, y0 = 0, x1 = 0, y1 = 0))
   }
   out <- c(x0 = r[1] / w, y0 = 1 - r[4] / h, x1 = r[3] / w, y1 = 1 - r[2] / h)
-  if (unit == "mm") {
+  if (units == "mm") {
     out <- out * c(w, h, w, h) / scene@dpi * 25.4
   }
   out

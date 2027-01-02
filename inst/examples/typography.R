@@ -132,13 +132,13 @@ w_on <- vl_strwidth(
   "AV Wa To Ty",
   "Times New Roman",
   fontsize = 22,
-  unit = "mm"
+  units = "mm"
 )
 w_off <- vl_strwidth(
   "AV Wa To Ty",
   "Times New Roman",
   fontsize = 22,
-  unit = "mm",
+  units = "mm",
   features = c(kern = 0)
 )
 cat(sprintf(

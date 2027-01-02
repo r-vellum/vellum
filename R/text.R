@@ -22,7 +22,9 @@
 #' @param features OpenType features as a named vector of four-character tags
 #'   (e.g. `c(tnum = 1)`), matching [vl_gpar()]'s `features`. Measurement must
 #'   use the same features as drawing, or reserved space will not match.
-#' @param unit Output unit: one of `"in"`, `"pt"`, `"mm"`, `"cm"`.
+#' @param units Output unit: one of `"in"`, `"pt"`, `"mm"`, `"cm"`, named as
+#'   [vl_unit()]'s `units` is.
+#' @param unit `r lifecycle::badge("deprecated")` Use `units`.
 #' @param fontweight Font weight, `100` to `900` or a CSS weight name, as in
 #'   [vl_gpar()]. `NULL` (default) uses the weight `fontface` implies.
 #' @param lineheight Distance between the baselines of a multi-line label, as
@@ -30,7 +32,7 @@
 #'   (default) uses 1.2, the spacing text is drawn at when its gp sets none.
 #'   A multi-line label measures as the stacked block it draws as, the same
 #'   height [vl_grob_height()] reports for it.
-#' @return A numeric vector (one per `label`) of widths/heights in `unit`.
+#' @return A numeric vector (one per `label`) of widths/heights in `units`.
 #' @examples
 #' vl_strwidth(c("short", "a longer label"), fontsize = 14)
 #' @export
@@ -40,10 +42,11 @@ vl_strwidth <- function(
   fontface = "plain",
   fontsize = 12,
   cex = 1,
-  unit = "in",
+  units = "in",
   features = NULL,
   fontweight = NULL,
-  family = lifecycle::deprecated()
+  family = lifecycle::deprecated(),
+  unit = lifecycle::deprecated()
 ) {
   fontfamily <- .renamed_arg(
     family,
@@ -53,9 +56,17 @@ vl_strwidth <- function(
     "family",
     "fontfamily"
   )
+  units <- .renamed_arg(
+    unit,
+    units,
+    !missing(units),
+    "vl_strwidth",
+    "unit",
+    "units"
+  )
   fontface <- .check_measure_args(fontfamily, fontface, fontsize, cex)
   face <- .face_weight(fontface, .check_fontweight(fontweight))
-  .text_metric(label, fontfamily, face, fontsize, cex, unit, "width", features)
+  .text_metric(label, fontfamily, face, fontsize, cex, units, "width", features)
 }
 
 #' @rdname vl_strwidth
@@ -66,11 +77,12 @@ vl_strheight <- function(
   fontface = "plain",
   fontsize = 12,
   cex = 1,
-  unit = "in",
+  units = "in",
   features = NULL,
   fontweight = NULL,
   lineheight = NULL,
-  family = lifecycle::deprecated()
+  family = lifecycle::deprecated(),
+  unit = lifecycle::deprecated()
 ) {
   fontfamily <- .renamed_arg(
     family,
@@ -79,6 +91,14 @@ vl_strheight <- function(
     "vl_strheight",
     "family",
     "fontfamily"
+  )
+  units <- .renamed_arg(
+    unit,
+    units,
+    !missing(units),
+    "vl_strheight",
+    "unit",
+    "units"
   )
   fontface <- .check_measure_args(fontfamily, fontface, fontsize, cex)
   face <- .face_weight(fontface, .check_fontweight(fontweight))
@@ -89,7 +109,7 @@ vl_strheight <- function(
     face,
     fontsize,
     cex,
-    unit,
+    units,
     "height",
     features,
     lineheight
@@ -124,7 +144,7 @@ vl_strheight <- function(
 #' @param lineheight Distance between the baselines of a multi-line label, as
 #'   a multiple of the font size, as [vl_gpar()]'s `lineheight`. `NULL`
 #'   (default) uses 1.2, the spacing text is drawn at when its gp sets none.
-#' @return A data frame in `unit`, one row per size, in order (one row for a
+#' @return A data frame in `units`, one row per size, in order (one row for a
 #'   single size), with these columns:
 #'   * `ascent`: from the baseline up to the top of the line box.
 #'   * `descent`: from the baseline down to the bottom of the line box
@@ -135,24 +155,25 @@ vl_strheight <- function(
 #'   * `descender`: how far the letters of `"gjpqyQ"` reach below the
 #'     baseline (positive), the ink depth of descending letters.
 #' @examples
-#' vl_font_metrics(fontsize = 8, unit = "mm")
+#' vl_font_metrics(fontsize = 8, units = "mm")
 #' # One line of text is ascent + descent tall
-#' m <- vl_font_metrics(fontfamily = "serif", fontsize = 20, unit = "pt")
+#' m <- vl_font_metrics(fontfamily = "serif", fontsize = 20, units = "pt")
 #' m[["ascent"]] + m[["descent"]]
-#' vl_strheight("Text", fontfamily = "serif", fontsize = 20, unit = "pt")
+#' vl_strheight("Text", fontfamily = "serif", fontsize = 20, units = "pt")
 #' # One row per size
-#' vl_font_metrics(fontsize = c(8, 10, 12), unit = "mm")
+#' vl_font_metrics(fontsize = c(8, 10, 12), units = "mm")
 #' @export
 vl_font_metrics <- function(
   fontfamily = "",
   fontface = "plain",
   fontsize = 12,
   cex = 1,
-  unit = "in",
+  units = "in",
   features = NULL,
   fontweight = NULL,
   lineheight = NULL,
-  family = lifecycle::deprecated()
+  family = lifecycle::deprecated(),
+  unit = lifecycle::deprecated()
 ) {
   fontfamily <- .renamed_arg(
     family,
@@ -162,7 +183,15 @@ vl_font_metrics <- function(
     "family",
     "fontfamily"
   )
-  unit <- match.arg(unit, c("in", "pt", "mm", "cm"))
+  units <- .renamed_arg(
+    unit,
+    units,
+    !missing(units),
+    "vl_font_metrics",
+    "unit",
+    "units"
+  )
+  units <- match.arg(units, c("in", "pt", "mm", "cm"))
   fontface <- .check_measure_args(fontfamily, fontface, fontsize, cex)
   lineheight <- .check_lineheight(lineheight) %||% .LINEHEIGHT
   face <- .rs_face(.face_weight(fontface, .check_fontweight(fontweight)))
@@ -179,7 +208,7 @@ vl_font_metrics <- function(
     lineheight = lineheight
   )
   pt <- pt[, match(size, uniq), drop = FALSE]
-  as.data.frame(t(.pt_to_unit(pt, unit)))
+  as.data.frame(t(.pt_to_unit(pt, units)))
 }
 
 # The metrics `vl_font_metrics()` reports, in points, for one size.

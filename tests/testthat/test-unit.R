@@ -368,7 +368,7 @@ test_that("strwidth units recycle a vector label element-wise", {
   w <- vctrs::field(u, "value")
   expect_length(w, 2L)
   expect_gt(w[2], w[1])
-  expect_equal(w[1], vl_strwidth("i", unit = "mm"))
+  expect_equal(w[1], vl_strwidth("i", units = "mm"))
   # A scalar label still applies to every value.
   u1 <- vl_unit(1:2, "strwidth", data = list(label = "ab"))
   expect_equal(vctrs::field(u1, "value")[2], 2 * vctrs::field(u1, "value")[1])
@@ -390,7 +390,7 @@ test_that("font fields in data recycle per element like label", {
   )
   expect_equal(
     v(sw),
-    vl_strwidth(c("abc", "abc"), fontsize = c(8, 24), unit = "mm")
+    vl_strwidth(c("abc", "abc"), fontsize = c(8, 24), units = "mm")
   )
   expect_gt(v(sw)[2], 2 * v(sw)[1])
   ch <- vl_unit(c(1, 1), "char", data = list(fontsize = c(8, 24)))
@@ -407,10 +407,10 @@ test_that("font fields in data recycle per element like label", {
     "strwidth",
     data = list(label = "abc", fontface = c("plain", "bold"))
   )
-  expect_equal(v(bold)[1], vl_strwidth("abc", unit = "mm"))
+  expect_equal(v(bold)[1], vl_strwidth("abc", units = "mm"))
   expect_equal(
     v(bold)[2],
-    vl_strwidth("abc", fontface = "bold", unit = "mm")
+    vl_strwidth("abc", fontface = "bold", units = "mm")
   )
   lh <- vl_unit(
     c(1, 1),

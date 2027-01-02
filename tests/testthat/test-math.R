@@ -33,10 +33,10 @@ test_that("parse errors name the problem and its position", {
 
 test_that("the measured box is the drawn box and holds all the ink", {
   lab <- vl_tex("\\sum_{i=1}^n \\frac{x_i^2}{\\sqrt{y}}", display = TRUE)
-  ext <- vl_strwidth(lab, fontsize = 20, unit = "pt")
+  ext <- vl_strwidth(lab, fontsize = 20, units = "pt")
   g <- .label_compose(lab, "", "plain", 20, "black")
   expect_equal(ext, g$w)
-  expect_equal(vl_strheight(lab, fontsize = 20, unit = "pt"), g$h)
+  expect_equal(vl_strheight(lab, fontsize = 20, units = "pt"), g$h)
   # Draw it bottom-left justified at a known point: this tall formula
   # extends the strut both ways, so its box is its ink vertically.
   dpi <- 288
@@ -308,9 +308,9 @@ test_that("queries see the TeX source; the PDF keeps per-glyph text", {
 
 test_that("options(vellum.math_font) accepts a math font file", {
   stix <- system.file("fonts", "STIXTwoMath-Regular.otf", package = "vellum")
-  w0 <- vl_strwidth(vl_tex("x^2"), unit = "pt")
+  w0 <- vl_strwidth(vl_tex("x^2"), units = "pt")
   withr::local_options(vellum.math_font = stix)
-  expect_equal(vl_strwidth(vl_tex("x^2"), unit = "pt"), w0)
+  expect_equal(vl_strwidth(vl_tex("x^2"), units = "pt"), w0)
 })
 
 test_that("scenes with tex labels round-trip through the scene spec", {
