@@ -895,12 +895,37 @@ impl RenderBackend for SvgBackend {
         } else {
             ""
         };
-        let rot = if run.rot != 0.0 {
-            // SVG rotate is clockwise in the y-down frame; grid angle is CCW.
-            format!(" rotate({} {} {})", -run.rot, run.ax, run.ay)
-        } else {
-            String::new()
+        // Local coordinates carry `COORD_DECIMALS` once `transform` scales
+        // them. The font size keeps two more digits: its error grows with the
+        // length of the label.
+        let dec = coord_decimals(transform);
+        let num = |v: f64| {
+            let mut s = String::new();
+            push_num(&mut s, v, dec);
+            s
         };
+        // The viewport transform (omitted when it is the identity, as it is for
+        // a plain page), then the label's rotation about its anchor. SVG rotate
+        // is clockwise in the y-down frame; grid angle is CCW.
+        let mut tf = Vec::with_capacity(2);
+        if !is_identity(transform) {
+            tf.push(matrix_str(transform));
+        }
+        if run.rot != 0.0 {
+            tf.push(format!(
+                "rotate({} {} {})",
+                num(-run.rot),
+                num(run.ax),
+                num(run.ay)
+            ));
+        }
+        let tf_attr = if tf.is_empty() {
+            String::new()
+        } else {
+            format!(" transform=\"{}\"", tf.join(" "))
+        };
+        let mut size = String::new();
+        push_num(&mut size, font_px, dec + 2);
         let family = css_font_family(run);
         // `paint-order="stroke fill"` is exactly the two-pass halo the raster and
         // outline paths do by hand, and it keeps the text selectable.
@@ -936,17 +961,15 @@ impl RenderBackend for SvgBackend {
                     _ => left,
                 };
                 out.push_str(&format!(
-                    "<text x=\"{x}\" y=\"{y}\" transform=\"{t}{rot}\" fill=\"{col}\" \
-                     fill-opacity=\"{op}\" font-family=\"{fam}\" font-size=\"{size}\" \
+                    "<text x=\"{x}\" y=\"{y}\"{tf_attr} fill=\"{col}\"{op} \
+                     font-family=\"{fam}\" font-size=\"{size}\" \
                      text-anchor=\"{along}\" dominant-baseline=\"alphabetic\"\
                      {weight}{style}{halo}>{label}</text>",
-                    x = run.ax + lx - run.hjust * run.w,
-                    y = run.ay - (run.gy[lo] - run.vjust * run.h),
-                    t = matrix_str(transform),
+                    x = num(run.ax + lx - run.hjust * run.w),
+                    y = num(run.ay - (run.gy[lo] - run.vjust * run.h)),
                     col = rgb_hex(run.color),
-                    op = opacity(run.color),
+                    op = opacity_attr("fill-opacity", run.color),
                     fam = xml_escape(&family),
-                    size = font_px,
                     halo = halo_attr,
                     label = xml_escape(text),
                 ));
@@ -957,16 +980,14 @@ impl RenderBackend for SvgBackend {
             return;
         }
         let element = format!(
-            "<text x=\"{x}\" y=\"{y}\" transform=\"{t}{rot}\" fill=\"{col}\" fill-opacity=\"{op}\" \
+            "<text x=\"{x}\" y=\"{y}\"{tf_attr} fill=\"{col}\"{op} \
              font-family=\"{fam}\" font-size=\"{size}\" text-anchor=\"{anchor}\" \
              dominant-baseline=\"{baseline}\"{weight}{style}{halo}>{label}</text>",
-            x = run.ax,
-            y = run.ay,
-            t = matrix_str(transform),
+            x = num(run.ax),
+            y = num(run.ay),
             col = rgb_hex(run.color),
-            op = opacity(run.color),
+            op = opacity_attr("fill-opacity", run.color),
             fam = xml_escape(&family),
-            size = font_px,
             halo = halo_attr,
             label = xml_escape(run.label),
         );
@@ -1144,11 +1165,15 @@ impl RenderBackend for SvgBackend {
         true
     }
 
+    /// Close a node's metadata group. A node that drew nothing (a label whose
+    /// colour is `NA`) leaves no empty group behind.
     fn end_node(&mut self) {
         if let Some(Some(attrs)) = self.node_open.pop() {
             let inner = self.node_stack.pop().unwrap_or_default();
             self.frames.pop();
-            self.out().push_str(&format!("<g {attrs}>{inner}</g>"));
+            if !inner.is_empty() {
+                self.out().push_str(&format!("<g {attrs}>{inner}</g>"));
+            }
         }
     }
 
@@ -1309,8 +1334,12 @@ fn matrix_str(t: Transform) -> String {
     )
 }
 
+fn is_identity(t: Transform) -> bool {
+    t.sx == 1.0 && t.ky == 0.0 && t.kx == 0.0 && t.sy == 1.0 && t.tx == 0.0 && t.ty == 0.0
+}
+
 fn transform_attr(t: Transform) -> String {
-    if t.sx == 1.0 && t.ky == 0.0 && t.kx == 0.0 && t.sy == 1.0 && t.tx == 0.0 && t.ty == 0.0 {
+    if is_identity(t) {
         String::new()
     } else {
         format!(" transform=\"{}\"", matrix_str(t))

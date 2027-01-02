@@ -502,9 +502,10 @@ svg_texts <- function(scene) {
   regmatches(svg, gregexpr("<text [^>]*>", svg))[[1]]
 }
 
-svg_attr <- function(tags, name) {
+# An attribute of each tag, or `default` where the tag omits it.
+svg_attr <- function(tags, name, default = NA_character_) {
   pat <- paste0(".* ", name, "=\"([^\"]*)\".*")
-  sub(pat, "\\1", tags)
+  ifelse(grepl(paste0(" ", name, "=\""), tags), sub(pat, "\\1", tags), default)
 }
 
 test_that("vl_text_grob() takes colour, opacity and font size per label", {
@@ -524,7 +525,8 @@ test_that("vl_text_grob() takes colour, opacity and font size per label", {
   expect_equal(svg_attr(tags, "fill"), c("#ff0000", "#0000ff", "#00ff00"))
   expect_equal(as.numeric(svg_attr(tags, "font-size")), c(10, 20, 30))
   expect_equal(
-    as.numeric(svg_attr(tags, "fill-opacity")),
+    # an opaque label omits fill-opacity, whose SVG default is 1
+    as.numeric(svg_attr(tags, "fill-opacity", default = "1")),
     c(1, 0.5, 1),
     tolerance = 0.01
   )
@@ -609,7 +611,7 @@ test_that("labels of different fonts draw and measure as each font alone", {
       "font-size"
     )),
     c(16, 48) * 100 / 72,
-    tolerance = 1e-6
+    tolerance = 1e-4 # the SVG writes font sizes to four decimals
   )
 })
 
@@ -734,7 +736,7 @@ test_that("a fitted label tells native-text SVG the size it was fitted to", {
   # are drawn at
   expect_lt(size, 12 * 100 / 72)
   glyph <- unique(vellum:::.scene_to_backend(s)$lint_table()$font_px)
-  expect_equal(size, glyph, tolerance = 1e-6)
+  expect_equal(size, glyph, tolerance = 1e-4) # written to four decimals
 })
 
 test_that("every batched mark orders its trailing style arguments the same way", {
