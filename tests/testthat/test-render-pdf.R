@@ -76,6 +76,32 @@ test_that("PDF text is embedded and selectable", {
   expect_match(txt, "VellumPDF")
 })
 
+test_that("PDF text of a right-to-left label extracts in logical order", {
+  skip_if(unname(Sys.which("pdftotext")) == "", "pdftotext not available")
+  hebrew <- "\u05e9\u05dc\u05d5\u05dd"
+  # without a font covering Hebrew, the label is drawn with missing glyphs
+  skip_if(
+    any(textshaping::shape_text(hebrew)$shape$index == 0),
+    "no font with Hebrew glyphs"
+  )
+  extract <- function(label) {
+    s <- vl_scene(3, 1, dpi = 100) |>
+      vl_draw(vl_text_grob(label, gp = vl_gpar(fontsize = 24)))
+    txt <- system2(
+      "pdftotext",
+      c(shQuote(render_file(s, "pdf")), "-"),
+      stdout = TRUE
+    )
+    txt <- enc2utf8(paste(txt, collapse = " "))
+    # drop the directional marks poppler wraps right-to-left runs in
+    trimws(gsub("[\u200e\u200f\u202a-\u202e\f]", "", txt, perl = TRUE))
+  }
+  expect_identical(extract(hebrew), hebrew)
+  expect_identical(extract(paste(hebrew, hebrew)), paste(hebrew, hebrew))
+  # left-to-right text keeps its per-glyph mapping
+  expect_identical(extract("hello world"), "hello world")
+})
+
 # A missing marker size or radius must not reach krilla as a NaN scale: krilla
 # panics, and the panic unwinds through a destructor that asserts, aborting the
 # whole R process. Missing elements are skipped, as in the PNG backend, so the
