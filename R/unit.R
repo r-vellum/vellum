@@ -8,7 +8,10 @@
 #' Supported units:
 #' * `"npc"` — normalised parent coordinates (0 = bottom/left, 1 = top/right)
 #' * `"native"` — the enclosing viewport's `xscale`/`yscale`
-#' * `"mm"`, `"cm"`, `"in"`, `"pt"` — absolute lengths
+#' * `"mm"`, `"cm"`, `"in"`, `"pt"` — absolute lengths. `"pt"` is the
+#'   PostScript (and CSS) point, 1/72 inch, which grid calls `"bigpts"`.
+#'   grid's own `"pt"` is the printer's point, 1/72.27 inch, so
+#'   `vl_unit(72, "pt")` is 1 inch while `grid::unit(72, "pt")` is 0.996 inch.
 #' * `"char"`, `"line"` — font-relative (need `fontsize`/`lineheight` via `data`)
 #' * `"strwidth"`, `"strheight"` — size of a string (need `label` via `data`)
 #'
@@ -690,6 +693,7 @@ vec_arith.vellum_unit.vellum_unit <- function(op, x, y, ...) {
 }
 
 # Convert an absolute unit vector (codes mm/in/pt) to millimetres, element-wise.
+# A "pt" is 1/72 in (grid's "bigpts"), not grid's 1/72.27 in "pt".
 .abs_to_mm <- function(value, code) {
   if (length(value) && !all(is.finite(value))) {
     cli::cli_abort(

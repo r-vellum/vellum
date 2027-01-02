@@ -31,6 +31,7 @@ differently on purpose.
 |------|--------|-------|
 | `grid.newpage()` | `vl_scene()` | vellum's scene also fixes page size, background, and dpi up front |
 | `unit(1, "native")` | `vl_unit(1, "native")` | same idea; each element carries its own unit |
+| `unit(1, "bigpts")` | `vl_unit(1, "pt")` | vellum's `"pt"` is 1/72 in, grid's `"bigpts"`; grid's `"pt"` is 1/72.27 in, 0.4% shorter |
 | `default.units = "npc"` | `default_units = "npc"` | the unit a bare number is read in; `"npc"` in every constructor, as in grid |
 | `viewport()` | `vl_viewport()` | region with its own `xscale` / `yscale` |
 | `pushViewport()` / `popViewport()` | `vl_push()` / `vl_pop()` | functional: they take and return a scene, no global stack |
