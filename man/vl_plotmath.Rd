@@ -9,7 +9,8 @@ vl_plotmath(text, display = FALSE)
 \arguments{
 \item{text}{A character vector of plotmath strings. Each string is parsed
 with \code{\link[=parse]{parse()}} and its first expression is used; an empty string gives an
-empty label.}
+empty label. An unparsed expression (a call, a symbol or an
+\code{expression()}) is taken as it is, as \code{\link[=vl_tex]{vl_tex()}} takes it.}
 
 \item{display}{As in \code{\link[=vl_tex]{vl_tex()}}.}
 }
