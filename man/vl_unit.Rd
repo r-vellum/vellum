@@ -43,7 +43,10 @@ Supported units:
 \itemize{
 \item \code{"npc"} — normalised parent coordinates (0 = bottom/left, 1 = top/right)
 \item \code{"native"} — the enclosing viewport's \code{xscale}/\code{yscale}
-\item \code{"mm"}, \code{"cm"}, \code{"in"}, \code{"pt"} — absolute lengths
+\item \code{"mm"}, \code{"cm"}, \code{"in"}, \code{"pt"} — absolute lengths. \code{"pt"} is the
+PostScript (and CSS) point, 1/72 inch, which grid calls \code{"bigpts"}.
+grid's own \code{"pt"} is the printer's point, 1/72.27 inch, so
+\code{vl_unit(72, "pt")} is 1 inch while \code{grid::unit(72, "pt")} is 0.996 inch.
 \item \code{"char"}, \code{"line"} — font-relative (need \code{fontsize}/\code{lineheight} via \code{data})
 \item \code{"strwidth"}, \code{"strheight"} — size of a string (need \code{label} via \code{data})
 }
