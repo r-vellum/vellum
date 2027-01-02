@@ -1753,11 +1753,17 @@ makeContent.vellum_font_probe <- function(x) {
   if (!is.null(gp$lex)) {
     lwd <- (lwd %||% 1) * gp$lex
   }
+  # R cycles integer line types above 6 back through 1:6; `vl_gpar()` takes
+  # only 0:6.
+  lty <- gp$lty
+  if (is.numeric(lty) && length(lty) == 1L && isTRUE(lty > 6)) {
+    lty <- (as.integer(lty) - 1L) %% 6L + 1L
+  }
   vl_gpar(
     col = gp$col,
     fill = gp$fill,
     lwd = lwd,
-    lty = gp$lty,
+    lty = lty,
     alpha = gp$alpha,
     lineend = gp$lineend,
     linejoin = gp$linejoin,

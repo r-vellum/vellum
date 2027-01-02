@@ -145,11 +145,16 @@ test_that("a translucent line still renders (fast path falls back)", {
   expect_lt(mid[1], 200L) # but clearly darkened
 })
 
-test_that("invalid lty is rejected (at compile time)", {
+test_that("invalid lty is rejected when the gpar is built", {
   expect_error(
-    .scene_to_backend(hline(vl_gpar(col = "black", lty = "zzz"))),
-    "lty"
+    vl_gpar(col = "black", lty = "zzz"),
+    "lty",
+    class = "rlang_error"
   )
+  # a gpar changed after construction is still caught at compile time
+  gp <- vl_gpar(col = "black")
+  gp@lty <- "zzz"
+  expect_error(.scene_to_backend(hline(gp)), "lty")
 })
 
 test_that('lty = "blank"/0 suppresses the line but keeps the fill', {

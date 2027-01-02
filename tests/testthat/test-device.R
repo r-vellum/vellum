@@ -263,3 +263,17 @@ test_that("as_vellum() of a ggplot opens no device and writes no Rplots.pdf", {
   expect_identical(grDevices::dev.list(), before)
   expect_false(file.exists("Rplots.pdf"))
 })
+
+test_that("a grid line type above 6 cycles back through 1 to 6, as in R", {
+  line <- function(lty) {
+    grid::linesGrob(
+      x = c(0.1, 0.9),
+      y = c(0.5, 0.5),
+      gp = grid::gpar(col = "black", lwd = 4, lty = lty)
+    )
+  }
+  expect_identical(
+    vl_scene_svg(as_vellum(line(8), width = 2, height = 1)),
+    vl_scene_svg(as_vellum(line(2), width = 2, height = 1))
+  )
+})

@@ -146,6 +146,7 @@ vl_gpar <- S7::new_class(
     if (nargs() == 0L && !is.null(.empty_gpar$gp)) {
       return(.empty_gpar$gp)
     }
+    call <- environment()
     if (!is.null(col) && !.is_paint(col)) {
       .check_colour(col, "col")
     }
@@ -156,9 +157,35 @@ vl_gpar <- S7::new_class(
       .check_colour(halo_col, "halo_col")
     }
     # NA (any type) means "inherit", as `NULL` does.
-    if (!(is.logical(lwd) && length(lwd) && all(is.na(lwd)))) {
+    if (!.all_na_lgl(lwd)) {
       .check_range(lwd, "lwd", min = 0, allow_null = TRUE, allow_na = TRUE)
     }
+    if (!.all_na_lgl(alpha)) {
+      .check_range(
+        alpha,
+        "alpha",
+        min = 0,
+        max = 1,
+        allow_null = TRUE,
+        allow_na = TRUE
+      )
+    }
+    .check_gp_lty(lty)
+    .check_gp_code(lineend, .lineend_codes, "lineend")
+    .check_gp_code(linejoin, .linejoin_codes, "linejoin")
+    .check_number(linemitre, "linemitre", min = 1, allow_null = TRUE)
+    if (!is.null(fontfamily) && !is.character(fontfamily)) {
+      cli::cli_abort(
+        "{.arg fontfamily} must be a character vector of font families, not {.obj_type_friendly {fontfamily}}.",
+        call = call
+      )
+    }
+    .check_range(cex, "cex", min = 0, allow_null = TRUE)
+    .check_range(halo_width, "halo_width", min = 0, allow_null = TRUE)
+    .check_features(features, call = call)
+    .check_scalar(antialias, "antialias", "logical", allow_null = TRUE)
+    .check_scalar(crisp, "crisp", "logical", allow_null = TRUE)
+    .check_number(dash_phase, "dash_phase", allow_null = TRUE)
     .check_range(
       fontsize,
       "fontsize",
@@ -201,24 +228,72 @@ vl_gpar <- S7::new_class(
   validator = function(self) {
     x <- self@cex
     if (!is.null(x) && is.numeric(x) && any(!is.na(x) & x < 0)) {
-      return("@cex must be non-negative (or NULL to inherit)")
+      return("`cex` must be non-negative, or `NULL` to inherit.")
     }
     a <- self@alpha
     # NULL/NA mean "inherit"; any concrete alpha must lie in [0, 1].
     if (!is.null(a) && is.numeric(a) && any(!is.na(a) & (a < 0 | a > 1))) {
-      return("@alpha must be in [0, 1] (or NULL to inherit)")
+      return("`alpha` must lie in [0, 1], or be `NULL` to inherit.")
     }
     hw <- self@halo_width
     if (!is.null(hw) && is.numeric(hw) && any(!is.na(hw) & hw < 0)) {
-      return("@halo_width must be non-negative (or NULL for no halo)")
+      return("`halo_width` must be non-negative, or `NULL` for no halo.")
     }
     m <- self@linemitre
     if (!is.null(m) && is.numeric(m) && any(!is.na(m) & m < 1)) {
-      return("@linemitre must be >= 1")
+      return("`linemitre` must be at least 1.")
     }
     NULL
   }
 )
+
+# TRUE for a non-empty all-`NA` logical vector, which a gpar field reads as
+# "inherit", as it does `NULL`.
+.all_na_lgl <- function(x) {
+  is.logical(x) && length(x) && all(is.na(x))
+}
+
+# A gpar `lty`: one line type, or (for the batched marks) a character vector
+# or list of them, one per element. Each must be one `.encode_lty()` accepts.
+.check_gp_lty <- function(lty, call = parent.frame()) {
+  if (is.null(lty)) {
+    return(invisible(NULL))
+  }
+  if (.gp_per_elem(lty, "lty")) {
+    .check_elem_field(as.list(lty), "lty", "lty", call)
+    return(invisible(lty))
+  }
+  ok <- (is.numeric(lty) || is.character(lty)) &&
+    length(lty) > 0L &&
+    !inherits(try(.encode_lty(lty), silent = TRUE), "try-error")
+  if (!ok) {
+    cli::cli_abort(
+      c(
+        "{.arg lty} must be a line type.",
+        i = "A line type is a name such as {.val dashed}, a code {.code 0:6}, a hex string such as {.val 44}, or a numeric vector of dash lengths."
+      ),
+      call = call
+    )
+  }
+  invisible(lty)
+}
+
+# A gpar `lineend`/`linejoin`: one name from `table`, or one of its integer
+# codes, as `.encode_code()` reads them at render.
+.check_gp_code <- function(x, table, arg, call = parent.frame()) {
+  if (is.null(x)) {
+    return(invisible(NULL))
+  }
+  if (
+    is.numeric(x) &&
+      length(x) == 1L &&
+      !is.na(x) &&
+      x %in% unique(unname(table))
+  ) {
+    return(invisible(x))
+  }
+  .check_choice(x, names(table), arg, call = call)
+}
 
 # Font faces the text stack understands (`.rs_face()` reads bold/italic/oblique
 # out of the name). Grid's integer codes 1:4 map to the first four.
@@ -357,21 +432,42 @@ vl_gpar <- S7::new_class(
   if (inherits(f, "font_feature")) {
     return(f)
   }
+  .check_features(f)
+  stats::setNames(as.integer(f), names(f))
+}
+
+# `features` is NULL, a `font_feature()` object, or a named numeric/logical
+# vector of four-character OpenType tags.
+.check_features <- function(f, call = parent.frame()) {
+  if (is.null(f) || length(f) == 0L || inherits(f, "font_feature")) {
+    return(invisible(f))
+  }
   nm <- names(f)
-  if (is.null(nm) || !all(nzchar(nm))) {
-    cli::cli_abort(c(
-      "{.arg features} must be a {.emph named} vector of OpenType tags.",
-      i = 'For example {.code c(tnum = 1)} or {.code c(liga = 0)}.'
-    ))
+  if (
+    !(is.numeric(f) || is.logical(f)) ||
+      anyNA(f) ||
+      is.null(nm) ||
+      !all(nzchar(nm))
+  ) {
+    cli::cli_abort(
+      c(
+        "{.arg features} must be a {.emph named} numeric vector of OpenType tags.",
+        i = "For example {.code c(tnum = 1)} or {.code c(liga = 0)}."
+      ),
+      call = call
+    )
   }
   bad <- nm[nchar(nm) != 4L]
   if (length(bad)) {
-    cli::cli_abort(c(
-      "OpenType feature tags are exactly four characters.",
-      x = "Not a tag: {.val {bad}}."
-    ))
+    cli::cli_abort(
+      c(
+        "{.arg features} tags are exactly four characters.",
+        x = "Not a tag: {.val {bad}}."
+      ),
+      call = call
+    )
   }
-  stats::setNames(as.integer(f), nm)
+  invisible(f)
 }
 
 .gp_halo <- function(gp) {

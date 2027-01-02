@@ -493,11 +493,17 @@ print.vellum_mask <- function(x, ...) {
       if (is.na(lty)) {
         return(NA_real_) # blank
       }
-      nm <- .lty_names[as.integer(lty) + 1L]
-      if (!is.na(nm) && nm == "blank") {
+      # A single number is grid's integer code, 0 (blank) to 6 (twodash).
+      if (!lty %in% 0:6) {
+        cli::cli_abort(
+          "{.arg lty} given as a number must be a whole number in 0 to 6, not {lty}."
+        )
+      }
+      nm <- .lty_names[lty + 1L]
+      if (nm == "blank") {
         return(NA_real_)
       }
-      return(if (is.na(nm)) numeric(0) else .lty_patterns[[nm]])
+      return(.lty_patterns[[nm]])
     }
     v <- as.double(lty) # explicit on/off lengths
     bad <- !is.na(v) & (!is.finite(v) | v < 0)
