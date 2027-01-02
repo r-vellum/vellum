@@ -14,8 +14,9 @@
 #' output is sparse (single-pixel lines, isolated points). [vl_dynspread()] chooses
 #' the radius automatically from the image's density; `vl_spread()` uses a fixed one.
 #'
-#' @param grob A raster [grob][grob] (e.g. from [vl_datashade()]). Other grob kinds
-#'   are returned unchanged.
+#' @param grob A raster [grob][grob] (e.g. from [vl_datashade()] or
+#'   [vl_raster_grob()]). Anything else is an error: only a raster has pixels
+#'   to spread.
 #' @param px Spread radius in pixels (non-negative integer). `0` returns `grob`
 #'   unchanged.
 #' @param shape Neighbourhood shape: `"circle"` (default, Euclidean radius) or
@@ -38,9 +39,7 @@ vl_spread <- function(
 ) {
   shape <- match.arg(shape)
   how <- match.arg(how)
-  if (!S7::S7_inherits(grob, grob_raster)) {
-    return(grob)
-  }
+  .check_raster_grob(grob)
   px <- as.integer(px)
   if (length(px) != 1L || is.na(px) || px < 0L) {
     cli::cli_abort("{.arg px} must be a non-negative integer.")
@@ -81,9 +80,7 @@ vl_dynspread <- function(
 ) {
   shape <- match.arg(shape)
   how <- match.arg(how)
-  if (!S7::S7_inherits(grob, grob_raster)) {
-    return(grob)
-  }
+  .check_raster_grob(grob)
   max_px <- as.integer(max_px)
   if (length(max_px) != 1L || is.na(max_px) || max_px < 0L) {
     cli::cli_abort("{.arg max_px} must be a non-negative integer.")
@@ -115,6 +112,21 @@ vl_dynspread <- function(
 }
 
 # --- internals --------------------------------------------------------------
+
+# Spreading works on a raster's pixels, so any other grob (or value) is an
+# error rather than a silent no-op.
+.check_raster_grob <- function(grob, call = parent.frame()) {
+  if (!S7::S7_inherits(grob, grob_raster)) {
+    cli::cli_abort(
+      c(
+        "{.arg grob} must be a raster grob, not {.obj_type_friendly {grob}}.",
+        i = "Spread the raster {.fn vl_datashade} or {.fn vl_raster_grob} returns."
+      ),
+      call = call
+    )
+  }
+  invisible(grob)
+}
 
 # Split a flat straight-RGBA integer vector (4 ints/pixel, row-major top-left)
 # into per-channel `ih` x `iw` matrices (also row-major, filled `byrow`).

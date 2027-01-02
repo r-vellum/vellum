@@ -171,6 +171,8 @@ vl_render_all <- function(scenes, paths, workers = NULL, ...) {
   }
   n <- length(scenes)
   asked <- !is.null(workers)
+  .check_scalar(workers, "workers", "integer", allow_null = TRUE)
+  .check_number(workers, "workers", min = 1, allow_null = TRUE)
   workers <- as.integer(workers %||% min(n, .cores()))
   # Below two workers, or with one scene, there is nothing to parallelise, and
   # the setup cost is pure loss -- so do not pay it (nor check whether worker

@@ -302,6 +302,19 @@ vl_contour_grob <- function(
   .check_gp_single(gp, "vl_contour_grob")
   du <- .check_default_units(default_units)
   .check_semantic_id(id)
+  need <- c("id", "x", "y")
+  if (!is.data.frame(contours) || !all(need %in% names(contours))) {
+    cli::cli_abort(
+      c(
+        "{.arg contours} must be the data frame {.fn vl_contour} returns, with columns {.field {need}}.",
+        x = if (is.data.frame(contours)) {
+          "Missing column{?s}: {.field {setdiff(need, names(contours))}}."
+        } else {
+          "It is {.obj_type_friendly {contours}}."
+        }
+      )
+    )
+  }
   if (!nrow(contours)) {
     return(list())
   }
