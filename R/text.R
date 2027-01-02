@@ -9,10 +9,12 @@
 #' @param label Character vector of strings to measure, or a rich label from
 #'   [vl_md()] (or a list of them). Rich labels are measured with the same run
 #'   composition the renderer draws, so super/subscripts and bold runs are
-#'   accounted for; `family`/`fontface`/`fontsize` then supply the *base* style
-#'   the label's runs are relative to.
-#' @param family Font family (e.g. `"sans"`, `"serif"`, `"mono"`, or a specific
-#'   family name). `""` uses the system default.
+#'   accounted for; `fontfamily`/`fontface`/`fontsize` then supply the *base*
+#'   style the label's runs are relative to.
+#' @param fontfamily Font family (e.g. `"sans"`, `"serif"`, `"mono"`, or a
+#'   specific family name), as [vl_gpar()]'s `fontfamily`. `""` uses the
+#'   system default.
+#' @param family `r lifecycle::badge("deprecated")` Use `fontfamily`.
 #' @param fontface One of `"plain"`, `"bold"`, `"italic"`, `"bold.italic"`,
 #'   or a number from 1 to 4 for them, as in [vl_gpar()].
 #' @param fontsize Font size in points, positive. Recycled over `label`.
@@ -34,38 +36,56 @@
 #' @export
 vl_strwidth <- function(
   label,
-  family = "",
-  fontface = "plain",
-  fontsize = 12,
-  cex = 1,
-  unit = "in",
-  features = NULL,
-  fontweight = NULL
-) {
-  fontface <- .check_measure_args(family, fontface, fontsize, cex)
-  face <- .face_weight(fontface, .check_fontweight(fontweight))
-  .text_metric(label, family, face, fontsize, cex, unit, "width", features)
-}
-
-#' @rdname vl_strwidth
-#' @export
-vl_strheight <- function(
-  label,
-  family = "",
+  fontfamily = "",
   fontface = "plain",
   fontsize = 12,
   cex = 1,
   unit = "in",
   features = NULL,
   fontweight = NULL,
-  lineheight = NULL
+  family = lifecycle::deprecated()
 ) {
-  fontface <- .check_measure_args(family, fontface, fontsize, cex)
+  fontfamily <- .renamed_arg(
+    family,
+    fontfamily,
+    !missing(fontfamily),
+    "vl_strwidth",
+    "family",
+    "fontfamily"
+  )
+  fontface <- .check_measure_args(fontfamily, fontface, fontsize, cex)
+  face <- .face_weight(fontface, .check_fontweight(fontweight))
+  .text_metric(label, fontfamily, face, fontsize, cex, unit, "width", features)
+}
+
+#' @rdname vl_strwidth
+#' @export
+vl_strheight <- function(
+  label,
+  fontfamily = "",
+  fontface = "plain",
+  fontsize = 12,
+  cex = 1,
+  unit = "in",
+  features = NULL,
+  fontweight = NULL,
+  lineheight = NULL,
+  family = lifecycle::deprecated()
+) {
+  fontfamily <- .renamed_arg(
+    family,
+    fontfamily,
+    !missing(fontfamily),
+    "vl_strheight",
+    "family",
+    "fontfamily"
+  )
+  fontface <- .check_measure_args(fontfamily, fontface, fontsize, cex)
   face <- .face_weight(fontface, .check_fontweight(fontweight))
   lineheight <- .check_lineheight(lineheight) %||% .LINEHEIGHT
   .text_metric(
     label,
-    family,
+    fontfamily,
     face,
     fontsize,
     cex,
@@ -80,7 +100,7 @@ vl_strheight <- function(
 #'
 #' `vl_font_metrics()` reports the vertical metrics of a font as vellum draws
 #' it: the font is resolved and shaped exactly as a text grob with the same
-#' `family`, `fontface`, `fontweight` and size is, so the numbers describe the
+#' `fontfamily`, `fontface`, `fontweight` and size is, so the numbers describe the
 #' line box drawn text sits in. Use it to place things relative to a baseline,
 #' or to size a box on the font's ascent rather than on the whole line box.
 #'
@@ -117,24 +137,33 @@ vl_strheight <- function(
 #' @examples
 #' vl_font_metrics(fontsize = 8, unit = "mm")
 #' # One line of text is ascent + descent tall
-#' m <- vl_font_metrics(family = "serif", fontsize = 20, unit = "pt")
+#' m <- vl_font_metrics(fontfamily = "serif", fontsize = 20, unit = "pt")
 #' m[["ascent"]] + m[["descent"]]
-#' vl_strheight("Text", family = "serif", fontsize = 20, unit = "pt")
+#' vl_strheight("Text", fontfamily = "serif", fontsize = 20, unit = "pt")
 #' # One row per size
 #' vl_font_metrics(fontsize = c(8, 10, 12), unit = "mm")
 #' @export
 vl_font_metrics <- function(
-  family = "",
+  fontfamily = "",
   fontface = "plain",
   fontsize = 12,
   cex = 1,
   unit = "in",
   features = NULL,
   fontweight = NULL,
-  lineheight = NULL
+  lineheight = NULL,
+  family = lifecycle::deprecated()
 ) {
+  fontfamily <- .renamed_arg(
+    family,
+    fontfamily,
+    !missing(fontfamily),
+    "vl_font_metrics",
+    "family",
+    "fontfamily"
+  )
   unit <- match.arg(unit, c("in", "pt", "mm", "cm"))
-  fontface <- .check_measure_args(family, fontface, fontsize, cex)
+  fontface <- .check_measure_args(fontfamily, fontface, fontsize, cex)
   lineheight <- .check_lineheight(lineheight) %||% .LINEHEIGHT
   face <- .rs_face(.face_weight(fontface, .check_fontweight(fontweight)))
   n <- max(length(fontsize), length(cex))
@@ -144,7 +173,7 @@ vl_font_metrics <- function(
     uniq,
     .font_metrics_pt,
     numeric(6),
-    family = family,
+    family = fontfamily,
     face = face,
     features = features,
     lineheight = lineheight
@@ -198,14 +227,16 @@ vl_font_metrics <- function(
 # either: one family, positive finite sizes and one font face. Returns the
 # face as a name, so a numeric face measures as the face it draws as.
 .check_measure_args <- function(
-  family,
+  fontfamily,
   fontface,
   fontsize,
   cex,
   call = parent.frame()
 ) {
-  if (!is.character(family) || length(family) != 1L || is.na(family)) {
-    cli::cli_abort("{.arg family} must be a single string.", call = call)
+  if (
+    !is.character(fontfamily) || length(fontfamily) != 1L || is.na(fontfamily)
+  ) {
+    cli::cli_abort("{.arg fontfamily} must be a single string.", call = call)
   }
   args <- list(fontsize = fontsize, cex = cex)
   for (arg in names(args)) {
