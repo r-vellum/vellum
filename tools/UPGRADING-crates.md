@@ -49,11 +49,14 @@ refresh; re-check the PDF snapshot tests after any bump.
    This vendors the current `Cargo.lock` into `src/rust/vendor`, prunes what
    the build never reads (each crate's tests, benches, examples, CI config and
    changelogs, emptying the file list in its `.cargo-checksum.json` so cargo
-   accepts the pruned crate), replaces crates that `Cargo.lock` lists but no
-   target builds (such as `euclid`, locked only through a weak `kurbo`
-   feature) with a manifest-only stub, packs `src/rust/vendor.tar.xz` (top-level
-   `vendor/`, `xz` preset 9e with `lc=4,pb=0`), and removes the working dir. The pruning halves
-   the tarball (CRAN caps a package at 5 MB), so never repack it by hand.
+   accepts the pruned crate), and stubs out crates that `Cargo.lock` lists but
+   no target builds (such as `euclid`, locked only through a weak `kurbo`
+   feature). A stub keeps its manifest, checksum and licence files and gets a
+   `src/lib.rs` holding a `compile_error!` that names `tools/vendor.sh`, so a
+   stub that does get compiled says why. The script then packs
+   `src/rust/vendor.tar.xz` (top-level `vendor/`, `xz` preset 9e with
+   `lc=4,pb=0`) and removes the working dir. The pruning halves the tarball
+   (CRAN caps a package at 5 MB), so never repack it by hand.
    It never edits the lockfile — so it can't silently drift the versions.
 4. **Check the MSRV**: if the new crate needs a newer `rustc`, bump both the
    `DESCRIPTION` `SystemRequirements` string and `Cargo.toml` `rust-version`.
@@ -69,7 +72,8 @@ refresh; re-check the PDF snapshot tests after any bump.
 - No automated dependency updates for the Rust crate yet (Dependabot/renovate
   cover the R side only). A crate-level updater could be added.
 - No CI check that `vendor.tar.xz` matches `Cargo.lock`. A cheap guard would run
-  `tools/vendor.sh`, then fail if `git status --porcelain src/rust/vendor.tar.xz`
-  is dirty — the same pattern the vellumwidget bundle-sync job uses. (Note xz output is
-  not guaranteed byte-identical across `xz` versions, so such a check should
-  compare the extracted tree, not the tarball bytes.)
+  `tools/vendor.sh`, then fail if
+  `git status --porcelain src/rust/vendor.tar.xz` is dirty — the same pattern
+  the vellumwidget bundle-sync job uses. (Note xz output is not guaranteed
+  byte-identical across `xz` versions, so such a check should compare the
+  extracted tree, not the tarball bytes.)
