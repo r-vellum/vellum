@@ -49,12 +49,16 @@ echo "== stubbing crates that Cargo.lock lists but no target ever builds =="
 # A weak feature such as kurbo's "euclid?/std" puts the optional crate in
 # Cargo.lock even though nothing enables it, and cargo refuses to resolve the
 # lock offline without that crate in the vendor directory. Such a crate keeps
-# its manifest, checksum and licence files and gets an empty src/lib.rs; cargo
-# reads the manifest to resolve and never compiles the stub.
+# its manifest, checksum and licence files and gets a src/lib.rs that fails to
+# compile with a message naming this script; cargo reads the manifest to
+# resolve and never compiles the stub. Dev-dependencies count as used, so the
+# offline `cargo test` job builds them from real sources, and a stub that does
+# get compiled (a dependency added without re-running this script) says why
+# instead of failing with unresolved imports in the crate that uses it.
 cargo tree --locked --offline --manifest-path "$RUST_DIR/Cargo.toml" \
   --config 'source.crates-io.replace-with="vendored-sources"' \
   --config "source.vendored-sources.directory=\"$RUST_DIR/vendor\"" \
-  --target all -e normal,build --prefix none --format '{p}' |
+  --target all -e normal,build,dev --prefix none --format '{p}' |
   awk '{print $1 " " $2}' | LC_ALL=C sort -u > "$RUST_DIR/vendor-used.txt"
 for crate in "$RUST_DIR"/vendor/*/; do
   manifest="$crate"Cargo.toml
@@ -70,7 +74,7 @@ for crate in "$RUST_DIR"/vendor/*/; do
     ! -name .cargo-checksum.json ! -name 'LICENSE*' ! -name 'LICENCE*' \
     ! -name 'COPYING*' ! -name 'COPYRIGHT*' -exec rm -rf {} +
   mkdir "$crate"src
-  : > "$crate"src/lib.rs
+  echo 'compile_error!("vendor stub: re-run tools/vendor.sh");' > "$crate"src/lib.rs
 done
 rm -f "$RUST_DIR/vendor-used.txt"
 
