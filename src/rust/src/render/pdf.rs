@@ -705,21 +705,42 @@ impl RenderBackend for PdfBackend<'_, '_> {
         } else {
             run.gtext
         };
-        // char byte boundaries for ToUnicode (exact when glyphs == chars).
+        // The text each glyph stands for, for ToUnicode. With as many glyphs
+        // as chars, glyph i is char i in logical order. The shaper returns
+        // right-to-left text in visual order, so a label of right-to-left
+        // letters and neutrals alone (no left-to-right letters or digits,
+        // which keep their own order inside it) maps in reverse; krilla reads
+        // the falling ranges as a reversed run and marks it so. A label that
+        // mixes directions still maps in logical order: which glyph stands for
+        // which char there takes the shaper's clusters, which vellum does not
+        // keep. With fewer glyphs than chars (ligatures), the first glyph
+        // carries the whole text.
         let bounds: Vec<usize> = text
             .char_indices()
             .map(|(b, _)| b)
             .chain(std::iter::once(text.len()))
             .collect();
-        let exact = n + 1 == bounds.len();
-        let range_for = |i: usize| {
-            if exact {
-                bounds[i]..bounds[i + 1]
-            } else if i == 0 {
-                0..text.len()
-            } else {
-                0..0
+        let (mut any_rtl, mut any_ltr) = (false, false);
+        for c in text.chars() {
+            match crate::bidi::strong_class(c) {
+                Some(crate::bidi::Strong::R) => any_rtl = true,
+                Some(crate::bidi::Strong::L) => any_ltr = true,
+                None if c.is_numeric() => any_ltr = true,
+                None => {}
             }
+        }
+        let mapping = if n + 1 != bounds.len() {
+            GlyphText::Whole
+        } else if any_rtl && !any_ltr {
+            GlyphText::Reversed
+        } else {
+            GlyphText::InOrder
+        };
+        let range_for = |i: usize| match mapping {
+            GlyphText::InOrder => bounds[i]..bounds[i + 1],
+            GlyphText::Reversed => bounds[n - 1 - i]..bounds[n - i],
+            GlyphText::Whole if i == 0 => 0..text.len(),
+            GlyphText::Whole => 0..0,
         };
 
         // krilla unwraps the glyph bounding box, which a non-finite transform
@@ -1143,6 +1164,17 @@ fn krilla_stops(stops: &[Stop]) -> Vec<KStop> {
             opacity: norm(s.color.a),
         })
         .collect()
+}
+
+/// How a label's glyphs map back to its text in a PDF (see `draw_text`).
+#[derive(Clone, Copy)]
+enum GlyphText {
+    /// Glyph i is char i.
+    InOrder,
+    /// Glyph i is char n - 1 - i: a right-to-left label in visual order.
+    Reversed,
+    /// The first glyph carries the whole text, the others none.
+    Whole,
 }
 
 #[cfg(test)]
