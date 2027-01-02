@@ -700,3 +700,40 @@ test_that("the scene renderers render at the dpi they are given, as vl_render() 
   # checked before the input is converted
   expect_error(vl_scene_svg(list(), dpi = -1), "dpi")
 })
+
+test_that("vl_scene_pdf() takes a dpi and matches vl_render() at that dpi", {
+  # a luminance mask with a gradient reaches PDF as a raster, whose
+  # resolution follows the dpi
+  s <- vl_scene(1, 1, dpi = 96) |>
+    vl_push(vl_viewport(
+      mask = vl_as_mask(
+        vl_circle_grob(
+          gp = vl_gpar(fill = vl_linear_gradient(c("white", "black")))
+        ),
+        "luminance"
+      )
+    )) |>
+    vl_draw(vl_rect_grob(gp = vl_gpar(fill = "red"))) |>
+    vl_pop()
+  f <- withr::local_tempfile(fileext = ".pdf")
+  suppressWarnings(vl_render(s, f, dpi = 300))
+  hi <- suppressWarnings(vl_scene_pdf(s, dpi = 300))
+  expect_identical(hi, readBin(f, "raw", file.size(f)))
+  expect_false(identical(hi, suppressWarnings(vl_scene_pdf(s, dpi = 50))))
+  expect_identical(
+    suppressWarnings(vl_scene_pdf(s)),
+    suppressWarnings(vl_scene_pdf(s, dpi = 96))
+  )
+  expect_error(vl_scene_pdf(s, dpi = 0), "dpi")
+})
+
+test_that("vl_scene_raster() takes a scale that multiplies the dpi", {
+  s <- vl_scene(2, 1, dpi = 96) |> vl_draw(vl_circle_grob())
+  expect_identical(dim(vl_scene_raster(s, scale = 2)), c(4L, 384L, 192L))
+  expect_identical(vl_scene_raster(s, scale = 2), vl_scene_raster(s, dpi = 192))
+  expect_identical(
+    dim(vl_scene_raster(s, dpi = 50, scale = 3)),
+    c(4L, 300L, 150L)
+  )
+  expect_error(vl_scene_raster(s, scale = 0), "`scale`")
+})

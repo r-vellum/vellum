@@ -319,8 +319,9 @@ vl_scene_png <- function(
 
 #' @rdname vl_scene_png
 #' @export
-vl_scene_pdf <- function(scene) {
-  .scene_bytes(scene, "pdf")
+vl_scene_pdf <- function(scene, dpi = NULL) {
+  .check_dpi_arg(dpi)
+  .scene_bytes(scene, "pdf", dpi = dpi)
 }
 
 # Shared body for `vl_scene_png()`/`vl_scene_pdf()`: render to bytes and surface the
@@ -502,16 +503,17 @@ vl_scene_pdf <- function(scene) {
 #' dim(vl_scene_raster(s)) # c(4, width_px, height_px)
 #' @importFrom grDevices as.raster
 #' @export
-vl_scene_raster <- function(scene, cvd = "none", dpi = NULL) {
+vl_scene_raster <- function(scene, cvd = "none", dpi = NULL, scale = 1) {
   # the warnings of everything this renders show once (`vl_render_scope()`)
   if (!.in_render_scope()) {
     return(vl_render_scope(
-      vl_scene_raster(scene, cvd, dpi)
+      vl_scene_raster(scene, cvd, dpi, scale)
     ))
   }
   cvd <- .check_cvd(cvd)
   .check_dpi_arg(dpi)
-  s <- .scene_to_backend(.apply_dpi(as_vellum_scene(scene), dpi), cvd = cvd)
+  scene <- .apply_scale(.apply_dpi(as_vellum_scene(scene), dpi), scale)
+  s <- .scene_to_backend(scene, cvd = cvd)
   d <- s$dim()
   array(s$rgba(), dim = c(4L, d[1], d[2]))
 }
