@@ -1,12 +1,12 @@
 test_that("vl_strwidth matches textshaping (fidelity) and scales", {
   ref <- textshaping::shape_text("Hello", size = 20)$metrics$width
   expect_equal(
-    vl_strwidth("Hello", fontsize = 20, unit = "pt"),
+    vl_strwidth("Hello", fontsize = 20, units = "pt"),
     ref,
     tolerance = 1e-6
   )
   expect_equal(
-    vl_strwidth("Hello", fontsize = 20, unit = "in"),
+    vl_strwidth("Hello", fontsize = 20, units = "in"),
     ref / 72,
     tolerance = 1e-6
   )
@@ -186,16 +186,16 @@ test_that("justification places text on the correct side of the anchor", {
 test_that("text measured outside a render has a finite width, or errors", {
   # No scene or device exists here. A valid size measures a sane width
   # on every platform ...
-  w <- vl_strwidth(c("p", "a longer label"), fontsize = 8.8, unit = "mm")
+  w <- vl_strwidth(c("p", "a longer label"), fontsize = 8.8, units = "mm")
   expect_true(all(is.finite(w) & w > 0 & w < 100))
-  h <- vl_strheight("Ag", fontsize = 8.8, unit = "mm")
+  h <- vl_strheight("Ag", fontsize = 8.8, units = "mm")
   expect_true(is.finite(h) && h > 0 && h < 100)
   expect_true(all(is.finite(vellum:::.grob_extent(vl_text_grob("legend")))))
   # ... and a missing or non-finite one is an error, not textshaping's
   # platform-dependent cast (-33554432 pt on x86_64 Linux, 0 on arm64)
   for (fs in list(NULL, NA_real_, NaN, Inf)) {
     expect_error(
-      vl_strwidth("p", "", "plain", fs, unit = "mm"),
+      vl_strwidth("p", "", "plain", fs, units = "mm"),
       "finite number of points"
     )
     expect_error(vl_strheight("Ag", fontsize = fs), "finite number of points")
@@ -342,15 +342,18 @@ test_that("vl_strwidth()/vl_strheight() measure an vl_md() label", {
   lbl <- vl_md("Power (hp m^2^)")
   w_pt <- .label_extent_pt(lbl, "", "plain", 11)[1]
   h_pt <- .label_extent_pt(lbl, "", "plain", 11)[2]
-  expect_equal(vl_strwidth(lbl, "", "plain", 11, unit = "pt"), w_pt)
-  expect_equal(vl_strwidth(lbl, "", "plain", 11, unit = "mm"), w_pt / 72 * 25.4)
-  expect_gt(vl_strwidth(lbl, "", "plain", 11, unit = "mm"), 0)
-  expect_equal(vl_strheight(lbl, "", "plain", 11, unit = "pt"), h_pt)
+  expect_equal(vl_strwidth(lbl, "", "plain", 11, units = "pt"), w_pt)
+  expect_equal(
+    vl_strwidth(lbl, "", "plain", 11, units = "mm"),
+    w_pt / 72 * 25.4
+  )
+  expect_gt(vl_strwidth(lbl, "", "plain", 11, units = "mm"), 0)
+  expect_equal(vl_strheight(lbl, "", "plain", 11, units = "pt"), h_pt)
 })
 
 test_that("vl_strwidth() accepts a list of vl_md() labels, one width each", {
   labs <- vl_md(c("*a*", "**bbb**"))
-  w <- vl_strwidth(labs, "", "plain", 11, unit = "mm")
+  w <- vl_strwidth(labs, "", "plain", 11, units = "mm")
   expect_length(w, 2L)
   expect_true(all(w > 0))
   expect_gt(w[2], w[1]) # bold "bbb" is wider than a single italic "a"
@@ -358,8 +361,8 @@ test_that("vl_strwidth() accepts a list of vl_md() labels, one width each", {
 
 test_that("a plain vl_md() label measures like the equivalent character string", {
   expect_equal(
-    vl_strwidth(vl_md("plain text"), "", "plain", 12, unit = "mm"),
-    vl_strwidth("plain text", "", "plain", 12, unit = "mm"),
+    vl_strwidth(vl_md("plain text"), "", "plain", 12, units = "mm"),
+    vl_strwidth("plain text", "", "plain", 12, units = "mm"),
     tolerance = 1e-6
   )
 })
@@ -424,7 +427,7 @@ test_that("text colour inherits the enclosing viewport (not forced black)", {
 
 test_that("vl_font_metrics() reports the ascent and descent systemfonts gives", {
   for (family in c("", "serif", "mono")) {
-    m <- vl_font_metrics(fontfamily = family, fontsize = 20, unit = "pt")
+    m <- vl_font_metrics(fontfamily = family, fontsize = 20, units = "pt")
     fi <- systemfonts::font_info(family, size = 20, res = 72)
     # textshaping works in 1/64 pt, so allow that much
     expect_equal(m[["ascent"]], fi$max_ascend, tolerance = 1 / 64)
@@ -433,7 +436,7 @@ test_that("vl_font_metrics() reports the ascent and descent systemfonts gives", 
 })
 
 test_that("vl_font_metrics() reads glyph heights from the font it shapes with", {
-  m <- vl_font_metrics(fontsize = 10, unit = "pt")
+  m <- vl_font_metrics(fontsize = 10, units = "pt")
   gi <- systemfonts::glyph_info(c("H", "x"), size = 1000, res = 72)
   ymax <- vapply(gi$bbox, `[[`, numeric(1), "ymax") / 100
   expect_equal(
@@ -459,7 +462,7 @@ test_that("vl_font_metrics() matches grid's string height and descent", {
   skip_on_os(c("windows", "linux", "solaris"))
   # grid's height of a one-line string is a capital letter's height, and its
   # descent of "gjpqyQ" is that string's ink depth
-  m <- vl_font_metrics(fontsize = 8, unit = "mm")
+  m <- vl_font_metrics(fontsize = 8, units = "mm")
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off())
   g <- grid::textGrob("gjpqyQ", gp = grid::gpar(fontsize = 8))
@@ -477,22 +480,22 @@ test_that("vl_font_metrics() matches grid's string height and descent", {
 
 test_that("vl_font_metrics() describes the box text measures and stacks in", {
   for (family in c("", "serif")) {
-    m <- vl_font_metrics(fontfamily = family, fontsize = 9, unit = "mm")
+    m <- vl_font_metrics(fontfamily = family, fontsize = 9, units = "mm")
     expect_equal(
       m[["ascent"]] + m[["descent"]],
-      vl_strheight("Text", fontfamily = family, fontsize = 9, unit = "mm")
+      vl_strheight("Text", fontfamily = family, fontsize = 9, units = "mm")
     )
     expect_equal(
       m[["line_height"]] + m[["ascent"]] + m[["descent"]],
-      vl_strheight("a\nb", fontfamily = family, fontsize = 9, unit = "mm")
+      vl_strheight("a\nb", fontfamily = family, fontsize = 9, units = "mm")
     )
   }
-  m <- vl_font_metrics(fontsize = 10, lineheight = 2, unit = "pt")
+  m <- vl_font_metrics(fontsize = 10, lineheight = 2, units = "pt")
   expect_equal(m[["line_height"]], 20)
 })
 
 test_that("vl_font_metrics() converts units and scales with cex", {
-  pt <- vl_font_metrics(fontsize = 12, unit = "pt")
+  pt <- vl_font_metrics(fontsize = 12, units = "pt")
   expect_named(
     pt,
     c(
@@ -504,17 +507,17 @@ test_that("vl_font_metrics() converts units and scales with cex", {
       "descender"
     )
   )
-  expect_equal(vl_font_metrics(fontsize = 12, unit = "in"), pt / 72)
-  expect_equal(vl_font_metrics(fontsize = 12, unit = "mm"), pt / 72 * 25.4)
+  expect_equal(vl_font_metrics(fontsize = 12, units = "in"), pt / 72)
+  expect_equal(vl_font_metrics(fontsize = 12, units = "mm"), pt / 72 * 25.4)
   expect_equal(
-    vl_font_metrics(fontsize = 6, cex = 2, unit = "pt"),
+    vl_font_metrics(fontsize = 6, cex = 2, units = "pt"),
     pt
   )
 })
 
 test_that("vl_font_metrics() resolves fontface and fontweight as drawing does", {
-  bold <- vl_font_metrics(fontface = "bold", fontsize = 12, unit = "pt")
-  w700 <- vl_font_metrics(fontweight = 700, fontsize = 12, unit = "pt")
+  bold <- vl_font_metrics(fontface = "bold", fontsize = 12, units = "pt")
+  w700 <- vl_font_metrics(fontweight = 700, fontsize = 12, units = "pt")
   expect_equal(bold, w700)
   expect_true(all(is.finite(unlist(bold))))
 })
@@ -538,31 +541,31 @@ test_that("vl_font_metrics() refuses a size, face, family or unit it cannot use"
   expect_error(vl_font_metrics(fontface = 5), "1 to 4")
   expect_error(vl_font_metrics(fontface = c("plain", "bold")), "single")
   expect_error(vl_font_metrics(fontfamily = c("a", "b")), "single string")
-  expect_error(vl_font_metrics(unit = "px"))
+  expect_error(vl_font_metrics(units = "px"))
 })
 
 test_that("vl_font_metrics() returns a data frame for one size too", {
-  m <- vl_font_metrics(fontsize = 12, unit = "pt")
+  m <- vl_font_metrics(fontsize = 12, units = "pt")
   expect_s3_class(m, "data.frame")
   expect_equal(nrow(m), 1L)
-  expect_equal(m, vl_font_metrics(fontsize = c(12, 14), unit = "pt")[1, ])
+  expect_equal(m, vl_font_metrics(fontsize = c(12, 14), units = "pt")[1, ])
 })
 
 test_that("vl_font_metrics() gives one row of metrics per size", {
   one <- vapply(
     c(8, 12, 8),
-    function(fs) unlist(vl_font_metrics(fontsize = fs, unit = "mm")),
+    function(fs) unlist(vl_font_metrics(fontsize = fs, units = "mm")),
     numeric(6)
   )
-  many <- vl_font_metrics(fontsize = c(8, 12, 8), unit = "mm")
+  many <- vl_font_metrics(fontsize = c(8, 12, 8), units = "mm")
   expect_s3_class(many, "data.frame")
   expect_named(many, rownames(one))
   expect_equal(nrow(many), 3L)
   expect_equal(as.matrix(many), t(one), ignore_attr = TRUE)
   # `cex` recycles with `fontsize`.
   expect_equal(
-    vl_font_metrics(fontsize = 6, cex = c(2, 4), unit = "pt"),
-    vl_font_metrics(fontsize = c(12, 24), unit = "pt")
+    vl_font_metrics(fontsize = 6, cex = c(2, 4), units = "pt"),
+    vl_font_metrics(fontsize = c(12, 24), units = "pt")
   )
 })
 
@@ -588,7 +591,7 @@ test_that("a weighted text grob measures as vl_strwidth() measures that weight",
   g <- vl_text_grob("Hamburg", gp = vl_gpar(fontweight = 700))
   expect_equal(
     .grob_extent(g)[1],
-    vl_strwidth("Hamburg", fontweight = 700, unit = "mm")
+    vl_strwidth("Hamburg", fontweight = 700, units = "mm")
   )
   # the weight travels with the face inside vellum, never through the
   # public functions
@@ -695,14 +698,14 @@ test_that("labels measured together and repeated match the shaper's metrics", {
   label <- c("a", "wider label", "a", "", "wider label")
   size <- c(10, 12, 10, 12, 14)
   sh <- textshaping::shape_text(label, size = size, res = 72)$metrics
-  expect_equal(vl_strwidth(label, fontsize = size, unit = "pt"), sh$width)
+  expect_equal(vl_strwidth(label, fontsize = size, units = "pt"), sh$width)
   expect_equal(
-    vl_strheight(label, fontsize = size, unit = "pt"),
+    vl_strheight(label, fontsize = size, units = "pt"),
     sh$height
   )
   # a second time, from the cache
-  expect_equal(vl_strwidth(label, fontsize = size, unit = "pt"), sh$width)
-  expect_identical(vl_strwidth(NA_character_, unit = "pt"), 0)
+  expect_equal(vl_strwidth(label, fontsize = size, units = "pt"), sh$width)
+  expect_identical(vl_strwidth(NA_character_, units = "pt"), 0)
 })
 
 test_that("text in an installed family whose font file does not open warns and draws in the default font", {
@@ -947,4 +950,18 @@ test_that("family is silent when another package passes it", {
     vellum::vl_strwidth("abc", family = "serif"),
     in_package
   ))
+})
+
+test_that("the measuring functions take units, as vl_unit() does, and unit is deprecated", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  lifecycle::expect_deprecated(w <- vl_strwidth("abc", unit = "mm"))
+  expect_identical(w, vl_strwidth("abc", units = "mm"))
+  lifecycle::expect_deprecated(h <- vl_strheight("abc", unit = "pt"))
+  expect_identical(h, vl_strheight("abc", units = "pt"))
+  lifecycle::expect_deprecated(m <- vl_font_metrics(unit = "cm"))
+  expect_identical(m, vl_font_metrics(units = "cm"))
+  expect_error(
+    vl_strwidth("abc", units = "mm", unit = "pt"),
+    "Give\\s+`units`\\s+only"
+  )
 })

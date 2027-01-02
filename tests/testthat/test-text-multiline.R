@@ -217,7 +217,7 @@ test_that("lineheight = 0 draws the lines on top of each other, as grid does", {
 
 test_that("vl_strheight() measures multi-line labels as drawn", {
   sh <- function(lab, ...) {
-    vl_strheight(lab, fontsize = 9, unit = "mm", ...)
+    vl_strheight(lab, fontsize = 9, units = "mm", ...)
   }
   # the same block vl_grob_height() reports, at the default and a set lineheight
   for (lab in c("a\nb", "Ag\nb\ncy", "a\n\nb")) {
@@ -234,8 +234,8 @@ test_that("vl_strheight() measures multi-line labels as drawn", {
   )
   # cex scales the pitch with the font, as fontsize does
   expect_equal(
-    vl_strheight("a\nb", fontsize = 9, cex = 2, unit = "mm"),
-    vl_strheight("a\nb", fontsize = 18, unit = "mm")
+    vl_strheight("a\nb", fontsize = 9, cex = 2, units = "mm"),
+    vl_strheight("a\nb", fontsize = 18, units = "mm")
   )
   # single lines keep textshaping's metrics, whatever the lineheight
   one <- textshaping::shape_text("ab", size = 9, res = 72)$metrics$height
@@ -261,15 +261,15 @@ test_that("vl_strheight() measures multi-line labels as drawn", {
 
 test_that("vl_strheight() and vl_strwidth() recycle a vector fontsize or cex", {
   labs <- c("a\nb", "c\nd", "e")
-  one <- function(f, lab, size) f(lab, fontsize = size, unit = "pt")
+  one <- function(f, lab, size) f(lab, fontsize = size, units = "pt")
   for (f in list(vl_strheight, vl_strwidth)) {
-    got <- f(labs, fontsize = c(9, 18, 12), unit = "pt")
+    got <- f(labs, fontsize = c(9, 18, 12), units = "pt")
     expect_equal(
       got,
       c(one(f, labs[1], 9), one(f, labs[2], 18), one(f, labs[3], 12))
     )
     # cex recycles too, and multiplies fontsize
-    got <- f(labs, fontsize = 10, cex = c(1, 2), unit = "pt")
+    got <- f(labs, fontsize = 10, cex = c(1, 2), units = "pt")
     expect_equal(
       got,
       c(one(f, labs[1], 10), one(f, labs[2], 20), one(f, labs[3], 10))
@@ -278,14 +278,14 @@ test_that("vl_strheight() and vl_strwidth() recycle a vector fontsize or cex", {
   # a multi-line label at twice the size is about twice as tall: the line
   # pitch scales exactly, a line's own shaped height only to within the
   # font's per-size rounding (FreeType on Linux)
-  h <- vl_strheight(c("a\nb", "a\nb"), fontsize = c(9, 18), unit = "pt")
+  h <- vl_strheight(c("a\nb", "a\nb"), fontsize = c(9, 18), units = "pt")
   expect_equal(h[2], 2 * h[1], tolerance = 1e-3)
   # the pitch part is exact: one more lineheight step adds one font size
   h2 <- vl_strheight(
     c("a\nb", "a\nb"),
     fontsize = c(9, 18),
     lineheight = 2.2,
-    unit = "pt"
+    units = "pt"
   )
   expect_equal(h2 - h, c(9, 18))
 })
@@ -304,7 +304,7 @@ test_that("the line and strheight units honour lineheight", {
   u <- vl_unit(1, "strheight", data = list(label = "a\nb", lineheight = 2))
   expect_equal(
     vl_convert(u, "mm"),
-    vl_strheight("a\nb", unit = "mm", lineheight = 2)
+    vl_strheight("a\nb", units = "mm", lineheight = 2)
   )
   expect_error(
     vl_unit(1, "strheight", data = list(label = "a\nb", lineheight = -1)),

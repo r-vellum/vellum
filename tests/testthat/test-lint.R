@@ -810,7 +810,7 @@ test_that("a label set in a wide box is linted by the extent of its text", {
   expect_false("label_overlap" %in% rules_of(vl_lint(s)))
   lt <- as.data.frame(vellum:::.scene_to_backend(s)$lint_table())
   box <- lt[lt$label == "Short title", ]
-  w <- vl_strwidth("Short title", fontsize = 16, unit = "in") * 100
+  w <- vl_strwidth("Short title", fontsize = 16, units = "in") * 100
   expect_equal(box$x1 - box$x0, w, tolerance = 0.1)
   expect_lt(box$x0, 2)
   # the box keeps the line's height, as an unboxed label's does

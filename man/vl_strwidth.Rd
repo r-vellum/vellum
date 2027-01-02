@@ -11,10 +11,11 @@ vl_strwidth(
   fontface = "plain",
   fontsize = 12,
   cex = 1,
-  unit = "in",
+  units = "in",
   features = NULL,
   fontweight = NULL,
-  family = lifecycle::deprecated()
+  family = lifecycle::deprecated(),
+  unit = lifecycle::deprecated()
 )
 
 vl_strheight(
@@ -23,11 +24,12 @@ vl_strheight(
   fontface = "plain",
   fontsize = 12,
   cex = 1,
-  unit = "in",
+  units = "in",
   features = NULL,
   fontweight = NULL,
   lineheight = NULL,
-  family = lifecycle::deprecated()
+  family = lifecycle::deprecated(),
+  unit = lifecycle::deprecated()
 )
 }
 \arguments{
@@ -48,7 +50,8 @@ or a number from 1 to 4 for them, as in \code{\link[=vl_gpar]{vl_gpar()}}.}
 
 \item{cex}{Multiplier applied to \code{fontsize}, positive.}
 
-\item{unit}{Output unit: one of \code{"in"}, \code{"pt"}, \code{"mm"}, \code{"cm"}.}
+\item{units}{Output unit: one of \code{"in"}, \code{"pt"}, \code{"mm"}, \code{"cm"}, named as
+\code{\link[=vl_unit]{vl_unit()}}'s \code{units} is.}
 
 \item{features}{OpenType features as a named vector of four-character tags
 (e.g. \code{c(tnum = 1)}), matching \code{\link[=vl_gpar]{vl_gpar()}}'s \code{features}. Measurement must
@@ -59,6 +62,8 @@ use the same features as drawing, or reserved space will not match.}
 
 \item{family}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{fontfamily}.}
 
+\item{unit}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{units}.}
+
 \item{lineheight}{Distance between the baselines of a multi-line label, as
 a multiple of the font size, as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{lineheight}. \code{NULL}
 (default) uses 1.2, the spacing text is drawn at when its gp sets none.
@@ -66,7 +71,7 @@ A multi-line label measures as the stacked block it draws as, the same
 height \code{\link[=vl_grob_height]{vl_grob_height()}} reports for it.}
 }
 \value{
-A numeric vector (one per \code{label}) of widths/heights in \code{unit}.
+A numeric vector (one per \code{label}) of widths/heights in \code{units}.
 }
 \description{
 \code{vl_strwidth()} / \code{vl_strheight()} return the rendered width/height of each
