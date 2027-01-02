@@ -21,7 +21,7 @@ vl_scene_png(
   dpi = NULL
 )
 
-vl_scene_pdf(scene)
+vl_scene_pdf(scene, dpi = NULL)
 ```
 
 ## Arguments

@@ -100,7 +100,8 @@ the unparsed form: a call, a symbol or an expression, as made by <code><a href="
 <dl><dt id="arg-text">text<a class="anchor" aria-label="anchor" href="#arg-text"></a></dt>
 <dd><p>A character vector of plotmath strings. Each string is parsed
 with <code><a href="https://rdrr.io/r/base/parse.html" class="external-link">parse()</a></code> and its first expression is used; an empty string gives an
-empty label.</p></dd>
+empty label. An unparsed expression (a call, a symbol or an
+<code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code>) is taken as it is, as <code><a href="vl_tex.html">vl_tex()</a></code> takes it.</p></dd>
 
 
 <dt id="arg-display">display<a class="anchor" aria-label="anchor" href="#arg-display"></a></dt>

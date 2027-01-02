@@ -25,7 +25,12 @@ vl_plotmath(text, display = FALSE)
 
   A character vector of plotmath strings. Each string is parsed with
   [`parse()`](https://rdrr.io/r/base/parse.html) and its first
-  expression is used; an empty string gives an empty label.
+  expression is used; an empty string gives an empty label. An unparsed
+  expression (a call, a symbol or an
+  [`expression()`](https://rdrr.io/r/base/expression.html)) is taken as
+  it is, as
+  [`vl_tex()`](https://r-vellum.github.io/vellum/reference/vl_tex.md)
+  takes it.
 
 - display:
 

@@ -2,8 +2,8 @@
 
 `vl_font_metrics()` reports the vertical metrics of a font as vellum
 draws it: the font is resolved and shaped exactly as a text grob with
-the same `family`, `fontface`, `fontweight` and size is, so the numbers
-describe the line box drawn text sits in. Use it to place things
+the same `fontfamily`, `fontface`, `fontweight` and size is, so the
+numbers describe the line box drawn text sits in. Use it to place things
 relative to a baseline, or to size a box on the font's ascent rather
 than on the whole line box.
 
@@ -11,23 +11,26 @@ than on the whole line box.
 
 ``` r
 vl_font_metrics(
-  family = "",
+  fontfamily = "",
   fontface = "plain",
   fontsize = 12,
   cex = 1,
   unit = "in",
   features = NULL,
   fontweight = NULL,
-  lineheight = NULL
+  lineheight = NULL,
+  family = lifecycle::deprecated()
 )
 ```
 
 ## Arguments
 
-- family:
+- fontfamily:
 
   Font family (e.g. `"sans"`, `"serif"`, `"mono"`, or a specific family
-  name). `""` uses the system default.
+  name), as
+  [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md)'s
+  `fontfamily`. `""` uses the system default.
 
 - fontface:
 
@@ -69,6 +72,10 @@ vl_font_metrics(
   [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md)'s
   `lineheight`. `NULL` (default) uses 1.2, the spacing text is drawn at
   when its gp sets none.
+
+- family:
+
+  **\[deprecated\]** Use `fontfamily`.
 
 ## Value
 
@@ -116,10 +123,10 @@ vl_font_metrics(fontsize = 8, unit = "mm")
 #>     ascent   descent line_height cap_height x_height descender
 #> 1 2.618273 0.6669705    3.386667     2.0574 1.543756 0.5870222
 # One line of text is ascent + descent tall
-m <- vl_font_metrics(family = "serif", fontsize = 20, unit = "pt")
+m <- vl_font_metrics(fontfamily = "serif", fontsize = 20, unit = "pt")
 m[["ascent"]] + m[["descent"]]
 #> [1] 23.28125
-vl_strheight("Text", family = "serif", fontsize = 20, unit = "pt")
+vl_strheight("Text", fontfamily = "serif", fontsize = 20, unit = "pt")
 #> [1] 23.28125
 # One row per size
 vl_font_metrics(fontsize = c(8, 10, 12), unit = "mm")

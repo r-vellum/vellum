@@ -9,7 +9,7 @@ the red value at pixel `(x, y)`).
 ## Usage
 
 ``` r
-vl_scene_raster(scene, cvd = "none", dpi = NULL)
+vl_scene_raster(scene, cvd = "none", dpi = NULL, scale = 1)
 ```
 
 ## Arguments
@@ -52,6 +52,17 @@ vl_scene_raster(scene, cvd = "none", dpi = NULL)
   cover more pixels. A raster gains pixels and an SVG's `width` and
   `height` attributes, which are pixels, grow with it; a PDF's page size
   in points does not. `scale` multiplies it.
+
+- scale:
+
+  Resolution multiplier (default `1`). `scale = 2` renders at twice the
+  device pixels while keeping the **same physical size** — the retina /
+  `ggsave(scaling=)` idiom. It multiplies `dpi`, so absolute units
+  (`mm`, `pt`, `in`) cover proportionally more pixels and nothing about
+  the layout changes; text does not get relatively bigger or smaller. A
+  raster gains pixels, and an SVG's `width` and `height` attributes,
+  which are pixels, grow with it (its `viewBox` grows too, so the
+  drawing is the same); a PDF's page size in points is unchanged.
 
 ## Value
 

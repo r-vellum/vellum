@@ -11,25 +11,27 @@ avoid masking `grDevices::strwidth()`.)
 ``` r
 vl_strwidth(
   label,
-  family = "",
-  fontface = "plain",
-  fontsize = 12,
-  cex = 1,
-  unit = "in",
-  features = NULL,
-  fontweight = NULL
-)
-
-vl_strheight(
-  label,
-  family = "",
+  fontfamily = "",
   fontface = "plain",
   fontsize = 12,
   cex = 1,
   unit = "in",
   features = NULL,
   fontweight = NULL,
-  lineheight = NULL
+  family = lifecycle::deprecated()
+)
+
+vl_strheight(
+  label,
+  fontfamily = "",
+  fontface = "plain",
+  fontsize = 12,
+  cex = 1,
+  unit = "in",
+  features = NULL,
+  fontweight = NULL,
+  lineheight = NULL,
+  family = lifecycle::deprecated()
 )
 ```
 
@@ -41,13 +43,15 @@ vl_strheight(
   [`vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.md) (or
   a list of them). Rich labels are measured with the same run
   composition the renderer draws, so super/subscripts and bold runs are
-  accounted for; `family`/`fontface`/`fontsize` then supply the *base*
-  style the label's runs are relative to.
+  accounted for; `fontfamily`/`fontface`/`fontsize` then supply the
+  *base* style the label's runs are relative to.
 
-- family:
+- fontfamily:
 
   Font family (e.g. `"sans"`, `"serif"`, `"mono"`, or a specific family
-  name). `""` uses the system default.
+  name), as
+  [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md)'s
+  `fontfamily`. `""` uses the system default.
 
 - fontface:
 
@@ -80,6 +84,10 @@ vl_strheight(
   Font weight, `100` to `900` or a CSS weight name, as in
   [`vl_gpar()`](https://r-vellum.github.io/vellum/reference/vl_gpar.md).
   `NULL` (default) uses the weight `fontface` implies.
+
+- family:
+
+  **\[deprecated\]** Use `fontfamily`.
 
 - lineheight:
 

@@ -26,8 +26,10 @@ vl_dynspread(
 
   A raster [grob](https://r-vellum.github.io/vellum/reference/grob.md)
   (e.g. from
-  [`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)).
-  Other grob kinds are returned unchanged.
+  [`vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.md)
+  or
+  [`vl_raster_grob()`](https://r-vellum.github.io/vellum/reference/grob.md)).
+  Anything else is an error: only a raster has pixels to spread.
 
 - max_px:
 

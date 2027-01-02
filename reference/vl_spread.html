@@ -98,8 +98,9 @@ the radius automatically from the image's density; <code>vl_spread()</code> uses
 
 
 <dl><dt id="arg-grob">grob<a class="anchor" aria-label="anchor" href="#arg-grob"></a></dt>
-<dd><p>A raster <a href="grob.html">grob</a> (e.g. from <code><a href="vl_datashade.html">vl_datashade()</a></code>). Other grob kinds
-are returned unchanged.</p></dd>
+<dd><p>A raster <a href="grob.html">grob</a> (e.g. from <code><a href="vl_datashade.html">vl_datashade()</a></code> or
+<code><a href="grob.html">vl_raster_grob()</a></code>). Anything else is an error: only a raster has pixels
+to spread.</p></dd>
 
 
 <dt id="arg-px">px<a class="anchor" aria-label="anchor" href="#arg-px"></a></dt>
