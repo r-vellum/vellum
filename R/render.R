@@ -1059,7 +1059,8 @@ rm(print, plot)
 #' scenes [vl_edit_node()] derived from it still share their unchanged subtrees
 #' after a clear, so their repaint boundaries (`vl_viewport(cache = TRUE)`) are
 #' drawn once and reused again. Disable caching entirely with
-#' `options(vellum.cache = FALSE)`.
+#' `options(vellum.cache = FALSE)`; [vellum-options] lists this and vellum's
+#' other options.
 #'
 #' @return `NULL`, invisibly.
 #' @examples

@@ -279,7 +279,9 @@ vellum_scene <- S7::new_class(
 #' `vl_scene()` creates an empty scene. [vl_push()] adds a viewport (and descends
 #' into it), [vl_draw()] adds a grob, [vl_pop()] ascends. The builder is a linear pipe;
 #' a *rendered or edited* scene is an immutable value ([vl_edit_node()] copies on
-#' modify). [vl_render()] compiles the scene and writes the output.
+#' modify). [vl_render()] compiles the scene and writes the output. The
+#' options that change how every render draws (path simplification, glyph
+#' bitmaps, caching, warnings) are listed in [vellum-options].
 #'
 #' @param width,height Page size ([vl_unit()] or numeric inches).
 #' @param dpi Resolution in dots per inch. For `vl_scene()`, the scene's own
