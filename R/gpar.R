@@ -175,7 +175,7 @@ vl_gpar <- S7::new_class(
     # The fields were checked just above; the validator need not check
     # them again for this object.
     .gpar_checked$on <- TRUE
-    on.exit(.gpar_checked$on <- FALSE)
+    on.exit(assign("on", FALSE, envir = .gpar_checked))
     out <- S7::new_object(
       S7::S7_object(),
       col = col,
@@ -218,6 +218,14 @@ vl_gpar <- S7::new_class(
   }
 )
 
+# TRUE for one colour name or hex string `.col2rgba()` has already parsed.
+.seen_colour <- function(x) {
+  is.character(x) &&
+    length(x) == 1L &&
+    !is.na(x) &&
+    !is.null(.col_cache[[paste0("character", x)]])
+}
+
 # Set by the constructor while it builds an object it has already checked.
 .gpar_checked <- new.env(parent = emptyenv())
 
@@ -225,10 +233,12 @@ vl_gpar <- S7::new_class(
 # name the field. `fontface` and `fontweight` are checked (and normalised) by
 # their own helpers. An all-`NA` value means "inherit", as `NULL` does.
 .check_gpar_fields <- function(f, call) {
-  if (!is.null(f$col) && !.is_paint(f$col)) {
+  # Every grob built with a gpar validates it again, so a colour already
+  # parsed and a named line type skip their full checks.
+  if (!is.null(f$col) && !.is_paint(f$col) && !.seen_colour(f$col)) {
     .check_colour(f$col, "col", call = call)
   }
-  if (!is.null(f$fill) && !.is_paint(f$fill)) {
+  if (!is.null(f$fill) && !.is_paint(f$fill) && !.seen_colour(f$fill)) {
     .check_colour(f$fill, "fill", call = call)
   }
   if (!is.null(f$halo_col)) {
@@ -258,7 +268,10 @@ vl_gpar <- S7::new_class(
       call = call
     )
   }
-  .check_gp_lty(f$lty, call = call)
+  lty <- f$lty
+  if (!(is.character(lty) && length(lty) == 1L && lty %in% .lty_names)) {
+    .check_gp_lty(lty, call = call)
+  }
   .check_gp_code(f$lineend, .lineend_codes, "lineend", call = call)
   .check_gp_code(f$linejoin, .linejoin_codes, "linejoin", call = call)
   ff <- f$fontfamily
