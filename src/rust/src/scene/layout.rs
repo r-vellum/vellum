@@ -86,7 +86,7 @@ fn null_summary(tracks: &[Track], sizes: &[f64]) -> (f64, f64) {
 /// null unit is larger shrinks its `null` tracks to match, and the freed space
 /// centers the whole grid via the returned offset. Absolute tracks are untouched,
 /// so gutters stay attached to the panel. Without `respect` this is the plain
-/// per-axis solve (offsets 0) — byte-for-byte the previous behaviour.
+/// per-axis solve (offsets 0).
 pub(super) fn solve_layout(
     layout: &Layout,
     total_w: f64,
@@ -343,7 +343,7 @@ impl Scene {
             ),
             // Under a rebased parent: narrow the f64 placement.
             None if po != (0.0, 0.0) => (exact.to_transform(), (0.0, 0.0)),
-            // Every ordinary viewport: placed in f32, exactly as before.
+            // Every ordinary viewport is placed in f32.
             None => (
                 parent
                     .vp

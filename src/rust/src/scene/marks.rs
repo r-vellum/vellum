@@ -1279,10 +1279,8 @@ pub(super) fn draw_text<B: RenderBackend>(
             b: 0,
             a: 0,
         },
-        // Nothing to draw, but a metadata node was already opened at
-        // the top of the loop; close it before skipping so the SVG
-        // backend's node buffer stays balanced (else all following
-        // output mis-nests).
+        // Nothing to draw. The draw walk has opened this node's metadata
+        // group and closes it after this returns.
         None => return,
     };
     let run = TextRun {

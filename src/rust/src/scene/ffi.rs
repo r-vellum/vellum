@@ -2481,7 +2481,7 @@ mod tests {
 
     #[test]
     fn a_page_over_the_raster_limit_still_renders_as_vector_output() {
-        // 600 000 x 3 000 px: far past any raster, and past the old per-side cap.
+        // 600 000 x 3 000 px: far past the raster per-side cap.
         let s = scene(2000.0, 10.0, 300.0);
         assert!(s.rgba().0.is_err());
         let svg = s.svg_string(false, "");

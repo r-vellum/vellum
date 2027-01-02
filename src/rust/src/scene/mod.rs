@@ -413,8 +413,7 @@ impl Scene {
         // is one Figure and the marks are its visual content. A decorative node
         // must not count here: an all-decorative chart (every mark tagged
         // `role = "presentation"`) is exactly the one-Figure case, not a per-mark
-        // one. This keeps every existing metadata-free scene byte-for-byte
-        // unchanged.
+        // one. A scene without metadata gets no per-mark tags.
         let per_mark = self
             .meta
             .iter()
@@ -467,8 +466,7 @@ impl Scene {
         // marks in -- so the children go in unchanged.
         //
         // A scene with neither a description nor any marked-up node gets no tree
-        // at all, and its PDF is byte-for-byte what it was before tagging
-        // existed.
+        // at all: its PDF carries no structure.
         let group = if tag_id.is_some() || !marks.is_empty() {
             let root_alt = if alt.is_empty() { "figure" } else { alt };
             let mut figure = krilla::tagging::TagGroup::new(krilla::tagging::Tag::Figure(Some(
