@@ -456,6 +456,38 @@ test_that("text = 'outline' emits glyph outlines instead of <text>", {
   expect_match(svg, "<path d=\"M") # filled glyph outlines
 })
 
+test_that("native text omits an identity transform and rounds its position", {
+  s <- vl_scene(2, 1, dpi = 96) |>
+    vl_draw(vl_text_grob(
+      c("a", "b"),
+      x = c(0.2, 0.7),
+      y = 1 / 3,
+      rot = c(0, 30)
+    ))
+  tags <- regmatches(svg_text(s), gregexpr("<text [^>]*>", svg_text(s)))[[1]]
+  expect_length(tags, 2L)
+  expect_no_match(tags[[1]], "transform=")
+  # a rotated label keeps only its rotation about its anchor
+  expect_match(tags[[2]], 'transform="rotate\\(-30 [0-9.]+ [0-9.]+\\)"')
+  # positions carry at most two decimals; an opaque fill writes no opacity
+  xy <- regmatches(tags, gregexpr('(?<= [xy]=")[^"]+', tags, perl = TRUE))
+  expect_true(all(grepl("^-?[0-9]+(\\.[0-9]{1,2})?$", unlist(xy))))
+  expect_no_match(tags, "fill-opacity")
+})
+
+test_that("a label drawing nothing leaves no empty metadata group", {
+  s <- vl_scene(2, 1) |>
+    vl_draw(vl_text_grob(
+      c("a", "b"),
+      x = c(0.3, 0.7),
+      col = c("red", NA),
+      name = "lab"
+    ))
+  svg <- svg_text(s)
+  expect_length(gregexpr('data-vellum-name="lab"', svg)[[1]], 1L)
+  expect_no_match(svg, "<g [^>]*></g>")
+})
+
 test_that("special characters in labels are XML-escaped", {
   s <- vl_scene() |> vl_draw(vl_text_grob("a<b&c"))
   expect_match(svg_text(s, "\n"), "a&lt;b&amp;c")
