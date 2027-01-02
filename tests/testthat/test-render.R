@@ -244,17 +244,18 @@ test_that("vl_display() re-renders on resize so round markers stay round", {
 # A detail-rich scene whose render sharpness scales with the dpi it is rasterized
 # at. Measures a Laplacian-energy proxy (mean squared 2nd-difference over the
 # greyscale image): a genuine high-dpi render has ~an order of magnitude more of
-# it than a low-dpi render upscaled to the same pixel size.
+# it than a low-dpi render upscaled to the same pixel size. A 2 x 1.5 in page
+# at 200 dpi keeps that contrast and renders in a fraction of a second.
 .dpi_probe_scene <- function() {
-  s <- vl_scene(7, 5, bg = "white", dpi = 96)
-  set.seed(1)
-  for (i in seq_len(120)) {
+  s <- vl_scene(2, 1.5, bg = "white", dpi = 96)
+  withr::local_seed(1)
+  for (i in seq_len(40)) {
     s <- vl_draw(
       s,
       vl_circle_grob(
         x = stats::runif(1),
         y = stats::runif(1),
-        r = 0.015,
+        r = 0.03,
         gp = vl_gpar(fill = "tomato", col = "black")
       )
     )
@@ -263,7 +264,7 @@ test_that("vl_display() re-renders on resize so round markers stay round", {
 }
 .sharpness <- function(f) {
   img <- png::readPNG(f)
-  g <- apply(img[,, 1:3, drop = FALSE], c(1, 2), mean)
+  g <- (img[,, 1] + img[,, 2] + img[,, 3]) / 3
   dx <- diff(g, differences = 2)
   dy <- diff(t(g), differences = 2)
   (mean(dx^2) + mean(dy^2)) * 1e4
@@ -281,7 +282,7 @@ test_that("vl_display() honors the authored dpi on a device that misreports px s
   # untrustworthy-device fallback on every backend.
   local_mocked_bindings(
     dev.size = function(units = "in", ...) {
-      if (identical(units, "px")) c(504, 360) else c(7, 5)
+      if (identical(units, "px")) c(144, 108) else c(2, 1.5)
     },
     .package = "grDevices"
   )
@@ -289,8 +290,8 @@ test_that("vl_display() honors the authored dpi on a device that misreports px s
   lo <- S7::set_props(s, dpi = 72)
   hi <- S7::set_props(s, dpi = 200)
   render_sharp <- function(scene) {
-    # emits 1400x1000 regardless of content dpi
-    .sharpness(display_png(scene, 7, 5, "in", res = 200))
+    # emits 400x300 regardless of content dpi
+    .sharpness(display_png(scene, 2, 1.5, "in", res = 200))
   }
   # Same emitted pixel size; the dpi=200 scene carries genuinely more detail.
   expect_gt(render_sharp(hi), render_sharp(lo) * 3)
@@ -302,7 +303,7 @@ test_that("vl_display() lets the knitr chunk dpi win when knitting", {
   # back to the authored dpi on cairo as well as quartz.
   local_mocked_bindings(
     dev.size = function(units = "in", ...) {
-      if (identical(units, "px")) c(504, 360) else c(7, 5)
+      if (identical(units, "px")) c(144, 108) else c(2, 1.5)
     },
     .package = "grDevices"
   )
@@ -315,11 +316,11 @@ test_that("vl_display() lets the knitr chunk dpi win when knitting", {
     }),
     .package = "knitr"
   )
-  sharp_knit <- .sharpness(display_png(s, 7, 5, "in", res = 200))
+  sharp_knit <- .sharpness(display_png(s, 2, 1.5, "in", res = 200))
 
   # Same scene, no knit context: falls back to the authored dpi (72) -> softer.
   withr::local_options(knitr.in.progress = NULL)
-  expect_gt(sharp_knit, .sharpness(display_png(s, 7, 5, "in", res = 200)) * 3)
+  expect_gt(sharp_knit, .sharpness(display_png(s, 2, 1.5, "in", res = 200)) * 3)
 })
 
 test_that("vl_display() renders at 300 dpi or more on a vector device", {
