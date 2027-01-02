@@ -830,6 +830,13 @@ test_that("vl_pptx_pages() expands a single object through as_vellum_pages()", {
   expect_identical(vl_pptx_pages(book), vl_pptx_pages(list(slide, slide)))
 })
 
+test_that("vl_pptx_pages() refuses a path that does not end in .pptx", {
+  bad <- structure(list(), class = "not_a_scene")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  expect_error(vl_pptx_pages(list(bad), f), "`path`\\s+must\\s+end\\s+in")
+  expect_false(file.exists(f))
+})
+
 test_that("vl_pptx_pages() checks the title whether or not it writes a file", {
   slides <- list(vl_scene(2, 1, dpi = 96))
   f <- withr::local_tempfile(fileext = ".pptx")

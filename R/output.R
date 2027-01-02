@@ -39,6 +39,7 @@ vl_pdf_pages <- function(scenes, path = NULL) {
       vl_pdf_pages(scenes, path)
     ))
   }
+  .check_pages_path(path, "pdf")
   if (is.object(scenes)) {
     scenes <- as_vellum_pages(scenes)
   }

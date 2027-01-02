@@ -233,6 +233,7 @@ vl_pptx_pages <- function(
   }
   text <- match.arg(text)
   .check_string(title, "title")
+  .check_pages_path(path, "pptx")
   if (is.object(scenes)) {
     scenes <- as_vellum_pages(scenes)
   }
