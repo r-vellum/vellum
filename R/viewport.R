@@ -142,11 +142,20 @@ vl_viewport <- function(
       "{.arg clip} must be {.code TRUE}, {.code FALSE} or a path-like grob, not {.obj_type_friendly {clip}}."
     )
   }
+  if (!is.null(layout) && !S7::S7_inherits(layout, class_grid_layout)) {
+    cli::cli_abort(
+      "{.arg layout} must be {.code NULL} or a layout from {.fn vl_grid_layout}, not {.obj_type_friendly {layout}}."
+    )
+  }
+  .check_vp_mask(mask)
+  .check_string(name, "name")
+  width <- .check_extent(.as_unit_arg(width, "width", du), "width")
+  height <- .check_extent(.as_unit_arg(height, "height", du), "height")
   class_viewport(
     x = .as_unit_arg(x, "x", du),
     y = .as_unit_arg(y, "y", du),
-    width = .as_unit_arg(width, "width", du),
-    height = .as_unit_arg(height, "height", du),
+    width = width,
+    height = height,
     xscale = as.numeric(xscale),
     yscale = as.numeric(yscale),
     angle = as.numeric(angle),
@@ -167,6 +176,26 @@ vl_viewport <- function(
     pannable = as.logical(pannable),
     cache = cache
   )
+}
+
+# A viewport `mask`: NULL, a `vl_as_mask()` result, a grob, or a plain list of
+# grobs, as `.encode_mask()` reads it at render.
+.check_vp_mask <- function(mask, call = parent.frame()) {
+  if (is.null(mask) || inherits(mask, "vellum_mask")) {
+    return(invisible(mask))
+  }
+  is_g <- function(g) S7::S7_inherits(g, grob)
+  ok <- is_g(mask) ||
+    (is.list(mask) &&
+      !S7::S7_inherits(mask) &&
+      all(vapply(mask, is_g, logical(1))))
+  if (!ok) {
+    cli::cli_abort(
+      "{.arg mask} must be {.code NULL}, a grob, a list of grobs or a {.fn vl_as_mask} result, not {.obj_type_friendly {mask}}.",
+      call = call
+    )
+  }
+  invisible(mask)
 }
 
 # A layout cell index or span: a single whole number >= 1 (or NULL when
@@ -254,7 +283,18 @@ vl_grid_layout <- function(
   heights = vl_unit(1, "null"),
   respect = FALSE
 ) {
-  stopifnot(vl_is_unit(widths), vl_is_unit(heights))
+  tracks <- list(widths = widths, heights = heights)
+  for (arg in names(tracks)) {
+    u <- tracks[[arg]]
+    if (!vl_is_unit(u)) {
+      cli::cli_abort(
+        c(
+          "{.arg {arg}} must be a {.fn vl_unit} vector, not {.obj_type_friendly {u}}.",
+          i = "For flexible tracks use {.code vl_unit(c(1, 2), \"null\")}."
+        )
+      )
+    }
+  }
   if (length(respect) != 1L || is.na(respect) || !is.logical(respect)) {
     cli::cli_abort("{.arg respect} must be a single {.cls logical}.")
   }

@@ -251,3 +251,23 @@ test_that("vl_scene() sets the SVG id prefix with id_prefix", {
     vl_scene_svg(vl_scene(2, 2) |> vl_describe(title = "T", id_prefix = "fig1"))
   )
 })
+
+test_that("vl_push() refuses anything that is not a viewport", {
+  s <- vl_scene(2, 2)
+  expect_error(vl_push(s, "foo"), "`vp`\\s+must\\s+be\\s+a\\s+viewport")
+  expect_error(vl_push(s, vl_rect_grob()), "`vp`")
+})
+
+test_that("the builders refuse anything that is not a scene", {
+  msg <- "`scene`\\s+must\\s+be\\s+a\\s+scene"
+  expect_error(vl_draw(list(), vl_rect_grob()), msg)
+  expect_error(vl_push(1, vl_viewport()), msg)
+  expect_error(vl_pop("x"), msg)
+})
+
+test_that("the builders coerce an object with an as_vellum_scene() method", {
+  g <- grid::rectGrob(gp = grid::gpar(fill = "red"))
+  s <- vl_draw(g, vl_rect_grob())
+  expect_true(S7::S7_inherits(s, vellum_scene))
+  expect_true(S7::S7_inherits(vl_pop(g), vellum_scene))
+})
