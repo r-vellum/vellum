@@ -92,10 +92,10 @@ test_that("PDF blends a group as a unit: overlapping marks inside composite firs
     vl_pop()
   r <- pdf_vs_png(s)
   skip_if(is.null(r), "pdftoppm produced no output")
-  px <- function(a) a[36, 36, 1:3] # the middle: inside both squares
-  expect_equal(px(r$pdf), px(r$png), tolerance = 0.03)
+  centre_rgb <- function(a) a[36, 36, 1:3] # the middle: inside both squares
+  expect_equal(centre_rgb(r$pdf), centre_rgb(r$png), tolerance = 0.03)
   # grey x the blue square, not grey x red x blue
-  expect_gt(px(r$pdf)[3], 0.4)
+  expect_gt(centre_rgb(r$pdf)[3], 0.4)
 })
 
 test_that("PDF nests blend groups as PNG does", {
@@ -125,8 +125,8 @@ test_that("PDF nests blend groups as PNG does", {
     vl_pop()
   r <- pdf_vs_png(s)
   skip_if(is.null(r), "pdftoppm produced no output")
-  px <- function(a) a[36, 60, 1:3] # inside the yellow, outside the dark red
-  expect_equal(px(r$pdf), px(r$png), tolerance = 0.03)
+  yellow_rgb <- function(a) a[36, 60, 1:3] # inside the yellow, outside the dark red
+  expect_equal(yellow_rgb(r$pdf), yellow_rgb(r$png), tolerance = 0.03)
 })
 
 # vl_viewport(alpha=): group opacity. The subtree composites as one isolated layer,

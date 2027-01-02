@@ -74,7 +74,7 @@ test_that("labels that share their plain text keep their own look", {
     expect_false(identical(.label_key(p[[1]]), .label_key(p[[2]])))
   }
   # Drawn side by side, each is composed on its own.
-  px <- function(l) {
+  label_raster <- function(l) {
     s <- white_scene(1, 0.5, dpi = 96) |>
       vl_draw(vl_text_grob(l, gp = vl_gpar(fontsize = 14)))
     vl_scene_raster(s)
@@ -89,7 +89,7 @@ test_that("labels that share their plain text keep their own look", {
   left <- r[, 1:96, ]
   right <- r[, 97:192, ]
   expect_false(identical(left, right))
-  expect_equal(left, px(vl_md("**bold**")))
+  expect_equal(left, label_raster(vl_md("**bold**")))
 })
 
 test_that("empty and NA md labels in a rich list draw nothing, no error", {
