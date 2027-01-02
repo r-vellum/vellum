@@ -117,17 +117,25 @@ vl_edit_node <- function(scene, name, ..., all = FALSE, default_units = "npc") {
   styles <- sub("^e", "", intersect(paste0("e", .all_elem_fields), own))
   unknown <- setdiff(names(props), c(own, styles))
   if (length(unknown)) {
-    # A pushed viewport's name finds the gtree that holds it, so a viewport
-    # property given here is one to set on that gtree's `vp`.
+    # A viewport property given to a node that carries a viewport is one to
+    # set on that node's `vp`: a pushed viewport's name finds the gtree that
+    # holds it, and a grob drawn with `vp =` keeps its viewport in `vp`.
     vp_hint <- if (
-      S7::S7_inherits(node, gtree) &&
+      "vp" %in%
+        own &&
         S7::S7_inherits(node@vp, class_viewport) &&
         any(unknown %in% names(class_viewport@properties))
     ) {
-      vp_name <- .node_name(node)
-      c(
-        i = "{.val {vp_name}} names a viewport: edit it with {.code vp = vl_viewport(...)}."
-      )
+      node_name <- .node_name(node)
+      if (S7::S7_inherits(node, gtree)) {
+        c(
+          i = "{.val {node_name}} names a viewport: edit it with {.code vp = vl_viewport(...)}."
+        )
+      } else {
+        c(
+          i = "{.val {node_name}} has its own viewport: edit it with {.code vp = vl_viewport(...)}."
+        )
+      }
     }
     cli::cli_abort(
       c(

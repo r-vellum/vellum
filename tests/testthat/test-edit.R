@@ -321,3 +321,23 @@ test_that("editing a viewport property on a viewport's name points to `vp =`", {
   )
   expect_equal(vl_get_node(edited, "panel")@vp@width, vl_unit(0.3, "npc"))
 })
+
+test_that("editing a viewport property on a grob with its own viewport points to `vp =`", {
+  s <- vl_scene() |>
+    vl_draw(vl_rect_grob(name = "a", vp = vl_viewport(width = 0.5))) |>
+    vl_draw(vl_rect_grob(name = "b"))
+  expect_snapshot(vl_edit_node(s, "a", xscale = c(0, 2)), error = TRUE)
+  # a name that is no viewport property gets no hint, nor does a grob without
+  # a viewport of its own
+  hint <- function(expr) {
+    grepl("has its own viewport", conditionMessage(rlang::catch_cnd(expr)))
+  }
+  expect_false(hint(vl_edit_node(s, "a", wdth = 1)))
+  expect_false(hint(vl_edit_node(s, "b", xscale = c(0, 2))))
+  edited <- vl_edit_node(
+    s,
+    "a",
+    vp = vl_viewport(width = 0.5, xscale = c(0, 2))
+  )
+  expect_equal(vl_get_node(edited, "a")@vp@xscale, c(0, 2))
+})
