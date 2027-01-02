@@ -1659,7 +1659,13 @@ vl_text_grob <- function(
   y <- .as_unit_arg(y, "y", du)
   n <- .text_n(label, x, y)
   .check_just(just)
-  .check_range(rot, "rot")
+  # A non-finite angle is allowed: that label is left out, as one at a
+  # non-finite position is.
+  if (!is.numeric(rot) && !(is.logical(rot) && all(is.na(rot)))) {
+    cli::cli_abort(
+      "{.arg rot} must be numbers of degrees, not {.obj_type_friendly {rot}}."
+    )
+  }
   .check_len1n(rot, n, "rot")
   st <- .elem_style(
     gp,

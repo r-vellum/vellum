@@ -254,12 +254,14 @@ test_that("text_grob keeps label/just/rot", {
 
 test_that("vl_text_grob() checks rot and just when it is built", {
   expect_error(vl_text_grob("a", rot = "a"), "`rot`")
-  expect_error(vl_text_grob("a", rot = NA), "`rot`")
+  expect_error(vl_text_grob("a", rot = list(1)), "`rot`")
   expect_error(vl_text_grob(c("a", "b", "c"), rot = c(0, 90)), "`rot`")
   expect_error(vl_text_grob("a", just = c(0, 1, 1)), "`just`")
   expect_error(vl_text_grob("a", just = "middle"), "`just`")
   expect_error(vl_text_grob("a", just = list()), "`just`")
   expect_no_error(vl_text_grob(c("a", "b"), rot = c(0, 90)))
+  # a non-finite angle leaves that label out, as a non-finite position does
+  expect_no_error(vl_text_grob(c("a", "b"), rot = c(NA, Inf)))
   expect_no_error(vl_text_grob("a", just = c("left", "top")))
   expect_no_error(vl_text_grob("a", just = c(0, 1.2)))
   expect_no_error(vl_text_grob("a", just = "top"))
