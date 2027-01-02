@@ -349,3 +349,20 @@ test_that("vl_md() labels are untouched by the generic composer", {
   expect_length(a$rx, 0L)
   expect_equal(a$text, lab@text)
 })
+
+test_that("the compressed math font decompresses to the committed font", {
+  # A source tarball ships only the .xz, which tools/config.R unpacks at
+  # install, while load_all() and the Rust tests read the committed .otf, so
+  # the two copies must hold the same bytes.
+  otf <- system.file("fonts", "STIXTwoMath-Regular.otf", package = "vellum")
+  xz <- system.file("fonts", "STIXTwoMath-Regular.otf.xz", package = "vellum")
+  skip_if(
+    !nzchar(otf) || !nzchar(xz),
+    "only one copy of the math font is present"
+  )
+  packed <- readBin(xz, "raw", file.size(xz))
+  expect_identical(
+    memDecompress(packed, type = "xz"),
+    readBin(otf, "raw", file.size(otf))
+  )
+})
