@@ -555,6 +555,135 @@ impl SvgBackend {
         self.clip_attrs.insert(clip.id, attr.clone());
         attr
     }
+    /// The id of the `<defs>` path holding glyph `gid` of `font`/`face` at
+    /// `size` px, written the first time the glyph is drawn. The outline is
+    /// flipped to y-down and rounded to `dec` decimals, so every use of the
+    /// glyph is a `<use>` placed by its pen position alone: a label-heavy
+    /// figure repeats a handful of distinct glyphs thousands of times. `None`
+    /// for a glyph without an outline (a space).
+    fn glyph_def(
+        &mut self,
+        font: &str,
+        face: u32,
+        gid: u32,
+        size: f64,
+        dec: u32,
+    ) -> Option<String> {
+        let size = size as f32;
+        let key = format!("T|{font}|{face}|{gid}|{}|{dec}", size.to_bits());
+        if let Some(id) = self.def_ids.get(&key) {
+            return Some(id.clone());
+        }
+        let outline = glyph_outline_cached(font, face, gid, size)?;
+        let flip = Transform::from_row(1.0, 0.0, 0.0, -1.0, 0.0, 0.0);
+        let d = path_to_d(outline.as_ref(), Some(flip), Some(dec));
+        Some(self.intern_def(key, |id| format!("<path id=\"{id}\" d=\"{d}\"/>")))
+    }
+
+    /// A label as filled glyph outlines: the same skrifa outlines the raster
+    /// backend fills, each placed by the shared glyph transform, so the SVG
+    /// matches raster and PDF output without depending on the viewer's fonts.
+    /// Each distinct glyph is one `<defs>` path ([`Self::glyph_def`]) drawn by
+    /// `<use>`; the label's transform sits once on its group.
+    fn draw_text_outlines(&mut self, run: &TextRun, transform: Transform, clip: &Clip) {
+        let base = if run.rot != 0.0 {
+            transform.pre_concat(rotation_about(run.rot, run.ax, run.ay))
+        } else {
+            transform
+        };
+        let dec = coord_decimals(base);
+        let n = run
+            .gid
+            .len()
+            .min(run.gx.len())
+            .min(run.gy.len())
+            .min(run.gsize.len())
+            .min(run.gpath.len())
+            .min(run.gface.len());
+        // Each glyph's def id and pen position, resolved once for both passes.
+        let mut glyphs: Vec<(String, f64, f64)> = Vec::with_capacity(n);
+        for i in 0..n {
+            let Some(id) =
+                self.glyph_def(&run.gpath[i], run.gface[i], run.gid[i], run.gsize[i], dec)
+            else {
+                glyphs.push((String::new(), 0.0, 0.0));
+                continue;
+            };
+            let ox = run.ax + run.gx[i] - run.hjust * run.w;
+            let oy = run.ay - (run.gy[i] - run.vjust * run.h);
+            glyphs.push((id, ox, oy));
+        }
+        let use_of = |out: &mut String, (id, ox, oy): &(String, f64, f64)| {
+            out.push_str("<use href=\"#");
+            out.push_str(id);
+            out.push_str("\" x=\"");
+            push_num(out, *ox, dec);
+            out.push_str("\" y=\"");
+            push_num(out, *oy, dec);
+            out.push('"');
+        };
+        let mut paths = String::new();
+        // Halo first, as a complete pass: all outlines stroked before any is
+        // filled, so a wide halo cannot paint over an already-filled neighbour.
+        // `hw * 2` for the same reason as the raster backend: the stroke is
+        // centred, so half is hidden under the fill.
+        if let Some((hcol, hw)) = run.halo {
+            let mut halo = String::new();
+            for g in glyphs.iter().filter(|g| !g.0.is_empty()) {
+                use_of(&mut halo, g);
+                halo.push_str("/>");
+            }
+            for r in run.rules {
+                if let Some(p) = text_rule_path(run, r) {
+                    halo.push_str(&format!("<path d=\"{}\"/>", path_to_d(&p, None, Some(dec))));
+                }
+            }
+            if !halo.is_empty() {
+                paths.push_str(&format!(
+                    "<g fill=\"none\" stroke=\"{}\" stroke-opacity=\"{}\" stroke-width=\"{}\" \
+                     stroke-linejoin=\"round\" stroke-linecap=\"round\">{halo}</g>",
+                    rgb_hex(hcol),
+                    opacity(hcol),
+                    hw * 2.0,
+                ));
+            }
+        }
+        for (i, g) in glyphs.iter().enumerate() {
+            if g.0.is_empty() {
+                continue;
+            }
+            use_of(&mut paths, g);
+            // Per-glyph fill for rich labels where it differs from the group's.
+            if let Some(&c) = run.gcolor.get(i).filter(|&&c| c != run.color) {
+                paths.push_str(&format!(
+                    " fill=\"{}\" fill-opacity=\"{}\"",
+                    rgb_hex(c),
+                    opacity(c)
+                ));
+            }
+            paths.push_str("/>");
+        }
+        // A vl_tex() label's fraction bars and radical overbars.
+        for r in run.rules {
+            if let Some(p) = text_rule_path(run, r) {
+                paths.push_str(&format!(
+                    "<path d=\"{}\" fill=\"{}\" fill-opacity=\"{}\"/>",
+                    path_to_d(&p, None, Some(dec)),
+                    rgb_hex(r.col),
+                    opacity(r.col),
+                ));
+            }
+        }
+        if !paths.is_empty() {
+            let element = format!(
+                "<g fill=\"{col}\" fill-opacity=\"{op}\"{t}>{paths}</g>",
+                col = rgb_hex(run.color),
+                op = opacity(run.color),
+                t = transform_attr(base),
+            );
+            self.emit(&element, clip);
+        }
+    }
 }
 
 impl RenderBackend for SvgBackend {
@@ -760,8 +889,7 @@ impl RenderBackend for SvgBackend {
         let rich = !run.gcolor.is_empty() || !run.rules.is_empty();
         // Glyph runs grouped into lines by a change of baseline. SVG `<text>`
         // ignores newlines outright, so a multi-line run emitted as one element
-        // would silently collapse onto one line -- which it did until wrapped
-        // text made that a headline feature rather than a corner case.
+        // would collapse onto one line.
         let lines = line_runs(run);
         let label_lines = crate::bidi::label_lines(run.label);
         // Per-line native text needs the label split to agree with the glyph
@@ -769,111 +897,7 @@ impl RenderBackend for SvgBackend {
         // no such assumption and already place every glyph by its own baseline.
         let multiline_ok = lines.len() == label_lines.len();
         if self.outline_text || rich || (lines.len() > 1 && !multiline_ok) {
-            // Glyph-faithful: fill the same skrifa outlines the raster backend uses,
-            // each placed by the shared glyph transform — so SVG matches raster/PDF
-            // exactly (no dependence on the viewer's fonts).
-            let base = if run.rot != 0.0 {
-                transform.pre_concat(rotation_about(run.rot, run.ax, run.ay))
-            } else {
-                transform
-            };
-            let n = run
-                .gid
-                .len()
-                .min(run.gx.len())
-                .min(run.gy.len())
-                .min(run.gsize.len())
-                .min(run.gpath.len())
-                .min(run.gface.len());
-            let mut paths = String::new();
-            // Halo first, as a complete pass: all outlines stroked before any is
-            // filled, so a wide halo cannot paint over an already-filled neighbour.
-            if let Some((hcol, hw)) = run.halo {
-                for i in 0..n {
-                    let outline = match glyph_outline_cached(
-                        &run.gpath[i],
-                        run.gface[i],
-                        run.gid[i],
-                        run.gsize[i] as f32,
-                    ) {
-                        Some(p) => p,
-                        None => continue,
-                    };
-                    let ox = run.ax + run.gx[i] - run.hjust * run.w;
-                    let oy = run.ay - (run.gy[i] - run.vjust * run.h);
-                    let place = base.pre_concat(Transform::from_row(
-                        1.0, 0.0, 0.0, -1.0, ox as f32, oy as f32,
-                    ));
-                    // `hw * 2` for the same reason as the raster backend: the stroke
-                    // is centred, so half is hidden under the fill.
-                    paths.push_str(&format!(
-                        "<path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-opacity=\"{}\" \
-                         stroke-width=\"{}\" stroke-linejoin=\"round\" stroke-linecap=\"round\"{}/>",
-                        path_to_d(outline.as_ref(), None, None), rgb_hex(hcol), opacity(hcol), hw * 2.0,
-                        transform_attr(place)
-                    ));
-                }
-                for r in run.rules {
-                    if let Some(p) = text_rule_path(run, r) {
-                        paths.push_str(&format!(
-                            "<path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-opacity=\"{}\" \
-                             stroke-width=\"{}\" stroke-linejoin=\"round\"{}/>",
-                            path_to_d(&p, None, None),
-                            rgb_hex(hcol),
-                            opacity(hcol),
-                            hw * 2.0,
-                            transform_attr(base)
-                        ));
-                    }
-                }
-            }
-            for i in 0..n {
-                let outline = match glyph_outline_cached(
-                    &run.gpath[i],
-                    run.gface[i],
-                    run.gid[i],
-                    run.gsize[i] as f32,
-                ) {
-                    Some(p) => p,
-                    None => continue,
-                };
-                let ox = run.ax + run.gx[i] - run.hjust * run.w;
-                let oy = run.ay - (run.gy[i] - run.vjust * run.h);
-                let place = base.pre_concat(Transform::from_row(
-                    1.0, 0.0, 0.0, -1.0, ox as f32, oy as f32,
-                ));
-                // Per-glyph fill for rich labels; otherwise inherit the group's fill.
-                let fill_attr = match run.gcolor.get(i) {
-                    Some(&c) => format!(" fill=\"{}\" fill-opacity=\"{}\"", rgb_hex(c), opacity(c)),
-                    None => String::new(),
-                };
-                paths.push_str(&format!(
-                    "<path d=\"{}\"{}{}/>",
-                    path_to_d(outline.as_ref(), None, None),
-                    fill_attr,
-                    transform_attr(place)
-                ));
-            }
-            // A vl_tex() label's fraction bars and radical overbars.
-            for r in run.rules {
-                if let Some(p) = text_rule_path(run, r) {
-                    paths.push_str(&format!(
-                        "<path d=\"{}\" fill=\"{}\" fill-opacity=\"{}\"{}/>",
-                        path_to_d(&p, None, None),
-                        rgb_hex(r.col),
-                        opacity(r.col),
-                        transform_attr(base)
-                    ));
-                }
-            }
-            if !paths.is_empty() {
-                let element = format!(
-                    "<g fill=\"{col}\" fill-opacity=\"{op}\">{paths}</g>",
-                    col = rgb_hex(run.color),
-                    op = opacity(run.color),
-                );
-                self.emit(&element, clip);
-            }
+            self.draw_text_outlines(run, transform, clip);
             return;
         }
         let anchor = match run.hjust {
@@ -1462,8 +1486,8 @@ fn circle_attrs(cx: f64, cy: f64, r: f64) -> String {
 }
 
 /// A path's `d`. `map` bakes a transform into the coordinates; `dec` rounds them
-/// to that many decimals (`None` keeps the shortest exact `f32` form, which the
-/// glyph outlines and clip paths still use).
+/// to that many decimals (`None` keeps the shortest exact `f32` form, which clip
+/// paths use).
 fn path_to_d(path: &Path, map: Option<Transform>, dec: Option<u32>) -> String {
     use std::fmt::Write;
     use tiny_skia::PathSegment;
@@ -1485,7 +1509,7 @@ fn path_to_d(path: &Path, map: Option<Transform>, dec: Option<u32>) -> String {
                 d.push(' ');
                 push_num(d, y, n);
             }
-            // Unrounded: the shortest exact `f32` form, as before.
+            // Unrounded: the shortest exact `f32` form.
             None => {
                 let _ = write!(d, "{} {}", x as f32, y as f32);
             }

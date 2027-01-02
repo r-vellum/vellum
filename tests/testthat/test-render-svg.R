@@ -453,7 +453,40 @@ test_that("text = 'outline' emits glyph outlines instead of <text>", {
     vl_draw(vl_text_grob("Ag", x = 0.5, y = 0.5, gp = vl_gpar(fontsize = 40)))
   svg <- svg_text(s, "\n", text = "outline")
   expect_no_match(svg, "<text")
-  expect_match(svg, "<path d=\"M") # filled glyph outlines
+  expect_match(svg, "<path id=\"[^\"]+\" d=\"M") # glyph outlines in <defs>
+  expect_match(svg, "<use href=\"#")
+})
+
+test_that("outline text writes each distinct glyph once and places it by <use>", {
+  skip_if_not_installed("xml2")
+  labs <- rep(c("ab", "ba", "aab"), 20)
+  s <- vl_scene(3, 2, dpi = 100) |>
+    vl_draw(vl_text_grob(labs, x = seq(0.1, 0.9, length.out = 60), y = 0.5))
+  x <- xml2::read_xml(vl_scene_svg(s, text = "outline"))
+  defs <- xml2::xml_find_all(
+    x,
+    "//*[local-name()='defs']/*[local-name()='path']"
+  )
+  uses <- xml2::xml_find_all(x, "//*[local-name()='use']")
+  # two distinct glyphs, one <use> per glyph drawn
+  expect_length(defs, 2L)
+  expect_length(uses, sum(nchar(labs)))
+  ids <- xml2::xml_attr(defs, "id")
+  expect_setequal(sub("^#", "", xml2::xml_attr(uses, "href")), ids)
+  # the outlines carry no paint, so a <use> inherits the label's fill
+  expect_true(all(is.na(xml2::xml_attr(defs, "fill"))))
+})
+
+test_that("outline glyph ids differ between two scenes inlined in one page", {
+  svg_ids <- function(label) {
+    s <- vl_scene(2, 1) |> vl_draw(vl_text_grob(label))
+    txt <- vl_scene_svg(s, text = "outline")
+    regmatches(txt, gregexpr('(?<= id=")[^"]+', txt, perl = TRUE))[[1]]
+  }
+  a <- svg_ids("abc")
+  b <- svg_ids("xyz")
+  expect_gt(length(a), 0)
+  expect_length(intersect(a, b), 0L)
 })
 
 test_that("special characters in labels are XML-escaped", {

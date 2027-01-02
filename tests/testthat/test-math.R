@@ -104,10 +104,11 @@ test_that("ordinary tex labels share the baseline and box of plain/md labels", {
 })
 
 # Rule paths in an SVG: straight-sided closed paths (glyph outlines of these
-# formulas all have curves).
+# formulas all have curves, and sit in <defs>). A filled rule carries its
+# colour; a halo's stroked rule inherits the stroke of its halo group.
 svg_rect_paths <- function(txt, stroke = FALSE) {
   pat <- if (stroke) {
-    '<path d="M[^"CQ]*Z" fill="none" stroke='
+    '<g fill="none" stroke=[^>]*>(<use [^>]*/>)*<path d="M[^"CQ]*Z"/>'
   } else {
     '<path d="M[^"CQ]*Z" fill="#'
   }

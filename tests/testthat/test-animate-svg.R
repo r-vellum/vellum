@@ -115,6 +115,34 @@ test_that("every frame's clip references resolve to one shared, visible def", {
   expect_lt(length(defined), length(frames))
 })
 
+test_that("glyph outlines of rich labels are defined once for all frames", {
+  skip_if_not_installed("xml2")
+  # A vl_tex() label is always written as glyph outlines. Every frame draws the
+  # same glyphs, which the document defines once and each frame <use>s.
+  kf <- lapply(c(0.3, 0.7), function(x) {
+    white_scene(3, 2, dpi = 96) |>
+      vl_draw(vl_text_grob(vl_tex("a^2 + b^2"), x = x, y = 0.5))
+  })
+  sc <- schedule(k = 2, per = 4)
+  f <- animation_file(kf, sc$seg, sc$frac, fps = 12)
+  x <- xml2::read_xml(f)
+  defs <- xml2::xml_find_first(x, "/*/*[local-name()='defs']")
+  glyphs <- xml2::xml_find_all(defs, "./*[local-name()='path']")
+  frames <- xml2::xml_find_all(x, frame_xpath)
+  per_frame <- length(xml2::xml_find_all(
+    frames[[1]],
+    ".//*[local-name()='use']"
+  ))
+  expect_gt(per_frame, 0)
+  expect_lte(length(glyphs), per_frame)
+  refs <- sub(
+    "^#",
+    "",
+    xml2::xml_attr(xml2::xml_find_all(x, "//*[local-name()='use']"), "href")
+  )
+  expect_true(all(refs %in% xml2::xml_attr(glyphs, "id")))
+})
+
 test_that("the animation carries accessibility text once, not per frame", {
   skip_if_not_installed("xml2")
   sc <- schedule()
