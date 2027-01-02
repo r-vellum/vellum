@@ -439,7 +439,6 @@ hexagon_grob <- function(
   size = vl_unit(2, "mm"),
   width = NULL,
   height = NULL,
-  fill = NULL,
   orientation = c("flat", "pointy"),
   gp = vl_gpar(),
   name = NULL,
@@ -449,6 +448,7 @@ hexagon_grob <- function(
   key = NULL,
   meta = NULL,
   col = NULL,
+  fill = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
@@ -533,12 +533,12 @@ loop_grob <- function(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   col = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  key = NULL,
-  meta = NULL,
   default_units = "npc"
 ) {
   .deprecate_alias("loop_grob()", "vl_loop_grob()")
@@ -847,8 +847,8 @@ roundrect_grob <- function(
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  default_units = "npc",
-  rot = 0
+  rot = 0,
+  default_units = "npc"
 ) {
   .deprecate_alias("roundrect_grob()", "vl_roundrect_grob()")
   .forward_deprecated("vl_roundrect_grob")
@@ -1014,7 +1014,6 @@ sector_grob <- function(
   r1 = 0.5,
   theta0 = 0,
   theta1 = 2 * pi,
-  fill = NULL,
   arrow = NULL,
   sketch = NULL,
   gp = vl_gpar(),
@@ -1025,6 +1024,7 @@ sector_grob <- function(
   key = NULL,
   meta = NULL,
   col = NULL,
+  fill = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
