@@ -625,6 +625,26 @@ test_that("vl_render() checks the quality before it builds the scene", {
   )
 })
 
+test_that("vl_render() rejects unknown output formats", {
+  f <- withr::local_tempfile(fileext = ".bmp")
+  expect_error(vl_render(vl_scene(), f), "Unsupported\\s+output\\s+format")
+  expect_false(file.exists(f))
+})
+
+test_that("vl_render() checks the format before cvd, dpi and the scene", {
+  bad <- structure(list(), class = "not_a_scene")
+  # no cvd warning, and no attempt to coerce the scene, before the error
+  expect_no_warning(expect_error(
+    vl_render(bad, "x.gif", cvd = "protanopia", dpi = -1),
+    "Unsupported\\s+output\\s+format"
+  ))
+  expect_error(
+    vl_render(bad, "plot"),
+    "`path`\\s+has\\s+no\\s+file\\s+extension"
+  )
+  expect_error(vl_render(bad, 1), "`path`")
+})
+
 test_that("vl_render() ignores the quality for formats other than JPEG", {
   s <- vl_scene(1, 0.5, dpi = 20) |> vl_draw(vl_rect_grob())
   for (ext in c(".png", ".svg", ".pdf")) {
@@ -699,24 +719,4 @@ test_that("the scene renderers render at the dpi they are given, as vl_render() 
   }
   # checked before the input is converted
   expect_error(vl_scene_svg(list(), dpi = -1), "dpi")
-})
-
-test_that("vl_render() rejects unknown output formats", {
-  f <- withr::local_tempfile(fileext = ".bmp")
-  expect_error(vl_render(vl_scene(), f), "Unsupported\\s+output\\s+format")
-  expect_false(file.exists(f))
-})
-
-test_that("vl_render() checks the format before cvd, dpi and the scene", {
-  bad <- structure(list(), class = "not_a_scene")
-  # no cvd warning, and no attempt to coerce the scene, before the error
-  expect_no_warning(expect_error(
-    vl_render(bad, "x.gif", cvd = "protanopia", dpi = -1),
-    "Unsupported\\s+output\\s+format"
-  ))
-  expect_error(
-    vl_render(bad, "plot"),
-    "`path`\\s+has\\s+no\\s+file\\s+extension"
-  )
-  expect_error(vl_render(bad, 1), "`path`")
 })
