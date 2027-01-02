@@ -470,8 +470,8 @@ test_that("a dotted line a whole number of periods long opens no dot at its end"
       gp = vl_gpar(col = "black", lwd = lwd, lty = "08", lineend = "round"),
       lwd_profile = c(1, 1)
     )
-    px <- vl_scene_raster(vl_draw(vl_scene(8, 1, dpi = 96, bg = "white"), g))
-    row <- px[1, , dim(px)[3] %/% 2] < 128
+    img <- vl_scene_raster(vl_draw(vl_scene(8, 1, dpi = 96, bg = "white"), g))
+    row <- img[1, , dim(img)[3] %/% 2] < 128
     sum(diff(c(FALSE, row)) == 1L)
   }
   for (lwd in c(3.3, 4.7, 6.1, 7.77)) {

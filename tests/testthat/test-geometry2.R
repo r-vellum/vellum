@@ -412,8 +412,8 @@ test_that("SVG geometry composes with the rest of the engine", {
     gp = vl_gpar(fill = vl_linear_gradient(c("gold", "tomato")))
   )
   s <- white_scene(2, 2, dpi = 96) |> vl_draw(g)
-  px <- vl_scene_raster(s)
-  expect_gt(length(unique(as.vector(px[1, , ]))), 5L) # a ramp, not one flat fill
+  img <- vl_scene_raster(s)
+  expect_gt(length(unique(as.vector(img[1, , ]))), 5L) # a ramp, not one flat fill
 
   p <- vl_svg_path(STAR)
   cut <- vl_path_op(

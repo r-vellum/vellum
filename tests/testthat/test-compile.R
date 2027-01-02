@@ -45,13 +45,13 @@ test_that("a larger tolerance removes more", {
 test_that("simplification stays within its tolerance visually", {
   # The promise is sub-pixel: on a smooth path the rendered difference must be
   # small and confined to antialiased edges, not a visible change of shape.
-  px <- function(tol) {
+  render_at_tol <- function(tol) {
     withr::with_options(list(vellum.simplify = tol), {
       vl_clear_render_cache()
       vl_scene_raster(vl_scene(6, 3, dpi = 100) |> vl_draw(dense_line()))
     })
   }
-  d <- abs(as.numeric(px(0)) - as.numeric(px(0.1)))
+  d <- abs(as.numeric(render_at_tol(0)) - as.numeric(render_at_tol(0.1)))
   expect_lt(mean(d), 2) # mean channel delta, out of 255
   expect_lt(mean(d > 0), 0.05) # under 5% of channels touched at all
 })

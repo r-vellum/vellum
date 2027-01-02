@@ -16,8 +16,8 @@ test_that("a sketched sector with a gradient fill draws instead of panicking", {
       sketch = vl_sketch(fill_style = "solid"),
       gp = vl_gpar(fill = vl_linear_gradient(c("red", "blue")), col = "black")
     ))
-  expect_no_error(px <- vl_scene_raster(s))
-  expect_true(any(px[4, , ] == 255) && any(px[1, , ] < 255)) # something drawn
+  expect_no_error(img <- vl_scene_raster(s))
+  expect_true(any(img[4, , ] == 255) && any(img[1, , ] < 255)) # something drawn
 })
 
 test_that("tweening a regular hexagon into a width/height one does not panic", {

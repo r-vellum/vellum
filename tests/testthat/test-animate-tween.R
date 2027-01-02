@@ -128,19 +128,19 @@ test_that("a keyed point moving to another colour batch slides and recolours", {
     grp("blue", "p", 0.8, 0.3)
   ))
   mid <- tween_frames(list(a, b), 0.5)[[1]]
-  px <- function(img, x, y) {
+  pixel_at <- function(img, x, y) {
     img[round((1 - y) * dim(img)[1]), round(x * dim(img)[2]), 1:3]
   }
   # Halfway along its path, in a colour between red and blue.
-  m <- px(mid, 0.5, 0.3)
+  m <- pixel_at(mid, 0.5, 0.3)
   expect_gt(m[1], 0.25)
   expect_gt(m[3], 0.25)
   expect_lt(m[2], 0.6)
   # Not drawn at either end.
-  expect_equal(px(mid, 0.2, 0.3), c(1, 1, 1))
-  expect_equal(px(mid, 0.8, 0.3), c(1, 1, 1))
+  expect_equal(pixel_at(mid, 0.2, 0.3), c(1, 1, 1))
+  expect_equal(pixel_at(mid, 0.8, 0.3), c(1, 1, 1))
   # The other point stays put and stays red.
-  expect_equal(px(mid, 0.5, 0.7), px(still(a), 0.5, 0.7))
+  expect_equal(pixel_at(mid, 0.5, 0.7), pixel_at(still(a), 0.5, 0.7))
   p <- vl_tween_pairing(list(a, b))
   expect_identical(c(p$exited, p$entered), c(0L, 0L))
 })
