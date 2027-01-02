@@ -43,7 +43,8 @@
 #'
 #' @param text A character vector of plotmath strings. Each string is parsed
 #'   with [parse()] and its first expression is used; an empty string gives an
-#'   empty label.
+#'   empty label. An unparsed expression (a call, a symbol or an
+#'   `expression()`) is taken as it is, as [vl_tex()] takes it.
 #' @param display As in [vl_tex()].
 #' @return A `vellum_tex_label` (length-1 `text`) or a list of them.
 #' @seealso [vl_tex()] for TeX notation, which covers more.
@@ -58,8 +59,23 @@ vl_plotmath <- function(text, display = FALSE) {
   if (!is.logical(display) || length(display) != 1L || is.na(display)) {
     cli::cli_abort("{.arg display} must be {.code TRUE} or {.code FALSE}.")
   }
-  text <- as.character(text)
   call <- environment()
+  # An unparsed expression, as grid and base graphics take a label, is already
+  # what parsing the string would give.
+  if (is.expression(text)) {
+    out <- lapply(text, .plotmath_label, display = display, call = call)
+    return(if (length(out) == 1L) out[[1]] else out)
+  }
+  if (is.call(text) || is.symbol(text)) {
+    return(.plotmath_label(text, display, call = call))
+  }
+  if (!is.null(text) && !is.atomic(text)) {
+    cli::cli_abort(
+      "{.arg text} must be a character vector or an expression, not {.obj_type_friendly {text}}.",
+      call = call
+    )
+  }
+  text <- as.character(text)
   exprs <- lapply(text, function(s) {
     if (is.na(s)) {
       return("")

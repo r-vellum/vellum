@@ -297,3 +297,28 @@ test_that("page-level scales/gp on vl_scene reach the root viewport", {
     ))
   expect_equal(px(s, 50, 50)[1:3], c(0L, 0L, 255L))
 })
+
+test_that("vl_viewport() checks layout, mask, name and size when it is built", {
+  expect_error(vl_viewport(layout = "x"), "`layout`\\s+must\\s+be")
+  expect_error(vl_viewport(mask = "x"), "`mask`\\s+must\\s+be")
+  expect_error(vl_viewport(mask = list(vl_rect_grob(), 1)), "`mask`")
+  expect_error(vl_viewport(name = 1), "`name`")
+  expect_error(vl_viewport(width = -1), "`width`\\s+must\\s+be\\s+non-negative")
+  expect_error(vl_viewport(height = vl_unit(-2, "mm")), "`height`")
+  expect_silent(vl_viewport(layout = vl_grid_layout(), name = "panel"))
+  expect_silent(vl_viewport(mask = vl_rect_grob()))
+  expect_silent(vl_viewport(mask = list(vl_rect_grob(), vl_circle_grob())))
+  expect_silent(vl_viewport(mask = vl_as_mask(vl_rect_grob(), "luminance")))
+  expect_silent(vl_viewport(
+    width = 0,
+    height = vl_unit(1, "npc") - vl_unit(5, "mm")
+  ))
+})
+
+test_that("vl_grid_layout() refuses tracks that are not units, with a hint", {
+  expect_error(
+    vl_grid_layout(widths = c(1, 2)),
+    "`widths`\\s+must\\s+be\\s+a\\s+`vl_unit\\(\\)`\\s+vector"
+  )
+  expect_error(vl_grid_layout(heights = "1"), "`heights`")
+})

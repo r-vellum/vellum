@@ -13,8 +13,9 @@ vl_dynspread(
 )
 }
 \arguments{
-\item{grob}{A raster \link{grob} (e.g. from \code{\link[=vl_datashade]{vl_datashade()}}). Other grob kinds
-are returned unchanged.}
+\item{grob}{A raster \link{grob} (e.g. from \code{\link[=vl_datashade]{vl_datashade()}} or
+\code{\link[=vl_raster_grob]{vl_raster_grob()}}). Anything else is an error: only a raster has pixels
+to spread.}
 
 \item{max_px}{Largest spread radius to consider (non-negative integer).}
 

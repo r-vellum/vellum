@@ -110,6 +110,41 @@ NULL
   lifecycle::deprecate_soft("0.24.0", old, new, user_env = env)
 }
 
+# An argument renamed from `old_name` to `new_name`: the value given under
+# the old name, with a soft deprecation, else `new`. `new_given` says whether
+# the caller set `new` too, which is an error. As for the renamed functions,
+# calls from other packages stay silent until they move to the new name.
+.renamed_arg <- function(
+  old,
+  new,
+  new_given,
+  fn,
+  old_name,
+  new_name,
+  env = parent.frame(2L),
+  call = parent.frame()
+) {
+  if (!lifecycle::is_present(old)) {
+    return(new)
+  }
+  if (new_given) {
+    cli::cli_abort(
+      "Give {.arg {new_name}} only; {.arg {old_name}} is its deprecated name.",
+      call = call
+    )
+  }
+  top <- topenv(env)
+  if (!isNamespace(top) || getNamespaceName(top) == "vellum") {
+    lifecycle::deprecate_soft(
+      "0.24.0",
+      paste0(fn, "(", old_name, ")"),
+      paste0(fn, "(", new_name, ")"),
+      user_env = env
+    )
+  }
+  old
+}
+
 #' @rdname vellum-deprecated
 #' @usage NULL
 #' @export
@@ -404,7 +439,6 @@ hexagon_grob <- function(
   size = vl_unit(2, "mm"),
   width = NULL,
   height = NULL,
-  fill = NULL,
   orientation = c("flat", "pointy"),
   gp = vl_gpar(),
   name = NULL,
@@ -414,6 +448,7 @@ hexagon_grob <- function(
   key = NULL,
   meta = NULL,
   col = NULL,
+  fill = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
@@ -498,12 +533,12 @@ loop_grob <- function(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   col = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  key = NULL,
-  meta = NULL,
   default_units = "npc"
 ) {
   .deprecate_alias("loop_grob()", "vl_loop_grob()")
@@ -812,8 +847,8 @@ roundrect_grob <- function(
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  default_units = "npc",
-  rot = 0
+  rot = 0,
+  default_units = "npc"
 ) {
   .deprecate_alias("roundrect_grob()", "vl_roundrect_grob()")
   .forward_deprecated("vl_roundrect_grob")
@@ -887,7 +922,7 @@ scene_model <- function(scene, meta = c("records", "columns")) {
 #' @rdname vellum-deprecated
 #' @usage NULL
 #' @export
-scene_pdf <- function(scene) {
+scene_pdf <- function(scene, dpi = NULL) {
   .deprecate_alias("scene_pdf()", "vl_scene_pdf()")
   .forward_deprecated("vl_scene_pdf")
 }
@@ -918,7 +953,7 @@ scene_png <- function(
 #' @rdname vellum-deprecated
 #' @usage NULL
 #' @export
-scene_raster <- function(scene, cvd = "none", dpi = NULL) {
+scene_raster <- function(scene, cvd = "none", dpi = NULL, scale = 1) {
   .deprecate_alias("scene_raster()", "vl_scene_raster()")
   .forward_deprecated("vl_scene_raster")
 }
@@ -979,7 +1014,6 @@ sector_grob <- function(
   r1 = 0.5,
   theta0 = 0,
   theta1 = 2 * pi,
-  fill = NULL,
   arrow = NULL,
   sketch = NULL,
   gp = vl_gpar(),
@@ -990,6 +1024,7 @@ sector_grob <- function(
   key = NULL,
   meta = NULL,
   col = NULL,
+  fill = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,

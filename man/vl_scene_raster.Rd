@@ -4,7 +4,7 @@
 \alias{vl_scene_raster}
 \title{Read a rendered scene back as pixels}
 \usage{
-vl_scene_raster(scene, cvd = "none", dpi = NULL)
+vl_scene_raster(scene, cvd = "none", dpi = NULL, scale = 1)
 }
 \arguments{
 \item{scene}{A \code{\link[=vl_scene]{vl_scene()}} (or anything with an \code{\link[=as_vellum_scene]{as_vellum_scene()}} method).}
@@ -28,6 +28,15 @@ is a 1800 by 1200 pixel PNG. The layout does not change with it, since
 absolute units cover more pixels. A raster gains pixels and an SVG's
 \code{width} and \code{height} attributes, which are pixels, grow with it; a PDF's
 page size in points does not. \code{scale} multiplies it.}
+
+\item{scale}{Resolution multiplier (default \code{1}). \code{scale = 2} renders at twice
+the device pixels while keeping the \strong{same physical size} — the retina /
+\code{ggsave(scaling=)} idiom. It multiplies \code{dpi}, so absolute units (\code{mm},
+\code{pt}, \verb{in}) cover proportionally more pixels and nothing about the layout
+changes; text does not get relatively bigger or smaller. A raster gains
+pixels, and an SVG's \code{width} and \code{height} attributes, which are pixels,
+grow with it (its \code{viewBox} grows too, so the drawing is the same); a
+PDF's page size in points is unchanged.}
 }
 \value{
 \code{vl_scene_raster()}: an integer array of dimension \code{c(4, width, height)}.

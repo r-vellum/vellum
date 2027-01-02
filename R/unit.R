@@ -724,12 +724,15 @@ vec_arith.vellum_unit.MISSING <- function(op, x, y, ...) {
 .vsize <- function(v) if (vl_is_unit(v)) vctrs::vec_size(v) else length(v)
 
 # Common length for two coordinate vectors, allowing length-1 recycling.
-.coord_n <- function(x, y) {
+.coord_n <- function(x, y, call = parent.frame()) {
   nx <- .vsize(x)
   ny <- .vsize(y)
   n <- max(nx, ny)
   if (!(nx %in% c(1L, n) && ny %in% c(1L, n))) {
-    stop("`x` and `y` must have the same length", call. = FALSE)
+    cli::cli_abort(
+      "{.arg x} and {.arg y} must have the same length, or one of them length 1, not {nx} and {ny}.",
+      call = call
+    )
   }
   n
 }

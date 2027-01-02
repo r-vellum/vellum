@@ -37,13 +37,13 @@ test_that("spread grows coverage and dynspread picks a bounded radius", {
   expect_lte(alpha_n(dy), alpha_n(vl_spread(g, px = 3)))
 })
 
-test_that("spread / dynspread are no-ops on px 0 and non-raster grobs", {
+test_that("spread / dynspread are no-ops on px 0 and refuse non-raster grobs", {
   g <- vl_datashade_segments(0, 0, 1, 1, width = 16, height = 16)
   expect_identical(vl_spread(g, px = 0)@rgba, g@rgba)
-  # a non-raster grob passes through untouched
   r <- vl_rect_grob()
-  expect_identical(vl_spread(r), r)
-  expect_identical(vl_dynspread(r), r)
+  expect_error(vl_spread(r), "`grob`\\s+must\\s+be\\s+a\\s+raster\\s+grob")
+  expect_error(vl_dynspread(r), "`grob`\\s+must\\s+be\\s+a\\s+raster\\s+grob")
+  expect_error(vl_spread("x"), "`grob`")
   expect_error(vl_spread(g, px = -1), "px")
   expect_error(vl_dynspread(g, threshold = 2), "threshold")
 })

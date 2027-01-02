@@ -117,13 +117,13 @@ test_that("a weight resolves to that face file of a multi-weight family", {
   # measurement follows the weight (light, regular and bold differ in width)
   w <- vapply(
     list(300, 400, 700),
-    function(wt) vl_strwidth("Hamburg", family = fam, fontweight = wt),
+    function(wt) vl_strwidth("Hamburg", fontfamily = fam, fontweight = wt),
     numeric(1)
   )
   expect_identical(length(unique(w)), 3L)
   expect_identical(
-    vl_strwidth("Hamburg", family = fam, fontweight = 700),
-    vl_strwidth("Hamburg", family = fam, fontface = "bold")
+    vl_strwidth("Hamburg", fontfamily = fam, fontweight = 700),
+    vl_strwidth("Hamburg", fontfamily = fam, fontface = "bold")
   )
   # grobwidth of a weighted text grob uses the weight too
   g_light <- vl_text_grob(
@@ -140,8 +140,12 @@ test_that("a weight resolves to that face file of a multi-weight family", {
 test_that("rich labels take the weight as their base", {
   fam <- multi_weight_family()
   skip_if(is.null(fam), "no family with light, regular and bold faces")
-  w_light <- vl_strwidth(vl_md("Ham**burg**"), family = fam, fontweight = 300)
-  w_reg <- vl_strwidth(vl_md("Ham**burg**"), family = fam)
+  w_light <- vl_strwidth(
+    vl_md("Ham**burg**"),
+    fontfamily = fam,
+    fontweight = 300
+  )
+  w_reg <- vl_strwidth(vl_md("Ham**burg**"), fontfamily = fam)
   expect_false(identical(w_light, w_reg))
 })
 
@@ -167,8 +171,8 @@ test_that("a weight the family lacks snaps to its nearest face", {
   expect_identical(vellum:::.snap_weight(fam, FALSE, "bold"), "bold")
   expect_identical(vellum:::.snap_weight("No Such Family", FALSE, 300L), 300L)
   expect_identical(
-    vl_strwidth("Hamburg", family = fam, fontweight = 300),
-    vl_strwidth("Hamburg", family = fam)
+    vl_strwidth("Hamburg", fontfamily = fam, fontweight = 300),
+    vl_strwidth("Hamburg", fontfamily = fam)
   )
 })
 
@@ -186,7 +190,7 @@ test_that("a face added to a family after it was drawn is drawn from then on", {
   # bold is asked for before its file is added: the face it matched then
   # (another font's) must not be remembered
   bold_before <- suppressWarnings(
-    vl_strwidth("Hamburg", family = "Aller", fontface = "bold")
+    vl_strwidth("Hamburg", fontfamily = "Aller", fontface = "bold")
   )
   systemfonts::add_fonts(file.path(dir, "Aller_Bd.ttf"))
   expect_identical(vellum:::.snap_weight("Aller", FALSE, 700L), 700L)
@@ -195,11 +199,11 @@ test_that("a face added to a family after it was drawn is drawn from then on", {
     vellum:::.font_file("Aller", FALSE, "bold")$path,
     bold_file
   )
-  bold_after <- vl_strwidth("Hamburg", family = "Aller", fontface = "bold")
+  bold_after <- vl_strwidth("Hamburg", fontfamily = "Aller", fontface = "bold")
   expect_false(identical(bold_after, bold_before))
   expect_identical(
-    vl_strwidth("Hamburg", family = "Aller", fontweight = 700),
-    vl_strwidth("Hamburg", family = "Aller", fontface = "bold")
+    vl_strwidth("Hamburg", fontfamily = "Aller", fontweight = 700),
+    vl_strwidth("Hamburg", fontfamily = "Aller", fontface = "bold")
   )
 })
 
@@ -307,7 +311,7 @@ test_that("Helvetica Neue at weight 900 is not the condensed face", {
     "Helvetica Neue with a condensed black face not installed"
   )
   expect_identical(
-    vl_strwidth("Hamburg", family = "Helvetica Neue", fontweight = 900),
-    vl_strwidth("Hamburg", family = "Helvetica Neue", fontweight = 700)
+    vl_strwidth("Hamburg", fontfamily = "Helvetica Neue", fontweight = 900),
+    vl_strwidth("Hamburg", fontfamily = "Helvetica Neue", fontweight = 700)
   )
 })

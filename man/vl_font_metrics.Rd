@@ -5,19 +5,21 @@
 \title{Font metrics}
 \usage{
 vl_font_metrics(
-  family = "",
+  fontfamily = "",
   fontface = "plain",
   fontsize = 12,
   cex = 1,
   unit = "in",
   features = NULL,
   fontweight = NULL,
-  lineheight = NULL
+  lineheight = NULL,
+  family = lifecycle::deprecated()
 )
 }
 \arguments{
-\item{family}{Font family (e.g. \code{"sans"}, \code{"serif"}, \code{"mono"}, or a specific
-family name). \code{""} uses the system default.}
+\item{fontfamily}{Font family (e.g. \code{"sans"}, \code{"serif"}, \code{"mono"}, or a
+specific family name), as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{fontfamily}. \code{""} uses the
+system default.}
 
 \item{fontface}{One of \code{"plain"}, \code{"bold"}, \code{"italic"}, \code{"bold.italic"},
 or a number from 1 to 4 for them, as in \code{\link[=vl_gpar]{vl_gpar()}}.}
@@ -39,6 +41,8 @@ use the same features as drawing, or reserved space will not match.}
 \item{lineheight}{Distance between the baselines of a multi-line label, as
 a multiple of the font size, as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{lineheight}. \code{NULL}
 (default) uses 1.2, the spacing text is drawn at when its gp sets none.}
+
+\item{family}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{fontfamily}.}
 }
 \value{
 A data frame in \code{unit}, one row per size, in order (one row for a
@@ -57,7 +61,7 @@ baseline (positive), the ink depth of descending letters.
 \description{
 \code{vl_font_metrics()} reports the vertical metrics of a font as vellum draws
 it: the font is resolved and shaped exactly as a text grob with the same
-\code{family}, \code{fontface}, \code{fontweight} and size is, so the numbers describe the
+\code{fontfamily}, \code{fontface}, \code{fontweight} and size is, so the numbers describe the
 line box drawn text sits in. Use it to place things relative to a baseline,
 or to size a box on the font's ascent rather than on the whole line box.
 }
@@ -78,9 +82,9 @@ baseline, which corresponds to \code{descender}, not to the line box's
 \examples{
 vl_font_metrics(fontsize = 8, unit = "mm")
 # One line of text is ascent + descent tall
-m <- vl_font_metrics(family = "serif", fontsize = 20, unit = "pt")
+m <- vl_font_metrics(fontfamily = "serif", fontsize = 20, unit = "pt")
 m[["ascent"]] + m[["descent"]]
-vl_strheight("Text", family = "serif", fontsize = 20, unit = "pt")
+vl_strheight("Text", fontfamily = "serif", fontsize = 20, unit = "pt")
 # One row per size
 vl_font_metrics(fontsize = c(8, 10, 12), unit = "mm")
 }

@@ -15,7 +15,7 @@ vl_scene_png(
   dpi = NULL
 )
 
-vl_scene_pdf(scene)
+vl_scene_pdf(scene, dpi = NULL)
 }
 \arguments{
 \item{scene}{A \code{\link[=vl_scene]{vl_scene()}}, or anything with an \code{\link[=as_vellum_scene]{as_vellum_scene()}} method.}

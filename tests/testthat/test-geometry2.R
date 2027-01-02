@@ -502,3 +502,13 @@ test_that("a malformed viewbox is rejected", {
   expect_error(vl_svg_grob(STAR, viewbox = c(0, 0, -1, 5)), "positive")
   expect_error(vl_svg_grob(STAR, viewbox = "1 2 3"), "four numbers")
 })
+
+test_that("vl_contour_grob() refuses anything but vl_contour() output", {
+  expect_error(vl_contour_grob(list()), "`contours`\\s+must\\s+be")
+  expect_error(
+    vl_contour_grob(data.frame(x = 1, y = 1)),
+    "Missing\\s+column:\\s+id"
+  )
+  empty <- vl_contour(matrix(0, 3, 3), levels = 1)
+  expect_identical(vl_contour_grob(empty), list())
+})

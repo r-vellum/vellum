@@ -7,36 +7,39 @@
 \usage{
 vl_strwidth(
   label,
-  family = "",
-  fontface = "plain",
-  fontsize = 12,
-  cex = 1,
-  unit = "in",
-  features = NULL,
-  fontweight = NULL
-)
-
-vl_strheight(
-  label,
-  family = "",
+  fontfamily = "",
   fontface = "plain",
   fontsize = 12,
   cex = 1,
   unit = "in",
   features = NULL,
   fontweight = NULL,
-  lineheight = NULL
+  family = lifecycle::deprecated()
+)
+
+vl_strheight(
+  label,
+  fontfamily = "",
+  fontface = "plain",
+  fontsize = 12,
+  cex = 1,
+  unit = "in",
+  features = NULL,
+  fontweight = NULL,
+  lineheight = NULL,
+  family = lifecycle::deprecated()
 )
 }
 \arguments{
 \item{label}{Character vector of strings to measure, or a rich label from
 \code{\link[=vl_md]{vl_md()}} (or a list of them). Rich labels are measured with the same run
 composition the renderer draws, so super/subscripts and bold runs are
-accounted for; \code{family}/\code{fontface}/\code{fontsize} then supply the \emph{base} style
-the label's runs are relative to.}
+accounted for; \code{fontfamily}/\code{fontface}/\code{fontsize} then supply the \emph{base}
+style the label's runs are relative to.}
 
-\item{family}{Font family (e.g. \code{"sans"}, \code{"serif"}, \code{"mono"}, or a specific
-family name). \code{""} uses the system default.}
+\item{fontfamily}{Font family (e.g. \code{"sans"}, \code{"serif"}, \code{"mono"}, or a
+specific family name), as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{fontfamily}. \code{""} uses the
+system default.}
 
 \item{fontface}{One of \code{"plain"}, \code{"bold"}, \code{"italic"}, \code{"bold.italic"},
 or a number from 1 to 4 for them, as in \code{\link[=vl_gpar]{vl_gpar()}}.}
@@ -53,6 +56,8 @@ use the same features as drawing, or reserved space will not match.}
 
 \item{fontweight}{Font weight, \code{100} to \code{900} or a CSS weight name, as in
 \code{\link[=vl_gpar]{vl_gpar()}}. \code{NULL} (default) uses the weight \code{fontface} implies.}
+
+\item{family}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{fontfamily}.}
 
 \item{lineheight}{Distance between the baselines of a multi-line label, as
 a multiple of the font size, as \code{\link[=vl_gpar]{vl_gpar()}}'s \code{lineheight}. \code{NULL}
