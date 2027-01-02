@@ -2616,17 +2616,27 @@ fn split_elements(s: &str) -> Option<Vec<&str>> {
     (depth == 0).then_some(out)
 }
 
-/// `s` with every `url(#id)` whose id is in `map` pointed at the mapped id.
+/// `s` with every reference to an id in `map` -- a `url(#id)` (clip paths,
+/// masks, paints, filters) or an `href="#id"` (the `<use>` of a text glyph) --
+/// pointed at the mapped id.
 fn remap_urls(s: &str, map: &HashMap<String, String>) -> String {
     if map.is_empty() {
         return s.to_string();
     }
+    const REFS: [(&str, char); 2] = [("url(#", ')'), ("href=\"#", '"')];
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
-    while let Some(k) = rest.find("url(#") {
-        let (head, tail) = rest.split_at(k + 5);
+    loop {
+        let next = REFS
+            .iter()
+            .filter_map(|&(open, close)| rest.find(open).map(|k| (k, open.len(), close)))
+            .min_by_key(|&(k, _, _)| k);
+        let Some((k, len, close)) = next else {
+            break;
+        };
+        let (head, tail) = rest.split_at(k + len);
         out.push_str(head);
-        match tail.find(')') {
+        match tail.find(close) {
             Some(e) => {
                 let id = &tail[..e];
                 out.push_str(map.get(id).map_or(id, |v| v.as_str()));
@@ -3600,6 +3610,8 @@ mod tests {
         let m: HashMap<String, String> = [("p1".to_string(), "p0".to_string())].into();
         let got = remap_urls("url(#p1) url(#p10) url(#p1", &m);
         assert_eq!(got, "url(#p0) url(#p10) url(#p1");
+        let got = remap_urls("<use href=\"#p1\"/><use href=\"#p10\"/> url(#p1)", &m);
+        assert_eq!(got, "<use href=\"#p0\"/><use href=\"#p10\"/> url(#p0)");
     }
 
     #[test]
