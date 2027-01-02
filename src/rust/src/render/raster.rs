@@ -1622,8 +1622,6 @@ impl RenderBackend for RasterBackend {
     }
 }
 
-// --- SVG backend ------------------------------------------------------------
-
 #[cfg(test)]
 mod tests {
     use super::*;

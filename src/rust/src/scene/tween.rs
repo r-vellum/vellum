@@ -46,8 +46,7 @@ use crate::render::{png_pixel_dims, save_png, straight_rgba, RasterBackend};
 /// The eased interpolation fraction for one frame, **per property class**.
 ///
 /// A single curve for the whole scene is the special case where all four are
-/// equal, which is what an animation with one `ease_aes()` sends and what keeps
-/// its output byte-identical. Splitting them lets position arrive on, say,
+/// equal, which is what an animation with one `ease_aes()` sends. Splitting them lets position arrive on, say,
 /// `cubic-in-out` while colour crossfades `linear`.
 ///
 /// The classes, and what picks each:
@@ -1690,7 +1689,7 @@ fn batch_pair(a: &Node, b: &Node, pairs: &[(usize, usize)], fr: &Fracs) -> Node 
 //   (`Plan::order_b`).
 // * Unkeyed nodes (axes, grid, legend, unkeyed marks) pair in order within their
 //   class -- same viewport, variant and role. A class with the same number of
-//   nodes in both keyframes pairs one to one, as before; a class whose count
+//   nodes in both keyframes pairs one to one; a class whose count
 //   differs cannot be matched, so its nodes switch whole at the midpoint.
 //
 // Two keyframes whose nodes line up one to one with identical keys (the common
@@ -3058,8 +3057,7 @@ fn render_animation(
         }
         // The three per-aesthetic schedules are parallel to `frac` (the positional
         // one). The R wrapper defaults each to `frac`, so a single-curve animation
-        // sends four identical vectors and every class lerps on the same `t` --
-        // byte-identical to the pre-split behaviour.
+        // sends four identical vectors and every class lerps on the same `t`.
         for (name, v) in [
             ("frac_col", frac_col),
             ("frac_size", frac_size),

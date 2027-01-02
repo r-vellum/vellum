@@ -245,7 +245,7 @@ impl SvgBackend {
                 let stops_xml = svg_stops(stops);
                 let s = svg_spread(*extend);
                 // SVG's `fx`/`fy` default to `cx`/`cy` and `fr` to 0, so a concentric
-                // gradient omits them — keeping its output byte-identical to before.
+                // gradient omits them.
                 let focal = if *fr != 0.0 || *fx != *cx || *fy != *cy {
                     format!(" fx=\"{fx}\" fy=\"{fy}\" fr=\"{fr}\"")
                 } else {
@@ -312,7 +312,7 @@ impl SvgBackend {
         // Accessibility: when a scene name/description is set, mark the root as an
         // image with an accessible name+description via `role="img"` +
         // `aria-labelledby`, and emit `<title>`/`<desc>` as the first children
-        // (the placement AT expects). Absent => byte-identical to before.
+        // (the placement AT expects). Without either, the root has neither.
         let mut svg_attrs = String::new();
         let mut a11y_head = String::new();
         if self.a11y_title.is_some() || self.a11y_desc.is_some() {
@@ -406,7 +406,7 @@ impl SvgBackend {
         circle: bool,
     ) -> String {
         // Lengths in the element's own units: scaled (and rounded) when baked,
-        // otherwise written exactly as before.
+        // otherwise written as given.
         let len = |v: f32| -> String {
             match bake {
                 Some(k) if k != 1.0 => {
@@ -1178,7 +1178,7 @@ impl RenderBackend for SvgBackend {
         // outer `<g data-vellum-panel>` that will carry the hoisted clip (added
         // lazily from the first clipped element, in `emit`) and stays untransformed,
         // and an inner `<g data-vellum-pan>` a host can transform. Otherwise a single
-        // `<g data-vellum-panel>` as before.
+        // `<g data-vellum-panel>`.
         let pan = pannable && !self.pan_active;
         self.node_stack.push(String::new());
         self.frames.push(false);
@@ -1844,13 +1844,11 @@ pub(crate) fn xml_escape(s: &str) -> Cow<'_, str> {
     Cow::Owned(out)
 }
 
-// --- PDF backend (krilla) ---------------------------------------------------
-
 /// Split a text run's face string into its fontface part and the SVG
 /// `font-weight` attribute. The R side appends a numeric weight as
 /// `"<face>@<weight>"` when `fontweight` is set (e.g. `"italic@300"`); that
 /// number is the attribute. Without a suffix the face name decides: bold or
-/// nothing, exactly as before weights existed.
+/// nothing.
 fn face_weight_attr(face: &str) -> (&str, String) {
     match face.split_once('@') {
         Some((f, w)) => match w.parse::<u16>() {

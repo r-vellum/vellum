@@ -441,8 +441,7 @@ pub(super) struct TextNode {
     pub(super) spans: Vec<crate::render::TextSpan>,
     /// Optional halo (shadowtext): `(colour, width_px)`. The glyph outlines are
     /// stroked in this colour *under* the fill, so a label stays legible over
-    /// busy marks or map imagery. `None` (the default) leaves every backend's
-    /// text path byte-for-byte as it was.
+    /// busy marks or map imagery. `None` (the default) draws no halo.
     pub(super) halo: Option<(Rgba, f64)>,
     /// Source string + font descriptor, for vector backends that emit real
     /// `<text>` / embedded glyphs rather than filled outlines.
@@ -456,7 +455,7 @@ pub(super) struct TextNode {
     /// `TextRun::lineheight`.
     pub(super) lineheight: f64,
     /// Optional baseline path. `None` (every ordinary label) places the glyph
-    /// run at `(x, y)` exactly as before. `Some` walks the polyline by arc
+    /// run at `(x, y)`. `Some` walks the polyline by arc
     /// length and places each glyph at its pen position along it, rotated to
     /// the local tangent — see `TextPath`.
     pub(super) tpath: Option<TextPath>,

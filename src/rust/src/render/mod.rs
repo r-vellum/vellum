@@ -252,7 +252,7 @@ pub struct TextRun<'a> {
     pub gcolor: &'a [Rgba],
     /// Filled rectangles drawn with the label (fraction bars and radical
     /// overbars of a `vl_tex()` label), in the glyphs' frame. Empty for every
-    /// other label, which then renders exactly as before.
+    /// other label.
     pub rules: &'a [TextRule],
     /// One character per glyph for PDF text extraction when `label` is not
     /// that (a `vl_tex()` label's `label` is its TeX source). Empty: `label`.
@@ -1186,8 +1186,6 @@ fn mask_gray_rgba(pm: &Pixmap, kind: MaskKind) -> Vec<u8> {
     }
     out
 }
-
-// --- SVG serialization helpers ----------------------------------------------
 
 /// The four device-space corners of a `w`x`h` rect placed by `t`, ordered
 /// TL, TR, BR, BL. Shared by the SVG (`clip_shape_d`) and PDF (`clip_rect_kpath`)

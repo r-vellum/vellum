@@ -405,8 +405,8 @@ pub fn ribbon_contours(
                     // cannot bulge past the join on either side, and reaching
                     // `back` in gives a positive-area overlap with both pieces
                     // rather than edge-on contact. Skipped entirely at constant
-                    // width, where the chords are perpendicular, the lens has no
-                    // area, and the old output must stay byte-for-byte identical.
+                    // width, where the chords are perpendicular and the lens has no
+                    // area.
                     if tilt > EPS_PT {
                         let r = 0.6 * h[i];
                         push_ccw(

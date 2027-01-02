@@ -867,7 +867,7 @@ mod tests {
                 assert!((crossing(&p, y, want) - want).abs() < 0.05, "y = {y}");
             }
         }
-        // and within PRECISE_PX it is built as before (~4 degree chords)
+        // and within PRECISE_PX it is built of ~4 degree chords
         let near = sector_path(100.0, 100.0, 0.0, 50.0, 0.0, half).unwrap();
         // (23 chords out, 24 points back, the start)
         assert_eq!(near.len(), 1 + 23 + 24 + 1);

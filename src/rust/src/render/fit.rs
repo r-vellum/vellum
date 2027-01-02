@@ -489,7 +489,7 @@ pub(super) fn dims(pm: &Pixmap) -> (u32, u32) {
 /// Lines are split where they cross the box's edge lines and each piece is
 /// clamped into the box: a piece outside collapses onto the edge, which leaves
 /// the winding number of every point inside the box unchanged, so a fill (either
-/// rule) covers the box exactly as before. A curve wholly inside the box is kept;
+/// rule) covers the box exactly as the unfitted path does. A curve wholly inside the box is kept;
 /// one wholly to one side of it is replaced by its chord (the region between
 /// them lies on that side too); one that straddles the edge is split until it
 /// is one or the other, or small enough that its chord is as good.
@@ -689,12 +689,12 @@ pub(crate) fn fitted_fill<'a>(
 // way tiny-skia did: librsvg, poppler and browsers draw nothing for a circle of
 // radius 1e10 px or a line from -1e12 to 1e12, where PNG (fitted above) draws
 // the visible part. So the vector backends fit far geometry the same way, with
-// the same threshold, and still write every ordinary path exactly as before.
+// the same threshold, and write every ordinary path unchanged.
 
 /// What a vector backend draws for a filled path.
 pub(super) enum VecFill {
     /// The path as given, under its own transform: in range (or not finite,
-    /// which each backend already handles as before).
+    /// which each backend handles itself).
     Keep,
     /// This path under this transform instead.
     Draw(Path, Transform),
