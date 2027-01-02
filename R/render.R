@@ -68,7 +68,22 @@ vl_render <- function(
     ))
   }
   text <- match.arg(text)
+  .check_string(path, "path", allow_null = FALSE)
   ext <- tolower(tools::file_ext(path))
+  # The format comes first, so a wrong path fails before the other arguments
+  # warn and before the scene compiles.
+  if (!ext %in% .render_exts) {
+    cli::cli_abort(
+      c(
+        if (nzchar(ext)) {
+          "Unsupported output format {.val {ext}}."
+        } else {
+          "{.arg path} has no file extension to take the format from."
+        },
+        i = "Use {.or {.file {paste0('.', .render_exts)}}}."
+      )
+    )
+  }
   if (ext %in% c("jpg", "jpeg")) {
     .check_quality(quality)
   }
@@ -85,12 +100,32 @@ vl_render <- function(
     jpeg = s$render_jpeg(path, as.integer(quality)),
     svg = s$render_svg(path, identical(text, "outline")),
     pdf = s$render_pdf(path),
-    pptx = .write_pptx(list(s), path, text, scene@title),
-    cli::cli_abort(
-      "Unsupported output format {.val {ext}}; use .png, .tiff, .jpg, .svg, .pdf, or .pptx."
-    )
+    pptx = .write_pptx(list(s), path, text, scene@title)
   )
   .emit_degrade_warnings(warns)
+  invisible(path)
+}
+
+# The file extensions `vl_render()` writes.
+.render_exts <- c("png", "tif", "tiff", "jpg", "jpeg", "svg", "pdf", "pptx")
+
+# A multi-page writer's `path` is NULL (return the bytes) or a file with the
+# one extension it writes, checked before any page compiles.
+.check_pages_path <- function(path, ext, call = parent.frame()) {
+  if (is.null(path)) {
+    return(invisible(NULL))
+  }
+  .check_string(path, "path", call = call)
+  got <- tolower(tools::file_ext(path))
+  if (!identical(got, ext)) {
+    cli::cli_abort(
+      c(
+        "{.arg path} must end in {.file .{ext}}, not {.val {basename(path)}}.",
+        i = "This writes only {toupper(ext)}; use {.fn vl_render} for other formats."
+      ),
+      call = call
+    )
+  }
   invisible(path)
 }
 
