@@ -52,7 +52,7 @@ refresh; re-check the PDF snapshot tests after any bump.
    accepts the pruned crate), replaces crates that `Cargo.lock` lists but no
    target builds (such as `euclid`, locked only through a weak `kurbo`
    feature) with a manifest-only stub, packs `src/rust/vendor.tar.xz` (top-level
-   `vendor/`, `xz -9e`), and removes the working dir. The pruning halves
+   `vendor/`, `xz` preset 9e with `lc=4,pb=0`), and removes the working dir. The pruning halves
    the tarball (CRAN caps a package at 5 MB), so never repack it by hand.
    It never edits the lockfile — so it can't silently drift the versions.
 4. **Check the MSRV**: if the new crate needs a newer `rustc`, bump both the

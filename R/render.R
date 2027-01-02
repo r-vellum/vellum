@@ -14,10 +14,11 @@ NULL
 #'   white, and its header declares the scene's resolution rounded to whole
 #'   dots per inch. Prefer PNG or TIFF where you can: a plot's flat colours and
 #'   sharp edges are what JPEG compresses worst. The JPEG encoder is based in
-#'   part on the work of the Independent JPEG Group. A PDF page has the
-#'   scene's physical size. A page side over 200 inches (14,400 pt) is valid
-#'   PDF, but Adobe Acrobat and some other viewers shrink or refuse such a
-#'   page, as vellum writes no `UserUnit` entry to scale it.
+#'   part on the work of the Independent JPEG Group.
+#'
+#'   A PDF page has the scene's physical size. A page side over 200 inches
+#'   (14,400 pt) is valid PDF, but Adobe Acrobat and some other viewers shrink
+#'   or refuse such a page, as vellum writes no `UserUnit` entry to scale it.
 #' @param text For SVG and PowerPoint output, how text is written: `"native"`
 #'   (default) emits selectable, editable text referencing system fonts,
 #'   `"outline"` emits glyph outlines (pixel-faithful, identical to the
