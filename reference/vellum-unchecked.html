@@ -275,7 +275,8 @@ by the batched grobs, as a colour is.</p></dd>
 
 <dt id="arg-lty">lty<a class="anchor" aria-label="anchor" href="#arg-lty"></a></dt>
 <dd><p>Line type: a name (<code>"solid"</code>, <code>"dashed"</code>, <code>"dotted"</code>, <code>"dotdash"</code>,
-<code>"longdash"</code>, <code>"twodash"</code>), an integer code <code>0:6</code>, a hex dash string (e.g.
+<code>"longdash"</code>, <code>"twodash"</code>), an integer code <code>0:6</code> (larger whole numbers
+cycle back through <code>1:6</code>, as in grid), a hex dash string (e.g.
 <code>"44"</code>), or a numeric vector of on/off dash lengths. Dash lengths scale with
 <code>lwd</code>. A character vector of several line types, or a list of them, is
 taken per element by the batched grobs.</p></dd>

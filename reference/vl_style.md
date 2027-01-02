@@ -77,10 +77,11 @@ vl_style(
 - lty:
 
   Line type: a name (`"solid"`, `"dashed"`, `"dotted"`, `"dotdash"`,
-  `"longdash"`, `"twodash"`), an integer code `0:6`, a hex dash string
-  (e.g. `"44"`), or a numeric vector of on/off dash lengths. Dash
-  lengths scale with `lwd`. A character vector of several line types, or
-  a list of them, is taken per element by the batched grobs.
+  `"longdash"`, `"twodash"`), an integer code `0:6` (larger whole
+  numbers cycle back through `1:6`, as in grid), a hex dash string (e.g.
+  `"44"`), or a numeric vector of on/off dash lengths. Dash lengths
+  scale with `lwd`. A character vector of several line types, or a list
+  of them, is taken per element by the batched grobs.
 
 - lineend:
 
