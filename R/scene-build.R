@@ -238,7 +238,8 @@ vellum_scene <- S7::new_class(
 # Put the scene into building mode and guarantee it owns its build tree (forking
 # a stale handle first). All mutating ops (push/draw/pop) go through this; it
 # returns a scene whose `@bstate` is present and owned.
-.ensure_building <- function(scene) {
+.ensure_building <- function(scene, call = parent.frame()) {
+  scene <- .as_build_scene(scene, call = call)
   bs <- scene@bstate
   if (is.null(bs)) {
     # materialised -> reopen a fresh, owned build tree
@@ -248,6 +249,27 @@ vellum_scene <- S7::new_class(
     return(scene)
   }
   if (identical(bs$gen, bs$build$owner_gen)) scene else .fork(scene)
+}
+
+# The scene a builder (`vl_push()`, `vl_draw()`, `vl_pop()`) works on: a
+# vellum scene, or anything with an `as_vellum_scene()` method, coerced. Any
+# other value is an error here rather than an S7 dispatch error at render.
+.as_build_scene <- function(scene, call = parent.frame()) {
+  if (S7::S7_inherits(scene, vellum_scene)) {
+    return(scene)
+  }
+  tryCatch(
+    as_vellum_scene(scene),
+    S7_error_method_not_found = function(e) {
+      cli::cli_abort(
+        c(
+          "{.arg scene} must be a scene from {.fn vl_scene}, not {.obj_type_friendly {scene}}.",
+          i = "Or an object with an {.fn as_vellum_scene} method."
+        ),
+        call = call
+      )
+    }
+  )
 }
 
 # --- scene construction + functional builder --------------------------------
@@ -441,6 +463,11 @@ vl_describe <- function(scene, title, desc, id_prefix) {
 #' @param vp A [vl_viewport()].
 #' @export
 vl_push <- function(scene, vp) {
+  if (!S7::S7_inherits(vp, class_viewport)) {
+    cli::cli_abort(
+      "{.arg vp} must be a viewport from {.fn vl_viewport}, not {.obj_type_friendly {vp}}."
+    )
+  }
   scene <- .ensure_building(scene)
   bs <- scene@bstate
   k <- length(bs$open)
