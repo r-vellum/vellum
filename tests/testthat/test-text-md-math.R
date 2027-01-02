@@ -124,11 +124,11 @@ test_that("tall math grows the line; the box holds the ink and rules", {
   # measure == draw
   lab <- vl_md("ratio $\\frac{a}{b}$ and $\\sqrt{x}$")
   expect_equal(
-    vl_strwidth(lab, fontsize = 20, unit = "pt"),
+    vl_strwidth(lab, fontsize = 20, units = "pt"),
     .label_compose(lab, "", "plain", 20, "black")$w
   )
   expect_equal(
-    vl_strheight(lab, fontsize = 20, unit = "pt"),
+    vl_strheight(lab, fontsize = 20, units = "pt"),
     .label_compose(lab, "", "plain", 20, "black")$h
   )
 })
@@ -211,7 +211,7 @@ test_that("a multi-line md label stays in its box under any vjust", {
     range(which(apply(ink, 2, any)))
   }
   px <- dpi / 72
-  h <- vl_strheight(vl_md("First\nSecond\nThird"), fontsize = 20, unit = "pt")
+  h <- vl_strheight(vl_md("First\nSecond\nThird"), fontsize = 20, units = "pt")
   # y = 72pt from the bottom: top-justified ink hangs below it, within h.
   top <- ink_rows("top")
   ytop <- 2 * dpi - 72 * px
@@ -268,8 +268,8 @@ test_that("plain strings in a rich list are drawn literally", {
     expect_identical(g@label[[2]]@text, x)
     # Measured as the plain string, and drawn as it.
     expect_equal(
-      vl_strwidth(labs, fontsize = 12, unit = "pt")[2],
-      vl_strwidth(x, fontsize = 12, unit = "pt"),
+      vl_strwidth(labs, fontsize = 12, units = "pt")[2],
+      vl_strwidth(x, fontsize = 12, units = "pt"),
       tolerance = 1e-6
     )
   }

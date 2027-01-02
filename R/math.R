@@ -74,7 +74,7 @@
 #'     vl_tex("\\sum_{i=1}^n x_i^2", display = TRUE),
 #'     gp = vl_gpar(fontsize = 16)
 #'   ))
-#' vl_strwidth(vl_tex("\\frac{a}{b}"), fontsize = 12, unit = "pt")
+#' vl_strwidth(vl_tex("\\frac{a}{b}"), fontsize = 12, units = "pt")
 #' @export
 vl_tex <- function(x, display = FALSE) {
   if (!is.logical(display) || length(display) != 1L || is.na(display)) {

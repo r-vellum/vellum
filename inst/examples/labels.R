@@ -125,7 +125,7 @@ gap <- vl_empty_region(cloud, grid = 260)
 # The region also comes back in millimetres, which is exactly the absolute
 # measure Phase 10's wrapping wants -- so the annotation can be fitted to the
 # gap that was just found, rather than to a width guessed in advance.
-gap_mm <- vl_empty_region(cloud, grid = 260, unit = "mm")
+gap_mm <- vl_empty_region(cloud, grid = 260, units = "mm")
 legend <- cloud |>
   vl_draw(vl_rect_grob(
     x = mean(gap[c("x0", "x1")]),
