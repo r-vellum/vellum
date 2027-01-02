@@ -59,8 +59,8 @@ vl_roundrect_grob(
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  default_units = "npc",
-  rot = 0
+  rot = 0,
+  default_units = "npc"
 )
 
 vl_lines_grob(
@@ -173,7 +173,6 @@ vl_hexagon_grob(
   size = vl_unit(2, "mm"),
   width = NULL,
   height = NULL,
-  fill = NULL,
   orientation = c("flat", "pointy"),
   gp = vl_gpar(),
   name = NULL,
@@ -183,6 +182,7 @@ vl_hexagon_grob(
   key = NULL,
   meta = NULL,
   col = NULL,
+  fill = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
@@ -196,7 +196,6 @@ vl_sector_grob(
   r1 = 0.5,
   theta0 = 0,
   theta1 = 2 * pi,
-  fill = NULL,
   arrow = NULL,
   sketch = NULL,
   gp = vl_gpar(),
@@ -207,6 +206,7 @@ vl_sector_grob(
   key = NULL,
   meta = NULL,
   col = NULL,
+  fill = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
@@ -226,12 +226,12 @@ vl_loop_grob(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   col = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  key = NULL,
-  meta = NULL,
   default_units = "npc"
 )
 
