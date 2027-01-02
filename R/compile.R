@@ -30,15 +30,26 @@ NULL
   as.numeric(v)
 }
 
-# Map `options(vellum.glyph_bitmap)` to the Rust mode code (0 off / 1 auto / 2 on).
+# Map `options(vellum.glyph_bitmap)` to the Rust mode code (0 off / 1 auto / 2
+# on). Any other value is an error, as for `vellum.simplify`, so a typo such as
+# "yes" cannot pass for "auto".
 .glyph_bitmap_code <- function() {
-  switch(
-    as.character(getOption("vellum.glyph_bitmap", "auto")),
-    off = 0L,
-    on = 2L,
-    auto = 1L,
-    1L
-  )
+  v <- getOption("vellum.glyph_bitmap", "auto")
+  modes <- c(off = 0L, auto = 1L, on = 2L)
+  if (!is.character(v) || length(v) != 1L || !v %in% names(modes)) {
+    given <- if (is.atomic(v) && length(v) == 1L) {
+      "{.val {v}}"
+    } else {
+      "{.obj_type_friendly {v}}"
+    }
+    cli::cli_abort(paste0(
+      "{.code options(vellum.glyph_bitmap)} must be {.val auto}, {.val on} ",
+      "or {.val off}, not ",
+      given,
+      "."
+    ))
+  }
+  modes[[v]]
 }
 
 # The options that change what a render draws, read once per render. They

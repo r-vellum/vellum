@@ -87,6 +87,22 @@ test_that("an invalid simplify option is rejected", {
 })
 
 
+test_that("an unknown glyph_bitmap option is rejected, naming the modes", {
+  s <- vl_scene(1, 1) |> vl_draw(vl_text_grob("a"))
+  for (v in list("yes", TRUE, c("on", "off"), NA_character_)) {
+    withr::with_options(list(vellum.glyph_bitmap = v), {
+      expect_error(
+        vl_scene_raster(s),
+        "vellum\\.glyph_bitmap.*must\\s+be.*auto.*on.*off"
+      )
+    })
+  }
+  # unset means "auto"
+  withr::with_options(list(vellum.glyph_bitmap = NULL), {
+    expect_identical(.glyph_bitmap_code(), 1L)
+  })
+})
+
 # Glyph-bitmap cache for high-distinct-label text. The raster backend rasterises
 # each (glyph, size, colour, sub-pixel phase) once into a sprite and blits it,
 # above a per-render glyph threshold. It is NOT byte-identical to the exact
