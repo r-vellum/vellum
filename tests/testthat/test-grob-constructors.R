@@ -251,3 +251,16 @@ test_that("text_grob keeps label/just/rot", {
   expect_equal(t@just, c("left", "top"))
   expect_equal(t@rot, 90)
 })
+
+test_that("vl_text_grob() checks rot and just when it is built", {
+  expect_error(vl_text_grob("a", rot = "a"), "`rot`")
+  expect_error(vl_text_grob("a", rot = NA), "`rot`")
+  expect_error(vl_text_grob(c("a", "b", "c"), rot = c(0, 90)), "`rot`")
+  expect_error(vl_text_grob("a", just = c(0, 1, 1)), "`just`")
+  expect_error(vl_text_grob("a", just = "middle"), "`just`")
+  expect_error(vl_text_grob("a", just = list()), "`just`")
+  expect_no_error(vl_text_grob(c("a", "b"), rot = c(0, 90)))
+  expect_no_error(vl_text_grob("a", just = c("left", "top")))
+  expect_no_error(vl_text_grob("a", just = c(0, 1.2)))
+  expect_no_error(vl_text_grob("a", just = "top"))
+})

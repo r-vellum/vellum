@@ -176,6 +176,11 @@ test_that("render_all validates its arguments", {
     vl_render_all(batch(3), c("a.png", "b.png")),
     "one entry per scene"
   )
+  paths <- c("a.png", "b.png")
+  expect_error(vl_render_all(batch(2), paths, workers = NA), "`workers`")
+  expect_error(vl_render_all(batch(2), paths, workers = "a"), "`workers`")
+  expect_error(vl_render_all(batch(2), paths, workers = 1.5), "`workers`")
+  expect_error(vl_render_all(batch(2), paths, workers = 0), "`workers`")
 })
 
 test_that("render_all errors when parallel renders fail", {
