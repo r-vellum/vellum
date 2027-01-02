@@ -12,7 +12,9 @@ of a list becomes the pages \code{\link[=as_vellum_pages]{as_vellum_pages()}} ma
 
 \item{paths}{Output paths, one per scene. The format of each comes from its
 extension, exactly as in \code{\link[=vl_render]{vl_render()}}. When \code{scenes} is named and \code{paths} is a
-single directory, files are named after the list.}
+single directory, files are named after the list. Two paths that name
+the same file are an error, and paths that differ only in case count as
+the same file, as they do on macOS and Windows.}
 
 \item{workers}{Number of parallel workers. Defaults to one per available core,
 capped at the number of scenes; on macOS, to rendering in turn.}
