@@ -424,7 +424,7 @@ test_that("text colour inherits the enclosing viewport (not forced black)", {
 
 test_that("vl_font_metrics() reports the ascent and descent systemfonts gives", {
   for (family in c("", "serif", "mono")) {
-    m <- vl_font_metrics(family = family, fontsize = 20, unit = "pt")
+    m <- vl_font_metrics(fontfamily = family, fontsize = 20, unit = "pt")
     fi <- systemfonts::font_info(family, size = 20, res = 72)
     # textshaping works in 1/64 pt, so allow that much
     expect_equal(m[["ascent"]], fi$max_ascend, tolerance = 1 / 64)
@@ -477,14 +477,14 @@ test_that("vl_font_metrics() matches grid's string height and descent", {
 
 test_that("vl_font_metrics() describes the box text measures and stacks in", {
   for (family in c("", "serif")) {
-    m <- vl_font_metrics(family = family, fontsize = 9, unit = "mm")
+    m <- vl_font_metrics(fontfamily = family, fontsize = 9, unit = "mm")
     expect_equal(
       m[["ascent"]] + m[["descent"]],
-      vl_strheight("Text", family = family, fontsize = 9, unit = "mm")
+      vl_strheight("Text", fontfamily = family, fontsize = 9, unit = "mm")
     )
     expect_equal(
       m[["line_height"]] + m[["ascent"]] + m[["descent"]],
-      vl_strheight("a\nb", family = family, fontsize = 9, unit = "mm")
+      vl_strheight("a\nb", fontfamily = family, fontsize = 9, unit = "mm")
     )
   }
   m <- vl_font_metrics(fontsize = 10, lineheight = 2, unit = "pt")
@@ -537,7 +537,7 @@ test_that("vl_font_metrics() refuses a size, face, family or unit it cannot use"
   expect_error(vl_font_metrics(fontface = "bogus"), "Not a font face")
   expect_error(vl_font_metrics(fontface = 5), "1 to 4")
   expect_error(vl_font_metrics(fontface = c("plain", "bold")), "single")
-  expect_error(vl_font_metrics(family = c("a", "b")), "single string")
+  expect_error(vl_font_metrics(fontfamily = c("a", "b")), "single string")
   expect_error(vl_font_metrics(unit = "px"))
 })
 
@@ -573,7 +573,7 @@ test_that("vl_strwidth() and vl_strheight() refuse a size or face they cannot dr
     expect_error(fn("p", cex = -1), "positive number")
     expect_error(fn("p", fontface = "bogus"), "Not a font face")
     expect_error(fn("p", fontface = c("plain", "bold")), "single")
-    expect_error(fn("p", family = c("a", "b")), "single string")
+    expect_error(fn("p", fontfamily = c("a", "b")), "single string")
   }
 })
 
@@ -603,13 +603,13 @@ test_that("text in a missing font family warns and draws in the default font", {
   res <- run_vellum_child(c(
     "fam <- 'NoSuchFamilyVellum'",
     "w <- tryCatch(",
-    "  vl_strwidth(vl_md('Plot **4** $x^2$'), family = fam, fontsize = 14),",
+    "  vl_strwidth(vl_md('Plot **4** $x^2$'), fontfamily = fam, fontsize = 14),",
     "  vellum_font_missing = function(w) 'warned'",
     ")",
     "cat('warn:', w, '\\n')",
     "w <- suppressWarnings(c(",
-    "  vl_strwidth(vl_md('Plot **4** $x^2$'), family = fam, fontsize = 14),",
-    "  vl_strwidth(vl_md('Plot **4** $x^2$'), family = '', fontsize = 14)",
+    "  vl_strwidth(vl_md('Plot **4** $x^2$'), fontfamily = fam, fontsize = 14),",
+    "  vl_strwidth(vl_md('Plot **4** $x^2$'), fontfamily = '', fontsize = 14)",
     "))",
     "cat('md:', w[1] == w[2], '\\n')",
     "s <- vl_scene(2, 1) |>",
@@ -660,17 +660,17 @@ test_that("a family registered again with another font file is measured in the n
   label <- "Hello wide world"
   systemfonts::register_font(fam, plain = sans)
   expect_identical(
-    vl_strwidth(label, family = fam),
-    vl_strwidth(label, family = "")
+    vl_strwidth(label, fontfamily = fam),
+    vl_strwidth(label, fontfamily = "")
   )
   systemfonts::clear_registry()
   systemfonts::register_font(fam, plain = mono)
   expect_identical(
-    vl_strwidth(label, family = fam),
-    vl_strwidth(label, family = "mono")
+    vl_strwidth(label, fontfamily = fam),
+    vl_strwidth(label, fontfamily = "mono")
   )
   expect_false(
-    vl_strwidth(label, family = fam) == vl_strwidth(label, family = "")
+    vl_strwidth(label, fontfamily = fam) == vl_strwidth(label, fontfamily = "")
   )
 })
 
@@ -686,7 +686,7 @@ test_that("a registered variant's features apply to measured text", {
   )
   label <- "AVATAR To"
   expect_identical(
-    vl_strwidth(label, family = fam),
+    vl_strwidth(label, fontfamily = fam),
     vl_strwidth(label, features = c(kern = 0L))
   )
 })
@@ -719,13 +719,13 @@ test_that("text in an installed family whose font file does not open warns and d
   res <- run_vellum_child(c(
     "fam <- 'PingFang SC'",
     "w <- tryCatch(",
-    "  vl_strwidth('abc', family = fam, fontface = 'bold'),",
+    "  vl_strwidth('abc', fontfamily = fam, fontface = 'bold'),",
     "  vellum_font_missing = function(w) conditionMessage(w)",
     ")",
     "cat('warn:', grepl('cannot be loaded', w), '\\n')",
     "w <- suppressWarnings(c(",
-    "  vl_strwidth('abc', family = fam),",
-    "  vl_strwidth('abc', family = '')",
+    "  vl_strwidth('abc', fontfamily = fam),",
+    "  vl_strwidth('abc', fontfamily = '')",
     "))",
     "cat('default:', w[1] == w[2], '\\n')",
     "s <- vl_scene(2, 1) |> vl_draw(vl_text_grob('4', fontfamily = fam))",
@@ -737,7 +737,7 @@ test_that("text in an installed family whose font file does not open warns and d
       deparse(m$path)
     ),
     "w <- tryCatch(",
-    "  vl_strwidth('abc', family = 'VellumRegPing'),",
+    "  vl_strwidth('abc', fontfamily = 'VellumRegPing'),",
     "  vellum_font_missing = function(w) conditionMessage(w)",
     ")",
     "cat('registered:', grepl('cannot be loaded', w), '\\n')"
@@ -791,12 +791,12 @@ test_that("a family named like a private macOS UI font counts as not installed",
   skip_on_os(c("windows", "linux", "solaris"))
   res <- run_vellum_child(c(
     "w <- tryCatch(",
-    "  vl_strwidth('abc', family = '.AppleSystemUIFont'),",
+    "  vl_strwidth('abc', fontfamily = '.AppleSystemUIFont'),",
     "  vellum_font_missing = function(w) 'warned'",
     ")",
     "cat('warn:', w, '\\n')",
-    "w <- suppressWarnings(vl_strwidth('abc', family = '.AppleSystemUIFont'))",
-    "cat('default:', w == vl_strwidth('abc', family = ''), '\\n')"
+    "w <- suppressWarnings(vl_strwidth('abc', fontfamily = '.AppleSystemUIFont'))",
+    "cat('default:', w == vl_strwidth('abc', fontfamily = ''), '\\n')"
   ))
   expect_identical(res$status, 0L)
   expect_true(any(grepl("warn: warned", res$output, fixed = TRUE)))
@@ -814,17 +814,17 @@ test_that("a font registered under a system family's name is checked after the s
     sprintf("fam <- tolower(%s)", deparse(fam)),
     "bad <- tempfile(fileext = '.ttf')",
     "writeBin(as.raw(1:200), bad)",
-    "w0 <- vl_strwidth('abc', family = fam)",
+    "w0 <- vl_strwidth('abc', fontfamily = fam)",
     "ok <- !inherits(try(systemfonts::register_font(fam, plain = bad), silent = TRUE), 'try-error')",
     "cat('registered:', ok, '\\n')",
     "if (ok) {",
     "  w <- tryCatch(",
-    "    vl_strwidth('abc', family = fam),",
+    "    vl_strwidth('abc', fontfamily = fam),",
     "    vellum_font_missing = function(w) conditionMessage(w)",
     "  )",
     "  cat('warn:', grepl('cannot be loaded', w), '\\n')",
-    "  w <- suppressWarnings(vl_strwidth('abc', family = fam))",
-    "  cat('default:', w == vl_strwidth('abc', family = ''), '\\n')",
+    "  w <- suppressWarnings(vl_strwidth('abc', fontfamily = fam))",
+    "  cat('default:', w == vl_strwidth('abc', fontfamily = ''), '\\n')",
     "}"
   ))
   expect_identical(res$status, 0L)
@@ -918,4 +918,33 @@ test_that("wrapping breaks each line after the longest run of words that fits", 
     got <- .wrap_label(txt, width, "", FALSE, "normal", 11)
     expect_identical(got, exhaustive(words, width))
   }
+})
+
+test_that("the measuring functions take fontfamily, and family is deprecated", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  lifecycle::expect_deprecated(w <- vl_strwidth("abc", family = "serif"))
+  expect_identical(w, vl_strwidth("abc", fontfamily = "serif"))
+  lifecycle::expect_deprecated(h <- vl_strheight("a\nb", family = "serif"))
+  expect_identical(h, vl_strheight("a\nb", fontfamily = "serif"))
+  lifecycle::expect_deprecated(m <- vl_font_metrics(family = "serif"))
+  expect_identical(m, vl_font_metrics(fontfamily = "serif"))
+  # positional calls read the family as before
+  expect_identical(
+    vl_strwidth("abc", "serif"),
+    vl_strwidth("abc", fontfamily = "serif")
+  )
+  expect_error(
+    vl_strwidth("abc", fontfamily = "serif", family = "mono"),
+    "Give\\s+`fontfamily`\\s+only"
+  )
+})
+
+test_that("family is silent when another package passes it", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  withr::local_envvar(TESTTHAT_PKG = "stats")
+  in_package <- new.env(parent = asNamespace("stats"))
+  expect_no_warning(evalq(
+    vellum::vl_strwidth("abc", family = "serif"),
+    in_package
+  ))
 })

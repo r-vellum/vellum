@@ -110,6 +110,41 @@ NULL
   lifecycle::deprecate_soft("0.24.0", old, new, user_env = env)
 }
 
+# An argument renamed from `old_name` to `new_name`: the value given under
+# the old name, with a soft deprecation, else `new`. `new_given` says whether
+# the caller set `new` too, which is an error. As for the renamed functions,
+# calls from other packages stay silent until they move to the new name.
+.renamed_arg <- function(
+  old,
+  new,
+  new_given,
+  fn,
+  old_name,
+  new_name,
+  env = parent.frame(2L),
+  call = parent.frame()
+) {
+  if (!lifecycle::is_present(old)) {
+    return(new)
+  }
+  if (new_given) {
+    cli::cli_abort(
+      "Give {.arg {new_name}} only; {.arg {old_name}} is its deprecated name.",
+      call = call
+    )
+  }
+  top <- topenv(env)
+  if (!isNamespace(top) || getNamespaceName(top) == "vellum") {
+    lifecycle::deprecate_soft(
+      "0.24.0",
+      paste0(fn, "(", old_name, ")"),
+      paste0(fn, "(", new_name, ")"),
+      user_env = env
+    )
+  }
+  old
+}
+
 #' @rdname vellum-deprecated
 #' @usage NULL
 #' @export

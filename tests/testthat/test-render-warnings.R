@@ -50,7 +50,7 @@ test_that("queries on a rendered scene do not repeat its warnings", {
   expect_no_warning(vl_hit_test(s, 0.5, 0.5))
   expect_no_warning(vl_nearest(s, 0.5, 0.5))
   expect_no_warning(vl_scene_model(s))
-  expect_no_warning(vl_strwidth("x", family = "VellumNoSuchFamilyQuery"))
+  expect_no_warning(vl_strwidth("x", fontfamily = "VellumNoSuchFamilyQuery"))
 })
 
 test_that("a render that looks up a missing font many times warns once", {
@@ -61,8 +61,11 @@ test_that("a render that looks up a missing font many times warns once", {
 
 test_that("outside a render a missing font warns once per session", {
   fam <- "VellumNoSuchFamilyMeasure"
-  expect_warning(vl_strwidth("a", family = fam), class = "vellum_font_missing")
-  expect_no_warning(vl_strwidth("b", family = fam))
+  expect_warning(
+    vl_strwidth("a", fontfamily = fam),
+    class = "vellum_font_missing"
+  )
+  expect_no_warning(vl_strwidth("b", fontfamily = fam))
   # a render still shows it
   expect_length(
     warnings_of(vl_render(
@@ -79,7 +82,7 @@ test_that("vl_render_scope() makes the work around a render part of it", {
   path <- withr::local_tempfile(fileext = ".png")
   for (i in 1:2) {
     w <- warnings_of(vl_render_scope({
-      vl_strwidth("measured first", family = fam)
+      vl_strwidth("measured first", fontfamily = fam)
       vl_render(s, path)
     }))
     expect_length(w, 1L)
