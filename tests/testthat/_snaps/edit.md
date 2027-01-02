@@ -34,3 +34,12 @@
       ! `width` is not a property of <gtree>.
       i "panel" names a viewport: edit it with `vp = vl_viewport(...)`.
 
+# editing a viewport property on a grob with its own viewport points to `vp =`
+
+    Code
+      vl_edit_node(s, "a", xscale = c(0, 2))
+    Condition
+      Error in `vl_edit_node()`:
+      ! `xscale` is not a property of <grob_rect>.
+      i "a" has its own viewport: edit it with `vp = vl_viewport(...)`.
+
