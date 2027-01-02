@@ -534,3 +534,13 @@ test_that("a profiled line is keyed and pickable like any other", {
   expect_equal(vl_element_geometry(s)$key, rep("ribbon", 2))
   expect_equal(vl_nearest(s, 0.5, 0.5)$key, "ribbon")
 })
+
+test_that("x and y of mismatched lengths are a cli error naming both lengths", {
+  err <- expect_error(vl_lines_grob(1:3 / 4, 1:2 / 4), class = "rlang_error")
+  expect_match(conditionMessage(err), "`x`\\s+and\\s+`y`")
+  expect_match(conditionMessage(err), "not\\s+3\\s+and\\s+2")
+  expect_match(deparse(conditionCall(err))[1], "^vl_lines_grob\\(")
+  expect_error(vl_polygon_grob(1:3, 1:2), "`x`\\s+and\\s+`y`")
+  # length 1 recycles
+  expect_no_error(vl_lines_grob(1:3 / 4, 0.5))
+})

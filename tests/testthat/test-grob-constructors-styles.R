@@ -736,3 +736,15 @@ test_that("a fitted label tells native-text SVG the size it was fitted to", {
   glyph <- unique(vellum:::.scene_to_backend(s)$lint_table()$font_px)
   expect_equal(size, glyph, tolerance = 1e-6)
 })
+
+test_that("every batched mark orders its trailing style arguments the same way", {
+  trailing <- c("key", "meta", "col", "fill", "lwd", "lty", "alpha")
+  for (fn in .styled_marks) {
+    args <- names(formals(getExportedValue("vellum", fn)))
+    expect_identical(args[length(args)], "default_units", label = fn)
+    own <- args[args %in% trailing]
+    expect_identical(own, trailing[trailing %in% own], label = fn)
+    # the style arguments come after the shared grob arguments
+    expect_gt(min(match(own, args)), match("role", args), label = fn)
+  }
+})

@@ -176,6 +176,11 @@ test_that("render_all validates its arguments", {
     vl_render_all(batch(3), c("a.png", "b.png")),
     "one entry per scene"
   )
+  paths <- c("a.png", "b.png")
+  expect_error(vl_render_all(batch(2), paths, workers = NA), "`workers`")
+  expect_error(vl_render_all(batch(2), paths, workers = "a"), "`workers`")
+  expect_error(vl_render_all(batch(2), paths, workers = 1.5), "`workers`")
+  expect_error(vl_render_all(batch(2), paths, workers = 0), "`workers`")
 })
 
 test_that("render_all errors when parallel renders fail", {
@@ -392,4 +397,15 @@ test_that("a render error keeps its own message when the error it wraps formats 
   )
   expect_match(conditionMessage(err), "Rendering .*a\\.png.* failed")
   expect_match(rlang::cnd_header(err), "Rendering .*a\\.png.* failed")
+})
+
+test_that("pdf_pages refuses a path that does not end in .pdf before compiling", {
+  bad <- structure(list(), class = "not_a_scene")
+  f <- withr::local_tempfile(fileext = ".png")
+  expect_error(vl_pdf_pages(list(bad), f), "`path`\\s+must\\s+end\\s+in")
+  expect_false(file.exists(f))
+  # the extension is matched without regard to case
+  g <- withr::local_tempfile(fileext = ".PDF")
+  vl_pdf_pages(list(vl_scene(1, 1)), g)
+  expect_true(file.exists(g))
 })

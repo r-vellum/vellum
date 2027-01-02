@@ -209,3 +209,13 @@ test_that("NA, NaN, Inf and odd symbol names are set as text", {
   # plotmath's Upsilon1 is the hooked upsilon.
   expect_equal(vl_plotmath("Upsilon1")@tex, "\u03d2")
 })
+
+test_that("vl_plotmath() takes an unparsed expression as vl_tex() does", {
+  expect_identical(vl_plotmath(quote(x^2)), vl_plotmath("x^2"))
+  expect_identical(vl_plotmath(quote(alpha)), vl_plotmath("alpha"))
+  expect_identical(
+    vl_plotmath(expression(x[i], sqrt(y))),
+    vl_plotmath(c("x[i]", "sqrt(y)"))
+  )
+  expect_error(vl_plotmath(list("a")), "`text`\\s+must\\s+be\\s+a\\s+character")
+})

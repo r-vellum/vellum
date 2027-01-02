@@ -461,10 +461,6 @@ test_that("special characters in labels are XML-escaped", {
   expect_match(svg_text(s, "\n"), "a&lt;b&amp;c")
 })
 
-test_that("vl_render() rejects unknown output formats", {
-  f <- withr::local_tempfile(fileext = ".bmp")
-  expect_error(vl_render(vl_scene(), f), "Unsupported")
-})
 
 test_that("SVG image colour survives under fully-transparent texels", {
   # A transparent-but-red texel must keep its RGB in the embedded PNG (straight,

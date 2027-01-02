@@ -91,6 +91,25 @@ vl_rect_grob <- function(
   )
 }
 
+# A text `just`: one or two names or numbers that `.just_to_hv()` reads,
+# checked when the grob is built rather than when it is drawn.
+.check_just <- function(just, call = parent.frame()) {
+  ok <- (is.character(just) || is.numeric(just)) &&
+    length(just) %in% 1:2 &&
+    !anyNA(just) &&
+    !inherits(try(.just_to_hv(just), silent = TRUE), "try-error")
+  if (!ok) {
+    cli::cli_abort(
+      c(
+        "{.arg just} must be one or two justifications.",
+        i = "Use names ({.val left}, {.val centre}, {.val right}, {.val bottom}, {.val top}) or numbers, such as {.code c(0, 1)}."
+      ),
+      call = call
+    )
+  }
+  invisible(just)
+}
+
 # A rounded rect's turn: finite degrees, one or one per box. An upright
 # batch records no angles (NULL), so its scene stays readable by a vellum
 # that knows none.
@@ -128,8 +147,8 @@ vl_roundrect_grob <- function(
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  default_units = "npc",
-  rot = 0
+  rot = 0,
+  default_units = "npc"
 ) {
   du <- .check_default_units(default_units)
   v <- list(
@@ -821,7 +840,6 @@ vl_hexagon_grob <- function(
   size = vl_unit(2, "mm"),
   width = NULL,
   height = NULL,
-  fill = NULL,
   orientation = c("flat", "pointy"),
   gp = vl_gpar(),
   name = NULL,
@@ -831,6 +849,7 @@ vl_hexagon_grob <- function(
   key = NULL,
   meta = NULL,
   col = NULL,
+  fill = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
@@ -1138,7 +1157,6 @@ vl_sector_grob <- function(
   r1 = 0.5,
   theta0 = 0,
   theta1 = 2 * pi,
-  fill = NULL,
   arrow = NULL,
   sketch = NULL,
   gp = vl_gpar(),
@@ -1149,6 +1167,7 @@ vl_sector_grob <- function(
   key = NULL,
   meta = NULL,
   col = NULL,
+  fill = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
@@ -1225,12 +1244,12 @@ vl_loop_grob <- function(
   vp = NULL,
   id = NULL,
   role = NULL,
+  key = NULL,
+  meta = NULL,
   col = NULL,
   lwd = NULL,
   lty = NULL,
   alpha = NULL,
-  key = NULL,
-  meta = NULL,
   default_units = "npc"
 ) {
   du <- .check_default_units(default_units)
@@ -1639,6 +1658,15 @@ vl_text_grob <- function(
   x <- .as_unit_arg(x, "x", du)
   y <- .as_unit_arg(y, "y", du)
   n <- .text_n(label, x, y)
+  .check_just(just)
+  # A non-finite angle is allowed: that label is left out, as one at a
+  # non-finite position is.
+  if (!is.numeric(rot) && !(is.logical(rot) && all(is.na(rot)))) {
+    cli::cli_abort(
+      "{.arg rot} must be numbers of degrees, not {.obj_type_friendly {rot}}."
+    )
+  }
+  .check_len1n(rot, n, "rot")
   st <- .elem_style(
     gp,
     n,
