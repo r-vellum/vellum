@@ -183,6 +183,33 @@ test_that("render_all validates its arguments", {
   expect_error(vl_render_all(batch(2), paths, workers = 0), "`workers`")
 })
 
+test_that("render_all refuses two paths that name one file, ignoring case", {
+  dir <- withr::local_tempdir()
+  same <- list(
+    file.path(dir, c("a.png", "b.png", "a.png")),
+    file.path(dir, c("fig.png", "b.png", "FIG.png")),
+    c(
+      file.path(dir, "a.png"),
+      file.path(dir, ".", "b.png"),
+      file.path(dir, "sub", "..", "A.png")
+    )
+  )
+  dir.create(file.path(dir, "sub"))
+  for (paths in same) {
+    expect_error(
+      vl_render_all(batch(3), paths, workers = 1),
+      "different\\s+file\\s+for\\s+each\\s+scene",
+      class = "rlang_error"
+    )
+  }
+  expect_length(list.files(dir, pattern = "[.]png$"), 0L)
+  # named scenes that differ only in case, written to a directory
+  s <- batch(2)
+  names(s) <- c("plot", "Plot")
+  expect_error(vl_render_all(s, dir, workers = 1), "plot\\.png.*Plot\\.png")
+  expect_length(list.files(dir, pattern = "[.]png$"), 0L)
+})
+
 test_that("render_all errors when parallel renders fail", {
   skip_on_os("windows")
   bad <- file.path(withr::local_tempdir(), "missing", c("a.png", "b.png"))

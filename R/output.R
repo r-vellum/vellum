@@ -121,7 +121,9 @@ as_vellum_pages.list <- function(x, ...) {
 #'   of a list becomes the pages [as_vellum_pages()] makes of it.
 #' @param paths Output paths, one per scene. The format of each comes from its
 #'   extension, exactly as in [vl_render()]. When `scenes` is named and `paths` is a
-#'   single directory, files are named after the list.
+#'   single directory, files are named after the list. Two paths that name
+#'   the same file are an error, and paths that differ only in case count as
+#'   the same file, as they do on macOS and Windows.
 #' @param workers Number of parallel workers. Defaults to one per available core,
 #'   capped at the number of scenes; on macOS, to rendering in turn.
 #' @param ... Passed to [vl_render()] for every scene.
@@ -169,6 +171,7 @@ vl_render_all <- function(scenes, paths, workers = NULL, ...) {
       "{.arg paths} must have one entry per scene ({length(scenes)})."
     )
   }
+  .check_distinct_paths(paths)
   n <- length(scenes)
   asked <- !is.null(workers)
   .check_scalar(workers, "workers", "integer", allow_null = TRUE)
@@ -231,6 +234,28 @@ vl_render_all <- function(scenes, paths, workers = NULL, ...) {
     .stop_on_worker_error(res, paths)
   } else {
     .render_in_turn(scenes, paths, ...)
+  }
+  invisible(paths)
+}
+
+# Two paths that name one file would make one page silently overwrite
+# another. Paths are compared as the file system would resolve them: the
+# directory normalised (it usually exists even when the file does not), and
+# the whole path in lower case, since macOS and Windows file systems are
+# usually case-insensitive.
+.check_distinct_paths <- function(paths, call = parent.frame()) {
+  dirs <- normalizePath(dirname(paths), winslash = "/", mustWork = FALSE)
+  key <- tolower(file.path(dirs, basename(paths)))
+  dup <- duplicated(key) | duplicated(key, fromLast = TRUE)
+  if (any(dup)) {
+    cli::cli_abort(
+      c(
+        "{.arg paths} must name a different file for each scene.",
+        x = "These name the same file: {.file {paths[dup]}}.",
+        i = "Paths are compared ignoring case, as on macOS and Windows."
+      ),
+      call = call
+    )
   }
   invisible(paths)
 }
